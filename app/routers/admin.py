@@ -12,7 +12,7 @@ from pathlib import Path
 from datetime import datetime
 
 from fastapi import APIRouter, Request, Depends, Form, UploadFile, File
-from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db, get_data_dir
@@ -427,6 +427,35 @@ def _signer(db, request):
     return name, ""
 
 
+def _signer_self(db, request):
+    """ชื่อ + ลายเซ็นของคนที่กดเอง (ธุรการ) ไม่เดาเป็น ผอ."""
+    p = db.get(Person, request.session.get("person_id") or 0)
+    if p:
+        return p.name, p.signature or ""
+    return (request.session.get("name") or ""), ""
+
+
+def _stamped_response(db, r):
+    from app.services.letter_stamp import stamp_letter
+    from urllib.parse import quote
+    if not r.file_path or not _SAFE_FILE_NAME.match(r.file_path):
+        return None
+    src = _uploads_dir() / r.file_path
+    if not src.exists() or src.suffix.lower() not in (".pdf", ".png", ".jpg", ".jpeg", ".webp"):
+        return None
+    data = stamp_letter(src, r, get_school(db).name or "")
+    name = f"หนังสือรับ {r.recv_no or ''} เกษียณ.pdf".replace("  ", " ")
+    return Response(content=data, media_type=_PDF,
+                    headers={"Content-Disposition": f"inline; filename*=utf-8''{quote(name)}"})
+
+
+@router.get("/admin/incoming/{rid}/stamped.pdf")
+def incoming_stamped(rid: int, db: Session = Depends(get_db)):
+    r = db.get(IncomingLetter, rid)
+    resp = _stamped_response(db, r) if r else None
+    return resp or RedirectResponse(f"/admin/incoming/{rid}", status_code=303)
+
+
 @router.get("/admin/incoming/{rid}", response_class=HTMLResponse)
 def incoming_detail(rid: int, request: Request, db: Session = Depends(get_db), msg: str = "", err: str = ""):
     r = db.get(IncomingLetter, rid)
@@ -475,6 +504,8 @@ async def incoming_route(rid: int, request: Request, db: Session = Depends(get_d
                 return _letter_back(back, str(e), True)
     if action == "director" and r.route_status != "sent":
         r.route_status, r.route_note = "director", note
+        r.route_by, r.route_sig = _signer_self(db, request)
+        r.route_at = datetime.now()
         # ผู้รับที่ธุรการเลือก = ข้อเสนอ ผอ. แก้ได้ตอนสั่งการ (ยังไม่แจ้งครูจนกว่า ผอ. จะสั่ง)
         r.recipients = [x for x in r.recipients if x.person_id in ids]
         _add_recipients(db, r, ids, notify=False)
@@ -706,6 +737,13 @@ def my_letter_file(rcid: int, request: Request, db: Session = Depends(get_db)):
     if not rc or not rc.letter.file_path:
         return RedirectResponse("/me/letters", status_code=303)
     return serve_uploaded(rc.letter.file_path)
+
+
+@router.get("/me/letters/{rcid}/stamped.pdf")
+def my_letter_stamped(rcid: int, request: Request, db: Session = Depends(get_db)):
+    rc = _my_rc(db, request, rcid)
+    resp = _stamped_response(db, rc.letter) if rc else None
+    return resp or RedirectResponse("/me/letters", status_code=303)
 
 
 # ---------------- ทะเบียนหนังสือส่ง ----------------

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_letter_parts.html" import letter_file, letter_info, order_box, parts_css %}
+{% from "_letter_parts.html" import letter_file, stamp_btn, letter_info, order_box, parts_css %}
 {% import "_letter_tasks.html" as work %}
 {% block title %}{{ r.subject or 'หนังสือเวียน' }}{% endblock %}
 {% block content %}
@@ -30,6 +30,7 @@
   {% if r.file_path %}
   <div class="card" style="flex:1.3; min-width:300px;">
     {{ letter_file(r, '/me/letters/' ~ rc.id ~ '/file') }}
+    {{ stamp_btn(r, '/me/letters/' ~ rc.id ~ '/stamped.pdf') }}
   </div>
   {% endif %}
 </div>

@@ -14,6 +14,13 @@
 {% endif %}
 {% endmacro %}
 
+{% macro stamp_btn(r, url) %}
+{% set fp = (r.file_path or '').lower() %}
+{% if r.file_path and fp.endswith(('.pdf','.png','.jpg','.jpeg','.webp')) %}
+  <a class="btn sm" href="{{ url }}" target="_blank" rel="noopener" style="margin-top:8px;"><svg class="icon"><use href="#ic-file"/></svg> หนังสือพร้อมตรารับและเกษียณ</a>
+{% endif %}
+{% endmacro %}
+
 {% macro letter_info(r) %}
 <dl class="lt-info">
   <dt>เลขรับ</dt><dd>{{ r.recv_no or '-' }} · ปีทะเบียน {{ r.calendar_year or 'รอตรวจปี' }}{% if r.recv_date %}&emsp;รับเมื่อ {{ thai_date(r.recv_date) }}{% endif %}</dd>

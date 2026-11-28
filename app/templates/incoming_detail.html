@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_letter_parts.html" import letter_file, letter_info, order_box, people_pick, parts_css %}
+{% from "_letter_parts.html" import letter_file, stamp_btn, letter_info, order_box, people_pick, parts_css %}
 {% import "_letter_tasks.html" as work %}
 {% block title %}หนังสือรับ {{ r.recv_no }}{% endblock %}
 {% block content %}
@@ -27,6 +27,7 @@
   <div class="card" style="flex:1.2; min-width:300px;">
     <h2 style="margin-top:0;">ตัวหนังสือ</h2>
     {{ letter_file(r, '/admin/uploaded/' ~ r.file_path) }}
+    {{ stamp_btn(r, '/admin/incoming/' ~ r.id ~ '/stamped.pdf') }}
   </div>
   {% endif %}
 

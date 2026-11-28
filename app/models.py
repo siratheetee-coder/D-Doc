@@ -751,6 +751,9 @@ class IncomingLetter(Base):
     director_name = Column(String, default="")      # ผู้สั่งการ (ชื่อ)
     director_sig = Column(String, default="")       # ไฟล์ลายเซ็นผู้สั่งการ ณ ตอนสั่ง
     director_at = Column(DateTime, nullable=True)
+    route_by = Column(String, default="")           # ธุรการผู้เสนอ (ชื่อ) ใช้ในเกษียณ
+    route_sig = Column(String, default="")          # ไฟล์ลายเซ็นธุรการ ณ ตอนเสนอ
+    route_at = Column(DateTime, nullable=True)
     sent_at = Column(DateTime, nullable=True)
     recipients = relationship("LetterRecipient", back_populates="letter",
                               cascade="all, delete-orphan", order_by="LetterRecipient.id")
