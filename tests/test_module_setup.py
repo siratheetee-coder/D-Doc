@@ -76,7 +76,10 @@ def test_hr_steps_find_the_director_signature_by_name(db):
 
 def test_home_pages_show_the_lists(env):
     """โรงเรียนใหม่ยังตั้งค่าไม่ครบ ทั้งสามหน้าต้องมีกล่อง และซ่อนแยกกันรายงาน"""
-    for url, key in [('/lunch', 'lunch'), ('/admin', 'admin'), ('/hr', 'hr')]:
+    for url, key in [('/lunch', 'lunch'), ('/admin', 'admin')]:
         r = env.get(url)
         assert r.status_code == 200, url
         assert f'id="setup-{key}"' in r.text and f"var KEY = 'setupHidden_{key}'" in r.text, url
+    # งานบุคคล: ยุบเป็นแถบความคืบหน้าแถบเดียว พร้อมลิงก์ทำขั้นถัดไป
+    r = env.get('/hr')
+    assert r.status_code == 200 and 'ตั้งค่าพร้อมใช้งาน' in r.text and 'ทำต่อ' in r.text
