@@ -2677,6 +2677,7 @@ class TravelRequest(Base):
     substitute_person_id = Column(Integer, ForeignKey("person.id"), nullable=True)  # ครูที่มอบหมายสอนแทน
     doc_attachment = Column(LargeBinary, nullable=True)   # เอกสารประกอบ (หนังสือเชิญ/คำสั่ง)
     doc_attachment_name = Column(String, default="")
+    cost_detail = Column(Text, default="")          # JSON รายละเอียดค่าใช้จ่ายแยกรายการ (services/travel_cost.py)
     # สเตจ: pending(รอบุคคล) / personnel(บุคคลผ่าน รอ ผอ.) / approved / rejected
     status = Column(String, default="pending")
     comment = Column(Text, default="")             # ความเห็น ผอ.

@@ -1,78 +1,116 @@
 {% extends "base.html" %}
 {% block title %}ใบลาของฉัน{% endblock %}
 {% block content %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">งานบุคคล ส่งใบลา</div>
-    <span class="hero-title">ใบลาของฉัน</span>
-    <div class="hero-meta">{{ school.name or "" }}</div>
-  </div>
+{% include "_req_form_style.html" %}
+<div class="rq-head">
+  <img src="/static/images/home3d/calendar.png" alt="">
+  <div><div class="rq-title">ยื่นใบลา</div><div class="sub">{{ me.name if me else '' }}{% if me and school.name %}  {% endif %}{{ school.name or '' }}</div></div>
+  <a class="btn ghost go" href="#mine">ใบลาของฉัน{% if leaves %} ({{ leaves|length }}){% endif %} <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
 </div>
 
 {% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
 {% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
 
-<div class="card" style="background:linear-gradient(135deg,#f5f3ff,#eef2ff); border:1px solid #ddd6fe;">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <div><b>แบบฟอร์มใบลา (เปล่า)</b><div class="muted" style="font-size:13px;">พิมพ์แล้วเขียนมือ จุดไข่ปลาครบตามต้นฉบับ</div></div>
-    <a class="btn" href="/me/leave/blank.docx" style="background:linear-gradient(135deg,#7c3aed,#4f46e5); border:none;"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลดใบลา</a>
+{% if my_pid %}
+<form method="post" action="/me/leave/submit" enctype="multipart/form-data" id="lvForm">
+<div class="rq-grid">
+  <div class="rq-card">
+    <h2><svg class="icon"><use href="#ic-calendar"/></svg> ข้อมูลการลา</h2>
+    <div class="rq-2">
+      <div class="rq-f"><label>ประเภทการลา <i>*</i></label>
+        <select name="leave_type" id="lvType">
+          {% for t in ['ลากิจส่วนตัว','ลาป่วย','ลาพักผ่อน','ลาคลอดบุตร','ลาอุปสมบท','อื่นๆ'] %}<option>{{ t }}</option>{% endfor %}
+        </select></div>
+      <div class="rq-f"><label>ลักษณะการลา <i>*</i></label>
+        <div class="rq-seg" id="lvHalf">
+          <label><input type="radio" name="half_day" value="" checked>เต็มวัน</label>
+          <label><input type="radio" name="half_day" value="am">ครึ่งวันเช้า</label>
+          <label><input type="radio" name="half_day" value="pm">ครึ่งวันบ่าย</label>
+        </div></div>
+      <div class="rq-f"><label>วันที่เริ่มลา <i>*</i></label><input name="start_date" id="lvStart" required placeholder="วว/ดด/ปปปป (พ.ศ.)" data-date="1" inputmode="numeric"></div>
+      <div class="rq-f"><label>วันที่สิ้นสุด</label><input name="end_date" id="lvEnd" placeholder="เว้นว่าง = วันเดียว" data-date="1" inputmode="numeric"></div>
+    </div>
+    <div class="rq-count"><span>วันที่ระบบนับ: <span id="lvDays">-</span></span><small id="lvRule">กรอกวันที่เริ่มลา</small></div>
+    <div class="rq-f"><label>กลุ่มงาน/กลุ่มสาระ</label>
+      <input name="work_group" list="wg-list" value="{{ last_wg or '' }}" placeholder="เช่น กลุ่มสาระการเรียนรู้ภาษาไทย">
+      <datalist id="wg-list">
+        {% for g in ['กลุ่มสาระการเรียนรู้ภาษาไทย','กลุ่มสาระการเรียนรู้คณิตศาสตร์','กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี','กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนาและวัฒนธรรม','กลุ่มสาระการเรียนรู้สุขศึกษาและพลศึกษา','กลุ่มสาระการเรียนรู้ศิลปะ','กลุ่มสาระการเรียนรู้การงานอาชีพ','กลุ่มสาระการเรียนรู้ภาษาต่างประเทศ','ปฐมวัย','ฝ่ายบริหาร','ธุรการ'] %}<option value="{{ g }}">{% endfor %}
+      </datalist></div>
+    <div class="rq-f"><label>เหตุผลการลา <i>*</i></label><textarea name="reason" rows="3" required placeholder="เช่น มีธุระจำเป็นที่ต่างจังหวัด"></textarea></div>
+    <div class="rq-f"><label>เบอร์หรือที่อยู่ติดต่อระหว่างลา</label><input name="contact" value="{{ me.phone if me and me.phone else '' }}" placeholder="08x-xxx-xxxx"></div>
+    <details class="rq-opt">
+      <summary><svg class="icon"><use href="#ic-folder"/></svg><span><b>แนบเอกสารเพิ่มเติม (ไม่บังคับ)</b><small>PDF หรือรูปภาพ เช่น ใบรับรองแพทย์ หรือใบลาที่เซ็นแล้ว</small></span></summary>
+      <div class="body"><input type="file" name="attachment" accept=".pdf,image/*"></div>
+    </details>
+    <div class="rq-acts">
+      {% if doc_preview_on() %}<button class="btn ghost" type="button" id="lvPrev" data-dp-title="ตัวอย่างใบลา"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่างใบลา</button>{% endif %}
+      <button class="btn green" type="submit"><svg class="icon"><use href="#ic-send"/></svg> ส่งใบลา</button>
+    </div>
+  </div>
+
+  <div class="rq-side">
+    <div class="rq-card rq-sum">
+      <h2><svg class="icon"><use href="#ic-clipboard"/></svg> ตรวจข้อมูลก่อนส่ง</h2>
+      <dl>
+        <dt>ผู้ลา</dt><dd>{{ me.name if me else '-' }}</dd>
+        <dt>ประเภท</dt><dd id="smType">-</dd>
+        <dt>ช่วงวันที่</dt><dd id="smDate">-</dd>
+        <dt>จำนวน</dt><dd id="smDays">-</dd>
+      </dl>
+      <div class="rq-steps"><div class="s1"><svg class="icon"><use href="#ic-send"/></svg>ส่งคำขอ</div><span>→</span><div class="s2"><svg class="icon"><use href="#ic-clipboard"/></svg>บุคคลตรวจ</div><span>→</span><div class="s3"><svg class="icon"><use href="#ic-users"/></svg>ผอ. อนุมัติ</div></div>
+    </div>
+    {% if stats %}
+    <div class="rq-card rq-stat">
+      <h2><svg class="icon"><use href="#ic-clipboard"/></svg> สถิติการลาของฉัน</h2>
+      <ul>
+        <li><b><span style="color:#16a34a;">●</span> อนุมัติแล้ว</b><span>{{ stats.rec_times }} ครั้ง / {{ stats.rec_days_txt }} วัน</span></li>
+        <li><b><span style="color:#f59e0b;">●</span> รอพิจารณา</b><span>{{ stats.pending }} คำขอ</span></li>
+        <li><b><span style="color:{{ '#dc2626' if stats.level == 'over' else '#f59e0b' if stats.level == 'near' else '#0f766e' }};">●</span> รวมเทียบเกณฑ์</b><span>{{ stats.times }}/{{ stats.times_limit }} ครั้ง  {{ stats.days_txt }}/{{ stats.day_limit }} วัน</span></li>
+      </ul>
+      <div class="muted" style="font-size:13px; margin-top:8px;">นับลาป่วยและลากิจ รอบ {{ stats.label }}</div>
+    </div>
+    {% endif %}
+    <a class="rq-blank" href="/me/leave/blank.docx"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลดแบบฟอร์มเปล่า</a>
   </div>
 </div>
-
-{% if stats %}
-<div class="card">{% set ls = stats %}{% include "_leave_stats.html" %}</div>
-{% endif %}
-
-{% if my_pid %}
-<div class="card">
-  <h2 style="margin-top:0;"><svg class="icon"><use href="#ic-calendar"/></svg> ยื่นใบลา</h2>
-  <p class="muted" style="font-size:13px; margin:4px 0 12px;">เมื่อส่ง ระบบจะแจ้งหัวหน้าฝ่ายบุคคลทางอีเมลให้อัตโนมัติ</p>
-  <form method="post" action="/me/leave/submit" enctype="multipart/form-data">
-    <div class="row" style="align-items:flex-end;">
-      <div><label>ประเภทการลา</label>
-        <select name="leave_type">
-          <option>ลากิจส่วนตัว</option><option>ลาป่วย</option><option>ลาพักผ่อน</option>
-          <option>ลาคลอดบุตร</option><option>ลาอุปสมบท</option><option>อื่นๆ</option>
-        </select></div>
-      <div><label>ตั้งแต่วันที่ *</label><input name="start_date" required placeholder="วว/ดด/ปปปป (พ.ศ.)" data-date="1" inputmode="numeric"></div>
-      <div><label>ถึงวันที่</label><input name="end_date" id="lvEnd" placeholder="เว้นว่าง = วันเดียว" data-date="1" inputmode="numeric"></div>
-      <div><label>ช่วงเวลา</label>
-        <select name="half_day" id="lvHalf">
-          <option value="">เต็มวัน</option><option value="am">ครึ่งวันเช้า</option><option value="pm">ครึ่งวันบ่าย</option>
-        </select></div>
-    </div>
-    <p class="muted" id="lvHalfNote" style="font-size:12.5px; margin:6px 0 0; display:none;">ลาครึ่งวันนับ 0.5 วัน ใช้ได้เฉพาะลาวันเดียว</p>
-    <script>
-      (function(){
-        var h=document.getElementById('lvHalf'), e=document.getElementById('lvEnd'), n=document.getElementById('lvHalfNote');
-        function upd(){ var half=!!h.value; n.style.display=half?'':'none'; e.disabled=half; if(half) e.value=''; e.placeholder=half?'ลาครึ่งวัน = วันเดียว':'เว้นว่าง = วันเดียว'; }
-        h.addEventListener('change',upd); upd();
-      })();
-    </script>
-    <label style="margin-top:10px; display:block;">กลุ่มงาน/กลุ่มสาระ (ใช้ในใบลา)</label>
-    <input name="work_group" list="wg-list" style="width:100%;" placeholder="เช่น กลุ่มสาระการเรียนรู้ภาษาไทย / ฝ่ายบริหาร">
-    <datalist id="wg-list">
-      <option value="กลุ่มสาระการเรียนรู้ภาษาไทย"><option value="กลุ่มสาระการเรียนรู้คณิตศาสตร์">
-      <option value="กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี"><option value="กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนาและวัฒนธรรม">
-      <option value="กลุ่มสาระการเรียนรู้สุขศึกษาและพลศึกษา"><option value="กลุ่มสาระการเรียนรู้ศิลปะ">
-      <option value="กลุ่มสาระการเรียนรู้การงานอาชีพ"><option value="กลุ่มสาระการเรียนรู้ภาษาต่างประเทศ">
-      <option value="ปฐมวัย"><option value="ฝ่ายบริหาร"><option value="ธุรการ">
-    </datalist>
-    <label style="margin-top:10px; display:block;">เหตุผลการลา</label>
-    <textarea name="reason" rows="2" style="width:100%;" placeholder="เช่น มีธุระจำเป็นที่ต่างจังหวัด"></textarea>
-    <label style="margin-top:10px; display:block;">ที่อยู่/เบอร์ติดต่อระหว่างลา</label>
-    <input name="contact" style="width:100%;" placeholder="เบอร์โทร หรือที่อยู่ที่ติดต่อได้">
-    <label style="margin-top:10px; display:block;">แนบไฟล์ใบลาที่เซ็นแล้ว (ไม่บังคับ PDF/รูป)</label>
-    <input type="file" name="attachment" accept=".pdf,image/*" style="font-size:14px;">
-    <p class="muted" style="font-size:12.5px; margin:6px 0 0;">พิมพ์ใบลาจากปุ่ม "พิมพ์ใบลา" ในตารางด้านล่าง เซ็นแล้วสแกนกลับมาแนบได้</p>
-    <br><button class="btn green" type="submit" style="margin-top:6px;"><svg class="icon"><use href="#ic-send"/></svg> ส่งใบลา</button>
-  </form>
-</div>
+</form>
+<div class="rq-note"><svg class="icon"><use href="#ic-info"/></svg> หลังส่ง ติดตามได้จาก <a href="#mine"><b>ใบลาของฉัน</b></a> ด้านล่าง</div>
+<script>
+(function(){
+  var f=document.getElementById('lvForm'); if(!f) return;
+  var $=function(i){return document.getElementById(i)}, tm;
+  function half(){ var c=f.querySelector('input[name=half_day]:checked'); return c?c.value:''; }
+  function upd(){
+    var h=half(), st=$('lvStart').value.trim(), en=$('lvEnd').value.trim();
+    $('lvEnd').disabled=!!h; if(h) $('lvEnd').value='';
+    $('smType').textContent=$('lvType').value+(h?(h==='am'?' (ครึ่งวันเช้า)':' (ครึ่งวันบ่าย)'):'');
+    $('smDate').textContent=st?(st+(en&&en!==st?' ถึง '+en:'')):'-';
+    clearTimeout(tm);
+    if(!st){ $('lvDays').textContent='-'; $('smDays').textContent='-'; $('lvRule').textContent='กรอกวันที่เริ่มลา'; return; }
+    tm=setTimeout(function(){
+      var q='?start='+encodeURIComponent(st)+'&end='+encodeURIComponent(en)+'&leave_type='+encodeURIComponent($('lvType').value)+'&half_day='+h;
+      fetch('/me/leave/count'+q,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){
+        var t=(j.days||0)+' วัน'; $('lvDays').textContent=t; $('smDays').textContent=t;
+        $('lvRule').textContent=h?'ลาครึ่งวันนับ 0.5 วัน':(j.workday_rule?('นับเฉพาะวันทำการ'+(j.skipped.length?' ไม่นับ '+j.skipped.join(', '):'')):'นับต่อเนื่องตามปฏิทิน');
+      }).catch(function(){});
+    },300);
+  }
+  f.addEventListener('input',upd); f.addEventListener('change',upd); upd();
+  var pv=$('lvPrev');
+  if(pv) pv.addEventListener('click',function(e){
+    if(!$('lvStart').value.trim()){ e.stopPropagation(); $('lvStart').focus(); return; }
+    var p=new URLSearchParams();
+    ['leave_type','start_date','end_date','reason','contact','work_group'].forEach(function(n){ var x=f.elements[n]; if(x) p.set(n,x.value); });
+    p.set('half_day',half());
+    pv.setAttribute('data-dp-open','/me/leave/draft-preview?'+p.toString());
+  },true);
+})();
+</script>
 {% else %}
 <div class="card"><p class="muted" style="margin:0;">บัญชีนี้ไม่ได้ผูกกับบุคลากร จึงส่งใบลาไม่ได้</p></div>
 {% endif %}
 
-<div class="card">
+<div class="card" id="mine" style="margin-top:18px;">
   <h2 style="margin-top:0;">ใบลาที่ฉันส่ง {% if leaves %}<span class="muted" style="font-size:15px;">({{ leaves|length }})</span>{% endif %}</h2>
   {% if leaves %}
   <style>

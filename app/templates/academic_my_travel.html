@@ -1,101 +1,158 @@
 {% extends "base.html" %}
 {% block title %}ขอไปราชการ{% endblock %}
 {% block content %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">งานบุคคล ขอไปราชการ/อบรม</div>
-    <span class="hero-title">ขอไปราชการของฉัน</span>
-    <div class="hero-meta">{{ school.name or "" }}</div>
-  </div>
+{% include "_req_form_style.html" %}
+<div class="rq-head">
+  <img src="/static/images/home3d/trip.png" alt="">
+  <div><div class="rq-title">ขอไปราชการ</div><div class="sub">{{ me.name if me else '' }}{% if me and school.name %}  {% endif %}{{ school.name or '' }}</div></div>
+  <a class="btn ghost go" href="#mine">คำขอของฉัน{% if trips %} ({{ trips|length }}){% endif %} <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
 </div>
 
 {% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
 {% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
 
-<div class="card" style="background:linear-gradient(135deg,#f5f3ff,#eef2ff); border:1px solid #ddd6fe;">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <div><b>แบบฟอร์มขออนุญาตไปราชการ (เปล่า)</b><div class="muted" style="font-size:13px;">บันทึกข้อความต้นฉบับ พิมพ์แล้วเขียนมือได้</div></div>
-    <a class="btn" href="/me/travel/blank.docx" style="background:linear-gradient(135deg,#7c3aed,#4f46e5); border:none;"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลดใบขอไปราชการ</a>
+{% if my_pid %}
+<form method="post" action="/me/travel/submit" enctype="multipart/form-data" id="trForm">
+<div class="rq-grid">
+  <div>
+    <div class="rq-card">
+      <h2><svg class="icon"><use href="#ic-clipboard"/></svg> รายละเอียดภารกิจ</h2>
+      <div class="rq-2">
+        <div class="rq-f"><label>ไปเพื่อ <i>*</i></label>
+          <select name="purpose_type" id="trPurpose">
+            <option value="ประชุม">เข้าประชุม</option><option value="อบรม">อบรม</option>
+            <option value="สัมมนา">สัมมนา</option><option value="อื่นๆ">อื่น ๆ</option>
+          </select></div>
+        <div class="rq-f"><label>เรื่อง <i>*</i></label><input name="subject" id="trSubject" required placeholder="เช่น อบรมการจัดการเรียนรู้เชิงรุก"></div>
+      </div>
+      <div class="rq-f" id="trPo" style="display:none;"><label>ระบุ (อื่น ๆ)</label><input name="purpose_other" placeholder="ระบุประเภทภารกิจ"></div>
+      <div class="rq-3">
+        <div class="rq-f"><label>สถานที่</label><input name="place" placeholder="เช่น จังหวัด หรือ โรงแรม"></div>
+        <div class="rq-f"><label>วันที่เริ่ม <i>*</i></label><input name="start_date" id="trStart" required placeholder="วว/ดด/ปปปป" data-date="1" inputmode="numeric"></div>
+        <div class="rq-f"><label>วันที่สิ้นสุด</label><input name="end_date" id="trEnd" placeholder="เว้นว่าง = วันเดียว" data-date="1" inputmode="numeric"></div>
+      </div>
+    </div>
+
+    <div class="rq-card">
+      <h2><svg class="icon"><use href="#ic-coins"/></svg> ค่าใช้จ่าย <span class="muted" style="font-size:14px; font-weight:500;">เลือก 1 ข้อ <i style="color:#e11d48; font-style:normal;">*</i></span></h2>
+      <div class="rq-cost">
+        <label class="opt"><input type="radio" name="reimburse" value="no" required> ไม่ขอเบิก</label>
+        <label class="opt"><input type="radio" name="reimburse" value="yes"> ขอเบิกค่าใช้จ่าย</label>
+      </div>
+      <div id="trCost" style="display:none;">
+        <div class="rq-items">
+          <div class="rq-item"><label><input type="checkbox" name="c_allow" value="1"> ค่าเบี้ยเลี้ยง</label>
+            <div class="fields"><div><label>จำนวนวัน</label><input name="c_allow_days" id="trAllowDays" inputmode="decimal"></div>
+              <div><label>จำนวนเงิน (บาท)</label><input name="c_allow_amount" class="amt" inputmode="decimal"></div></div></div>
+          <div class="rq-item"><label><input type="checkbox" name="c_hotel" value="1"> ค่าที่พัก</label>
+            <div class="fields"><div><label>จำนวนคืน</label><input name="c_hotel_nights" id="trNights" inputmode="decimal"></div>
+              <div><label>วิธีเบิก</label><select name="c_hotel_mode"><option>เหมาจ่าย</option><option>จ่ายจริง</option></select></div>
+              <div><label>จำนวนเงิน (บาท)</label><input name="c_hotel_amount" class="amt" inputmode="decimal"></div></div></div>
+          <div class="rq-item"><label><input type="checkbox" name="c_fare" value="1"> ค่าพาหนะ (รถโดยสาร รถรับจ้าง เครื่องบิน)</label>
+            <div class="fields"><div><label>ประเภทพาหนะ</label><input name="c_fare_vehicle" placeholder="เช่น รถโดยสารประจำทาง"></div>
+              <div><label>จำนวนเงิน (บาท)</label><input name="c_fare_amount" class="amt" inputmode="decimal"></div></div></div>
+          <div class="rq-item"><label><input type="checkbox" name="c_car" value="1"> รถส่วนตัว</label>
+            <div class="fields"><div><label>ประเภทรถ</label><select name="c_car_kind" id="trCarKind"><option value="car">รถยนต์ ({{ car_rate.car|int }} บาท/กม.)</option><option value="moto">รถจักรยานยนต์ ({{ car_rate.moto|int }} บาท/กม.)</option></select></div>
+              <div><label>ทะเบียนรถ <i style="color:#e11d48; font-style:normal;">*</i></label><input name="c_car_plate" placeholder="เช่น กข 1234 ขอนแก่น"></div>
+              <div><label>ระยะทางไปกลับ (กม.)</label><input name="c_car_km" id="trKm" inputmode="decimal"></div>
+              <div><label>จำนวนเงิน (บาท)</label><input name="c_car_amount" id="trCarAmt" class="amt" inputmode="decimal"></div>
+              <div class="hint">ระบบคิดจากระยะทาง x อัตรา ให้เอง แก้ยอดได้</div></div></div>
+          <div class="rq-item"><label><input type="checkbox" name="c_fuel" value="1"> ค่าน้ำมัน (ใช้รถราชการ)</label>
+            <div class="fields"><div><label>ทะเบียนรถราชการ <i style="color:#e11d48; font-style:normal;">*</i></label><input name="c_fuel_plate"></div>
+              <div><label>จำนวนเงิน (บาท)</label><input name="c_fuel_amount" class="amt" inputmode="decimal"></div></div></div>
+          <div class="rq-item"><label><input type="checkbox" name="c_other" value="1"> อื่น ๆ</label>
+            <div class="fields"><div><label>ค่าอะไร <i style="color:#e11d48; font-style:normal;">*</i></label><input name="c_other_what" placeholder="เช่น ค่าลงทะเบียน"></div>
+              <div><label>จำนวนเงิน (บาท)</label><input name="c_other_amount" class="amt" inputmode="decimal"></div></div></div>
+        </div>
+        <div class="rq-total"><span>งบประมาณที่ขอรวม</span><b id="trTotal">0.00 บาท</b><small id="trWords" style="flex-basis:100%;"></small></div>
+      </div>
+    </div>
+
+    <div class="rq-card">
+      <h2><svg class="icon"><use href="#ic-file"/></svg> เอกสารและการสอนแทน</h2>
+      <div class="rq-2">
+        <div class="rq-f"><label>ครูสอนแทน</label>
+          <select name="substitute_person_id">
+            <option value="">ให้ฝ่ายวิชาการจัดภายหลัง</option>
+            {% for t in teachers %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+          </select></div>
+        <div class="rq-f"><label>แนบหนังสือเชิญหรือเอกสารประกอบ</label><input type="file" name="doc_attachment" accept=".pdf,image/*"></div>
+      </div>
+      <details class="rq-opt">
+        <summary><svg class="icon"><use href="#ic-book"/></svg><span><b>ข้อมูลหนังสืออ้างอิง</b><small>เลขที่และวันที่ของหนังสือเชิญหรือคำสั่ง</small></span></summary>
+        <div class="body rq-2">
+          <div class="rq-f"><label>ตามหนังสือที่</label><input name="doc_ref" placeholder="เช่น ศธ 04xxx/123"></div>
+          <div class="rq-f"><label>ลงวันที่</label><input name="doc_date" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+        </div>
+      </details>
+      <details class="rq-opt">
+        <summary><svg class="icon"><use href="#ic-folder"/></svg><span><b>แนบบันทึกขอไปราชการที่กรอกเอง (ไม่บังคับ)</b><small>ถ้าแนบไฟล์ ยังต้องเลือกเรื่องขอเบิกด้านบนให้ตรงกับในไฟล์</small></span></summary>
+        <div class="body"><input type="file" name="travel_form" accept=".pdf,image/*"></div>
+      </details>
+    </div>
+  </div>
+
+  <div class="rq-side">
+    <div class="rq-card rq-sum">
+      <h2><svg class="icon"><use href="#ic-clipboard"/></svg> ตรวจข้อมูลก่อนส่ง</h2>
+      <dl>
+        <dt>เรื่อง</dt><dd id="smSub">-</dd>
+        <dt>วันที่</dt><dd id="smDate">-</dd>
+        <dt>ค่าใช้จ่าย</dt><dd id="smCost">ยังไม่ได้เลือก</dd>
+      </dl>
+      <div class="rq-steps"><div class="s1"><svg class="icon"><use href="#ic-send"/></svg>ส่งคำขอ</div><span>→</span><div class="s2"><svg class="icon"><use href="#ic-clipboard"/></svg>บุคคลตรวจ</div><span>→</span><div class="s3"><svg class="icon"><use href="#ic-users"/></svg>ผอ. อนุมัติ</div></div>
+    </div>
+    <div class="rq-card rq-money">
+      <div class="row1"><img src="/static/images/home3d/f_loans.png" alt=""><div><b style="font-size:17px;">ขั้นตอนการเงิน</b>
+        <div style="font-size:14px;">อนุมัติไปราชการแล้ว จึงทำเรื่องเบิกค่าเดินทางต่อได้</div>
+        <div class="muted" style="font-size:13px;">การอนุมัติยังไม่ใช่การจ่ายเงินจริง</div></div></div>
+    </div>
+    {% if doc_preview_on() %}<button class="btn ghost" type="button" id="trPrev" data-dp-title="ตัวอย่างบันทึกขอไปราชการ" style="width:100%; justify-content:center; padding:12px;"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่างบันทึก</button>{% endif %}
+    <button class="btn green" type="submit" style="width:100%; justify-content:center; padding:14px; font-size:16.5px;"><svg class="icon"><use href="#ic-send"/></svg> ส่งคำขอไปราชการ</button>
+    <a class="rq-blank" href="/me/travel/blank.docx"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลดแบบฟอร์มเปล่า</a>
   </div>
 </div>
-
-{% if my_pid %}
-<div class="card">
-  <h2 style="margin-top:0;"><svg class="icon"><use href="#ic-send"/></svg> ยื่นคำขอไปราชการ/อบรม</h2>
-  <p class="muted" style="font-size:13px; margin:4px 0 12px;">เมื่อส่ง ระบบจะแจ้งหัวหน้าฝ่ายบุคคลทางอีเมล อนุมัติแล้วจะลงทะเบียนไปราชการให้อัตโนมัติ</p>
-  <form method="post" action="/me/travel/submit" enctype="multipart/form-data">
-    <div class="row" style="align-items:flex-end;">
-      <div><label>ไปเพื่อ *</label>
-        <select name="purpose_type" onchange="document.getElementById('po').style.display=(this.value=='อื่นๆ'?'block':'none')">
-          <option value="ประชุม">เข้าประชุม</option><option value="อบรม">อบรม</option>
-          <option value="สัมมนา">สัมมนา</option><option value="อื่นๆ">อื่น ๆ</option>
-        </select></div>
-      <div id="po" style="display:none; flex:1;"><label>ระบุ (อื่น ๆ)</label><input name="purpose_other" placeholder="ระบุประเภท"></div>
-    </div>
-    <div class="row" style="align-items:flex-end; margin-top:10px;">
-      <div style="flex:1.6;"><label>เรื่อง/ภารกิจ *</label><input name="subject" required placeholder="เช่น อบรมหลักสูตรการสอนเชิงรุก"></div>
-      <div style="flex:1;"><label>สถานที่/จังหวัด</label><input name="place" placeholder="เช่น สพป. / โรงแรม..."></div>
-    </div>
-    <div class="row" style="align-items:flex-end; margin-top:10px;">
-      <div><label>ตั้งแต่วันที่ *</label><input name="start_date" required placeholder="วว/ดด/ปปปป (พ.ศ.)" data-date="1"></div>
-      <div><label>ถึงวันที่</label><input name="end_date" placeholder="เว้นว่าง = วันเดียว" data-date="1"></div>
-    </div>
-    <div class="row" style="align-items:flex-end; margin-top:10px;">
-      <div><label>ตามหนังสือที่</label><input name="doc_ref" placeholder="เช่น ศธ 04xxx/123"></div>
-      <div><label>ลงวันที่ (ของหนังสือ)</label><input name="doc_date" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-    </div>
-    <label style="margin-top:10px; display:block;">แนบเอกสารประกอบ (หนังสือเชิญ/คำสั่ง PDF/รูป)</label>
-    <input type="file" name="doc_attachment" accept=".pdf,image/*" style="font-size:14px;">
-
-    <label style="margin-top:12px; display:block;"><b>ค่าใช้จ่าย</b></label>
-    <div style="display:flex; gap:16px; flex-wrap:wrap; margin:4px 0;">
-      <label style="font-weight:500; margin:0;"><input type="radio" name="reimburse" value="no" checked style="width:auto;" onclick="document.getElementById('cost').style.display='none'"> ไม่ขอเบิกค่าใช้จ่าย</label>
-      <label style="font-weight:500; margin:0;"><input type="radio" name="reimburse" value="yes" style="width:auto;" onclick="document.getElementById('cost').style.display='block'"> ขอเบิกค่าใช้จ่าย</label>
-    </div>
-    <div id="cost" style="display:none; padding:10px 12px; border:1px solid #e5e7eb; border-radius:10px; background:#fafafa;">
-      <div style="display:flex; gap:14px 22px; flex-wrap:wrap;">
-        {% for c in ['ค่าพาหนะเดินทาง','ค่าน้ำมัน','ค่าเบี้ยเลี้ยง','ค่าที่พัก','รถยนต์ส่วนตัว'] %}
-        <label style="font-weight:500; margin:0; white-space:nowrap;"><input type="checkbox" name="cost_types" value="{{ c }}" style="width:auto;"> {{ c }}</label>
-        {% endfor %}
-      </div>
-      <div class="row" style="align-items:flex-end; margin-top:8px;">
-        <div><label>ทะเบียนรถ (ถ้าใช้รถส่วนตัว)</label><input name="car_plate" placeholder="เลขทะเบียน"></div>
-        <div style="flex:1;"><label>อื่น ๆ (ระบุ)</label><input name="cost_other" placeholder="ค่าใช้จ่ายอื่น"></div>
-      </div>
-      <div class="row" style="align-items:flex-end; margin-top:8px;">
-        <div><label>งบประมาณ (บาท)</label><input name="budget" inputmode="numeric" placeholder="เช่น 2000"></div>
-        <div style="flex:1;"><label>ตัวอักษร</label><input name="budget_words" placeholder="เช่น สองพันบาทถ้วน"></div>
-      </div>
-    </div>
-
-    <label style="margin-top:12px; display:block;">มอบหมายครูสอนแทน</label>
-    <select name="substitute_person_id">
-      <option value=""> เลือกครูสอนแทน </option>
-      {% for t in teachers %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
-    </select>
-    <p class="muted" style="font-size:12.5px; margin:6px 0 0;">หรือให้ฝ่ายวิชาการจัดคาบสอนแทนภายหลัง (เมนู "จัดคาบสอนแทน")</p>
-
-    <label style="margin-top:12px; display:block;">แนบใบไปราชการที่กรอกแล้ว (ถ้ามี PDF/รูป)</label>
-    <input type="file" name="travel_form" accept=".pdf,image/*" style="font-size:14px;">
-    <p class="muted" style="font-size:12.5px; margin:6px 0 0;">ถ้าครูมีใบไปราชการอยู่แล้ว แนบส่งให้ ผอ. ได้เลย ไฟล์ที่แนบทั้งหมดจะถูกส่งไปในอีเมลด้วย</p>
-    <br><button class="btn green" type="submit" style="margin-top:12px;"><svg class="icon"><use href="#ic-send"/></svg> ส่งคำขอไปราชการ</button>
-  </form>
-  <script>
-    document.querySelectorAll('#travelForm input[data-date], form input[data-date]').forEach(function(el){
-      el.addEventListener('input', function(){
-        var v=this.value.replace(/\D/g,'').slice(0,8), o=v;
-        if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);
-        if(v.length>4)o=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);
-        if(this.value!==o)this.value=o;
-      });
-    });
-  </script>
-</div>
+</form>
+<script>
+(function(){
+  var f=document.getElementById('trForm'); if(!f) return;
+  var $=function(i){return document.getElementById(i)}, RATE={car:{{ car_rate.car }},moto:{{ car_rate.moto }}}, tmw;
+  function num(v){ v=parseFloat(String(v||'').replace(/,/g,'')); return isNaN(v)?0:v; }
+  function fmt(n){ return n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function dmy(s){ var m=(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m?new Date(+m[3]-543,+m[2]-1,+m[1]):null; }
+  var carAuto=true; $('trCarAmt').addEventListener('input',function(){ carAuto=!this.value; });
+  function upd(e){
+    var yes=(f.querySelector('input[name=reimburse]:checked')||{}).value;
+    $('trCost').style.display=yes==='yes'?'':'none';
+    $('trPo').style.display=$('trPurpose').value==='อื่นๆ'?'':'none';
+    var st=$('trStart').value.trim(), en=$('trEnd').value.trim(), a=dmy(st), b=dmy(en)||a, nd=(a&&b&&b>=a)?Math.round((b-a)/864e5)+1:0;
+    if(nd){ if(!$('trAllowDays').dataset.touched) $('trAllowDays').value=nd; if(!$('trNights').dataset.touched) $('trNights').value=Math.max(0,nd-1); }
+    if(carAuto){ var km=num($('trKm').value); $('trCarAmt').value=km?(km*RATE[$('trCarKind').value]).toFixed(2):''; }
+    var tot=0; f.querySelectorAll('.rq-item').forEach(function(it){ if(it.querySelector('label input').checked){ var x=it.querySelector('.amt'); tot+=num(x&&x.value); } });
+    $('trTotal').textContent=fmt(tot)+' บาท';
+    $('smSub').textContent=$('trSubject').value.trim()||'-';
+    $('smDate').textContent=st?(st+(en&&en!==st?' ถึง '+en:'')+(nd?' ('+nd+' วัน)':'')):'-';
+    $('smCost').innerHTML=yes==='yes'?'<span class="big">'+fmt(tot)+'</span> บาท':(yes==='no'?'ไม่ขอเบิก':'ยังไม่ได้เลือก');
+    clearTimeout(tmw);
+    if(yes==='yes'&&tot) tmw=setTimeout(function(){ fetch('/me/travel/baht-text?amount='+tot,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){ $('trWords').textContent='('+j.text+')'; }).catch(function(){}); },250);
+    else $('trWords').textContent='';
+  }
+  ['trAllowDays','trNights'].forEach(function(i){ $(i).addEventListener('input',function(){ this.dataset.touched=1; }); });
+  f.addEventListener('input',upd); f.addEventListener('change',upd); upd();
+  var pv=$('trPrev');
+  if(pv) pv.addEventListener('click',function(e){
+    if(!$('trStart').value.trim()||!$('trSubject').value.trim()){ e.stopPropagation(); ($('trSubject').value.trim()?$('trStart'):$('trSubject')).focus(); return; }
+    var p=new URLSearchParams();
+    Array.prototype.forEach.call(f.elements,function(x){ if(!x.name||x.type==='file') return; if((x.type==='radio'||x.type==='checkbox')&&!x.checked) return; p.append(x.name,x.value); });
+    pv.setAttribute('data-dp-open','/me/travel/draft-preview?'+p.toString());
+  },true);
+})();
+</script>
 {% else %}
 <div class="card"><p class="muted" style="margin:0;">บัญชีนี้ไม่ได้ผูกกับบุคลากร จึงส่งคำขอไม่ได้</p></div>
 {% endif %}
 
-<div class="card">
+<div class="card" id="mine" style="margin-top:18px;">
   <h2 style="margin-top:0;">คำขอที่ฉันส่ง {% if trips %}<span class="muted" style="font-size:15px;">({{ trips|length }})</span>{% endif %}</h2>
   {% if trips %}
   <div class="table-wrap">

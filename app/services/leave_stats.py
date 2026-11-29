@@ -67,4 +67,35 @@ def leave_stats(db, person_id, on=None, times_limit=None, extra=None, exclude_re
     return {"label": _label(a, b), "times": times, "days": days, "days_txt": fmt_days(days),
             "sick": sick, "personal": len(rows) - sick, "times_limit": times_limit,
             "day_limit": DAY_LIMIT, "level": level, "times_level": lt, "days_level": ld,
-            "with_current": extra is not None, "pending": len(pend)}
+            "with_current": extra is not None, "pending": len(pend),
+            "rec_times": len(rows), "rec_days_txt": fmt_days(sum((r.days or 0) for r in rows))}
+
+
+# ---------- นับจำนวนวันลา (ใช้ทั้งฝั่งครูและเจ้าหน้าที่) ----------
+# ลาป่วย ลากิจ ลาพักผ่อน นับเฉพาะวันทำการ (ไม่นับเสาร์ อาทิตย์ วันหยุดราชการ)
+# ลาประเภทอื่น (คลอดบุตร อุปสมบท ฯลฯ) นับวันต่อเนื่องตามปฏิทิน
+WORKDAY_TYPES = ("ลาป่วย", "ลากิจ", "ลากิจส่วนตัว", "ลาพักผ่อน")
+
+
+def count_leave_days(sd, ed, leave_type="", half_day="") -> dict:
+    """คืน {days, calendar, skipped:[(วันที่, เหตุ)], workday_rule}"""
+    from datetime import timedelta
+    from app.services.thai_holidays import check_date
+    if not sd:
+        return {"days": 0, "calendar": 0, "skipped": [], "workday_rule": False}
+    ed = ed if ed and ed >= sd else sd
+    if half_day in ("am", "pm"):
+        return {"days": 0.5, "calendar": 1, "skipped": [], "workday_rule": True}
+    cal = (ed - sd).days + 1
+    rule = (leave_type or "").strip() in WORKDAY_TYPES
+    if not rule or cal > 400:
+        return {"days": cal, "calendar": cal, "skipped": [], "workday_rule": False}
+    skipped, n, d = [], 0, sd
+    while d <= ed:
+        c = check_date(d)
+        if c:
+            skipped.append((d, c["label"]))
+        else:
+            n += 1
+        d += timedelta(days=1)
+    return {"days": n, "calendar": cal, "skipped": skipped, "workday_rule": True}

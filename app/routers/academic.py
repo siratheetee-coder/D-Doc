@@ -1343,9 +1343,11 @@ def my_leave_page(request: Request, db: Session = Depends(get_db), msg: str = ""
              .order_by(LeaveRequest.submitted_at.desc()).all())
     from app.services.leave_stats import leave_stats, HALF_LABEL
     stats = leave_stats(db, pid) if pid else None
+    me = db.get(Person, pid) if pid else None
+    last_wg = next((x.work_group for x in plans if (x.work_group or "").strip()), "")
     return templates.TemplateResponse("academic_my_leave.html", {
         "request": request, "school": get_school(db), "leaves": plans, "stats": stats,
-        "half_label": HALF_LABEL,
+        "half_label": HALF_LABEL, "me": me, "last_wg": last_wg,
         "my_pid": pid, "be_date": be_date_input, "msg": msg, "err": err,
     })
 
@@ -1358,6 +1360,39 @@ async def _read_upload(f):
     if not data or len(data) > 8 * 1024 * 1024:
         return None, ""
     return data, f.filename
+
+
+@router.get("/me/leave/count")
+def my_leave_count(start: str = "", end: str = "", leave_type: str = "", half_day: str = ""):
+    """นับวันลาแบบเดียวกับตอนบันทึก (ฟอร์มเรียกระหว่างพิมพ์)"""
+    from fastapi.responses import JSONResponse
+    from app.services.leave_stats import count_leave_days
+    sd, ed = parse_be_date(start), parse_be_date(end)
+    r = count_leave_days(sd, ed or sd, leave_type, half_day if half_day in ("am", "pm") else "")
+    return JSONResponse({"days": r["days"], "calendar": r["calendar"], "workday_rule": r["workday_rule"],
+                         "skipped": [be_date_input(d)[:5] + " " + (lb if len(lb) <= 14 else "วันหยุดราชการ") for d, lb in r["skipped"]]})
+
+
+@router.get("/me/leave/draft-preview")
+def my_leave_draft_preview(request: Request, db: Session = Depends(get_db), doc: str = "",
+                           leave_type: str = "ลากิจส่วนตัว", start_date: str = "", end_date: str = "",
+                           half_day: str = "", reason: str = "", contact: str = "", work_group: str = ""):
+    """ดูตัวอย่างใบลาจากข้อมูลในฟอร์ม (ยังไม่บันทึก)"""
+    from types import SimpleNamespace
+    from fastapi.responses import JSONResponse
+    from app.services.leave_stats import count_leave_days
+    pid = request.session.get("person_id")
+    sd = parse_be_date(start_date)
+    if not pid or not sd:
+        return JSONResponse({"ok": False, "msg": "กรอกวันที่เริ่มลาก่อน", "docs": [{"key": "form", "label": "ใบลา", "file": None}]})
+    ed = parse_be_date(end_date) or sd
+    hd = half_day if half_day in ("am", "pm") else ""
+    lv = SimpleNamespace(id=0, person_id=pid, leave_type=leave_type, start_date=sd, end_date=ed,
+                         days=count_leave_days(sd, ed, leave_type, hd)["days"], half_day=hd,
+                         reason=reason, contact=contact, work_group=work_group, status="draft",
+                         personnel_by=None, personnel_at=None, decided_at=None, director_by=None,
+                         created_at=datetime.now(), submitted_at=datetime.now(), year=None)
+    return _doc_preview_json(lambda: _leave_docx(db, lv), "ใบลา", None, doc)
 
 
 @router.post("/me/leave/submit")
@@ -1374,12 +1409,15 @@ async def my_leave_submit(request: Request, db: Session = Depends(get_db),
     if not sd:
         return RedirectResponse("/me/leave?err=กรอกวันที่เริ่มลา", status_code=303)
     ed = ed or sd
-    days = (ed - sd).days + 1 if ed >= sd else 1
     half_day = half_day if half_day in ("am", "pm") else ""
     if half_day and ed != sd:
         return RedirectResponse("/me/leave?err=ลาครึ่งวันได้เฉพาะวันเดียว (วันเริ่มกับวันสิ้นสุดต้องเป็นวันเดียวกัน)", status_code=303)
-    if half_day:
-        days = 0.5
+    if ed < sd:
+        return RedirectResponse("/me/leave?err=วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มลา", status_code=303)
+    from app.services.leave_stats import count_leave_days
+    days = count_leave_days(sd, ed, leave_type, half_day)["days"]
+    if not days:
+        return RedirectResponse("/me/leave?err=ช่วงวันที่เลือกไม่มีวันทำการ (เป็นวันหยุดทั้งหมด)", status_code=303)
     from app.services.leave_stats import HALF_LABEL
     half_txt = f" ({HALF_LABEL[half_day]})" if half_day else ""
     fdata, fname = await _read_upload(attachment)
@@ -1413,8 +1451,10 @@ def my_travel_page(request: Request, db: Session = Depends(get_db), msg: str = "
              .order_by(TravelRequest.submitted_at.desc()).all())
     teachers = (db.query(Person).filter(Person.active == True, Person.id != (pid or 0))  # noqa: E712
                 .order_by(Person.name).all())
+    from app.services.travel_cost import ITEMS, CAR_RATE
     return templates.TemplateResponse("academic_my_travel.html", {
         "request": request, "school": get_school(db), "trips": trips,
+        "me": db.get(Person, pid) if pid else None, "cost_items": ITEMS, "car_rate": CAR_RATE,
         "teachers": teachers, "my_pid": pid, "msg": msg, "err": err,
     })
 
@@ -1425,7 +1465,7 @@ async def my_travel_submit(request: Request, db: Session = Depends(get_db),
                            start_date: str = Form(""), end_date: str = Form(""),
                            purpose_type: str = Form(""), purpose_other: str = Form(""),
                            doc_ref: str = Form(""), doc_date: str = Form(""),
-                           reimburse: str = Form("no"), cost_types: list[str] = Form(default=[]),
+                           reimburse: str = Form(""), cost_types: list[str] = Form(default=[]),
                            car_plate: str = Form(""), cost_other: str = Form(""),
                            budget: str = Form(""), budget_words: str = Form(""),
                            substitute_person_id: str = Form(""),
@@ -1439,7 +1479,21 @@ async def my_travel_submit(request: Request, db: Session = Depends(get_db),
     if not (subject or "").strip() or not sd:
         return RedirectResponse("/me/travel?err=กรอกเรื่องและวันที่เริ่มให้ครบ", status_code=303)
     ed = ed or sd
-    days = (ed - sd).days + 1 if ed >= sd else 1
+    if ed < sd:
+        return RedirectResponse("/me/travel?err=วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่ม", status_code=303)
+    days = (ed - sd).days + 1
+    # ขอเบิกหรือไม่: ครูต้องเลือกเองทุกครั้ง (ระบบไม่เดาจากไฟล์ที่แนบ)
+    if reimburse not in ("yes", "no"):
+        return RedirectResponse("/me/travel?err=เลือกว่าไม่ขอเบิก หรือขอเบิกค่าใช้จ่าย", status_code=303)
+    cost = {}
+    if reimburse == "yes":
+        from app.services.travel_cost import parse_form, legacy_fields
+        parsed = parse_form(await request.form())
+        if not parsed["items"]:
+            return RedirectResponse("/me/travel?err=เลือกรายการค่าใช้จ่ายที่ขอเบิกอย่างน้อย 1 รายการ", status_code=303)
+        if parsed["err"]:
+            return RedirectResponse("/me/travel?err=" + parsed["err"], status_code=303)
+        cost = legacy_fields(parsed)
     tf_data, tf_name = await _read_upload(travel_form)    # ใบไปราชการที่กรอกแล้ว
     fdata, fname = await _read_upload(doc_attachment)      # เอกสารประกอบ (หนังสือเชิญ/คำสั่ง)
     tr = TravelRequest(
@@ -1447,9 +1501,10 @@ async def my_travel_submit(request: Request, db: Session = Depends(get_db),
         start_date=sd, end_date=ed, days=days,
         purpose_type=(purpose_type or "").strip(), purpose_other=(purpose_other or "").strip(),
         doc_ref=(doc_ref or "").strip(), doc_date=parse_be_date(doc_date),
-        reimburse=(reimburse or "no"), cost_types=",".join(cost_types),
-        car_plate=(car_plate or "").strip(), cost_other=(cost_other or "").strip(),
-        budget=_to_float(budget, 0.0), budget_words=(budget_words or "").strip(),
+        reimburse=reimburse, cost_types=cost.get("cost_types", ""),
+        car_plate=cost.get("car_plate", ""), cost_other=cost.get("cost_other", ""),
+        budget=cost.get("budget", 0.0), budget_words=cost.get("budget_words", ""),
+        cost_detail=cost.get("cost_detail", ""),
         substitute_person_id=_to_int(substitute_person_id, 0) or None,
         attachment=tf_data, attachment_name=tf_name,
         doc_attachment=fdata, doc_attachment_name=fname)
@@ -1625,6 +1680,41 @@ def my_travel_form_docx(tid: int, request: Request, db: Session = Depends(get_db
     if not tr or not _self_or_hr(request, tr.person_id):
         return RedirectResponse("/me/travel", status_code=303)
     return serve_generated(_travel_docx(db, tr), _DOCX)
+
+
+@router.get("/me/travel/baht-text")
+def my_travel_baht_text(amount: float = 0):
+    from fastapi.responses import JSONResponse
+    from app.thai_utils import bahttext
+    return JSONResponse({"text": bahttext(max(0.0, amount)) if amount else ""})
+
+
+@router.get("/me/travel/draft-preview")
+def my_travel_draft_preview(request: Request, db: Session = Depends(get_db), doc: str = ""):
+    """ดูตัวอย่างบันทึกขอไปราชการจากข้อมูลในฟอร์ม (ยังไม่บันทึก)"""
+    from types import SimpleNamespace
+    from fastapi.responses import JSONResponse
+    from app.services.travel_cost import parse_form, legacy_fields
+    q = request.query_params
+    pid = request.session.get("person_id")
+    sd = parse_be_date(q.get("start_date", ""))
+    if not pid or not sd:
+        return JSONResponse({"ok": False, "msg": "กรอกเรื่องและวันที่เริ่มก่อน",
+                             "docs": [{"key": "form", "label": "บันทึกขอไปราชการ", "file": None}]})
+    ed = parse_be_date(q.get("end_date", "")) or sd
+    reimb = q.get("reimburse", "")
+    cost = legacy_fields(parse_form(q)) if reimb == "yes" else {}
+    tr = SimpleNamespace(id=0, person_id=pid, subject=q.get("subject", ""), place=q.get("place", ""),
+                         start_date=sd, end_date=ed, days=max(1, (ed - sd).days + 1),
+                         purpose_type=q.get("purpose_type", ""), purpose_other=q.get("purpose_other", ""),
+                         doc_ref=q.get("doc_ref", ""), doc_date=parse_be_date(q.get("doc_date", "")),
+                         reimburse=reimb, cost_types=cost.get("cost_types", ""), car_plate=cost.get("car_plate", ""),
+                         cost_other=cost.get("cost_other", ""), budget=cost.get("budget", 0),
+                         budget_words=cost.get("budget_words", ""), cost_detail=cost.get("cost_detail", ""),
+                         substitute_person_id=_to_int(q.get("substitute_person_id", ""), 0) or None,
+                         status="draft", director_by=None, decided_at=None, personnel_by=None, personnel_at=None,
+                         submitted_at=datetime.now(), created_at=datetime.now(), note="")
+    return _doc_preview_json(lambda: _travel_docx(db, tr), "บันทึกขอไปราชการ", None, doc)
 
 
 @router.get("/me/travel/{tid}/preview")
