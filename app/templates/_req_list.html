@@ -1,0 +1,68 @@
+{# ส่วนร่วมของหน้ารายการคำขอ (ใบลา / ไปราชการ) ตั้ง lp_part ก่อน include: 'style' | 'tabs' | 'pager' #}
+{% if lp_part == 'style' %}
+<style>
+  .lp-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 16px}
+  .lp-head img{width:68px;height:68px;border-radius:18px;box-shadow:0 8px 20px rgba(15,23,42,.14)}
+  .lp-head .t{font-size:30px;font-weight:800;line-height:1.2;color:#0f172a}
+  .lp-head .s{color:#64748b;font-size:15.5px}
+  .lp-head .r{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+  .lp-nav{display:flex;gap:6px;border-bottom:2px solid #ccfbf1;margin-bottom:16px;flex-wrap:wrap}
+  .lp-nav a{padding:10px 22px;border-radius:14px 14px 0 0;text-decoration:none;font-weight:700;color:#334155;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+  .lp-nav a.on{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff}
+  .lp-box{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.05)}
+  .lp-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .lp-tabs a{flex:1;min-width:120px;text-align:center;text-decoration:none;font-weight:700;font-size:16px;padding:11px 14px;border-radius:999px;color:#334155;background:#f1f5f9}
+  .lp-tabs a b{margin-left:8px}
+  .lp-tabs a.t-pending{background:#fef3c7;color:#92400e}.lp-tabs a.t-returned{background:#ffedd5;color:#9a3412}
+  .lp-tabs a.t-personnel{background:#e0e7ff;color:#3730a3}.lp-tabs a.t-approved{background:#dcfce7;color:#166534}.lp-tabs a.t-rejected{background:#fee2e2;color:#b91c1c}
+  .lp-tabs a.on{box-shadow:inset 0 0 0 2px currentColor}
+  .lp-tabs a.t-all.on{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;box-shadow:none}
+  .lp-filter{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .lp-filter input,.lp-filter select{flex:1;min-width:160px}
+  .lp-filter input[type=search]{flex:2}
+  .lp-list{display:grid;gap:12px}
+  .lp-card{position:relative;display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1.3fr) auto;gap:16px;align-items:center;
+    background:#fff;border-radius:18px;padding:14px 18px 14px 22px;box-shadow:0 1px 3px rgba(15,23,42,.07),0 6px 18px rgba(15,23,42,.05);overflow:hidden}
+  .lp-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--bar,#cbd5e1)}
+  .lp-card>img{width:62px;height:62px;border-radius:16px;box-shadow:0 6px 14px rgba(15,23,42,.13)}
+  .lp-card .nm{font-size:19px;font-weight:800;color:#0f172a;line-height:1.3}
+  .lp-card .tag{display:inline-block;margin-top:4px;background:#f1f5f9;color:#334155;border-radius:999px;padding:2px 12px;font-size:13.5px;font-weight:600}
+  .lp-card .when{font-size:15.5px;font-weight:600;color:#1e293b;border-left:1px solid #e2e8f0;padding-left:16px}
+  .lp-card .when small{display:block;color:#64748b;font-weight:500;font-size:13px;margin-top:2px}
+  .lp-card .stt .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px}
+  .lp-card .stt small{display:block;color:#64748b;font-size:13px;margin-top:5px}
+  .lp-card .act{display:grid;gap:6px;justify-items:end}
+  .lp-card .act .btn{padding:10px 18px;border-radius:12px;font-size:15px;white-space:nowrap}
+  .lp-card .act a.reg{font-size:13.5px;font-weight:700;color:#0f766e}
+  .lp-card .fin{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(135deg,#fffbeb,#fef3c7);border-radius:14px;padding:10px 14px;margin:2px 0 0}
+  .lp-card .fin.ok{background:linear-gradient(135deg,#ecfdf5,#d1fae5)}
+  .lp-card .fin b{flex:1;min-width:180px}
+  .lp-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,#f0fdfa,#eff6ff);border-radius:14px;padding:12px 16px;margin-top:14px;font-size:14.5px}
+  .lp-pager{display:flex;gap:6px;align-items:center}
+  .lp-pager a,.lp-pager span{min-width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:#fff;text-decoration:none;font-weight:700;color:#334155;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+  .lp-pager span.on{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff}
+  .lp-empty{text-align:center;color:#64748b;padding:30px 10px}
+  @media(max-width:1100px){.lp-card{grid-template-columns:auto 1fr auto}.lp-card .when{grid-column:2/3;border-left:0;padding-left:0}.lp-card .stt{grid-column:2/3}.lp-card .act{grid-column:3/4;grid-row:1/4}}
+  @media(max-width:640px){.lp-card{grid-template-columns:auto 1fr}.lp-card>img{width:48px;height:48px}.lp-card .when,.lp-card .stt,.lp-card .act{grid-column:1/-1;grid-row:auto}
+    .lp-card .act{justify-items:stretch}.lp-head .t{font-size:24px}.lp-head .r{margin-left:0}.lp-tabs a{min-width:calc(50% - 5px);font-size:14.5px}}
+</style>
+{% elif lp_part == 'tabs' %}
+{% set qs = '&q=' ~ (q|urlencode) ~ '&month=' ~ month ~ (('&ltype=' ~ (ltype|urlencode)) if ltype else '') %}
+<div class="lp-tabs">
+  {% for k, lb in [('all','ทั้งหมด'),('pending','รอบุคคลตรวจ'),('returned','ส่งกลับให้แก้'),('personnel','รอ ผอ.'),('approved','อนุมัติแล้ว'),('rejected','ไม่อนุมัติ')] %}
+  {% if k in ('all','pending','personnel','approved') or counts.get(k) %}
+  <a class="t-{{ k }} {{ 'on' if status == k }}" href="?status={{ k }}{{ qs }}">{{ lb }}<b>{{ counts.get(k, 0) }}</b></a>
+  {% endif %}{% endfor %}
+</div>
+{% elif lp_part == 'pager' %}
+{% set qs = '&status=' ~ status ~ '&q=' ~ (q|urlencode) ~ '&month=' ~ month ~ (('&ltype=' ~ (ltype|urlencode)) if ltype else '') %}
+<div class="lp-foot">
+  <span><svg class="icon"><use href="#ic-info"/></svg> {{ lp_note }}</span>
+  <span style="display:flex; align-items:center; gap:12px;">{% if total_shown %}<span class="muted">แสดง {{ first }} ถึง {{ last }} จาก {{ total_shown }} รายการ</span>{% endif %}
+  {% if pages > 1 %}<span class="lp-pager">
+    {% if page > 1 %}<a href="?page={{ page - 1 }}{{ qs }}" aria-label="ก่อนหน้า">‹</a>{% endif %}
+    {% for n in range(1, pages + 1) %}{% if n == page %}<span class="on">{{ n }}</span>{% elif n <= 2 or n > pages - 2 or (n - page)|abs <= 1 %}<a href="?page={{ n }}{{ qs }}">{{ n }}</a>{% endif %}{% endfor %}
+    {% if page < pages %}<a href="?page={{ page + 1 }}{{ qs }}" aria-label="ถัดไป">›</a>{% endif %}
+  </span>{% endif %}</span>
+</div>
+{% endif %}

@@ -122,6 +122,14 @@
   </div>
 </div>
 {% endif %}
+{% if not (request.session.get('director') and not request.session.get('owner')) %}
+<details class="rv-card" style="padding:12px 20px;">
+  <summary style="cursor:pointer; font-weight:700; color:#64748b;"><svg class="icon"><use href="#ic-settings"/></svg> จัดการคำขอ</summary>
+  <form method="post" action="{{ rv_base }}/{{ r.id }}/delete" style="margin:10px 0 0;" onsubmit="return confirm('ลบคำขอนี้? ถ้าอนุมัติแล้ว รายการในทะเบียนที่เชื่อมกันจะถูกลบด้วย');">
+    <button class="btn sm red" type="submit"><svg class="icon"><use href="#ic-trash"/></svg> ลบคำขอ</button>
+  </form>
+</details>
+{% endif %}
 {% if rv_files %}
 <div class="rv-card">
   <h2><svg class="icon"><use href="#ic-folder"/></svg> เอกสารแนบ</h2>

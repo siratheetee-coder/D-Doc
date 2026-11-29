@@ -1,66 +1,58 @@
 {% extends "base.html" %}
-{% block title %}ขอไปราชการที่รออนุมัติ{% endblock %}
+{% block title %}คำขอไปราชการ{% endblock %}
 {% block content %}
-{% if request.query_params.get('status') in ['pending','personnel'] %}<div class="alert">ตัวกรอง: {{ 'รอบุคคลตรวจ' if request.query_params.get('status') == 'pending' else 'รอ ผอ. อนุมัติ' }} <a href="/hr/travel-requests">ดูทุกสถานะ</a></div>{% endif %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">งานบุคคล อนุมัติไปราชการ</div>
-    <span class="hero-title">คำขอไปราชการที่ครูส่งเข้าระบบ</span>
-    <div class="hero-meta">{{ school.name or "" }}{% if n_pending %} รออนุมัติ {{ n_pending }} รายการ{% endif %}</div>
+{% set lp_part = 'style' %}{% include "_req_list.html" %}
+{% set ltype = '' %}
+<div class="lp-head">
+  <img src="/static/images/home3d/trip.png" alt="">
+  <div><div class="t">ไปราชการ</div><div class="s">คำขอ เอกสาร และการเบิกค่าเดินทาง</div></div>
+  <div class="r">
+    <a class="btn green" href="/hr/travel#add"><svg class="icon"><use href="#ic-plus"/></svg> บันทึกไปราชการแทน</a>
   </div>
 </div>
+<nav class="lp-nav"><a class="on" href="/hr/travel-requests">คำขอไปราชการ</a><a href="/hr/travel">ทะเบียนไปราชการ</a></nav>
 
 {% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
 {% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
 
-<div class="card">
-  {% if reqs %}
-  <div class="table-wrap">
-  <table class="stack-sm">
-    <thead><tr><th>ผู้ขอ</th><th>เรื่อง</th><th>สถานที่</th><th>ตั้งแต่</th><th>ถึง</th><th>วัน</th><th>งบ</th><th>สถานะ</th><th>พิจารณา</th></tr></thead>
-    <tbody>
-    {% for r in reqs %}
-      {% set st = {'pending':('รอบุคคลตรวจ','#fef9c3','#854d0e'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af'), 'returned':('ส่งกลับให้แก้','#ffedd5','#9a3412'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(r.status, ('รอบุคคลตรวจ','#fef9c3','#854d0e')) %}
-      <tr>
-        <td data-label="ผู้ขอ" style="white-space:nowrap; font-weight:600;">{{ r.person.name if r.person else '-' }}</td>
-        <td data-label="เรื่อง">{{ r.subject }}{% if r.note %}<div class="muted" style="font-size:12px;">{{ r.note }}</div>{% endif %}</td>
-        <td data-label="สถานที่">{{ r.place or '-' }}</td>
-        <td data-label="ตั้งแต่" style="white-space:nowrap;">{{ be_date(r.start_date) }}</td>
-        <td data-label="ถึง" style="white-space:nowrap;">{{ be_date(r.end_date) }}</td>
-        <td data-label="วัน" class="center">{{ r.days|int }}</td>
-        <td data-label="งบ" class="center">{{ '{:,.0f}'.format(r.budget or 0) }}</td>
-        <td data-label="สถานะ"><span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }}; padding:2px 9px; border-radius:6px; white-space:nowrap;">{{ st[0] }}</span>
-          {% if r.comment %}<div class="muted" style="font-size:12px;">{{ r.comment }}</div>{% endif %}</td>
-        <td data-label="พิจารณา" class="stack-full">
-          <div style="display:flex; gap:6px; margin-bottom:6px;">
-            {% if doc_preview_on() %}<button class="btn sm" type="button" data-dp-open="/me/travel/{{ r.id }}/preview" data-dp-title="ไปราชการ {{ r.person.name if r.person else '' }}"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่าง</button>{% endif %}
-            <a class="btn sm soft" href="/me/travel/{{ r.id }}/form.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์บันทึก</a>
-            {% if r.attachment_name %}<a class="btn sm" href="/me/travel/{{ r.id }}/file" target="_blank" rel="noopener">📎 ใบไปราชการ</a>{% endif %}
-            {% if r.doc_attachment_name %}<a class="btn sm" href="/me/travel/{{ r.id }}/doc" target="_blank" rel="noopener">📎 เอกสารประกอบ</a>{% endif %}
-          </div>
-          {% if r.status == 'pending' %}
-          <form method="post" action="/hr/travel-requests/{{ r.id }}/decide" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:0;">
-            <input name="comment" value="{{ r.personnel_comment or '' }}" placeholder="ความเห็นบุคคล" style="width:130px;">
-            <button class="btn sm green" type="submit" name="status" value="forward">ส่งต่อ ผอ.</button>
-            <button class="btn sm red" type="submit" name="status" value="rejected">ไม่อนุมัติ</button>
-          </form>
-          {% elif r.status == 'personnel' %}
-          <div class="muted" style="font-size:13px;">ส่งต่อ ผอ. แล้ว รออนุมัติ <a href="/hr/travel-requests/{{ r.id }}">ดูรายละเอียด</a></div>
-          {% else %}
-          <a class="btn sm gray" href="/hr/travel-requests/{{ r.id }}">ดูรายละเอียด</a>
-          {% endif %}
-          <form method="post" action="/hr/travel-requests/{{ r.id }}/delete" style="margin:6px 0 0;"
-                onsubmit="return confirm('ลบคำขอนี้? (ถ้าอนุมัติแล้ว จะลบรายการในทะเบียนไปราชการที่ผูกกันด้วย)');">
-            <button class="btn sm gray" type="submit" style="color:#dc2626;"><svg class="icon"><use href="#ic-trash"/></svg> ลบคำขอ</button>
-          </form>
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
+<div class="lp-box">
+  {% set lp_part = 'tabs' %}{% include "_req_list.html" %}
+  <form class="lp-filter" method="get">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="ค้นหาชื่อ เรื่อง หรือสถานที่">
+    <select name="month" onchange="this.form.submit()"><option value="">ทุกเดือน</option>{% for v, lb in months %}<option value="{{ v }}" {{ 'selected' if v == month }}>{{ lb }}</option>{% endfor %}</select>
+  </form>
+
+  <div class="lp-list">
+  {% for r in reqs %}
+    {% set st = {'pending':('รอบุคคลตรวจ','#fef3c7','#92400e','#f59e0b','ขั้นถัดไป: ตรวจข้อมูลและส่งต่อ ผอ.'), 'returned':('ส่งกลับให้แก้','#ffedd5','#9a3412','#f97316','รอผู้ขอแก้ไขแล้วส่งใหม่'), 'personnel':('รอ ผอ. อนุมัติ','#e0e7ff','#3730a3','#8b5cf6','ขั้นถัดไป: รอ ผอ. พิจารณาอนุมัติ'), 'approved':('อนุมัติแล้ว','#dcfce7','#166534','#22c55e',''), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c','#ef4444','')}.get(r.status, ('รอบุคคลตรวจ','#fef3c7','#92400e','#f59e0b','')) %}
+    <article class="lp-card" style="--bar:{{ st[3] }};">
+      <img src="/static/images/home3d/trip.png" alt="">
+      <div><div class="nm">{{ r.subject or 'ไปราชการ' }}</div><span class="tag">{{ r.person.name if r.person else '-' }}</span></div>
+      <div class="when">{{ be_date(r.start_date) }}{% if r.end_date and r.end_date != r.start_date %} ถึง {{ be_date(r.end_date) }}{% endif %}  {{ r.days|int }} วัน
+        <small>{{ r.place or '' }}</small>
+        <small style="font-weight:600; color:{{ '#047857' if r.reimburse == 'yes' else '#64748b' }};">{{ ('ขอเบิก ' ~ '{:,.2f}'.format(r.budget or 0) ~ ' บาท') if r.reimburse == 'yes' else 'ไม่ขอเบิกค่าใช้จ่าย' }}</small></div>
+      <div class="stt"><span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span>
+        <small>{% if r.status == 'approved' %}ได้รับอนุมัติแล้ว{% if r.decided_at %} ({{ be_date(r.decided_at) }}){% endif %}{% elif r.status == 'rejected' %}{{ r.comment or 'ไม่อนุมัติ' }}{% elif r.status == 'returned' %}{{ r.personnel_comment }}{% else %}{{ st[4] }}{% endif %}</small></div>
+      <div class="act">
+        <a class="btn {{ 'green' if r.status == 'pending' else 'ghost' }}" href="/hr/travel-requests/{{ r.id }}">{{ 'ตรวจคำขอ' if r.status == 'pending' else 'เปิดรายละเอียด' }} <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
+        {% if r.record_id %}<a class="reg" href="/hr/travel?year={{ (r.start_date.year + 543) if r.start_date else '' }}#rec-{{ r.record_id }}">✓ ลงทะเบียนแล้ว ↗</a>{% endif %}
+      </div>
+      {% set f = fin.get(r.id) %}
+      {% if f %}
+      <div class="fin {{ 'ok' if f[0] == 'paid' }}">
+        <img src="/static/images/home3d/f_loans.png" alt="" style="width:40px; height:40px;">
+        {% if f[0] == 'none' %}<b>การเงิน: ยังไม่ได้ทำเรื่องเบิก</b><a class="btn sm green" href="/finance/disburse?travel={{ r.id }}">ทำเรื่องเบิกค่าเดินทาง <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
+        {% elif f[0] == 'memo' %}<b>การเงิน: ทำเรื่องเบิกแล้ว ยังไม่ได้จ่าย</b><a class="btn sm ghost" href="/finance/disburse/{{ f[1].id }}">เปิดบันทึกขอเบิก</a>
+        {% else %}<b>การเงิน: จ่ายแล้ว</b><a class="btn sm ghost" href="/finance/disburse/{{ f[1].id }}">เปิดบันทึกขอเบิก</a>{% endif %}
+      </div>
+      {% endif %}
+    </article>
   {% else %}
-  <p class="muted" style="margin:0;">ยังไม่มีคำขอไปราชการที่ครูส่งเข้ามา</p>
-  {% endif %}
+    <div class="lp-empty">{{ 'ยังไม่มีคำขอไปราชการที่ครูส่งเข้ามา' if not counts.all else 'ไม่มีคำขอตามที่เลือก' }}</div>
+  {% endfor %}
+  </div>
+  {% set lp_note = 'อนุมัติไปราชการแล้ว ยังไม่ถือว่าจ่ายเงินแล้ว สถานะการเงินดึงจากบันทึกขอเบิกและทะเบียนคุมเงินจริง' %}
+  {% set lp_part = 'pager' %}{% include "_req_list.html" %}
 </div>
 {% endblock %}

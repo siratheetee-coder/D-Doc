@@ -45,4 +45,4 @@ def test_staff_page_summary_chip_filter_and_edit_box(env):
     html = env.get('/hr/staff?incomplete=1').text
     assert 'ครูไม่ครบ ทดสอบ' in html and 'ครูครบ ทดสอบ' not in html
     html = env.get(f'/hr/staff?edit={bid}').text
-    assert 'ข้อมูลของ ครูไม่ครบ ทดสอบ: ครบ 1 จาก 8 รายการ' in html and 'อัปโหลดลายเซ็น' in html
+    assert 'กรอกข้อมูลอีก 7 รายการ' in html and '1/8' in html and 'อัปโหลดลายเซ็น' in html

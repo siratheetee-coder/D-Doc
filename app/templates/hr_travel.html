@@ -18,7 +18,7 @@
   </div>
 </div>
 
-<div class="card">
+<div class="card" id="add">
   <h2><svg class="icon"><use href="#ic-plus"/></svg> บันทึกการไปราชการ</h2>
   <form method="post" action="/hr/travel/add">
     <input type="hidden" name="year" value="{{ year }}">
@@ -65,7 +65,7 @@
     <thead><tr><th>บุคลากร</th><th>เรื่อง</th><th>สถานที่</th><th>ช่วงวันที่</th><th class="right">วัน</th><th class="right">ค่าใช้จ่าย</th><th></th></tr></thead>
     <tbody>
     {% for r in records %}
-      <tr>
+      <tr id="rec-{{ r.id }}">
         <td data-label="บุคลากร">{{ r.person.name if r.person else '-' }}</td>
         <td data-label="เรื่อง">{{ r.subject }}</td>
         <td data-label="สถานที่">{{ r.place }}</td>

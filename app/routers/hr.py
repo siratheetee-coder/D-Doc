@@ -428,22 +428,60 @@ def hr_certificate_docx(pid: int, db: Session = Depends(get_db)):
 
 
 # ==================== ใบลาที่ครูส่งเข้าระบบ (อนุมัติ + แจ้งผล) ====================
+_ST_ORDER = {"pending": 0, "returned": 1, "personnel": 2, "approved": 3, "rejected": 4}
+_TH_MONTH = ["", "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม",
+             "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
+_PER_PAGE = 20
+
+
+def _req_list(request, rows, text_of, date_of, extra_ok=None):
+    """กรองคำขอตามแท็บสถานะ ค้นหา เดือน + นับจำนวนแต่ละแท็บ + แบ่งหน้า"""
+    qp = request.query_params
+    status = qp.get("status") or "all"
+    q = (qp.get("q") or "").strip().lower()
+    month = qp.get("month") or ""
+    months = sorted({(d.year, d.month) for d in (date_of(r) for r in rows) if d}, reverse=True)
+
+    def keep(r, ignore_status=False):
+        if not ignore_status and status != "all" and r.status != status:
+            return False
+        if q and q not in text_of(r).lower():
+            return False
+        d = date_of(r)
+        if month and not (d and f"{d.year}-{d.month:02d}" == month):
+            return False
+        return extra_ok(r) if extra_ok else True
+    counts = {"all": 0}
+    for r in rows:
+        if keep(r, ignore_status=True):
+            counts["all"] += 1
+            counts[r.status] = counts.get(r.status, 0) + 1
+    shown = [r for r in rows if keep(r)]
+    shown.sort(key=lambda r: (_ST_ORDER.get(r.status, 9), -(r.submitted_at.timestamp() if r.submitted_at else 0)))
+    try:
+        page = max(1, int(qp.get("page") or 1))
+    except ValueError:
+        page = 1
+    pages = max(1, -(-len(shown) // _PER_PAGE))
+    page = min(page, pages)
+    return {"reqs": shown[(page - 1) * _PER_PAGE: page * _PER_PAGE], "total_shown": len(shown),
+            "counts": counts, "status": status, "q": qp.get("q") or "", "month": month, "page": page, "pages": pages,
+            "first": (page - 1) * _PER_PAGE + 1 if shown else 0, "last": min(page * _PER_PAGE, len(shown)),
+            "months": [(f"{y}-{m:02d}", f"{_TH_MONTH[m]} {y + 543}") for y, m in months]}
+
+
 @router.get("/hr/leave-requests", response_class=HTMLResponse)
 def leave_requests_page(request: Request, db: Session = Depends(get_db), msg: str = "", err: str = ""):
-    query = db.query(LeaveRequest)
-    selected_status = request.query_params.get('status')
-    if selected_status in ('pending', 'personnel'):
-        query = query.filter(LeaveRequest.status == selected_status)
-    reqs = query.all()
-    reqs.sort(key=lambda r: (r.status != "pending", r.submitted_at or datetime.min), reverse=False)
-    # pending ก่อน แล้วเรียงใหม่->เก่า
-    reqs.sort(key=lambda r: (r.status != "pending", -(r.submitted_at.timestamp() if r.submitted_at else 0)))
-    n_pending = sum(1 for r in reqs if r.status == "pending")
-    from app.services.leave_stats import leave_stats, HALF_LABEL
-    stats = {r.id: _req_stats(db, r) for r in reqs if r.status in ("pending", "personnel")}
+    ltype = request.query_params.get("ltype") or ""
+    rows = db.query(LeaveRequest).all()
+    ctx = _req_list(request, rows, lambda r: (r.person.name if r.person else ""), lambda r: r.start_date,
+                    (lambda r: (r.leave_type or "") == ltype) if ltype else None)
+    from app.services.leave_stats import HALF_LABEL
+    stats = {r.id: _req_stats(db, r) for r in ctx["reqs"] if r.status in ("pending", "personnel")}
+    types = sorted({r.leave_type for r in rows if r.leave_type})
     return templates.TemplateResponse("hr_leave_requests.html", {
-        "request": request, "school": get_school(db), "reqs": reqs,
-        "n_pending": n_pending, "be_date": be_date_input, "msg": msg, "err": err,
+        "request": request, "school": get_school(db), **ctx, "ltype": ltype, "types": types,
+        "be_date": be_date_input, "msg": msg, "err": err,
         "stats": stats, "half_label": HALF_LABEL,
         "times_limit": (getattr(get_school(db), "leave_times_limit", None) or 6),
     })
@@ -703,17 +741,20 @@ def leave_request_delete(lid: int, db: Session = Depends(get_db)):
 # ==================== ขอไปราชการที่ครูส่งเข้าระบบ (อนุมัติ + ลงทะเบียน + แจ้ง) ====================
 @router.get("/hr/travel-requests", response_class=HTMLResponse)
 def travel_requests_page(request: Request, db: Session = Depends(get_db), msg: str = "", err: str = ""):
-    query = db.query(TravelRequest)
-    selected_status = request.query_params.get('status')
-    if selected_status in ('pending', 'personnel'):
-        query = query.filter(TravelRequest.status == selected_status)
-    reqs = query.all()
-    reqs.sort(key=lambda r: (r.status != "pending",
-                             -(r.submitted_at.timestamp() if r.submitted_at else 0)))
-    n_pending = sum(1 for r in reqs if r.status == "pending")
+    rows = db.query(TravelRequest).all()
+    ctx = _req_list(request, rows, lambda r: f"{r.person.name if r.person else ''} {r.subject or ''} {r.place or ''}",
+                    lambda r: r.start_date)
+    # การเงิน: คำขอที่อนุมัติและขอเบิก ทำเรื่องเบิกแล้วหรือยัง จ่ายแล้วหรือยัง (จากข้อมูลจริง)
+    from app.models import DisburseMemo, FinanceTxn
+    fin = {}
+    for r in ctx["reqs"]:
+        if r.status == "approved" and r.reimburse == "yes":
+            m = db.query(DisburseMemo).filter_by(travel_request_id=r.id).order_by(DisburseMemo.id.desc()).first()
+            paid = bool(m and db.query(FinanceTxn.id).filter_by(disburse_id=m.id).first())
+            fin[r.id] = ("paid" if paid else "memo" if m else "none", m)
     return templates.TemplateResponse("hr_travel_requests.html", {
-        "request": request, "school": get_school(db), "reqs": reqs,
-        "n_pending": n_pending, "be_date": be_date_input, "msg": msg, "err": err,
+        "request": request, "school": get_school(db), **ctx, "fin": fin,
+        "be_date": be_date_input, "msg": msg, "err": err,
     })
 
 

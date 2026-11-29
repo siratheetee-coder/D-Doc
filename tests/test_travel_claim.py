@@ -37,7 +37,7 @@ def test_travel_to_finance_claim_and_duplicate_submission(env,tmp_path):
     assert f'/hr/travel-requests/{ids["yes"]}' in detail.text
     (out/'claim-detail.html').write_text(detail.text,encoding='utf-8')
     hr=env.get(f'/hr/travel-requests/{ids["yes"]}')
-    assert 'เปิดบันทึกขอเบิก' in hr.text and 'ยังไม่มีรายการจ่ายในทะเบียนคุมเงิน' in hr.text
+    assert 'เปิดบันทึกขอเบิก' in hr.text and 'ยังไม่ได้จ่าย' in hr.text
     (out/'travel-after.html').write_text(hr.text,encoding='utf-8')
     with tn.session_for(tid) as db:
         assert db.query(DisburseMemo).filter_by(travel_request_id=ids['yes']).count()==1
