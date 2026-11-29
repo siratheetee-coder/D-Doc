@@ -1,0 +1,20 @@
+{# สถิติการลาในรอบครึ่งปี ใช้: {% set ls = stats %}{% include "_leave_stats.html" %} #}
+{% set c = {'ok':('#ecfdf5','#166534','อยู่ในเกณฑ์'), 'near':('#fffbeb','#92400e','ใกล้ถึงเกณฑ์'), 'over':('#fef2f2','#b91c1c','เกินเกณฑ์')}[ls.level] %}
+<div class="lvs" style="border-radius:16px; padding:14px 16px; background:linear-gradient(135deg,{{ c[0] }},#fff);">
+  <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; align-items:center;">
+    <b>สถิติลาป่วยและลากิจ{{ title_suffix or '' }}</b>
+    <span class="pill" style="background:{{ c[0] }}; color:{{ c[1] }}; font-weight:700;">{{ c[2] }}</span>
+  </div>
+  <div class="muted" style="font-size:13px;">รอบ {{ ls.label }}{% if ls.with_current %} (รวมใบลานี้){% endif %}</div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+    <div style="flex:1; min-width:130px; background:#fff; border-radius:12px; padding:10px 12px; box-shadow:0 1px 3px rgba(15,23,42,.06);">
+      <div class="muted" style="font-size:12.5px;">จำนวนครั้ง</div>
+      <div style="font-size:24px; font-weight:800; color:{{ '#b91c1c' if ls.times_level == 'over' else '#92400e' if ls.times_level == 'near' else '#1e3a8a' }};">{{ ls.times }} <small style="font-size:14px; font-weight:500; color:#64748b;">จาก {{ ls.times_limit }} ครั้ง</small></div>
+    </div>
+    <div style="flex:1; min-width:130px; background:#fff; border-radius:12px; padding:10px 12px; box-shadow:0 1px 3px rgba(15,23,42,.06);">
+      <div class="muted" style="font-size:12.5px;">จำนวนวัน</div>
+      <div style="font-size:24px; font-weight:800; color:{{ '#b91c1c' if ls.days_level == 'over' else '#92400e' if ls.days_level == 'near' else '#1e3a8a' }};">{{ ls.days_txt }} <small style="font-size:14px; font-weight:500; color:#64748b;">จาก {{ ls.day_limit }} วัน</small></div>
+    </div>
+  </div>
+  <div class="muted" style="font-size:12.5px; margin-top:8px;">นับลาป่วยและลากิจที่อนุมัติแล้ว{% if ls.pending %} รวมใบที่รออนุมัติ {{ ls.pending }} ใบ{% endif %} ลาครึ่งวันนับเป็น 1 ครั้ง 0.5 วัน</div>
+</div>

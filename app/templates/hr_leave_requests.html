@@ -13,6 +13,16 @@
 {% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
 {% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
 
+<div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+  <div><b>เกณฑ์ลาป่วยและลากิจต่อครึ่งปี</b>
+    <div class="muted" style="font-size:13px;">ระบบเตือนเมื่อใกล้หรือเกิน {{ times_limit }} ครั้ง หรือ 23 วัน (1 ต.ค. ถึง 31 มี.ค. และ 1 เม.ย. ถึง 30 ก.ย.)</div></div>
+  <form method="post" action="/hr/leave-limit" style="display:flex; gap:6px; align-items:center; margin:0;">
+    <label style="margin:0;">จำนวนครั้ง</label>
+    <input name="times_limit" type="number" min="1" max="60" value="{{ times_limit }}" style="width:80px;">
+    <button class="btn sm" type="submit">บันทึก</button>
+  </form>
+</div>
+
 <div class="card">
   {% if reqs %}
   <div class="table-wrap">
@@ -22,11 +32,12 @@
     {% for r in reqs %}
       {% set st = {'pending':('รอบุคคลตรวจ','#fef9c3','#854d0e'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(r.status, ('รอบุคคลตรวจ','#fef9c3','#854d0e')) %}
       <tr>
-        <td data-label="ผู้ลา" style="white-space:nowrap; font-weight:600;">{{ r.person.name if r.person else '-' }}</td>
+        <td data-label="ผู้ลา" style="white-space:nowrap; font-weight:600;">{{ r.person.name if r.person else '-' }}
+          {% set ls = stats.get(r.id) %}{% if ls %}<div style="font-size:12px; font-weight:600; color:{{ '#b91c1c' if ls.level == 'over' else '#92400e' if ls.level == 'near' else '#64748b' }};">ครึ่งปีนี้ {{ ls.times }} ครั้ง {{ ls.days_txt }} วัน{% if ls.with_current %} (รวมใบนี้){% endif %}</div>{% endif %}</td>
         <td data-label="ประเภท" style="white-space:nowrap;">{{ r.leave_type }}</td>
         <td data-label="ตั้งแต่" style="white-space:nowrap;">{{ be_date(r.start_date) }}</td>
         <td data-label="ถึง" style="white-space:nowrap;">{{ be_date(r.end_date) }}</td>
-        <td data-label="วัน" class="center">{{ r.days|int }}</td>
+        <td data-label="วัน" class="center">{{ '%g'|format(r.days or 0) }}{% if r.half_day in half_label %}<div class="muted" style="font-size:12px;">{{ half_label[r.half_day] }}</div>{% endif %}</td>
         <td data-label="เหตุผล">{{ r.reason or '-' }}</td>
         <td data-label="ติดต่อ" style="font-size:13px;">{{ r.contact or '-' }}</td>
         <td data-label="สถานะ"><span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }}; padding:2px 9px; border-radius:6px; white-space:nowrap;">{{ st[0] }}</span>

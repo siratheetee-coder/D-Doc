@@ -898,12 +898,12 @@
       window.showToast = function(msg, opts){
         opts = opts || {};
         var t = document.createElement('div');
-        t.className = 'toast' + (opts.warn ? ' warn' : '');
+        t.className = 'toast' + (opts.warn ? ' warn' : '') + ((msg || '').length > 38 ? ' long' : '');
         if(!opts.warn){ var ck=document.createElement('span'); ck.textContent='✔'; t.appendChild(ck); }
         var s=document.createElement('span'); s.textContent = msg || 'บันทึกแล้ว'; t.appendChild(s);
         ensure().appendChild(t);
         requestAnimationFrame(function(){ t.classList.add('show'); });
-        setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ t.remove(); }, 320); }, opts.ms || 2600);
+        setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ t.remove(); }, 320); }, opts.ms || ((msg || '').length > 38 ? 4200 : 2600));
         return t;
       };
       // แปลงแบนเนอร์ "บันทึกแล้ว/สำเร็จ" (สีเขียว บรรทัดเดียว) ให้เด้งเป็น toast แล้วเอาแบนเนอร์ออก

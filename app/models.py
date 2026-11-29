@@ -47,6 +47,7 @@ class School(Base):
     academic_head_name = Column(String, default="")    # หัวหน้าฝ่ายวิชาการ (ผู้ลงนามคนที่ 2 บนปก ปพ.5)
     academic_head_email = Column(String, default="")   # อีเมลหัวหน้าฝ่ายวิชาการ (รับแจ้งส่งแผนการสอน)
     hr_head_email = Column(String, default="")          # อีเมลหัวหน้าฝ่ายบุคคล (รับแจ้งใบลา)
+    leave_times_limit = Column(Integer, default=6)       # เกณฑ์จำนวนครั้งลาป่วย+ลากิจต่อครึ่งปี (โรงเรียนตั้งเอง)
     director_email = Column(String, default="")         # อีเมล ผอ./รองผอ. (รับแจ้งเรื่องที่รอลงนาม)
     wht_track_from = Column(String, default="")         # เริ่มคุมภาษีหัก ณ ที่จ่ายในบัญชีตั้งแต่วันที่ (YYYY-MM-DD) ว่าง = ยังไม่คุม
     thai_digits = Column(Boolean, default=False)        # เอกสาร Word ใช้เลขไทย (แปลงตอนดาวน์โหลด serve_generated)
@@ -2633,6 +2634,7 @@ class LeaveRequest(Base):
     reason = Column(Text, default="")
     contact = Column(String, default="")           # ที่อยู่/เบอร์ติดต่อระหว่างลา
     work_group = Column(String, default="")        # กลุ่มงาน/กลุ่มสาระ (กรอกในใบลา)
+    half_day = Column(String, default="")          # "" เต็มวัน / am ครึ่งวันเช้า / pm ครึ่งวันบ่าย
     # สเตจ: pending(รอบุคคล) / personnel(บุคคลผ่าน รอ ผอ.) / approved / rejected
     status = Column(String, default="pending")
     comment = Column(Text, default="")             # ความเห็น ผอ. (ผู้อนุญาต)

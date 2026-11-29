@@ -1341,8 +1341,11 @@ def my_leave_page(request: Request, db: Session = Depends(get_db), msg: str = ""
     pid = request.session.get("person_id")
     plans = (db.query(LeaveRequest).filter(LeaveRequest.person_id == (pid or 0))
              .order_by(LeaveRequest.submitted_at.desc()).all())
+    from app.services.leave_stats import leave_stats, HALF_LABEL
+    stats = leave_stats(db, pid) if pid else None
     return templates.TemplateResponse("academic_my_leave.html", {
-        "request": request, "school": get_school(db), "leaves": plans,
+        "request": request, "school": get_school(db), "leaves": plans, "stats": stats,
+        "half_label": HALF_LABEL,
         "my_pid": pid, "be_date": be_date_input, "msg": msg, "err": err,
     })
 
@@ -1361,7 +1364,8 @@ async def _read_upload(f):
 async def my_leave_submit(request: Request, db: Session = Depends(get_db),
                           leave_type: str = Form("ลากิจ"), start_date: str = Form(""),
                           end_date: str = Form(""), reason: str = Form(""), contact: str = Form(""),
-                          work_group: str = Form(""), attachment: UploadFile = File(None)):
+                          work_group: str = Form(""), half_day: str = Form(""),
+                          attachment: UploadFile = File(None)):
     from app.models import LeaveRequest
     pid = request.session.get("person_id")
     if not pid:
@@ -1371,9 +1375,16 @@ async def my_leave_submit(request: Request, db: Session = Depends(get_db),
         return RedirectResponse("/me/leave?err=กรอกวันที่เริ่มลา", status_code=303)
     ed = ed or sd
     days = (ed - sd).days + 1 if ed >= sd else 1
+    half_day = half_day if half_day in ("am", "pm") else ""
+    if half_day and ed != sd:
+        return RedirectResponse("/me/leave?err=ลาครึ่งวันได้เฉพาะวันเดียว (วันเริ่มกับวันสิ้นสุดต้องเป็นวันเดียวกัน)", status_code=303)
+    if half_day:
+        days = 0.5
+    from app.services.leave_stats import HALF_LABEL
+    half_txt = f" ({HALF_LABEL[half_day]})" if half_day else ""
     fdata, fname = await _read_upload(attachment)
     lv = LeaveRequest(person_id=pid, leave_type=(leave_type or "ลากิจ").strip(),
-                      start_date=sd, end_date=ed, days=days,
+                      start_date=sd, end_date=ed, days=days, half_day=half_day,
                       reason=(reason or "").strip(), contact=(contact or "").strip(),
                       work_group=(work_group or "").strip(),
                       attachment=fdata, attachment_name=fname)
@@ -1382,10 +1393,10 @@ async def my_leave_submit(request: Request, db: Session = Depends(get_db),
     s = get_school(db)
     _atts = [(fname, fdata)] if fdata else None    # แนบใบลาที่เซ็นแล้ว (ถ้าครูแนบมา)
     _send_notice(s.hr_head_email,
-                 f"[ใบลา] {person.name if person else ''} ขอ{lv.leave_type} {days} วัน",
+                 f"[ใบลา] {person.name if person else ''} ขอ{lv.leave_type} {days:g} วัน{half_txt}",
                  f"<p><b>{person.name if person else ''}</b> ยื่นใบลาในระบบ</p>"
                  f"<p>ประเภท: {lv.leave_type}<br>ตั้งแต่ {be_date_input(sd)} ถึง {be_date_input(ed)} "
-                 f"รวม {days} วัน</p><p>เหตุผล: {lv.reason or '-'}</p>"
+                 f"รวม {days:g} วัน{half_txt}</p><p>เหตุผล: {lv.reason or '-'}</p>"
                  f"<p>ติดต่อระหว่างลา: {lv.contact or '-'}</p>"
                  + ("<p>📎 แนบไฟล์ใบลาที่เซ็นแล้วมาด้วย</p>" if fdata else "")
                  + _review_button("/hr/leave-requests"),

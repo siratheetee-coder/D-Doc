@@ -439,10 +439,34 @@ def leave_requests_page(request: Request, db: Session = Depends(get_db), msg: st
     # pending ก่อน แล้วเรียงใหม่->เก่า
     reqs.sort(key=lambda r: (r.status != "pending", -(r.submitted_at.timestamp() if r.submitted_at else 0)))
     n_pending = sum(1 for r in reqs if r.status == "pending")
+    from app.services.leave_stats import leave_stats, HALF_LABEL
+    stats = {r.id: _req_stats(db, r) for r in reqs if r.status in ("pending", "personnel")}
     return templates.TemplateResponse("hr_leave_requests.html", {
         "request": request, "school": get_school(db), "reqs": reqs,
         "n_pending": n_pending, "be_date": be_date_input, "msg": msg, "err": err,
+        "stats": stats, "half_label": HALF_LABEL,
+        "times_limit": (getattr(get_school(db), "leave_times_limit", None) or 6),
     })
+
+
+def _req_stats(db, r):
+    """สถิติครึ่งปีของผู้ลา ณ วันเริ่มลา + รวมใบลานี้ถ้ายังไม่ลงทะเบียน (นับเฉพาะลาป่วย/ลากิจ)"""
+    from app.services.leave_stats import leave_stats, COUNT_TYPES
+    counted = _LEAVE_KEY.get((r.leave_type or "").strip(), "personal") in COUNT_TYPES
+    extra = (r.days or 0) if (counted and not r.record_id) else None
+    return leave_stats(db, r.person_id, on=r.start_date, extra=extra, exclude_req=r.id)
+
+
+@router.post("/hr/leave-limit")
+def leave_limit_save(request: Request, db: Session = Depends(get_db), times_limit: str = Form("6")):
+    """ตั้งเกณฑ์จำนวนครั้งลาป่วย+ลากิจต่อครึ่งปี (ค่าเริ่ม 6)"""
+    try:
+        n = max(1, min(60, int(times_limit)))
+    except ValueError:
+        return RedirectResponse("/hr/leave-requests?err=กรอกเป็นตัวเลข", status_code=303)
+    get_school(db).leave_times_limit = n
+    db.commit()
+    return RedirectResponse(f"/hr/leave-requests?msg=ตั้งเกณฑ์จำนวนครั้งเป็น {n} ครั้งต่อครึ่งปีแล้ว", status_code=303)
 
 
 # แปลงประเภทลา (ป้ายไทยจากใบลา) -> คีย์ในทะเบียนวันลา
@@ -572,8 +596,10 @@ def leave_request_detail(lid: int, request: Request, db: Session = Depends(get_d
         return RedirectResponse("/hr/leave-requests", status_code=303)
     personnel = db.get(Person, r.personnel_by) if r.personnel_by else None
     director = db.get(Person, r.director_by) if r.director_by else None
+    from app.services.leave_stats import HALF_LABEL
     return templates.TemplateResponse("leave_request_detail.html", {
         "request": request, "school": get_school(db), "r": r,
+        "stats": _req_stats(db, r), "half_label": HALF_LABEL,
         "person": r.person, "personnel": personnel, "director": director,
         "is_director": bool(request.session.get("director")),
         "be_date": be_date_input, "msg": msg, "err": err,
@@ -600,7 +626,9 @@ def leave_request_approve(lid: int, request: Request, db: Session = Depends(get_
             rec = LeaveRecord(person_id=r.person_id, year=yr,
                               leave_type=_LEAVE_KEY.get((r.leave_type or "").strip(), "personal"),
                               start_date=r.start_date, end_date=r.end_date,
-                              days=r.days or 0, reason=r.reason or "", contact=r.contact or "")
+                              days=r.days or 0, contact=r.contact or "",
+                              reason=((("ครึ่งวันเช้า" if r.half_day == "am" else "ครึ่งวันบ่าย") + " ")
+                                      if getattr(r, "half_day", "") in ("am", "pm") else "") + (r.reason or ""))
             db.add(rec); db.flush(); r.record_id = rec.id
         res = "อนุมัติ"
     else:

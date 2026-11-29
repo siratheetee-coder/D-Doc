@@ -19,6 +19,10 @@
   </div>
 </div>
 
+{% if stats %}
+<div class="card">{% set ls = stats %}{% include "_leave_stats.html" %}</div>
+{% endif %}
+
 {% if my_pid %}
 <div class="card">
   <h2 style="margin-top:0;"><svg class="icon"><use href="#ic-calendar"/></svg> ยื่นใบลา</h2>
@@ -31,8 +35,20 @@
           <option>ลาคลอดบุตร</option><option>ลาอุปสมบท</option><option>อื่นๆ</option>
         </select></div>
       <div><label>ตั้งแต่วันที่ *</label><input name="start_date" required placeholder="วว/ดด/ปปปป (พ.ศ.)" data-date="1" inputmode="numeric"></div>
-      <div><label>ถึงวันที่</label><input name="end_date" placeholder="เว้นว่าง = วันเดียว" data-date="1" inputmode="numeric"></div>
+      <div><label>ถึงวันที่</label><input name="end_date" id="lvEnd" placeholder="เว้นว่าง = วันเดียว" data-date="1" inputmode="numeric"></div>
+      <div><label>ช่วงเวลา</label>
+        <select name="half_day" id="lvHalf">
+          <option value="">เต็มวัน</option><option value="am">ครึ่งวันเช้า</option><option value="pm">ครึ่งวันบ่าย</option>
+        </select></div>
     </div>
+    <p class="muted" id="lvHalfNote" style="font-size:12.5px; margin:6px 0 0; display:none;">ลาครึ่งวันนับ 0.5 วัน ใช้ได้เฉพาะลาวันเดียว</p>
+    <script>
+      (function(){
+        var h=document.getElementById('lvHalf'), e=document.getElementById('lvEnd'), n=document.getElementById('lvHalfNote');
+        function upd(){ var half=!!h.value; n.style.display=half?'':'none'; e.disabled=half; if(half) e.value=''; e.placeholder=half?'ลาครึ่งวัน = วันเดียว':'เว้นว่าง = วันเดียว'; }
+        h.addEventListener('change',upd); upd();
+      })();
+    </script>
     <label style="margin-top:10px; display:block;">กลุ่มงาน/กลุ่มสาระ (ใช้ในใบลา)</label>
     <input name="work_group" list="wg-list" style="width:100%;" placeholder="เช่น กลุ่มสาระการเรียนรู้ภาษาไทย / ฝ่ายบริหาร">
     <datalist id="wg-list">
@@ -93,7 +109,7 @@
     <div class="lvc" style="--bar:{{ st[4] }};">
       {% set im = 'lv_sick' if 'ป่วย' in ty else 'lv_maternity' if ('คลอด' in ty or 'บุตร' in ty) else 'lv_ordain' if ('บวช' in ty or 'ศาสนา' in ty or 'อุปสมบท' in ty) else 'lv_official' if 'ราชการ' in ty else 'lv_personal' %}<img class="lvc-ic" src="/static/images/home3d/{{ im }}.png" alt="">
       <div class="lvc-main">
-        <div class="lvc-t">{{ ty or 'ลา' }} {{ lv.days|int }} วัน</div>
+        <div class="lvc-t">{{ ty or 'ลา' }} {% if lv.half_day in half_label %}{{ half_label[lv.half_day] }}{% else %}{{ '%g'|format(lv.days or 0) }} วัน{% endif %}</div>
         <div class="lvc-meta">
           <span><svg class="icon" style="width:14px;height:14px;vertical-align:-2px;"><use href="#ic-calendar"/></svg> {{ be_date(lv.start_date) }}{% if lv.end_date and lv.end_date != lv.start_date %} ถึง {{ be_date(lv.end_date) }}{% endif %}</span>
           {% if lv.reason %}<span>{{ lv.reason }}</span>{% endif %}

@@ -317,6 +317,8 @@ MIGRATIONS = [
     ("school", "attendance_by_subject", "BOOLEAN DEFAULT 0"),
     ("school", "academic_head_email", "VARCHAR DEFAULT ''"),
     ("school", "hr_head_email", "VARCHAR DEFAULT ''"),
+    ("leave_request", "half_day", "VARCHAR DEFAULT ''"),
+    ("school", "leave_times_limit", "INTEGER DEFAULT 6"),
     ("leave_request", "record_id", "INTEGER"),
     ("leave_request", "attachment", "BLOB"),
     ("leave_request", "attachment_name", "VARCHAR DEFAULT ''"),

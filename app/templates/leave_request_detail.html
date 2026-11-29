@@ -6,7 +6,7 @@
   <div>
     <div class="hero-sub">ใบลา</div>
     <span class="hero-title">{{ person.name if person else '-' }}</span>
-    <div class="hero-meta">{{ r.leave_type }} {{ be_date(r.start_date) }} ถึง {{ be_date(r.end_date) }} {{ r.days|int }} วัน <span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span></div>
+    <div class="hero-meta">{{ r.leave_type }} {{ be_date(r.start_date) }} ถึง {{ be_date(r.end_date) }} {{ '%g'|format(r.days or 0) }} วัน{% if r.half_day in half_label %} ({{ half_label[r.half_day] }}){% endif %} <span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span></div>
   </div>
 </div>
 {% if msg and r.status != 'approved' %}<div class="alert">✔ {{ msg }}</div>{% endif %}
@@ -24,7 +24,7 @@
   <div class="card" style="flex:1.2; min-width:300px;">
     <h2 style="margin-top:0;">รายละเอียดใบลา</h2>
     <p><b>ประเภท:</b> {{ r.leave_type }}</p>
-    <p><b>ช่วงวันลา:</b> {{ be_date(r.start_date) }} ถึง {{ be_date(r.end_date) }} ({{ r.days|int }} วัน)</p>
+    <p><b>ช่วงวันลา:</b> {{ be_date(r.start_date) }} ถึง {{ be_date(r.end_date) }} ({{ '%g'|format(r.days or 0) }} วัน{% if r.half_day in half_label %} ({{ half_label[r.half_day] }}){% endif %})</p>
     <p><b>เหตุผล:</b> {{ r.reason or '-' }}</p>
     <p><b>ติดต่อระหว่างลา:</b> {{ r.contact or '-' }}</p>
     {% if r.attachment_name %}
@@ -33,6 +33,7 @@
     {% if r.record_id %}
     <a class="btn sm soft" href="/hr/leave/{{ r.record_id }}/form.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์แบบใบลา{% if r.status == 'approved' %} (ลงนามแล้ว){% endif %}</a>
     {% endif %}
+    <div style="margin-top:14px;">{% set ls = stats %}{% include "_leave_stats.html" %}</div>
   </div>
 
   <div class="card" style="flex:1; min-width:300px;">
