@@ -8,10 +8,8 @@
 รัน: .venv\\Scripts\\python.exe -m tests.test_student_personal
 """
 import io
-from fastapi.testclient import TestClient
 from openpyxl import Workbook, load_workbook
 
-import app.routers.auth as auth_mod
 from tests.test_subsidy import env  # noqa: F401  (fixture: โรงเรียนตัวอย่างแยกจากข้อมูลจริง)
 from app.models import Student
 from app.main import app
