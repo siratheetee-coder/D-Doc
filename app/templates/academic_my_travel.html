@@ -157,32 +157,45 @@
 <div class="card" id="mine" style="margin-top:18px;">
   <h2 style="margin-top:0;">คำขอที่ฉันส่ง {% if trips %}<span class="muted" style="font-size:15px;">({{ trips|length }})</span>{% endif %}</h2>
   {% if trips %}
-  <div class="table-wrap">
-  <table class="stack-sm">
-    <thead><tr><th>เรื่อง</th><th>สถานที่</th><th>ตั้งแต่</th><th>ถึง</th><th>วัน</th><th>งบ</th><th>สถานะ</th><th>ความเห็น</th><th>เอกสาร</th></tr></thead>
-    <tbody>
-    {% for tr in trips %}
-      {% set st = {'pending':('รอบุคคลตรวจ','#fef9c3','#854d0e'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af'), 'returned':('ส่งกลับให้แก้','#ffedd5','#9a3412'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(tr.status, ('รอบุคคลตรวจ','#fef9c3','#854d0e')) %}
-      <tr>
-        <td data-label="เรื่อง">{{ tr.subject }}</td>
-        <td data-label="สถานที่">{{ tr.place or '-' }}</td>
-        <td data-label="ตั้งแต่" style="white-space:nowrap;">{{ be_date(tr.start_date) }}</td>
-        <td data-label="ถึง" style="white-space:nowrap;">{{ be_date(tr.end_date) }}</td>
-        <td data-label="วัน" class="center">{{ tr.days|int }}</td>
-        <td data-label="งบ" class="center">{{ '{:,.0f}'.format(tr.budget or 0) }}</td>
-        <td data-label="สถานะ"><span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }}; padding:2px 9px; border-radius:6px; white-space:nowrap;">{{ st[0] }}</span></td>
-        <td data-label="ความเห็น">{{ tr.comment or '-' }}</td>
-        <td data-label="เอกสาร" style="white-space:nowrap;">
-          <a class="btn sm soft" href="/me/travel/{{ tr.id }}/form.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์บันทึก</a>
-          {% if tr.attachment_name %}<a class="btn sm gray" href="/me/travel/{{ tr.id }}/file" target="_blank" rel="noopener">📎 ใบไปราชการ</a>{% endif %}
-          {% if tr.doc_attachment_name %}<a class="btn sm gray" href="/me/travel/{{ tr.id }}/doc" target="_blank" rel="noopener">📎 เอกสารประกอบ</a>{% endif %}
+  <style>
+    .tc-list{display:grid;gap:12px}
+    .tc{position:relative;display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:16px;padding:14px 16px 14px 20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.05);overflow:hidden}
+    .tc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--bar)}
+    .tc>img{width:58px;height:58px;border-radius:16px;flex:none}
+    .tc .m{flex:1;min-width:220px}
+    .tc .t{font-size:17px;font-weight:800;color:#1e3a8a}
+    .tc .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:#64748b;margin-top:3px}
+    .tc .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .tc .acts .btn{font-size:12.5px;padding:5px 11px;border-radius:10px}
+    .tc .st{flex:none;width:210px;display:grid;gap:6px;font-size:13.5px}
+    .tc .pill{display:inline-flex;font-weight:700;padding:6px 12px;border-radius:999px;width:fit-content}
+    @media(max-width:760px){.tc .st{width:auto;flex:1 1 100%;border-top:1px solid #eef2f7;padding-top:10px}}
+  </style>
+  <div class="tc-list">
+  {% for tr in trips %}
+    {% set st = {'pending':('รอบุคคลตรวจ','#fef3c7','#92400e','#f59e0b'), 'personnel':('ผ่านบุคคล รอ ผอ.','#e0e7ff','#3730a3','#8b5cf6'), 'returned':('ส่งกลับให้แก้','#ffedd5','#9a3412','#f97316'), 'approved':('อนุมัติแล้ว','#dcfce7','#166534','#22c55e'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c','#ef4444')}.get(tr.status, ('รอบุคคลตรวจ','#fef3c7','#92400e','#f59e0b')) %}
+    <div class="tc" style="--bar:{{ st[3] }};">
+      <img src="/static/images/home3d/trip.png" alt="">
+      <div class="m">
+        <div class="t">{{ tr.subject }}</div>
+        <div class="meta"><span>{{ be_date(tr.start_date) }}{% if tr.end_date and tr.end_date != tr.start_date %} ถึง {{ be_date(tr.end_date) }}{% endif %}  {{ tr.days|int }} วัน</span>
+          {% if tr.place %}<span>{{ tr.place }}</span>{% endif %}
+          <span style="font-weight:600; color:{{ '#047857' if tr.reimburse == 'yes' else '#64748b' }};">{{ ('ขอเบิก ' ~ '{:,.2f}'.format(tr.budget or 0) ~ ' บาท') if tr.reimburse == 'yes' else 'ไม่ขอเบิก' }}</span></div>
+        <div class="acts">
           {% if tr.status == 'returned' %}<a class="btn sm" href="/me/travel?edit={{ tr.id }}"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขและส่งใหม่</a>{% endif %}
-          {% if tr.status in ('pending', 'rejected', 'returned') %}<form method="post" action="/me/travel/{{ tr.id }}/delete" style="display:inline; margin:0;" onsubmit="return confirm('ลบคำขอไปราชการนี้?');"><button class="btn sm gray" type="submit" style="color:#dc2626;"><svg class="icon"><use href="#ic-trash"/></svg></button></form>{% endif %}
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+          <a class="btn sm gray" href="/me/travel/{{ tr.id }}/form.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์บันทึก</a>
+          {% if tr.attachment_name %}<a class="btn sm gray" href="/me/travel/{{ tr.id }}/file" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-folder"/></svg> บันทึกที่แนบ</a>{% endif %}
+          {% if tr.doc_attachment_name %}<a class="btn sm gray" href="/me/travel/{{ tr.id }}/doc" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-folder"/></svg> เอกสารประกอบ</a>{% endif %}
+          {% if tr.status in ('pending', 'rejected', 'returned') %}<form method="post" action="/me/travel/{{ tr.id }}/delete" style="display:inline; margin:0;" onsubmit="return confirm('ลบคำขอไปราชการนี้?');"><button class="btn sm gray" type="submit" style="color:#dc2626;"><svg class="icon"><use href="#ic-trash"/></svg> ลบ</button></form>{% endif %}
+        </div>
+      </div>
+      <div class="st">
+        <span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span>
+        {% set note = tr.personnel_comment if tr.status == 'returned' else (tr.comment or tr.personnel_comment) %}
+        {% if note %}<span><span class="muted">{{ 'สิ่งที่ต้องแก้' if tr.status == 'returned' else 'ความเห็น' }}:</span> <b style="font-weight:600;">{{ note }}</b></span>{% endif %}
+      </div>
+    </div>
+  {% endfor %}
   </div>
   {% else %}
   <p class="muted">ยังไม่เคยส่งคำขอไปราชการ</p>
