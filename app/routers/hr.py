@@ -49,12 +49,12 @@ def hr_home(request: Request, db: Session = Depends(get_db), year: int | None = 
                    | {r[0] for r in db.query(TravelRecord.year).distinct() if r[0]}, reverse=True)
     persons = db.query(Person).filter(Person.active == True).all()  # noqa: E712
     leaves_year = db.query(LeaveRecord).filter(LeaveRecord.year == year).all()
+    from app.services.hr_overview import overview
     return templates.TemplateResponse("hr_home.html", {
         "request": request, "school": get_school(db), "year": year, "years": years,
-        "task_cards": hr_tasks(db),
         "n_staff": len(persons), "n_leaves": len(leaves_year),
         "days_leaves": sum(l.days or 0 for l in leaves_year),
-        "setup": _hr_setup(db),
+        "setup": _hr_setup(db), **overview(db, persons),
     })
 
 
@@ -66,17 +66,24 @@ def _hr_setup(db):
 # ==================== ทะเบียนบุคลากร ====================
 @router.get("/hr/staff", response_class=HTMLResponse)
 def hr_staff(request: Request, db: Session = Depends(get_db), edit: int | None = None,
-             incomplete: int = 0):
+             incomplete: int = 0, status: str = "active", add: int = 0):
     from app.services.module_setup import person_checks
     persons = db.query(Person).order_by(Person.active.desc(), Person.id).all()
     checks = {p.id: person_checks(p) for p in persons}
     active = [p for p in persons if p.active]
     n_full = sum(1 for p in active if all(c["ok"] for c in checks[p.id]))
+    n_left = sum(1 for p in persons if not p.active)
+    status = status if status in ("active", "left", "all") else "active"
     if incomplete:                       # ดูเฉพาะคนที่ข้อมูลยังไม่ครบ
         persons = [p for p in persons if p.active and not all(c["ok"] for c in checks[p.id])]
+    elif status == "active":
+        persons = [p for p in persons if p.active]
+    elif status == "left":
+        persons = [p for p in persons if not p.active]
     return templates.TemplateResponse("hr_staff.html", {
         "request": request, "school": get_school(db), "persons": persons,
         "checks": checks, "n_active": len(active), "n_full": n_full, "incomplete": incomplete,
+        "n_left": n_left, "status": status, "adding": bool(add),
         "person_types": PERSON_TYPES, "edit": db.get(Person, edit) if edit else None,
         "today_be": be_date_input(datetime.now()),
     })
@@ -249,6 +256,7 @@ def hr_profile(pid: int, request: Request, db: Session = Depends(get_db)):
         "rank_history": sorted(p.rank_history, key=lambda r: (r.date or datetime.min)),
         "leave_days": sum(l.days or 0 for l in p.leaves),
         "travel_days": sum(t.days or 0 for t in p.travels),
+        "checks": __import__("app.services.module_setup", fromlist=["x"]).person_checks(p),
     })
 
 
@@ -259,7 +267,20 @@ def hr_decoration_add(pid: int, db: Session = Depends(get_db), name: str = Form(
         db.add(Decoration(person_id=pid, name=name.strip(),
                           year=_to_int(year, 0) or None, ref=ref.strip()))
         db.commit()
-    return RedirectResponse(f"/hr/staff/{pid}", status_code=303)
+    return RedirectResponse(f"/hr/staff/{pid}#deco", status_code=303)
+
+
+@router.post("/hr/decoration/{did}/update")
+def hr_decoration_update(did: int, db: Session = Depends(get_db), name: str = Form(""),
+                         year: str = Form(""), ref: str = Form("")):
+    """แก้รายการเครื่องราชฯ ที่กรอกผิด"""
+    d = db.get(Decoration, did)
+    if not d:
+        return RedirectResponse("/hr/staff", status_code=303)
+    if name.strip():
+        d.name, d.year, d.ref = name.strip(), _to_int(year, 0) or None, ref.strip()
+        db.commit()
+    return RedirectResponse(f"/hr/staff/{d.person_id}#deco", status_code=303)
 
 
 @router.post("/hr/decoration/{did}/delete")
@@ -268,7 +289,7 @@ def hr_decoration_delete(did: int, db: Session = Depends(get_db)):
     pid = d.person_id if d else None
     if d:
         db.delete(d); db.commit()
-    return RedirectResponse(f"/hr/staff/{pid}" if pid else "/hr/staff", status_code=303)
+    return RedirectResponse(f"/hr/staff/{pid}#deco" if pid else "/hr/staff", status_code=303)
 
 
 @router.post("/hr/staff/{pid}/rank/add")
@@ -279,7 +300,20 @@ def hr_rank_add(pid: int, db: Session = Depends(get_db), date: str = Form(""),
         db.add(RankHistory(person_id=pid, date=parse_be_date(date), position=position.strip(),
                            rank=rank.strip(), doc_no=doc_no.strip(), note=note.strip()))
         db.commit()
-    return RedirectResponse(f"/hr/staff/{pid}", status_code=303)
+    return RedirectResponse(f"/hr/staff/{pid}#rank", status_code=303)
+
+
+@router.post("/hr/rank/{rid}/update")
+def hr_rank_update(rid: int, db: Session = Depends(get_db), date: str = Form(""),
+                   position: str = Form(""), rank: str = Form(""), doc_no: str = Form("")):
+    """แก้ประวัติตำแหน่งที่กรอกผิด"""
+    r = db.get(RankHistory, rid)
+    if not r:
+        return RedirectResponse("/hr/staff", status_code=303)
+    if position.strip() or rank.strip():
+        r.date, r.position, r.rank, r.doc_no = parse_be_date(date), position.strip(), rank.strip(), doc_no.strip()
+        db.commit()
+    return RedirectResponse(f"/hr/staff/{r.person_id}#rank", status_code=303)
 
 
 @router.post("/hr/rank/{rid}/delete")
@@ -288,7 +322,7 @@ def hr_rank_delete(rid: int, db: Session = Depends(get_db)):
     pid = r.person_id if r else None
     if r:
         db.delete(r); db.commit()
-    return RedirectResponse(f"/hr/staff/{pid}" if pid else "/hr/staff", status_code=303)
+    return RedirectResponse(f"/hr/staff/{pid}#rank" if pid else "/hr/staff", status_code=303)
 
 
 @router.get("/hr/staff/{pid}/kp7.docx")

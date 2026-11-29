@@ -1,22 +1,69 @@
 {% extends "base.html" %}
 {% block title %}ทะเบียนบุคลากร{% endblock %}
 {% block content %}
-<div class="card">
-  <h1 style="margin:0;">ทะเบียนบุคลากร</h1>
-  <p class="muted" style="margin:6px 0 0;">ข้อมูลใช้ร่วมกับทั้งระบบ (กรรมการ/ผู้ลงนาม) เพิ่มข้อมูลงานบุคคลเพื่อออกหนังสือรับรอง/ใบลา</p>
+<style>
+  .sf-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 14px}
+  .sf-head img{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 20px rgba(15,23,42,.14)}
+  .sf-head .t{font-size:30px;font-weight:800;line-height:1.2;color:#0f172a}
+  .sf-head .s{color:#64748b;font-size:15.5px}
+  .sf-head .r{margin-left:auto}
+  .sf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .sf-stat{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;border-radius:18px;padding:14px 18px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+  .sf-stat.on{box-shadow:inset 0 0 0 2px #0f766e}
+  .sf-stat img{width:60px;height:60px}
+  .sf-stat .l{font-weight:700;font-size:16px}.sf-stat .n{font-size:32px;font-weight:800;line-height:1.1}.sf-stat .n small{font-size:15px;color:#64748b;font-weight:500;margin-left:4px}
+  .sf-stat .go{margin-left:auto;color:#64748b;font-size:20px}
+  .sf-box{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.05)}
+  .sf-filter{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .sf-filter input{flex:2;min-width:200px}.sf-filter select{flex:1;min-width:160px}
+  .sf-pills{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+  .sf-pills a{padding:8px 18px;border-radius:999px;text-decoration:none;font-weight:700;color:#334155;background:#f1f5f9}
+  .sf-pills a.on{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff}
+  .sf-tbl{width:100%;border-collapse:separate;border-spacing:0}
+  .sf-tbl th{background:#f0fdfa;text-align:left;padding:12px 14px;font-weight:800;color:#0f172a;font-size:15px}
+  .sf-tbl th:first-child{border-radius:12px 0 0 12px}.sf-tbl th:last-child{border-radius:0 12px 12px 0}
+  .sf-tbl td{padding:12px 14px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+  .sf-who{display:flex;align-items:center;gap:12px}
+  .sf-av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+  .sf-who a{font-weight:800;font-size:16.5px;color:#0f172a;text-decoration:none}.sf-who a:hover{color:#0f766e}
+  .sf-who small,.sf-pos small{display:block;color:#64748b;font-size:13px}
+  .sf-pos b{font-weight:700}
+  .sf-ready{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+  .sf-ready.ok{background:#dcfce7;color:#166534}.sf-ready.no{background:#fef3c7;color:#92400e}
+  .sf-miss{display:block;font-size:12.5px;color:#64748b;margin-top:3px}
+  .sf-st{display:inline-block;white-space:nowrap;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13.5px;background:#dcfce7;color:#166534}
+  .sf-st.left{background:#f1f5f9;color:#64748b}
+  .sf-act{display:flex;gap:8px;align-items:center;justify-content:flex-end;white-space:nowrap}
+  .sf-menu{position:relative}
+  .sf-menu summary{list-style:none;cursor:pointer;width:40px;height:36px;border-radius:10px;display:grid;place-items:center;background:#f1f5f9;font-weight:800;color:#334155}
+  .sf-menu summary::-webkit-details-marker{display:none}
+  .sf-menu[open] summary{background:#ccfbf1;color:#0f766e}
+  .sf-menu .pop{position:absolute;right:0;top:42px;z-index:30;background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:6px;min-width:220px;display:grid}
+  .sf-menu .pop a,.sf-menu .pop button,.sf-menu .pop label{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;text-decoration:none;color:#1e293b;font:inherit;font-size:15px;background:none;border:0;cursor:pointer;text-align:left;margin:0;font-weight:500}
+  .sf-menu .pop a:hover,.sf-menu .pop button:hover,.sf-menu .pop label:hover{background:#f1f5f9}
+  .sf-menu .pop .icon{width:17px;height:17px;color:#475569}
+  .sf-menu .pop .del{color:#dc2626}.sf-menu .pop .del .icon{color:#dc2626}
+  .sf-foot{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#f0fdfa,#eff6ff);border-radius:14px;padding:12px 16px;margin-top:14px;font-size:14.5px}
+  @media(max-width:900px){.sf-stats{grid-template-columns:1fr}.sf-pills{margin-left:0}
+    .sf-tbl thead{display:none}.sf-tbl,.sf-tbl tbody,.sf-tbl tr,.sf-tbl td{display:block;width:100%}
+    .sf-tbl tr{border-radius:16px;box-shadow:0 1px 3px rgba(15,23,42,.08);margin-bottom:12px;padding:8px 4px}
+    .sf-tbl td{border:0;padding:6px 12px}.sf-act{justify-content:flex-start}.sf-head .r{margin-left:0}.sf-head .t{font-size:24px}}
+</style>
+{% set active_n = n_active %}
+<div class="sf-head">
+  <img src="/static/images/home3d/mod_hr.png" alt="">
+  <div><div class="t">ทะเบียนบุคลากร</div><div class="s">ข้อมูลบุคลากรใช้ร่วมกับทุกงานในโรงเรียน</div></div>
+  <div class="r"><a class="btn green" href="/hr/staff?add=1#edit"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มบุคลากร</a></div>
 </div>
 
-{# ข้อมูลรายคนครบหรือยัง (เจ้าของขอเช็กลิสต์รายคน) นับเฉพาะคนที่ยังปฏิบัติงาน app/services/module_setup.py person_checks #}
-{% if n_active %}
-<div class="card ps-sum">
-  <div class="ps-sum-h"><b>ข้อมูลบุคลากรครบ {{ n_full }} จาก {{ n_active }} คน</b>
-    {% if incomplete %}<a href="/hr/staff">แสดงทั้งหมด</a>{% elif n_full < n_active %}<a href="/hr/staff?incomplete=1">แสดงเฉพาะคนที่ยังไม่ครบ ({{ n_active - n_full }})</a>{% endif %}</div>
-  <div class="ps-bar"><span style="width:{{ (n_full / n_active * 100)|round(0) }}%"></span></div>
-  <div class="ps-hint">ครบ = ตำแหน่ง วิทยฐานะ (ครู/ผู้บริหาร) เลขบัตร วันเกิด วันบรรจุ เงินเดือน อีเมล และลายเซ็น กดป้ายในตารางเพื่อดูว่าใครยังไม่ได้กรอกอะไร</div>
+<div class="sf-stats">
+  <a class="sf-stat {{ 'on' if status == 'active' and not incomplete }}" href="/hr/staff" style="background:linear-gradient(135deg,#eff6ff,#f5f9ff);"><img src="/static/images/home3d/mod_hr.png" alt=""><div><div class="l">ปฏิบัติงาน</div><div class="n" style="color:#1d4ed8;">{{ n_active }}<small>คน</small></div></div><span class="go">›</span></a>
+  <a class="sf-stat {{ 'on' if incomplete }}" href="/hr/staff?incomplete=1" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);"><img src="/static/images/home3d/t_check.png" alt=""><div><div class="l">ข้อมูลยังไม่ครบ</div><div class="n" style="color:#b45309;">{{ n_active - n_full }}<small>คน</small></div></div><span class="go">›</span></a>
+  <a class="sf-stat {{ 'on' if status == 'left' }}" href="/hr/staff?status=left" style="background:linear-gradient(135deg,#f5f3ff,#ede9fe);"><img src="/static/images/home3d/trip.png" alt=""><div><div class="l">พ้น/ย้าย</div><div class="n" style="color:#6d28d9;">{{ n_left }}<small>คน</small></div></div><span class="go">›</span></a>
 </div>
-{% endif %}
+<div class="muted" style="font-size:13.5px; margin:-6px 0 14px;">ข้อมูลบุคลากรครบ {{ n_full }} จาก {{ n_active }} คน</div>
 
-<div data-addbox data-open="{{ 1 if edit else 0 }}" class="card" id="edit">
+<div data-addbox data-open="{{ 1 if edit or adding else 0 }}" class="card" id="edit">
   <h2>{{ 'แก้ไขบุคลากร' if edit else 'เพิ่มบุคลากร' }}</h2>
   {% if edit %}{% set cl = checks.get(edit.id, []) %}
   {% set n_ok = cl|selectattr('ok')|list|length %}
@@ -61,46 +108,59 @@
   </form>
 </div>
 
-<div class="card">
-  <h2>บุคลากรทั้งหมด {% if persons %}<span class="muted" style="font-size:15px;">({{ persons|length }} คน)</span>{% endif %}</h2>
+<div class="sf-box">
+  <div class="sf-filter">
+    <input type="search" id="sfQ" placeholder="ค้นหาชื่อ ตำแหน่ง หรืออีเมล" aria-label="ค้นหาบุคลากร">
+    <select id="sfType" aria-label="ประเภท"><option value="">ประเภททั้งหมด</option>{% for t in person_types %}<option>{{ t }}</option>{% endfor %}</select>
+    <div class="sf-pills"><a class="{{ 'on' if status == 'active' }}" href="/hr/staff">ปฏิบัติงาน</a><a class="{{ 'on' if status == 'left' }}" href="/hr/staff?status=left">พ้นหรือย้าย</a><a class="{{ 'on' if status == 'all' }}" href="/hr/staff?status=all">ทั้งหมด</a></div>
+  </div>
   {% if persons %}
-  <div class="table-wrap">
-  <table class="stack-sm">
-    <thead><tr><th>ชื่อ-นามสกุล</th><th>ข้อมูล</th><th>ประเภท</th><th>ตำแหน่ง/วิทยฐานะ</th><th>วันบรรจุ</th><th>สถานะ</th><th>หนังสือรับรอง</th><th>ก.พ.7</th><th></th></tr></thead>
+  <table class="sf-tbl">
+    <thead><tr><th>บุคลากร</th><th>ตำแหน่งและวิทยฐานะ</th><th>ข้อมูลสำหรับเอกสาร</th><th>สถานะ</th><th style="text-align:right;">จัดการ</th></tr></thead>
     <tbody>
+    {% set avc = [('#ede9fe','#6d28d9'),('#ffedd5','#c2410c'),('#e0e7ff','#4338ca'),('#dbeafe','#1d4ed8'),('#fce7f3','#be185d'),('#dcfce7','#15803d')] %}
     {% for p in persons %}
-      <tr{% if not p.active %} style="opacity:.55;"{% endif %}>
-        <td data-label="ชื่อ-นามสกุล"><b>{{ p.name }}</b>{% if p.phone %} <span class="muted" style="font-size:12px;">{{ p.phone }}</span>{% endif %}</td>
-        {% set cl = checks.get(p.id, []) %}{% set miss = cl|rejectattr('ok')|map(attribute='label')|list %}
-        <td data-label="ข้อมูล">{% if not miss %}<span class="ps-chip ok">ครบ</span>{% else %}<a class="ps-chip no" href="/hr/staff?edit={{ p.id }}#edit" title="ยังไม่ได้กรอก: {{ miss|join(', ') }}">ยังไม่ครบ {{ miss|length }}</a>{% endif %}</td>
-        <td data-label="ประเภท">{{ p.person_type or '-' }}</td>
-        <td data-label="ตำแหน่ง/วิทยฐานะ">{{ p.position or '-' }}{% if p.rank %} <span class="muted">{{ p.rank }}</span>{% endif %}</td>
-        <td data-label="วันบรรจุ">{{ be_date(p.start_date) if p.start_date else '-' }}</td>
-        <td data-label="สถานะ">{% if p.active %}<span class="pill" style="background:var(--brand-soft);color:var(--brand-dark);">ปฏิบัติงาน</span>{% else %}<span class="muted">พ้น/ย้าย</span>{% endif %}</td>
-        <td data-label="หนังสือรับรอง" class="stack-full" style="white-space:nowrap;">
-          <a class="btn sm gray" href="/hr/staff/{{ p.id }}/certificate.docx" title="หนังสือรับรองบุคลากร (ฟอร์มราชการ)"><svg class="icon"><use href="#ic-download"/></svg> หนังสือรับรอง</a>
-        </td>
-        <td data-label="ก.พ.7" class="stack-full" style="white-space:nowrap;">
-          {% if p.kp7_name %}
-          <a class="btn sm" href="/hr/staff/{{ p.id }}/kp7" target="_blank" rel="noopener" title="{{ p.kp7_name }}"><svg class="icon"><use href="#ic-download"/></svg> ก.พ.7</a>
-          {% endif %}
-          <form method="post" action="/hr/staff/{{ p.id }}/kp7" enctype="multipart/form-data" style="display:inline; margin:0;">
-            <label class="btn sm gray" style="cursor:pointer;" title="รองรับ PDF / รูป / Word">
-              {{ 'เปลี่ยนไฟล์' if p.kp7_name else 'อัปโหลด ก.พ.7' }}
-              <input type="file" name="kp7" accept=".pdf,.doc,.docx,image/*" hidden onchange="this.form.submit()"></label>
-          </form>
-        </td>
-        <td data-label="จัดการ" class="stack-full" style="white-space:nowrap;">
-          <a class="btn sm gray" href="/hr/staff?edit={{ p.id }}">แก้ไข</a>
-          <form method="post" action="/hr/staff/{{ p.id }}/delete" onsubmit="return confirm('ลบบุคลากรคนนี้? (รายการลา/ไปราชการ/ประวัติที่ผูกจะถูกลบด้วย)');" style="display:inline; margin:0;"><button class="btn red sm" type="submit"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
-        </td>
+      {% set cl = checks.get(p.id, []) %}{% set miss = cl|rejectattr('ok')|map(attribute='label')|list %}
+      {% set c = avc[p.id % 6] %}
+      {% set nm = (p.name or '?')|replace('นางสาว','')|replace('นาย','')|replace('นาง','')|trim %}{% set av = nm[1:2] if nm[:1] in 'เแโใไ' else nm[:1] %}
+      <tr data-q="{{ (p.name ~ ' ' ~ (p.position or '') ~ ' ' ~ (p.rank or '') ~ ' ' ~ (p.email or ''))|lower }}" data-type="{{ p.person_type or '' }}">
+        <td><div class="sf-who"><span class="sf-av" style="background:{{ c[0] }}; color:{{ c[1] }};">{{ av or '?' }}</span>
+          <div><a href="/hr/staff/{{ p.id }}">{{ p.name }}</a><small>{{ p.person_type or '-' }}{% if p.email %}  {{ p.email }}{% endif %}</small></div></div></td>
+        <td class="sf-pos"><b>{{ p.position or '-' }}</b>{% if p.rank %}<small>{{ p.rank }}</small>{% endif %}</td>
+        <td>{% if not miss %}<span class="sf-ready ok">✓ พร้อมใช้งาน</span>{% else %}<a class="sf-ready no" href="/hr/staff?edit={{ p.id }}#edit">! ขาดข้อมูล {{ miss|length }} รายการ</a><span class="sf-miss">{{ miss[:3]|join(' / ') }}{% if miss|length > 3 %} และอื่น ๆ{% endif %}</span>{% endif %}</td>
+        <td>{% if p.active %}<span class="sf-st">ปฏิบัติงาน</span>{% else %}<span class="sf-st left">พ้น/ย้าย</span>{% endif %}</td>
+        <td><div class="sf-act">
+          <a class="btn sm ghost" href="/hr/staff/{{ p.id }}">เปิดประวัติ <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
+          <details class="sf-menu"><summary aria-label="เมนูจัดการ {{ p.name }}">•••</summary>
+            <div class="pop">
+              <a href="/hr/staff?edit={{ p.id }}#edit"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขข้อมูล</a>
+              <a href="/hr/staff/{{ p.id }}/certificate.docx"><svg class="icon"><use href="#ic-file"/></svg> ออกหนังสือรับรอง</a>
+              <a href="/hr/staff/{{ p.id }}/kp7.docx"><svg class="icon"><use href="#ic-download"/></svg> เอกสาร ก.พ.7</a>
+              {% if p.kp7_name %}<a href="/hr/staff/{{ p.id }}/kp7" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-folder"/></svg> ดูไฟล์ ก.พ.7 ที่อัปโหลด</a>{% endif %}
+              <form method="post" action="/hr/staff/{{ p.id }}/kp7" enctype="multipart/form-data" style="margin:0;"><label><svg class="icon"><use href="#ic-upload"/></svg> {{ 'เปลี่ยนไฟล์ ก.พ.7' if p.kp7_name else 'อัปโหลดไฟล์ ก.พ.7' }}<input type="file" name="kp7" accept=".pdf,.doc,.docx,image/*" hidden onchange="this.form.submit()"></label></form>
+              <a href="/hr/staff?edit={{ p.id }}#edit"><svg class="icon"><use href="#ic-undo"/></svg> เปลี่ยนสถานะบุคลากร</a>
+              <form method="post" action="/hr/staff/{{ p.id }}/delete" style="margin:0;" onsubmit="return confirm('ลบบุคลากรคนนี้? รายการลา ไปราชการ และประวัติที่ผูกไว้จะถูกลบด้วย');"><button class="del" type="submit"><svg class="icon"><use href="#ic-trash"/></svg> ลบบุคลากร</button></form>
+            </div></details>
+        </div></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
-  </div>
-  {% else %}<p class="muted">ยังไม่มีบุคลากร เพิ่มด้านบน</p>{% endif %}
+  <div class="muted" id="sfNone" hidden style="text-align:center; padding:20px;">ไม่พบบุคลากรตามที่ค้นหา</div>
+  {% else %}<p class="muted" style="text-align:center; padding:20px;">{{ 'ยังไม่มีบุคลากร กดเพิ่มบุคลากรด้านบน' if status == 'active' and not incomplete else 'ไม่มีบุคลากรในกลุ่มนี้' }}</p>{% endif %}
+  <div class="sf-foot"><svg class="icon"><use href="#ic-info"/></svg> กดชื่อหรือเปิดประวัติ เพื่อดูข้อมูลและเอกสารรายคน</div>
 </div>
+<script>
+(function(){
+  var q=document.getElementById('sfQ'), t=document.getElementById('sfType');
+  function f(){ var s=(q.value||'').trim().toLowerCase(), ty=t.value, n=0;
+    document.querySelectorAll('.sf-tbl tbody tr').forEach(function(r){ var ok=(!s||r.dataset.q.indexOf(s)>=0)&&(!ty||r.dataset.type===ty); r.hidden=!ok; if(ok)n++; });
+    var no=document.getElementById('sfNone'); if(no) no.hidden=n>0; }
+  if(q){ q.addEventListener('input',f); t.addEventListener('change',f); }
+  document.addEventListener('click',function(e){ document.querySelectorAll('.sf-menu[open]').forEach(function(m){ if(!m.contains(e.target)) m.open=false; }); });
+})();
+</script>
+
 <style>
   .ps-sum{ background:linear-gradient(120deg,#ecfeff,#f0fdfa); }
   .ps-sum-h{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; align-items:center; font-size:15px; }

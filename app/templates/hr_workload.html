@@ -3,51 +3,119 @@
 {% block content %}
 <link rel="stylesheet" href="/static/acad-page.css?v=1">
 {% set st = d.setting %}
-<div class="ap-page">
-<div class="ap-head">
-  <img class="ap-art" src="/static/images/home3d/mod_hr.png" width="64" height="64" alt="" aria-hidden="true">
-  <div class="ap-title"><h1>ภาระงานบุคลากร</h1><p>ปีการศึกษา {{ year }} รวมงานที่ระบบรู้อยู่แล้ว และหน้าที่ที่กรอกเพิ่ม</p></div>
-  <form method="get" action="/hr/workload" class="ap-acts" style="margin:0">
-    <select name="year" onchange="this.form.submit()" aria-label="ปีการศึกษา">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>ปีการศึกษา {{ y }}</option>{% endfor %}</select>
-  </form>
+<style>
+  .wh-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 14px}
+  .wh-head img{width:74px;height:74px}
+  .wh-head .t{font-size:30px;font-weight:800;line-height:1.2;color:#0f172a}
+  .wh-head .s{color:#64748b;font-size:15.5px}
+  .wh-head .r{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .wh-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .wh-stat{display:flex;align-items:center;gap:14px;border-radius:18px;padding:14px 18px;box-shadow:0 1px 3px rgba(15,23,42,.06);cursor:pointer;border:0;font:inherit;text-align:left;color:inherit}
+  .wh-stat img{width:62px;height:62px}
+  .wh-stat .l{font-weight:700;font-size:16px}.wh-stat .n{font-size:32px;font-weight:800;line-height:1.1}.wh-stat .n small{font-size:15px;color:#64748b;font-weight:500;margin-left:4px}
+  .wh-stat .go{margin-left:auto;color:#64748b;font-size:20px}
+  .wh-box{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.05);margin-bottom:16px}
+  .wh-box h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:20px;background:none;border:0;padding:0}
+  .wh-box h2 .icon{width:22px;height:22px;color:#0f766e}
+  .wh-filter{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .wh-filter input{flex:2;min-width:200px}
+  .wh-pills{display:flex;gap:8px;flex-wrap:wrap}
+  .wh-pills button{border:0;font:inherit;font-weight:700;padding:8px 16px;border-radius:999px;background:#f1f5f9;color:#334155;cursor:pointer}
+  .wh-pills button b{margin-left:6px}
+  .wh-pills button.on{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff}
+  .wh-filter select{margin-left:auto;min-width:220px}
+  .wh-tip{display:flex;align-items:center;gap:8px;font-size:14px;color:#475569;margin:0 0 12px;flex-wrap:wrap}
+  .wh-tip button{border:0;background:none;font:inherit;font-weight:700;color:#0f766e;cursor:pointer;padding:0}
+  .wh-formula{background:#f0fdfa;border-radius:12px;padding:10px 14px;margin:-4px 0 12px;font-size:14px}
+  .wh-tbl{width:100%;border-collapse:separate;border-spacing:0}
+  .wh-tbl th{background:#f0fdfa;padding:12px 10px;font-weight:800;color:#0f172a;font-size:14.5px;text-align:center;line-height:1.3}
+  .wh-tbl th:first-child{text-align:left;border-radius:12px 0 0 12px;padding-left:14px}.wh-tbl th:last-child{border-radius:0 12px 12px 0}
+  .wh-tbl td{padding:11px 10px;border-bottom:1px solid #eef2f7;text-align:center;font-size:15.5px;vertical-align:middle}
+  .wh-tbl td:first-child{text-align:left;padding-left:14px}
+  .wh-who{display:flex;align-items:center;gap:12px}
+  .wh-av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#ede9fe;color:#6d28d9;flex:none}
+  .wh-av .icon{width:20px;height:20px}
+  .wh-who a{font-weight:800;font-size:16.5px;color:#0f172a;text-decoration:none}.wh-who a:hover{color:#0f766e}
+  .wh-who small{display:block;color:#64748b;font-size:12.5px;font-weight:500}
+  .wh-tbl td small.u{color:#64748b;font-size:13px;margin-left:3px}
+  .wh-sum{display:flex;align-items:center;gap:10px;min-width:240px}
+  .wh-sum b.sc{font-size:22px;font-weight:800;min-width:34px;text-align:right}
+  .wh-lv{border-radius:999px;padding:3px 12px;font-weight:700;font-size:13.5px;white-space:nowrap}
+  .wh-bar{flex:1;height:9px;border-radius:9px;background:#e2e8f0;overflow:hidden;min-width:80px}
+  .wh-bar i{display:block;height:100%}
+  tr.lv-high .sc{color:#ea580c}tr.lv-high .wh-lv{background:#ffedd5;color:#c2410c}tr.lv-high .wh-bar i{background:linear-gradient(90deg,#fb923c,#f97316)}
+  tr.lv-ok .sc{color:#16a34a}tr.lv-ok .wh-lv{background:#dcfce7;color:#166534}tr.lv-ok .wh-bar i{background:linear-gradient(90deg,#4ade80,#16a34a)}
+  tr.lv-low .sc{color:#0284c7}tr.lv-low .wh-lv{background:#e0f2fe;color:#0369a1}tr.lv-low .wh-bar i{background:linear-gradient(90deg,#7dd3fc,#0284c7)}
+  .wh-tbl tbody tr{cursor:pointer}.wh-tbl tbody tr:hover td{background:#f8fafc}
+  .wh-um{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fffbeb,#fef3c7);border-radius:16px;padding:12px 18px;margin-bottom:16px}
+  .wh-um b{flex:1;font-size:16px}
+  .wh-note{display:flex;gap:8px;align-items:center;color:#64748b;font-size:14px;margin:4px 0 16px}
+  @media(max-width:900px){.wh-stats{grid-template-columns:1fr}.wh-filter select{margin-left:0}.wh-head .r{margin-left:0}.wh-head .t{font-size:24px}
+    .wh-tbl thead{display:none}.wh-tbl,.wh-tbl tbody,.wh-tbl tr{display:block}
+    .wh-tbl tr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-radius:16px;box-shadow:0 1px 3px rgba(15,23,42,.08);margin-bottom:12px;padding:10px}
+    .wh-tbl td{border:0;padding:2px;text-align:left;font-size:14px}.wh-tbl td::before{content:attr(data-label);display:block;color:#94a3b8;font-size:11.5px}
+    .wh-tbl td:first-child,.wh-tbl td.sum,.wh-tbl td.go{grid-column:1/-1}.wh-tbl td:first-child::before,.wh-tbl td.sum::before,.wh-tbl td.go::before{display:none}}
+</style>
+
+<div class="wh-head">
+  <img src="/static/images/home3d/mod_hr.png" alt="">
+  <div><div class="t">ภาระงานบุคลากร</div><div class="s">รวมข้อมูลการสอน กรรมการ และหน้าที่อื่น</div></div>
+  <div class="r">
+    <form method="get" action="/hr/workload" style="margin:0"><select name="year" onchange="this.form.submit()" aria-label="ปีการศึกษา">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>ปีการศึกษา {{ y }}</option>{% endfor %}</select></form>
+    <a class="btn ghost" href="#wlSettings" data-open="wlSettings"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่าน้ำหนัก</a>
+  </div>
 </div>
 {% if msg %}<div class="alert">{{ msg }}</div>{% endif %}
 
-<div class="wl-stats">
-  <div class="wl-st s1"><small>บุคลากร</small><b>{{ d.rows|length }}</b><span>คน</span></div>
-  <div class="wl-st s2"><small>คาบสอนเฉลี่ย</small><b>{{ d.avg_periods }}</b><span>คาบ/สัปดาห์</span></div>
-  <div class="wl-st s3"><small>ภาระงานสูง</small><b>{{ d.n_high }}</b><span>คน (เกิน {{ st.high_pct }}% ของค่าเฉลี่ย)</span></div>
-  <div class="wl-st s4"><small>ภาระงานน้อย</small><b>{{ d.n_low }}</b><span>คน (ต่ำกว่า {{ st.low_pct }}%)</span></div>
+<div class="wh-stats">
+  <button type="button" class="wh-stat" data-lv="" style="background:linear-gradient(135deg,#eff6ff,#f5f9ff);"><img src="/static/images/home3d/mod_hr.png" alt=""><div><div class="l">บุคลากร</div><div class="n" style="color:#1d4ed8;">{{ d.rows|length }}<small>คน</small></div></div><span class="go">›</span></button>
+  <button type="button" class="wh-stat" data-sort="periods" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);"><img src="/static/images/home3d/t_check.png" alt=""><div><div class="l">คาบสอนเฉลี่ย</div><div class="n" style="color:#b45309;">{{ d.avg_periods }}<small>คาบต่อสัปดาห์</small></div></div><span class="go">›</span></button>
+  <button type="button" class="wh-stat" data-lv="high" style="background:linear-gradient(135deg,#ecfdf5,#f0fdf4);"><img src="/static/images/home3d/f_report.png" alt=""><div><div class="l">ภาระงานสูง</div><div class="n" style="color:#047857;">{{ d.n_high }}<small>คน</small></div></div><span class="go">›</span></button>
 </div>
 
-<div class="card">
-  <div class="wl-head">
-    <h2 class="ap-h2">ภาระงานรายคน <small class="muted">ค่าเฉลี่ย {{ d.avg }} คะแนน</small></h2>
-    <div class="wl-legend"><span class="lv-high">สูง</span><span class="lv-ok">ปกติ</span><span class="lv-low">น้อย</span></div>
+<div class="wh-box">
+  <h2><svg class="icon"><use href="#ic-file"/></svg> ภาระงานรายคน</h2>
+  <div class="wh-filter">
+    <input type="search" id="whQ" placeholder="ค้นหาชื่อบุคลากร" aria-label="ค้นหาชื่อบุคลากร">
+    <div class="wh-pills">
+      <button type="button" class="on" data-lv="">ทั้งหมด<b>{{ d.rows|length }}</b></button>
+      <button type="button" data-lv="high">สูง<b>{{ d.n_high }}</b></button>
+      <button type="button" data-lv="ok">ปกติ<b>{{ d.rows|length - d.n_high - d.n_low }}</b></button>
+      <button type="button" data-lv="low">น้อย<b>{{ d.n_low }}</b></button>
+    </div>
+    <select id="whSort" aria-label="เรียงลำดับ">
+      <option value="score-d">เรียงตามภาระงานมาก → น้อย</option><option value="score-a">เรียงตามภาระงานน้อย → มาก</option>
+      <option value="periods">เรียงตามคาบสอนมากสุด</option><option value="name">เรียงตามชื่อ</option>
+    </select>
   </div>
-  <p class="muted wl-tip">คะแนนภาระงาน = คาบสอน x {{ st.w_period|round(1) }} + ประจำชั้น x {{ st.w_homeroom|round(1) }} + กรรมการ โครงการ ({{ d.project_label }}) และหน้าที่อื่นตามน้ำหนัก กดชื่อเพื่อดูรายละเอียดและเพิ่มหน้าที่</p>
-  <div class="table-wrap">
-  <table class="wl-table">
-    <thead><tr><th>ชื่อ</th><th class="center">คาบ/สัปดาห์</th><th class="center">วิชา/ห้อง</th><th class="center">ประจำชั้น</th><th class="center">สอนแทน</th><th class="center">กรรมการ</th><th class="center">โครงการ</th><th class="center">หน้าที่อื่น</th><th style="min-width:170px">ภาระงานรวม</th></tr></thead>
+  <div class="wh-tip"><svg class="icon"><use href="#ic-info"/></svg> คะแนนใช้ช่วยเปรียบเทียบภายในโรงเรียน ตามน้ำหนักที่ตั้งไว้ ค่าเฉลี่ย {{ d.avg }} คะแนน
+    <button type="button" id="whHow">ดูวิธีคำนวณ →</button></div>
+  <div class="wh-formula" id="whFormula" hidden>คะแนนภาระงาน = คาบสอน x {{ st.w_period|round(1) }} + ประจำชั้น x {{ st.w_homeroom|round(1) }} + กรรมการ โครงการ ({{ d.project_label }}) และหน้าที่อื่นตามน้ำหนัก<br>
+    ระดับสูง: เกิน {{ st.high_pct }}% ของค่าเฉลี่ย  ระดับน้อย: ต่ำกว่า {{ st.low_pct }}% ของค่าเฉลี่ย  แก้ได้ที่ "ตั้งค่าน้ำหนัก"</div>
+  <table class="wh-tbl" id="whTbl">
+    <thead><tr><th>ชื่อบุคลากร</th><th>สอน<br><small>คาบต่อสัปดาห์</small></th><th>ประจำชั้น</th><th>กรรมการและโครงการ</th><th>หน้าที่อื่น</th><th>ภาระงานรวม</th><th>รายละเอียด</th></tr></thead>
     <tbody>
     {% for r in d.rows %}
-    <tr class="lv-{{ r.level }}">
-      <td data-label="ชื่อ"><a href="/hr/workload/{{ r.p.id }}?year={{ year }}"><b>{{ r.p.name }}</b></a><small class="muted wl-pos">{{ r.p.position or '' }}</small></td>
-      <td class="center" data-label="คาบ/สัปดาห์">{{ r.periods or '-' }}</td>
-      <td class="center" data-label="วิชา/ห้อง">{% if r.subjects %}{{ r.subjects|length }} / {{ r.classes|length }}{% else %}-{% endif %}</td>
-      <td class="center" data-label="ประจำชั้น">{{ (r.homeroom|length) + (r.cohome|length) or '-' }}</td>
-      <td class="center" data-label="สอนแทน">{{ r.sub or '-' }}</td>
-      <td class="center" data-label="กรรมการ">{{ (r.proc|length) + (r.lunch|length) + (r.trip|length) or '-' }}</td>
-      <td class="center" data-label="โครงการ">{{ r.project|length or '-' }}</td>
-      <td class="center" data-label="หน้าที่อื่น">{{ r.duties|length or '-' }}</td>
-      <td data-label="ภาระงานรวม"><div class="wl-bar"><i style="width:{{ [r.pct / 2, 100]|min }}%"></i></div><b class="wl-score">{{ r.score }}</b> <small class="muted">({{ r.pct }}%)</small></td>
+    {% set com = (r.proc|length) + (r.lunch|length) + (r.trip|length) + (r.project|length) %}
+    {% set hr_n = (r.homeroom|length) + (r.cohome|length) %}
+    <tr class="lv-{{ r.level }}" data-lv="{{ r.level }}" data-name="{{ r.p.name }}" data-score="{{ r.score }}" data-periods="{{ r.periods or 0 }}" data-href="/hr/workload/{{ r.p.id }}?year={{ year }}">
+      <td data-label="ชื่อ"><div class="wh-who"><span class="wh-av"><svg class="icon"><use href="#ic-users"/></svg></span><div><a href="/hr/workload/{{ r.p.id }}?year={{ year }}">{{ r.p.name }}</a><small>{{ r.p.position or '' }}</small></div></div></td>
+      <td data-label="สอน">{{ r.periods or '-' }}{% if r.periods %}<small class="u">คาบ</small>{% endif %}{% if r.sub %}<small class="u" style="display:block;">สอนแทน {{ r.sub }}</small>{% endif %}</td>
+      <td data-label="ประจำชั้น">{% if hr_n %}{{ hr_n }}<small class="u">ห้อง</small>{% else %}-{% endif %}</td>
+      <td data-label="กรรมการและโครงการ">{% if com %}{{ com }}<small class="u">งาน</small>{% else %}-{% endif %}</td>
+      <td data-label="หน้าที่อื่น">{% if r.duties %}{{ r.duties|length }}<small class="u">งาน</small>{% else %}-{% endif %}</td>
+      <td class="sum"><div class="wh-sum"><b class="sc">{{ r.score }}</b><span class="wh-lv">{{ {'high':'สูง','ok':'ปกติ','low':'น้อย'}.get(r.level, r.level) }}</span><span class="wh-bar"><i style="width:{{ [r.pct / 2, 100]|min }}%"></i></span></div></td>
+      <td class="go"><a class="btn sm ghost" href="/hr/workload/{{ r.p.id }}?year={{ year }}">เปิดดู <svg class="icon"><use href="#ic-arrow-right"/></svg></a></td>
     </tr>
-    {% else %}<tr><td colspan="9" class="muted">ยังไม่มีบุคลากรในทะเบียน</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="7" class="muted">ยังไม่มีบุคลากรในทะเบียน</td></tr>{% endfor %}
     </tbody>
   </table>
-  </div>
+  <div class="muted" id="whNone" hidden style="text-align:center; padding:16px;">ไม่พบบุคลากรตามที่เลือก</div>
 </div>
-
+{% if d.unmatched %}
+<div class="wh-um"><img src="/static/images/home3d/a_unacked.png" alt="" style="width:44px; height:44px;"><b>มีชื่อกรรมการที่ยังจับคู่กับทะเบียนบุคลากรไม่ได้ {{ d.unmatched|length }} ชื่อ</b>
+  <a class="btn sm green" href="#wlUnmatched" data-open="wlUnmatched">ตรวจชื่อ <svg class="icon"><use href="#ic-arrow-right"/></svg></a></div>
+{% endif %}
 <details class="card wl-fold" id="addDuty">
   <summary><b>เพิ่มหน้าที่ให้หลายคนพร้อมกัน</b> <small class="muted">เช่น หัวหน้ากลุ่มสาระ คณะกรรมการวัดผล ครูเวร</small></summary>
   <form method="post" action="/hr/workload/duty">
@@ -62,7 +130,7 @@
     <input type="hidden" name="year" value="{{ year }}"><button class="ap-btn ap-soft" type="submit" data-no-floating-save>คัดลอกหน้าที่จากปี {{ year - 1 }}</button></form>
 </details>
 
-<details class="card wl-fold">
+<details class="card wl-fold" id="wlSettings">
   <summary><b>น้ำหนักภาระงาน</b> <small class="muted">ค่ากลางที่ระบบตั้งไว้ ไม่ได้มาจากระเบียบ แก้ให้เหมาะกับโรงเรียนได้</small></summary>
   <form method="post" action="/hr/workload/settings">
     <input type="hidden" name="year" value="{{ year }}">
@@ -77,13 +145,34 @@
 </details>
 
 {% if d.unmatched %}
-<details class="card wl-fold">
+<details class="card wl-fold" id="wlUnmatched">
   <summary><b>ชื่อกรรมการที่จับคู่กับทะเบียนบุคลากรไม่ได้ {{ d.unmatched|length }} ชื่อ</b> <small class="muted">พิมพ์ชื่อไม่ตรง หรือเป็นบุคคลภายนอก งานเหล่านี้ยังไม่ถูกนับ</small></summary>
   <ul class="wl-um">{% for n, items in d.unmatched.items() %}<li><b>{{ n }}</b> <small class="muted">{{ items|length }} งาน เช่น {{ items[0] }}</small></li>{% endfor %}</ul>
   <p class="muted" style="font-size:13px">แก้ได้โดยพิมพ์ชื่อในเรื่องจัดซื้อหรืองานอาหารกลางวันให้ตรงกับทะเบียนบุคลากร</p>
 </details>
 {% endif %}
-</div>
+<div class="wh-note"><svg class="icon"><use href="#ic-info"/></svg> งานที่มาจากระบบอื่น เปิดดูที่มาได้จากรายละเอียดรายคน</div>
+<script>
+(function(){
+  var tb=document.querySelector('#whTbl tbody'); if(!tb) return;
+  var rows=[].slice.call(tb.querySelectorAll('tr[data-lv]')), lv='', q=document.getElementById('whQ'), so=document.getElementById('whSort');
+  function apply(){ var s=(q.value||'').trim().toLowerCase(), n=0;
+    rows.forEach(function(r){ var ok=(!lv||r.dataset.lv===lv)&&(!s||r.dataset.name.toLowerCase().indexOf(s)>=0); r.hidden=!ok; if(ok)n++; });
+    document.getElementById('whNone').hidden=n>0;
+    document.querySelectorAll('.wh-pills button').forEach(function(b){ b.classList.toggle('on', b.dataset.lv===lv); }); }
+  function sort(){ var k=so.value;
+    rows.sort(function(a,b){ if(k==='name') return a.dataset.name.localeCompare(b.dataset.name,'th');
+      var x=k==='periods'?'periods':'score', d=(+b.dataset[x])-(+a.dataset[x]); return k==='score-a'?-d:d; });
+    rows.forEach(function(r){ tb.appendChild(r); }); }
+  document.querySelectorAll('[data-lv]').forEach(function(b){ if(b.tagName==='BUTTON') b.addEventListener('click',function(){ lv=b.dataset.lv; apply(); document.getElementById('whTbl').scrollIntoView({behavior:'smooth',block:'start'}); }); });
+  document.querySelectorAll('[data-sort]').forEach(function(b){ b.addEventListener('click',function(){ so.value=b.dataset.sort; sort(); apply(); }); });
+  q.addEventListener('input',apply); so.addEventListener('change',function(){ sort(); apply(); });
+  rows.forEach(function(r){ r.addEventListener('click',function(e){ if(!e.target.closest('a')) location.href=r.dataset.href; }); });
+  document.getElementById('whHow').addEventListener('click',function(){ var f=document.getElementById('whFormula'); f.hidden=!f.hidden; });
+  document.querySelectorAll('[data-open]').forEach(function(a){ a.addEventListener('click',function(){ var d=document.getElementById(a.dataset.open); if(d) d.open=true; }); });
+  sort();
+})();
+</script>
 <style>
 .wl-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
 .wl-st{border-radius:16px;padding:14px 16px;color:#fff;box-shadow:0 4px 14px rgba(30,40,90,.12)}

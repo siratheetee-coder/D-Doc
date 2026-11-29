@@ -1,64 +1,134 @@
 {% extends "base.html" %}
-{% block title %}งานบุคคล{% endblock %}
+{% block title %}ภาพรวมงานบุคคล{% endblock %}
 {% block content %}
-<div class="hero">
+<style>
+  .ho-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 14px}
+  .ho-head img{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 20px rgba(15,23,42,.14)}
+  .ho-head .t{font-size:30px;font-weight:800;line-height:1.2;color:#0f172a}
+  .ho-head .s{color:#64748b;font-size:15.5px}
+  .ho-head .r{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .ho-setup{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#ecfdf5,#f0fdfa);border-radius:16px;padding:12px 18px;margin-bottom:14px}
+  .ho-setup b{white-space:nowrap}
+  .ho-setup .bar{flex:1;min-width:120px;height:10px;border-radius:99px;background:#d1fae5;overflow:hidden}
+  .ho-setup .bar span{display:block;height:100%;background:linear-gradient(90deg,#14b8a6,#10b981)}
+  .ho-setup a{font-weight:700;text-decoration:none;color:#0f766e;white-space:nowrap}
+  .ho-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .ho-stat{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;border-radius:18px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+  .ho-stat img{width:60px;height:60px;flex:none}
+  .ho-stat .l{font-weight:700;font-size:15px;color:#1e293b}
+  .ho-stat .n{font-size:30px;font-weight:800;line-height:1.1}
+  .ho-stat .n small{font-size:14px;font-weight:500;color:#64748b;margin-left:4px}
+  .ho-stat .go{margin-left:auto;color:#64748b}
+  .ho-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px;align-items:start;margin-bottom:16px}
+  .ho-card{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.05)}
+  .ho-card h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:19px;background:none;border:0;padding:0}
+  .ho-card h2 .icon{width:22px;height:22px;color:#0f766e}
+  .ho-card h2 a{margin-left:auto;font-size:14px;font-weight:700;text-decoration:none;color:#0f766e}
+  .ho-pills{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .ho-pills button{border:0;font:inherit;font-weight:700;padding:6px 16px;border-radius:999px;background:#f1f5f9;color:#334155;cursor:pointer}
+  .ho-pills button.on{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff}
+  .ho-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eef2f7}
+  .ho-row img{width:44px;height:44px;border-radius:12px;flex:none}
+  .ho-row .m{flex:1;min-width:0}.ho-row .m b{display:block;font-size:16px}.ho-row .m small{color:#64748b;font-size:13.5px}
+  .ho-row .pill{background:#fef3c7;color:#92400e;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+  .ho-row .btn{white-space:nowrap}
+  .ho-empty{color:#64748b;padding:14px 0;display:flex;gap:8px;align-items:center}
+  .ho-away li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eef2f7;font-size:15.5px}
+  .ho-away ul{list-style:none;margin:0;padding:0}
+  .ho-away i{width:10px;height:10px;border-radius:50%;flex:none}
+  .ho-inc{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#ecfeff,#f0fdfa);margin-top:16px}
+  .ho-inc img{width:56px;height:56px}
+  .ho-inc .n{font-size:28px;font-weight:800;color:#0f766e}
+  .ho-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .ho-nav a{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+  .ho-nav a:hover{box-shadow:0 6px 18px rgba(15,23,42,.1)}
+  .ho-nav img{width:50px;height:50px;flex:none}
+  .ho-nav b{display:block;font-size:16px}.ho-nav small{color:#64748b;font-size:13px}
+  .ho-nav .go{margin-left:auto;color:#94a3b8}
+  .ho-act li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #eef2f7}
+  .ho-act ul{list-style:none;margin:0;padding:0}
+  .ho-act .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;background:#e0f2fe;color:#0369a1}
+  .ho-act .ic.check{background:#dcfce7;color:#15803d}.ho-act .ic.undo{background:#ffedd5;color:#c2410c}.ho-act .ic.x{background:#fee2e2;color:#b91c1c}
+  .ho-act .ic .icon{width:16px;height:16px}
+  .ho-act span.t{flex:1}.ho-act small{color:#64748b;white-space:nowrap}
+  @media(max-width:1100px){.ho-stats,.ho-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.ho-grid{grid-template-columns:1fr}}
+  @media(max-width:640px){.ho-stats,.ho-nav{grid-template-columns:1fr}.ho-head .t{font-size:24px}.ho-head .r{margin-left:0}.ho-row{flex-wrap:wrap}.ho-row .btn{width:100%;justify-content:center}}
+</style>
+
+<div class="ho-head">
+  <img src="/static/images/home3d/mod_hr.png" alt="">
+  <div><div class="t">ภาพรวมงานบุคคล</div><div class="s">{{ school.name or '' }}</div></div>
+  <div class="r">
+    <form method="get" style="margin:0;"><select name="year" onchange="submitReplace(this.form)" aria-label="เลือกปี">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==year }}>ปี พ.ศ. {{ y }}</option>{% endfor %}</select></form>
+    <a class="btn ghost" href="/hr/leave-requests#limit"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่างานบุคคล</a>
+  </div>
+</div>
+
+{% if setup and not setup.complete %}
+<div class="ho-setup">
+  <svg class="icon" style="color:#10b981;"><use href="#ic-check"/></svg>
+  <b>ตั้งค่าพร้อมใช้งาน {{ setup.done }}/{{ setup.total }} ขั้นตอน</b>
+  <div class="bar"><span style="width:{{ (setup.done / setup.total * 100)|round(0) }}%"></span></div>
+  {% if setup.next %}<span class="muted" style="font-size:14px;">ถัดไป: {{ setup.next.title }}</span><a href="{{ setup.next.href }}">ทำต่อ →</a>{% endif %}
+</div>
+{% endif %}
+
+<div class="ho-stats">
+  <a class="ho-stat" href="/hr/staff" style="background:linear-gradient(135deg,#eff6ff,#f5f9ff);"><img src="/static/images/home3d/mod_hr.png" alt=""><div><div class="l">บุคลากรปฏิบัติงาน</div><div class="n" style="color:#1d4ed8;">{{ n_staff }}<small>คน</small></div></div><span class="go">›</span></a>
+  <a class="ho-stat" href="/hr/leave-requests?status=pending" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);"><img src="/static/images/home3d/t_check.png" alt=""><div><div class="l">รอบุคคลตรวจ</div><div class="n" style="color:#b45309;">{{ n_hr }}<small>คำขอ</small></div></div><span class="go">›</span></a>
+  <a class="ho-stat" href="/hr/leave-requests?status=personnel" style="background:linear-gradient(135deg,#eef2ff,#f5f3ff);"><img src="/static/images/home3d/a_wait_dir.png" alt=""><div><div class="l">รอ ผอ. อนุมัติ</div><div class="n" style="color:#4338ca;">{{ n_dir }}<small>คำขอ</small></div></div><span class="go">›</span></a>
+  <a class="ho-stat" href="/hr/leave-requests?status=approved" style="background:linear-gradient(135deg,#ecfdf5,#f0fdf4);"><img src="/static/images/home3d/t_doc.png" alt=""><div><div class="l">อนุมัติล่าสุด</div><div class="n" style="color:#047857;">{{ n_ok7 }}<small>ใน 7 วันที่ผ่านมา</small></div></div><span class="go">›</span></a>
+</div>
+
+<div class="ho-grid">
+  <div class="ho-card">
+    <h2><svg class="icon"><use href="#ic-file"/></svg> คำขอที่ต้องดำเนินการ <a href="/hr/leave-requests?status=pending">ดูทั้งหมด →</a></h2>
+    {% if n_todo %}
+    <div class="ho-pills"><button type="button" class="on" data-k="">ทั้งหมด {{ n_todo }}</button><button type="button" data-k="leave">ใบลา {{ n_todo_leave }}</button><button type="button" data-k="travel">ไปราชการ {{ n_todo_travel }}</button></div>
+    {% for x in todo %}
+    <div class="ho-row" data-kind="{{ x.kind }}"><img src="/static/images/home3d/{{ x.img }}.png" alt="">
+      <div class="m"><b>{{ x.name }}</b><small>{{ x.detail }}</small></div>
+      <span class="pill">รอบุคคลตรวจ</span><a class="btn sm green" href="{{ x.href }}">ตรวจคำขอ <svg class="icon"><use href="#ic-arrow-right"/></svg></a></div>
+    {% endfor %}
+    {% else %}<div class="ho-empty"><svg class="icon" style="color:#16a34a;"><use href="#ic-check"/></svg> ไม่มีคำขอรอบุคคลตรวจ</div>{% endif %}
+    {% if n_dir %}<div style="text-align:center; margin-top:10px;"><a href="/hr/leave-requests?status=personnel" style="font-weight:700; color:#0f766e; text-decoration:none;">ดูคำขอรอ ผอ. {{ n_dir }} รายการ →</a></div>{% endif %}
+  </div>
   <div>
-    <div class="hero-sub">บริหารงานบุคคล ทะเบียนบุคลากร วันลา หนังสือรับรอง</div>
-    <span class="hero-title">งานบุคคล</span>
-    <div class="hero-meta">{{ school.name or "" }} ปี พ.ศ. {{ year }}</div>
-  </div>
-  <form method="get" style="margin:0;">
-    <select name="year" onchange="submitReplace(this.form)" aria-label="เลือกปี">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==year }}>ปี {{ y }}</option>{% endfor %}</select>
-  </form>
-</div>
-{# รายการเริ่มต้นงาน (app/services/module_setup.py) ติ๊กเองจากข้อมูลจริง ครบแล้วหาย #}
-{% if setup %}{% set setup_key = 'hr' %}{% set setup_title = 'เริ่มต้นงานบุคคล' %}{% include '_setup_checklist.html' %}{% endif %}
-
-{% set task_scope = 'คำขอที่ยังไม่เสร็จรวมทุกปี เปิดรายการเพื่อตรวจสอบหรือดำเนินการตามสิทธิ์ของคุณ' %}
-{% include '_dashboard_tasks.html' %}
-<div class="card">
-  <div class="stat">
-    <div class="box"><div><div class="lab">บุคลากร (ปฏิบัติงาน)</div><div class="num">{{ n_staff }}</div></div>
-      <span class="ic-wrap ic-blue"><svg class="icon"><use href="#ic-users"/></svg></span></div>
-    <div class="box"><div><div class="lab">รายการลา ปี {{ year }}</div><div class="num">{{ n_leaves }}</div></div>
-      <span class="ic-wrap ic-green"><svg class="icon"><use href="#ic-calendar"/></svg></span></div>
-    <div class="box"><div><div class="lab">รวมวันลา ปี {{ year }}</div><div class="num">{{ "%g"|format(days_leaves) }}</div></div>
-      <span class="ic-wrap ic-amber"><svg class="icon"><use href="#ic-file"/></svg></span></div>
+    <div class="ho-card ho-away">
+      <h2><img src="/static/images/home3d/calendar.png" alt="" style="width:40px; height:40px;"> วันนี้ใครไม่อยู่โรงเรียน</h2>
+      <div class="muted" style="margin:-8px 0 6px;">{{ thai_date(today) }}</div>
+      {% if away %}<ul>{% for a in away %}<li><i style="background:{{ a.dot }};"></i><b>{{ a.name }}</b><span class="muted">{{ a.what }}</span></li>{% endfor %}</ul>
+      {% else %}<div class="ho-empty">ทุกคนอยู่โรงเรียน</div>{% endif %}
+      <div class="muted" style="font-size:13px; margin-top:8px;">แสดงเฉพาะรายการที่อนุมัติและลงทะเบียนแล้ว</div>
+    </div>
+    {% if incomplete %}
+    <div class="ho-card ho-inc"><img src="/static/images/home3d/mod_hr.png" alt="">
+      <div style="flex:1;"><b>ข้อมูลบุคลากรยังไม่ครบ</b><div class="n">{{ incomplete }} <small style="font-size:15px; color:#64748b; font-weight:500;">คน</small></div></div>
+      <a class="btn green" href="/hr/staff?incomplete=1">ตรวจข้อมูล <svg class="icon"><use href="#ic-arrow-right"/></svg></a></div>
+    {% endif %}
   </div>
 </div>
 
-<div class="nav-grid">
-  <a class="nav-card" href="/hr/staff">
-    <div class="nc-head">
-      <span class="nc-ic"><svg class="icon"><use href="#ic-users"/></svg></span>
-      <h3>ทะเบียนบุคลากร</h3>
-    </div>
-    <p class="nc-desc">ข้อมูลครู/บุคลากร ตำแหน่ง วิทยฐานะ วันบรรจุ ออกหนังสือรับรอง (การเป็นบุคลากร/เงินเดือน)</p>
-    <span class="nc-go">เปิดทะเบียน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-  <a class="nav-card" href="/hr/leave?year={{ year }}">
-    <div class="nc-head">
-      <span class="nc-ic"><svg class="icon"><use href="#ic-calendar"/></svg></span>
-      <h3>ทะเบียนวันลา</h3>
-    </div>
-    <p class="nc-desc">บันทึกการลา (ป่วย/กิจ/พักผ่อน ฯลฯ) คำนวณวันลาคงเหลืออัตโนมัติ ออกใบลา</p>
-    <span class="nc-go">เปิดทะเบียน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-  <a class="nav-card" href="/hr/travel?year={{ year }}">
-    <div class="nc-head">
-      <span class="nc-ic"><svg class="icon"><use href="#ic-send"/></svg></span>
-      <h3>ทะเบียนไปราชการ</h3>
-    </div>
-    <p class="nc-desc">บันทึกการไปราชการ/อบรม สรุปวันไปราชการรายคน ออกคำสั่งไปราชการ</p>
-    <span class="nc-go">เปิดทะเบียน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-  <a class="nav-card" href="/hr/workload">
-    <div class="nc-head">
-      <span class="nc-ic"><svg class="icon"><use href="#ic-layers"/></svg></span>
-      <h3>ภาระงานบุคลากร</h3>
-    </div>
-    <p class="nc-desc">รวมคาบสอน ประจำชั้น กรรมการ และหน้าที่อื่นของแต่ละคน เห็นว่าใครงานล้นหรือว่าง ช่วยแบ่งงานให้เหมาะสม</p>
-    <span class="nc-go">ดูภาระงาน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
+<div class="ho-card" style="margin-bottom:16px;">
+  <h2><svg class="icon"><use href="#ic-layers"/></svg> เข้าใช้งานแต่ละส่วน</h2>
+  <div class="ho-nav">
+    <a href="/hr/staff"><img src="/static/images/home3d/mod_hr.png" alt=""><div><b>ทะเบียนบุคลากร</b><small>ข้อมูลและเอกสารรายคน</small></div><span class="go">›</span></a>
+    <a href="/hr/leave-requests"><img src="/static/images/home3d/calendar.png" alt=""><div><b>วันลา</b><small>คำขอและทะเบียนวันลา</small></div><span class="go">›</span></a>
+    <a href="/hr/travel-requests"><img src="/static/images/home3d/trip.png" alt=""><div><b>ไปราชการ</b><small>คำขอ เอกสาร และเรื่องเบิก</small></div><span class="go">›</span></a>
+    <a href="/hr/workload"><img src="/static/images/home3d/academic.png" alt=""><div><b>ภาระงาน</b><small>งานและหน้าที่รายคน</small></div><span class="go">›</span></a>
+  </div>
 </div>
+
+<div class="ho-card ho-act">
+  <h2><svg class="icon"><use href="#ic-clock"/></svg> ความเคลื่อนไหวล่าสุด</h2>
+  {% if activity %}<ul>{% for a in activity %}<li><span class="ic {{ a.icon }}"><svg class="icon"><use href="#ic-{{ 'x' if a.icon == 'x' else a.icon }}"/></svg></span><span class="t">{{ a.text }}</span><small>{{ a.ago }}</small></li>{% endfor %}</ul>
+  {% else %}<div class="ho-empty">ยังไม่มีความเคลื่อนไหว</div>{% endif %}
+</div>
+<script>
+  document.querySelectorAll('.ho-pills button').forEach(function(b){ b.addEventListener('click', function(){
+    document.querySelectorAll('.ho-pills button').forEach(function(x){ x.classList.toggle('on', x===b); });
+    var k=b.getAttribute('data-k');
+    document.querySelectorAll('.ho-row').forEach(function(r){ r.hidden = !!k && r.getAttribute('data-kind')!==k; });
+  }); });
+</script>
 {% endblock %}

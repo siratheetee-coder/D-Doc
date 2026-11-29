@@ -41,8 +41,27 @@ def test_staff_page_summary_chip_filter_and_edit_box(env):
         s.add_all([a, b]); s.commit(); aid, bid = a.id, b.id
     html = env.get('/hr/staff').text
     assert 'ข้อมูลบุคลากรครบ 1 จาก 2 คน' in html
-    assert '<span class="ps-chip ok">ครบ</span>' in html and f'href="/hr/staff?edit={bid}#edit"' in html
+    assert '✓ พร้อมใช้งาน' in html and f'href="/hr/staff?edit={bid}#edit"' in html
+    assert f'href="/hr/staff/{aid}"' in html                      # กดชื่อเปิดประวัติ
     html = env.get('/hr/staff?incomplete=1').text
     assert 'ครูไม่ครบ ทดสอบ' in html and 'ครูครบ ทดสอบ' not in html
     html = env.get(f'/hr/staff?edit={bid}').text
     assert 'กรอกข้อมูลอีก 7 รายการ' in html and '1/8' in html and 'อัปโหลดลายเซ็น' in html
+
+
+def test_staff_status_filter_and_profile_tabs(env):
+    import app.tenancy as tn
+    with tn.session_for(next(iter(tn._engines))) as s:
+        s.query(Person).update({Person.active: False}); s.commit()
+        a = Person(name='ครูอยู่ ทดสอบ', person_type='ครู', active=True, position='ครู')
+        b = Person(name='ครูย้าย ทดสอบ', person_type='ครู', active=False, position='ครู')
+        s.add_all([a, b]); s.commit(); aid = a.id
+    html = env.get('/hr/staff').text
+    assert 'ครูอยู่ ทดสอบ' in html and 'ครูย้าย ทดสอบ' not in html
+    html = env.get('/hr/staff?status=left').text
+    assert 'ครูย้าย ทดสอบ' in html and 'ครูอยู่ ทดสอบ' not in html
+    r = env.post(f'/hr/staff/{aid}/rank/add', data={'date': '01/10/2566', 'position': 'ครู', 'rank': 'ครูชำนาญการ'},
+                 follow_redirects=False)
+    assert r.headers['location'].endswith('#rank')
+    html = env.get(f'/hr/staff/{aid}').text
+    assert 'data-t="rank"' in html and 'ครูชำนาญการ' in html and '/update' in html
