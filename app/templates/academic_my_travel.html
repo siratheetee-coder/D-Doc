@@ -103,7 +103,7 @@
     <thead><tr><th>เรื่อง</th><th>สถานที่</th><th>ตั้งแต่</th><th>ถึง</th><th>วัน</th><th>งบ</th><th>สถานะ</th><th>ความเห็น</th><th>เอกสาร</th></tr></thead>
     <tbody>
     {% for tr in trips %}
-      {% set st = {'pending':('รออนุมัติ','#fef9c3','#854d0e'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}[tr.status] %}
+      {% set st = {'pending':('รอบุคคลตรวจ','#fef9c3','#854d0e'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(tr.status, ('รอบุคคลตรวจ','#fef9c3','#854d0e')) %}
       <tr>
         <td data-label="เรื่อง">{{ tr.subject }}</td>
         <td data-label="สถานที่">{{ tr.place or '-' }}</td>

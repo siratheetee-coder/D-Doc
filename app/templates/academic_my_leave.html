@@ -102,7 +102,7 @@
   </style>
   <div class="lvc-list">
   {% for lv in leaves %}
-    {% set st = {'pending':('รออนุมัติ','#fef3c7','#92400e','clock','#f59e0b'), 'approved':('อนุมัติแล้ว','#dcfce7','#166534','check','#22c55e'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c','x','#ef4444')}.get(lv.status, ('รออนุมัติ','#fef3c7','#92400e','clock','#f59e0b')) %}
+    {% set st = {'pending':('รอบุคคลตรวจ','#fef3c7','#92400e','clock','#f59e0b'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af','clock','#3b82f6'), 'approved':('อนุมัติแล้ว','#dcfce7','#166534','check','#22c55e'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c','x','#ef4444')}.get(lv.status, ('รออนุมัติ','#fef3c7','#92400e','clock','#f59e0b')) %}
     {% set ty = lv.leave_type or '' %}
     {% set ic = ('heart','#fb7185','#e11d48') if 'ป่วย' in ty else ('users','#f472b6','#db2777') if ('คลอด' in ty or 'บุตร' in ty) else ('star','#fbbf24','#d97706') if ('บวช' in ty or 'ศาสนา' in ty) else ('building','#38bdf8','#2563eb') if 'ราชการ' in ty else ('calendar','#a78bfa','#7c3aed') %}
     {% set k = 3 if lv.status == 'approved' else 2 if lv.personnel_at else 1 %}
