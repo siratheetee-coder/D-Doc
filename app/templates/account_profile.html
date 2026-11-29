@@ -200,7 +200,8 @@
   {% if email_msg == 'ok' %}<div class="alert">✔ บันทึกอีเมลแล้ว หนังสือเวียนฉบับต่อไปจะส่งเข้าอีเมลนี้ด้วย</div>
 {% elif email_msg == 'off' %}<div class="alert">✔ ลบอีเมลแล้ว จะไม่ส่งหนังสือเวียนเข้าอีเมล</div>
 {% elif email_msg == 'bad' %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> อีเมลไม่ถูกรูปแบบ ลองพิมพ์ใหม่</div>{% endif %}
-  <form class="em-form" method="post" action="/me/email">
+  {% if my_email and email_msg != 'bad' %}<div class="em-have"><span>✓ <b>{{ my_email }}</b></span><button type="button" class="btn sm ghost" data-em-edit>แก้ไข</button></div>{% endif %}
+  <form class="em-form" method="post" action="/me/email" {{ 'hidden' if my_email and email_msg != 'bad' }}>
     <input type="hidden" name="back" value="/account/profile">
     <input type="email" name="email" value="{{ my_email }}" placeholder="เช่น kru.somchai@gmail.com" aria-label="อีเมลของฉัน">
     <button class="btn sm" data-no-floating-save>บันทึกอีเมล</button>
@@ -209,7 +210,8 @@
   <p class="muted" style="font-size:13.5px; margin:4px 0 12px;">ใช้ในใบลา ขอไปราชการ และให้งานบุคคลติดต่อได้ บันทึกลงทะเบียนบุคลากรให้เลย</p>
   {% if phone_msg == 'ok' %}<div class="alert">✔ บันทึกเบอร์โทรแล้ว</div>
   {% elif phone_msg == 'bad' %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> เบอร์โทรไม่ครบ ลองพิมพ์ใหม่ (อย่างน้อย 9 หลัก)</div>{% endif %}
-  <form class="em-form" method="post" action="/me/phone">
+  {% if my_contact.phone and phone_msg != 'bad' %}<div class="em-have"><span>✓ <b>{{ my_contact.phone }}</b></span><button type="button" class="btn sm ghost" data-em-edit>แก้ไข</button></div>{% endif %}
+  <form class="em-form" method="post" action="/me/phone" {{ 'hidden' if my_contact.phone and phone_msg != 'bad' }}>
     <input type="tel" name="phone" value="{{ my_contact.phone }}" placeholder="เช่น 081-234-5678" inputmode="tel" maxlength="20" aria-label="เบอร์โทรของฉัน">
     <button class="btn sm" data-no-floating-save>บันทึกเบอร์โทร</button>
   </form>
@@ -217,8 +219,16 @@
 <style>
   .em-card { background:linear-gradient(135deg,#eff6ff,#f5f3ff); }
   .em-form { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0; }
+  .em-form[hidden] { display:none; }
+  .em-have { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#fff; border-radius:12px; padding:10px 14px; }
+  .em-have span { flex:1; color:#166534; overflow-wrap:anywhere; }
   .em-form input[type=email], .em-form input[type=tel] { flex:1; min-width:220px; }
 </style>
+<script>
+  document.querySelectorAll('[data-em-edit]').forEach(function(b){ b.addEventListener('click', function(){
+    var box=b.parentNode, f=box.nextElementSibling; box.hidden=true; box.style.display='none'; f.hidden=false;
+    var i=f.querySelector('input:not([type=hidden])'); if(i){ i.focus(); i.select(); } }); });
+</script>
 {% endif %}
 
 <div class="card">
