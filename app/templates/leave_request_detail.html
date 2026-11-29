@@ -1,73 +1,56 @@
 {% extends "base.html" %}
-{% block title %}ใบลา {{ person.name if person else '' }}{% endblock %}
+{% block title %}ตรวจใบลา {{ person.name if person else '' }}{% endblock %}
 {% block content %}
-{% set st = {'pending':('รอบุคคลตรวจ','#fef9c3','#854d0e'), 'personnel':('ผ่านบุคคล รอ ผอ. อนุมัติ','#dbeafe','#1e40af'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(r.status, ('รอบุคคลตรวจ','#fef9c3','#854d0e')) %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">ใบลา</div>
-    <span class="hero-title">{{ person.name if person else '-' }}</span>
-    <div class="hero-meta">{{ r.leave_type }} {{ be_date(r.start_date) }} ถึง {{ be_date(r.end_date) }} {{ '%g'|format(r.days or 0) }} วัน{% if r.half_day in half_label %} ({{ half_label[r.half_day] }}){% endif %} <span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span></div>
-  </div>
+{% set st = {'pending':('รอบุคคลตรวจ','#fef3c7','#92400e'), 'returned':('ส่งกลับให้แก้','#ffedd5','#9a3412'), 'personnel':('รอ ผอ. อนุมัติ','#e0e7ff','#3730a3'), 'approved':('อนุมัติแล้ว','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(r.status, ('รอบุคคลตรวจ','#fef3c7','#92400e')) %}
+{% set rv_part = 'style' %}{% include "_req_review.html" %}
+{% set back = '/approvals' if is_director else '/hr/leave-requests' %}
+{% set ty = r.leave_type or '' %}
+
+<div class="rv-crumb"><a href="/hr">งานบุคคล</a>  /  <a href="{{ back }}">ใบลา</a>  /  <b>ตรวจคำขอ</b></div>
+<div class="rv-head">
+  <img src="/static/images/home3d/{{ 'lv_sick' if 'ป่วย' in ty else 'lv_maternity' if 'คลอด' in ty else 'lv_ordain' if 'อุปสมบท' in ty else 'calendar' }}.png" alt="">
+  <div><div class="t">ตรวจใบลา</div><div class="s">{{ person.name if person else '-' }}  {{ ty }}</div></div>
+  <div class="r"><span class="rv-pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span>
+    <a class="btn ghost" href="{{ back }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับรายการ</a></div>
 </div>
+
 {% if msg and r.status != 'approved' %}<div class="alert">✔ {{ msg }}</div>{% endif %}
 {% if msg and r.status == 'approved' %}
 <div class="alert" style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
-  <div><b>อนุมัติเรียบร้อยแล้ว</b><br><span class="muted">ใบลาลงนามครบแล้ว เปิดดูหรือพิมพ์เก็บเข้าแฟ้มได้เลย</span></div>
-  {% if r.record_id %}<a class="btn green" href="/hr/leave/{{ r.record_id }}/form.docx">
-    <svg class="icon"><use href="#ic-download"/></svg> เปิดใบลาฉบับสมบูรณ์</a>{% endif %}
+  <div><b>อนุมัติเรียบร้อยแล้ว</b><br><span class="muted">ใบลาลงนามครบแล้ว และลงทะเบียนวันลาให้แล้ว</span></div>
+  {% if r.record_id %}<a class="btn green" href="/hr/leave/{{ r.record_id }}/form.docx"><svg class="icon"><use href="#ic-download"/></svg> เปิดใบลาฉบับสมบูรณ์</a>{% endif %}
 </div>
 {% endif %}
-
 {% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
 
-<div class="row" style="align-items:flex-start;">
-  <div class="card" style="flex:1.2; min-width:300px;">
-    <h2 style="margin-top:0;">รายละเอียดใบลา</h2>
-    <p><b>ประเภท:</b> {{ r.leave_type }}</p>
-    <p><b>ช่วงวันลา:</b> {{ be_date(r.start_date) }} ถึง {{ be_date(r.end_date) }} ({{ '%g'|format(r.days or 0) }} วัน{% if r.half_day in half_label %} ({{ half_label[r.half_day] }}){% endif %})</p>
-    <p><b>เหตุผล:</b> {{ r.reason or '-' }}</p>
-    <p><b>ติดต่อระหว่างลา:</b> {{ r.contact or '-' }}</p>
-    {% if r.attachment_name %}
-    <a class="btn sm" href="/me/leave/{{ r.id }}/file" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-file"/></svg> ดูใบลาที่ครูแนบ</a>
-    {% endif %}
-    {% if r.record_id %}
-    <a class="btn sm soft" href="/hr/leave/{{ r.record_id }}/form.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์แบบใบลา{% if r.status == 'approved' %} (ลงนามแล้ว){% endif %}</a>
-    {% endif %}
-    <div style="margin-top:14px;">{% set ls = stats %}{% include "_leave_stats.html" %}</div>
+{% set rv_part = 'steps' %}{% include "_req_review.html" %}
+
+<div class="rv-grid">
+  <div class="rv-col">
+    <div class="rv-card">
+      <h2><svg class="icon"><use href="#ic-file"/></svg> รายละเอียดใบลา</h2>
+      <dl class="rv-dl">
+        <dt><svg class="icon"><use href="#ic-users"/></svg>ผู้ลา</dt><dd>{{ person.name if person else '-' }}{% if person and person.position %} <span class="muted">{{ person.position }}</span>{% endif %}</dd>
+        <dt><svg class="icon"><use href="#ic-layers"/></svg>ประเภท</dt><dd>{{ ty or '-' }}</dd>
+        <dt><svg class="icon"><use href="#ic-calendar"/></svg>ช่วงวันลา</dt><dd>{{ thai_date(r.start_date) }}{% if r.end_date and r.end_date != r.start_date %} ถึง {{ thai_date(r.end_date) }}{% endif %}</dd>
+        <dt><svg class="icon"><use href="#ic-clock"/></svg>จำนวน</dt><dd>{{ '%g'|format(r.days or 0) }} วัน{% if r.half_day in half_label %} ({{ half_label[r.half_day] }}){% endif %}</dd>
+        <dt><svg class="icon"><use href="#ic-building"/></svg>กลุ่มงาน</dt><dd>{{ r.work_group or '-' }}</dd>
+        <dt><svg class="icon"><use href="#ic-info"/></svg>เหตุผล</dt><dd>{{ r.reason or '-' }}</dd>
+        <dt><svg class="icon"><use href="#ic-send"/></svg>ติดต่อระหว่างลา</dt><dd>{{ r.contact or '-' }}</dd>
+      </dl>
+    </div>
+    <div class="rv-card">{% set ls = stats %}{% include "_leave_stats.html" %}</div>
   </div>
 
-  <div class="card" style="flex:1; min-width:300px;">
-    <h2 style="margin-top:0;">สายการพิจารณา</h2>
-    <div style="border-left:3px solid #93c5fd; padding:4px 0 4px 12px; margin-bottom:14px;">
-      <b>1. งานบุคคล</b><br>
-      {% if r.personnel_at %}
-        <span class="muted">{{ personnel.name if personnel else '-' }} {{ thai_date(r.personnel_at) if r.personnel_at else '-' }}</span><br>
-        <span class="pill" style="background:#dcfce7; color:#166534;">ตรวจแล้ว ส่งต่อ ผอ.</span>
-        {% if r.personnel_comment %}<div style="margin-top:4px;">ความเห็น: {{ r.personnel_comment }}</div>{% endif %}
-      {% else %}<span class="muted">รอบุคคลตรวจ</span>{% endif %}
-    </div>
-    <div style="border-left:3px solid #c4b5fd; padding:4px 0 4px 12px;">
-      <b>2. ผู้อำนวยการ</b><br>
-      {% if r.status in ('approved','rejected') and r.decided_at %}
-        <span class="muted">{{ director.name if director else (school.director_name or '-') }} {{ thai_date(r.decided_at) }}</span><br>
-        <span class="pill" style="background:{{ '#dcfce7' if r.status=='approved' else '#fee2e2' }}; color:{{ '#166534' if r.status=='approved' else '#b91c1c' }};">{{ 'อนุมัติ/ลงนามแล้ว' if r.status=='approved' else 'ไม่อนุมัติ' }}</span>
-        {% if r.comment %}<div style="margin-top:4px;">ความเห็น: {{ r.comment }}</div>{% endif %}
-      {% elif r.status == 'personnel' %}<span class="muted">รอ ผอ. อนุมัติ</span>{% else %}<span class="muted">-</span>{% endif %}
-    </div>
-
-    {% if is_director and r.status == 'personnel' %}
-    <hr style="margin:16px 0; border:none; border-top:1px solid var(--border);">
-    <form method="post" action="/hr/leave-requests/{{ r.id }}/approve">
-      <label>ความเห็นผู้อำนวยการ (ไม่บังคับ)</label>
-      <textarea name="comment" rows="2" style="width:100%;" placeholder="เช่น อนุญาต"></textarea>
-      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-        <button class="btn green" type="submit" name="decision" value="approve"><svg class="icon"><use href="#ic-check"/></svg> อนุมัติ + ลงนาม</button>
-        <button class="btn red" type="submit" name="decision" value="reject">ไม่อนุมัติ</button>
-      </div>
-    </form>
-    {% endif %}
+  <div class="rv-col">
+    {% set rv_base = '/hr/leave-requests' %}
+    {% set rv_checks = ['ประเภทการลาถูกต้อง', 'วันที่และจำนวนวันถูกต้อง', 'ตรวจเอกสารแนบแล้ว (ถ้ามี)'] %}
+    {% set rv_extra = '' %}
+    {% set rv_files = [(r.attachment_name, '/me/leave/' ~ r.id ~ '/file')] if r.attachment_name else [] %}
+    {% set rv_part = 'review' %}{% include "_req_review.html" %}
   </div>
 </div>
-  {% if doc_preview_on() %}<div class="card"><h2 style="margin-top:0;"><svg class="icon"><use href="#ic-eye"/></svg> ตัวอย่างใบลา</h2><div data-dp-inline="/me/leave/{{ r.id }}/preview"></div></div>{% endif %}
-<a class="btn gray" href="{{ '/approvals' if is_director else '/hr/leave-requests' }}">← กลับ</a>
+
+{% set rv_me = '/me/leave' %}{% set rv_word = ('/hr/leave/' ~ r.record_id ~ '/form.docx') if r.record_id else ('/me/leave/' ~ r.id ~ '/form.docx') %}
+{% set rv_part = 'docs' %}{% include "_req_review.html" %}
 {% endblock %}

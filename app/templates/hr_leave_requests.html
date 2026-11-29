@@ -30,7 +30,7 @@
     <thead><tr><th>ผู้ลา</th><th>ประเภท</th><th>ตั้งแต่</th><th>ถึง</th><th>วัน</th><th>เหตุผล</th><th>ติดต่อ</th><th>สถานะ</th><th>พิจารณา</th></tr></thead>
     <tbody>
     {% for r in reqs %}
-      {% set st = {'pending':('รอบุคคลตรวจ','#fef9c3','#854d0e'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(r.status, ('รอบุคคลตรวจ','#fef9c3','#854d0e')) %}
+      {% set st = {'pending':('รอบุคคลตรวจ','#fef9c3','#854d0e'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af'), 'returned':('ส่งกลับให้แก้','#ffedd5','#9a3412'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(r.status, ('รอบุคคลตรวจ','#fef9c3','#854d0e')) %}
       <tr>
         <td data-label="ผู้ลา" style="white-space:nowrap; font-weight:600;">{{ r.person.name if r.person else '-' }}
           {% set ls = stats.get(r.id) %}{% if ls %}<div style="font-size:12px; font-weight:600; color:{{ '#b91c1c' if ls.level == 'over' else '#92400e' if ls.level == 'near' else '#64748b' }};">ครึ่งปีนี้ {{ ls.times }} ครั้ง {{ ls.days_txt }} วัน{% if ls.with_current %} (รวมใบนี้){% endif %}</div>{% endif %}</td>

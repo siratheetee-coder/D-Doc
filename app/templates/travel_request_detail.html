@@ -1,99 +1,98 @@
 {% extends "base.html" %}
-{% block title %}ไปราชการ {{ person.name if person else '' }}{% endblock %}
+{% block title %}ตรวจคำขอไปราชการ {{ person.name if person else '' }}{% endblock %}
 {% block content %}
 {% set director_view = request.session.get('director') and not request.session.get('owner') %}
-{% set st = {'pending':('รอบุคคลตรวจ','#fef9c3','#854d0e'), 'personnel':('ผ่านบุคคล รอ ผอ. อนุมัติ','#dbeafe','#1e40af'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(r.status, ('รอบุคคลตรวจ','#fef9c3','#854d0e')) %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">ขอไปราชการ</div>
-    <span class="hero-title">{{ person.name if person else '-' }}</span>
-    <div class="hero-meta">{{ r.subject }} {{ be_date(r.start_date) }} ถึง {{ be_date(r.end_date) }} <span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span></div>
-  </div>
+{% set st = {'pending':('รอบุคคลตรวจ','#fef3c7','#92400e'), 'returned':('ส่งกลับให้แก้','#ffedd5','#9a3412'), 'personnel':('รอ ผอ. อนุมัติ','#e0e7ff','#3730a3'), 'approved':('อนุมัติแล้ว','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(r.status, ('รอบุคคลตรวจ','#fef3c7','#92400e')) %}
+{% set rv_part = 'style' %}{% include "_req_review.html" %}
+{% set back = '/approvals' if is_director else '/hr/travel-requests' %}
+
+<div class="rv-crumb"><a href="/hr">งานบุคคล</a>  /  <a href="{{ back }}">ไปราชการ</a>  /  <b>ตรวจคำขอ</b></div>
+<div class="rv-head">
+  <img src="/static/images/home3d/trip.png" alt="">
+  <div><div class="t">ตรวจคำขอไปราชการ</div><div class="s">{{ r.subject or '-' }}</div></div>
+  <div class="r"><span class="rv-pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span>
+    <a class="btn ghost" href="{{ back }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับรายการ</a></div>
 </div>
+
 {% if msg and r.status != 'approved' %}<div class="alert">✔ {{ msg }}</div>{% endif %}
 {% if msg and r.status == 'approved' %}
 <div class="alert" style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
-  <div><b>อนุมัติเรียบร้อยแล้ว</b><br><span class="muted">บันทึกลงนามครบแล้ว เปิดดูหรือพิมพ์เก็บเข้าแฟ้มได้เลย</span></div>
-  {% if r.record_id %}<a class="btn green" href="/hr/travel/{{ r.record_id }}/request.docx">
-    <svg class="icon"><use href="#ic-download"/></svg> เปิดบันทึกไปราชการฉบับสมบูรณ์</a>{% endif %}
+  <div><b>อนุมัติเรียบร้อยแล้ว</b><br><span class="muted">บันทึกลงนามครบแล้ว และลงทะเบียนไปราชการให้แล้ว</span></div>
+  {% if r.record_id %}<a class="btn green" href="/hr/travel/{{ r.record_id }}/request.docx"><svg class="icon"><use href="#ic-download"/></svg> เปิดบันทึกฉบับสมบูรณ์</a>{% endif %}
 </div>
 {% endif %}
-
 {% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
 
-<div class="row" style="align-items:flex-start;">
-  <div class="card" style="flex:1.2; min-width:300px;">
-    <h2 style="margin-top:0;">รายละเอียดคำขอ</h2>
-    <p><b>เรื่อง/ภารกิจ:</b> {{ r.subject or '-' }}</p>
-    <p><b>สถานที่:</b> {{ r.place or '-' }}</p>
-    <p><b>ช่วง:</b> {{ be_date(r.start_date) }} ถึง {{ be_date(r.end_date) }} ({{ r.days|int }} วัน)</p>
-    <p><b>งบประมาณ:</b> {{ '{:,.0f}'.format(r.budget or 0) }} บาท</p>
-    {% if r.note %}<p><b>หมายเหตุ:</b> {{ r.note }}</p>{% endif %}
-    {% if r.attachment_name %}
-    <a class="btn sm" href="/me/travel/{{ r.id }}/file" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-file"/></svg> 📎 ใบไปราชการที่ครูแนบ</a>
-    {% endif %}
-    {% if r.doc_attachment_name %}
-    <a class="btn sm" href="/me/travel/{{ r.id }}/doc" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-file"/></svg> 📎 เอกสารประกอบ</a>
-    {% endif %}
-    {% if br_req or (can_budget and not director_view) %}
-    <div class="tr-claim">
-      {% if br_req %}<span><b>คำขอใช้งบประมาณ {{ br_req.request_no }}</b> {{ '{:,.2f}'.format(br_total) }} บาท สถานะ {{ br_req.status }}</span>
-      <a class="btn sm soft" href="/budget-requests/{{ br_req.id }}">เปิดคำขอใช้งบ</a>
-      {% else %}<span><b>ขอใช้งบประมาณ</b> ทำบันทึกขอใช้งบจากคำขอไปราชการนี้ เติมผู้ขอ เรื่อง และค่าใช้จ่ายที่ขอไว้ให้</span>
-      <a class="btn sm" href="/budget-requests/new?travel={{ r.id }}">ขอใช้งบประมาณ</a>{% endif %}
+{% set rv_part = 'steps' %}{% include "_req_review.html" %}
+
+<div class="rv-grid">
+  <div class="rv-col">
+    <div class="rv-card">
+      <h2><svg class="icon"><use href="#ic-file"/></svg> รายละเอียดคำขอ</h2>
+      <dl class="rv-dl">
+        <dt><svg class="icon"><use href="#ic-users"/></svg>ผู้ขอ</dt><dd>{{ person.name if person else '-' }}{% if person and person.position %} <span class="muted">{{ person.position }}</span>{% endif %}</dd>
+        <dt><svg class="icon"><use href="#ic-layers"/></svg>ภารกิจ</dt><dd>{{ r.purpose_other if r.purpose_type == 'อื่นๆ' and r.purpose_other else (r.purpose_type or '-') }}</dd>
+        <dt><svg class="icon"><use href="#ic-file"/></svg>เรื่อง</dt><dd>{{ r.subject or '-' }}</dd>
+        <dt><svg class="icon"><use href="#ic-building"/></svg>สถานที่</dt><dd>{{ r.place or '-' }}</dd>
+        <dt><svg class="icon"><use href="#ic-calendar"/></svg>ช่วงวันที่</dt><dd>{{ thai_date(r.start_date) }}{% if r.end_date and r.end_date != r.start_date %} ถึง {{ thai_date(r.end_date) }}{% endif %}</dd>
+        <dt><svg class="icon"><use href="#ic-clock"/></svg>จำนวน</dt><dd>{{ r.days|int }} วัน</dd>
+        <dt><svg class="icon"><use href="#ic-users"/></svg>ครูสอนแทน</dt><dd>{{ substitute.name if substitute else 'ให้ฝ่ายวิชาการจัดภายหลัง' }}</dd>
+        {% if r.doc_ref %}<dt><svg class="icon"><use href="#ic-book"/></svg>ตามหนังสือ</dt><dd>{{ r.doc_ref }}{% if r.doc_date %} ลงวันที่ {{ thai_date(r.doc_date) }}{% endif %}</dd>{% endif %}
+        {% if r.note %}<dt><svg class="icon"><use href="#ic-info"/></svg>หมายเหตุ</dt><dd>{{ r.note }}</dd>{% endif %}
+      </dl>
     </div>
-    {% endif %}
-    {% if claim or can_claim %}
-    <div class="tr-claim">
-      {% if claim %}
-      <span><b>ทำเรื่องเบิกค่าเดินทางแล้ว</b> บันทึกเลขที่ {{ claim.memo_no or '-' }} จำนวน {{ '{:,.2f}'.format(claim.amount or 0) }} บาท
-        {% if claim_project %}โครงการ {{ claim_project.name }}{% else %}ยังไม่ได้เลือกโครงการ{% endif %}<br><small>{{ "มีรายการจ่ายในทะเบียนคุมเงินแล้ว" if claim_posted else "ยังไม่มีรายการจ่ายในทะเบียนคุมเงิน" }}</small></span>
-      <a class="btn sm soft" href="/finance/disburse/{{ claim.id }}">เปิดบันทึกขอเบิก</a>
+
+    <div class="rv-card rv-money">
+      <h2><svg class="icon"><use href="#ic-coins"/></svg> ค่าใช้จ่ายที่ขอเบิก
+        {% if r.reimburse == 'yes' %}<span class="rv-pill" style="background:#ccfbf1; color:#115e59; padding:3px 12px; font-size:13px;">ประมาณการ</span>{% endif %}</h2>
+      {% if r.reimburse == 'yes' %}
+        <div class="amt">{{ '{:,.2f}'.format(r.budget or 0) }} <small style="font-size:17px;">บาท</small></div>
+        {% if r.budget_words %}<div class="muted">({{ r.budget_words }})</div>{% endif %}
+        <ul>{% for ln in cost_lines %}<li>{{ ln }}</li>{% else %}{% for c in (r.cost_types or '').split(',') if c %}<li>{{ c }}{% if c == 'รถยนต์ส่วนตัว' and r.car_plate %} ทะเบียน {{ r.car_plate }}{% endif %}</li>{% endfor %}{% if r.cost_other %}<li>อื่น ๆ: {{ r.cost_other }}</li>{% endif %}{% endfor %}</ul>
+        {% if r.status in ('pending','returned','personnel') %}<div class="note"><svg class="icon"><use href="#ic-info"/></svg> ขั้นตอนการเงินจะเปิดเมื่อคำขอได้รับอนุมัติ</div>{% endif %}
       {% else %}
-      <span><b>เบิกค่าเดินทาง</b> ระบบเติมชื่อ เรื่อง และงบประมาณที่ขอไว้ให้ ตรวจยอดตามหลักฐาน แล้วเลือกโครงการและบัญชีที่จะจ่าย การบันทึกขอเบิกยังไม่ตัดเงิน</span>
-      <a class="btn sm" href="/finance/disburse?travel={{ r.id }}"><svg class="icon"><use href="#ic-coins"/></svg> ทำเรื่องเบิกค่าเดินทาง</a>
+        <div style="font-size:17px; font-weight:700; color:#475569;">ไม่ขอเบิกค่าใช้จ่าย</div>
       {% endif %}
+      {% if br_req or (can_budget and not director_view) %}
+      <div class="tr-claim">
+        {% if br_req %}<span><b>คำขอใช้งบประมาณ {{ br_req.request_no }}</b> {{ '{:,.2f}'.format(br_total) }} บาท สถานะ {{ br_req.status }}</span>
+        <a class="btn sm soft" href="/budget-requests/{{ br_req.id }}">เปิดคำขอใช้งบ</a>
+        {% else %}<span><b>ขอใช้งบประมาณ</b> ทำบันทึกขอใช้งบจากคำขอนี้ ระบบเติมผู้ขอ เรื่อง และค่าใช้จ่ายให้</span>
+        <a class="btn sm" href="/budget-requests/new?travel={{ r.id }}">ขอใช้งบประมาณ</a>{% endif %}
+      </div>
+      {% endif %}
+      {% if claim or can_claim %}
+      <div class="tr-claim">
+        {% if claim %}
+        <span><b>ทำเรื่องเบิกค่าเดินทางแล้ว</b> บันทึกเลขที่ {{ claim.memo_no or '-' }} จำนวน {{ '{:,.2f}'.format(claim.amount or 0) }} บาท
+          {% if claim_project %}โครงการ {{ claim_project.name }}{% else %}ยังไม่ได้เลือกโครงการ{% endif %}<br><small>{{ "จ่ายแล้ว มีรายการในทะเบียนคุมเงิน" if claim_posted else "ยังไม่ได้จ่าย" }}</small></span>
+        <a class="btn sm soft" href="/finance/disburse/{{ claim.id }}">เปิดบันทึกขอเบิก</a>
+        {% else %}
+        <span><b>การเงิน: ยังไม่ได้ทำเรื่องเบิก</b> ระบบเติมชื่อ เรื่อง และงบประมาณให้ ตรวจยอดตามหลักฐานก่อนจ่าย</span>
+        <a class="btn sm" href="/finance/disburse?travel={{ r.id }}"><svg class="icon"><use href="#ic-coins"/></svg> ทำเรื่องเบิกค่าเดินทาง</a>
+        {% endif %}
+      </div>
+      {% endif %}
+      <style>.tr-claim{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:12px 0 0; padding:12px 14px; border-radius:14px;
+        background:#fff; font-size:14px; } .tr-claim span{ flex:1; min-width:200px; }</style>
     </div>
-    <style>.tr-claim{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:12px 0; padding:12px 14px; border-radius:14px;
-      background:linear-gradient(135deg,#eff6ff,#f0fdf4); font-size:14px; } .tr-claim span{ flex:1; min-width:200px; }</style>
-    {% endif %}
-    {% if r.record_id %}
-    <a class="btn sm soft" href="/hr/travel/{{ r.record_id }}/request.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์บันทึก{% if r.status == 'approved' %} (ลงนามแล้ว){% endif %}</a>
-    {% endif %}
   </div>
 
-  <div class="card" style="flex:1; min-width:300px;">
-    <h2 style="margin-top:0;">สายการพิจารณา</h2>
-    <div style="border-left:3px solid #93c5fd; padding:4px 0 4px 12px; margin-bottom:14px;">
-      <b>1. งานบุคคล</b><br>
-      {% if r.personnel_at %}
-        <span class="muted">{{ personnel.name if personnel else '-' }} {{ thai_date(r.personnel_at) if r.personnel_at else '-' }}</span><br>
-        <span class="pill" style="background:#dcfce7; color:#166534;">ตรวจแล้ว ส่งต่อ ผอ.</span>
-        {% if r.personnel_comment %}<div style="margin-top:4px;">ความเห็น: {{ r.personnel_comment }}</div>{% endif %}
-      {% else %}<span class="muted">รอบุคคลตรวจ</span>{% endif %}
-    </div>
-    <div style="border-left:3px solid #c4b5fd; padding:4px 0 4px 12px;">
-      <b>2. ผู้อำนวยการ</b><br>
-      {% if r.status in ('approved','rejected') and r.decided_at %}
-        <span class="muted">{{ director.name if director else (school.director_name or '-') }} {{ thai_date(r.decided_at) }}</span><br>
-        <span class="pill" style="background:{{ '#dcfce7' if r.status=='approved' else '#fee2e2' }}; color:{{ '#166534' if r.status=='approved' else '#b91c1c' }};">{{ 'อนุมัติ/ลงนามแล้ว' if r.status=='approved' else 'ไม่อนุมัติ' }}</span>
-        {% if r.comment %}<div style="margin-top:4px;">ความเห็น: {{ r.comment }}</div>{% endif %}
-      {% elif r.status == 'personnel' %}<span class="muted">รอ ผอ. อนุมัติ</span>{% else %}<span class="muted">-</span>{% endif %}
-    </div>
-
-    {% if is_director and r.status == 'personnel' %}
-    <hr style="margin:16px 0; border:none; border-top:1px solid var(--border);">
-    <form method="post" action="/hr/travel-requests/{{ r.id }}/approve">
-      <label>ความเห็นผู้อำนวยการ (ไม่บังคับ)</label>
-      <textarea name="comment" rows="2" style="width:100%;" placeholder="เช่น อนุญาต"></textarea>
-      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-        <button class="btn green" type="submit" name="decision" value="approve"><svg class="icon"><use href="#ic-check"/></svg> อนุมัติ + ลงนาม</button>
-        <button class="btn red" type="submit" name="decision" value="reject">ไม่อนุมัติ</button>
-      </div>
-    </form>
+  <div class="rv-col">
+    {% set rv_base = '/hr/travel-requests' %}
+    {% set rv_checks = ['ข้อมูลภารกิจครบ', 'ช่วงวันที่ถูกต้อง', 'ตรวจเอกสารประกอบแล้ว', 'การขอเบิกตรงกับเอกสารที่แนบ'] %}
+    {% if r.reimburse == 'yes' %}
+      {% set rv_extra = '<form method="post" action="/hr/travel-requests/' ~ r.id ~ '/no-reimburse" style="margin:0 0 12px;" onsubmit="return confirm(&quot;เปลี่ยนคำขอนี้เป็นไม่ขอเบิกค่าใช้จ่าย?&quot;);"><button class="btn sm ghost" type="submit">เอกสารไม่ได้ขอเบิก เปลี่ยนเป็นไม่ขอเบิก</button></form>' %}
+    {% else %}
+      {% set rv_extra = '<p class="muted" style="font-size:13.5px; margin:0 0 12px;">ถ้าเอกสารที่แนบขอเบิกค่าใช้จ่าย ให้กดส่งกลับให้แก้ ครูจะกรอกรายการค่าใช้จ่ายเพิ่ม</p>' %}
     {% endif %}
+    {% set rv_files = [] %}
+    {% if r.doc_attachment_name %}{% set rv_files = rv_files + [(r.doc_attachment_name, '/me/travel/' ~ r.id ~ '/doc')] %}{% endif %}
+    {% if r.attachment_name %}{% set rv_files = rv_files + [(r.attachment_name, '/me/travel/' ~ r.id ~ '/file')] %}{% endif %}
+    {% set rv_part = 'review' %}{% include "_req_review.html" %}
   </div>
 </div>
-  {% if doc_preview_on() %}<div class="card"><h2 style="margin-top:0;"><svg class="icon"><use href="#ic-eye"/></svg> ตัวอย่างแบบขออนุญาตไปราชการ</h2><div data-dp-inline="/me/travel/{{ r.id }}/preview"></div></div>{% endif %}
-<a class="btn gray" href="{{ '/approvals' if is_director else '/hr/travel-requests' }}">← กลับ</a>
+
+{% set rv_me = '/me/travel' %}{% set rv_word = ('/hr/travel/' ~ r.record_id ~ '/request.docx') if r.record_id else ('/me/travel/' ~ r.id ~ '/form.docx') %}
+{% set rv_part = 'docs' %}{% include "_req_review.html" %}
 {% endblock %}

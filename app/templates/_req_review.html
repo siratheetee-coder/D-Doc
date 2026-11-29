@@ -1,0 +1,150 @@
+{# ส่วนร่วมของหน้าตรวจคำขอ (ใบลา / ไปราชการ)
+   ก่อน include ตั้ง: rv_part ('style'|'steps'|'review'|'docs'), rv_base ('/hr/leave-requests'), rv_me ('/me/leave'),
+   rv_checks (list ข้อเช็ก), rv_label ('ใบลา'), rv_files [(ชื่อ, url)], rv_word (url Word) #}
+{% if rv_part == 'style' %}
+<style>
+  .rv-crumb{font-size:14px;color:#64748b;margin:2px 0 8px}.rv-crumb a{color:#64748b;text-decoration:none}.rv-crumb b{color:#0f766e}
+  .rv-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .rv-head img{width:64px;height:64px;border-radius:18px;box-shadow:0 8px 20px rgba(15,23,42,.14)}
+  .rv-head .t{font-size:28px;font-weight:800;line-height:1.2;color:#0f172a}
+  .rv-head .s{color:#64748b;font-size:15.5px}
+  .rv-head .r{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .rv-pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 16px;font-weight:700;font-size:14.5px}
+  .rv-steps{display:flex;align-items:center;gap:0;background:#fff;border-radius:18px;padding:14px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+  .rv-steps .st{display:flex;align-items:center;gap:10px;font-weight:700;color:#94a3b8;white-space:nowrap}
+  .rv-steps .st i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:#f1f5f9;color:#94a3b8;font-size:16px}
+  .rv-steps .st.done{color:#166534}.rv-steps .st.done i{background:linear-gradient(135deg,#4ade80,#16a34a);color:#fff}
+  .rv-steps .st.now{color:#b45309;background:#fef3c7;border-radius:999px;padding:4px 14px 4px 4px}.rv-steps .st.now i{background:#fff;color:#d97706;box-shadow:inset 0 0 0 2px #f59e0b}
+  .rv-steps .st.no{color:#b91c1c}.rv-steps .st.no i{background:#fee2e2;color:#b91c1c}
+  .rv-steps .ln{flex:1;height:3px;background:#e2e8f0;margin:0 12px;min-width:20px;border-radius:3px}.rv-steps .ln.done{background:#22c55e}
+  .rv-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:16px;align-items:start}
+  .rv-card{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.05)}
+  .rv-col{display:grid;gap:16px}
+  .rv-card h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:19px;background:none;border:0;padding:0}
+  .rv-card h2 .icon{width:22px;height:22px;color:#0f766e}
+  .rv-dl{display:grid;grid-template-columns:150px 1fr;margin:0}
+  .rv-dl dt,.rv-dl dd{margin:0;padding:9px 0;border-bottom:1px solid #eef2f7;font-size:15px}
+  .rv-dl dt{display:flex;align-items:center;gap:8px;font-weight:700;color:#334155}
+  .rv-dl dt .icon{width:17px;height:17px;color:#64748b}
+  .rv-dl dd{overflow-wrap:anywhere}
+  .rv-money{background:linear-gradient(135deg,#ecfdf5,#f0fdfa)}
+  .rv-money .amt{font-size:30px;font-weight:800;color:#047857}
+  .rv-money ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+  .rv-money li{display:flex;gap:8px;align-items:flex-start;font-size:14.5px}
+  .rv-money li::before{content:"✓";flex:none;width:20px;height:20px;border-radius:50%;background:#16a34a;color:#fff;font-size:12px;display:grid;place-items:center}
+  .rv-money .note{display:flex;gap:8px;align-items:center;background:#fff7ed;color:#9a3412;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}
+  .rv-checks{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+  .rv-checks label{display:flex;gap:10px;align-items:center;font-weight:600;margin:0;cursor:pointer;font-size:15px}
+  .rv-checks input{width:18px;height:18px;accent-color:#16a34a}
+  .rv-review textarea{width:100%}
+  .rv-btns{display:grid;gap:8px;margin-top:10px}
+  .rv-btns .btn{justify-content:center;padding:11px;font-size:15px;border-radius:12px}
+  .rv-btns .back{background:#fff;color:#b45309;box-shadow:inset 0 0 0 2px #f59e0b}
+  .rv-btns .rej{background:none;color:#dc2626;box-shadow:none;font-weight:700}
+  .rv-files{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .rv-files li{display:flex;align-items:center;gap:10px;background:#f8fafc;border-radius:12px;padding:10px 12px}
+  .rv-files li span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+  .rv-files .ft{flex:none;width:36px;height:36px;border-radius:9px;background:#fee2e2;color:#b91c1c;font-size:11px;font-weight:800;display:grid;place-items:center}
+  .rv-tabs{display:inline-flex;background:#f1f5f9;border-radius:999px;padding:4px;margin-bottom:12px}
+  .rv-tabs button{border:0;background:none;font:inherit;font-weight:700;padding:7px 18px;border-radius:999px;color:#475569;cursor:pointer}
+  .rv-tabs button.on{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff}
+  .rv-trail{display:grid;gap:10px}
+  .rv-trail div{border-left:3px solid #cbd5e1;padding:2px 0 2px 12px;font-size:14.5px}
+  .rv-trail b{display:block}
+  @media(max-width:980px){.rv-grid{grid-template-columns:1fr}}
+  @media(max-width:640px){.rv-steps{overflow-x:auto;padding:12px}.rv-steps .st span{display:none}.rv-steps .st.now span{display:inline}
+    .rv-dl{grid-template-columns:110px 1fr}.rv-head .t{font-size:23px}.rv-head .r{margin-left:0}}
+</style>
+
+{% elif rv_part == 'steps' %}
+{% set k = 0 if r.status in ('pending','returned') else 1 if r.status == 'personnel' else 2 %}
+<div class="rv-steps">
+  <div class="st done"><i>✓</i><span>ส่งคำขอ</span></div>
+  <div class="ln {{ 'done' if k >= 1 }}"></div>
+  <div class="st {{ 'no' if r.status == 'returned' or (r.status == 'rejected' and not r.personnel_at) else 'done' if k >= 1 else 'now' }}"><i>{{ '↩' if r.status == 'returned' else '✕' if r.status == 'rejected' and not r.personnel_at else '✓' if k >= 1 else '2' }}</i><span>{{ 'ส่งกลับให้แก้' if r.status == 'returned' else 'งานบุคคลตรวจ' }}</span></div>
+  <div class="ln {{ 'done' if k >= 2 and r.status == 'approved' }}"></div>
+  <div class="st {{ 'no' if r.status == 'rejected' and r.personnel_at else 'done' if r.status == 'approved' else 'now' if k == 1 }}"><i>{{ '✕' if r.status == 'rejected' and r.personnel_at else '✓' if r.status == 'approved' else '3' }}</i><span>ผอ. อนุมัติ</span></div>
+  <div class="ln {{ 'done' if r.record_id }}"></div>
+  <div class="st {{ 'done' if r.record_id }}"><i>{{ '✓' if r.record_id else '4' }}</i><span>ลงทะเบียน</span></div>
+</div>
+
+{% elif rv_part == 'review' %}
+{% set hr_can = r.status == 'pending' and not (request.session.get('director') and not request.session.get('owner')) %}
+{% if hr_can %}
+<div class="rv-card rv-review">
+  <h2><svg class="icon"><use href="#ic-clipboard"/></svg> ตรวจสอบและให้ความเห็น</h2>
+  <ul class="rv-checks">{% for c in rv_checks %}<li><label><input type="checkbox" class="rv-ck"> {{ c }}</label></li>{% endfor %}</ul>
+  {% if rv_extra %}{{ rv_extra|safe }}{% endif %}
+  <form method="post" action="{{ rv_base }}/{{ r.id }}/decide" id="rvForm">
+    <label style="font-weight:700;">ความเห็นงานบุคคล</label>
+    <textarea name="comment" rows="3" placeholder="ระบุข้อสังเกตหรือความเห็น ถ้าส่งกลับให้แก้ ต้องบอกสิ่งที่ต้องแก้">{{ r.personnel_comment or '' }}</textarea>
+    <div class="rv-btns">
+      <button class="btn green" type="submit" name="status" value="forward"><svg class="icon"><use href="#ic-arrow-right"/></svg> ตรวจแล้ว ส่งต่อ ผอ.</button>
+      <button class="btn back" type="submit" name="status" value="return"><svg class="icon"><use href="#ic-undo"/></svg> ส่งกลับให้แก้</button>
+      <button class="btn rej" type="submit" name="status" value="rejected" onclick="return confirm('ไม่เห็นชอบคำขอนี้? คำขอจะจบที่ขั้นนี้');">ไม่เห็นชอบคำขอ</button>
+    </div>
+  </form>
+  <script>
+    (function(){ var f=document.getElementById('rvForm'); f.addEventListener('submit',function(e){
+      var b=e.submitter; if(!b) return;
+      if(b.value==='return' && !f.comment.value.trim()){ e.preventDefault(); alert('บอกสิ่งที่ต้องแก้ในช่องความเห็นก่อนส่งกลับ'); f.comment.focus(); }
+      if(b.value==='forward'){ var n=[].filter.call(document.querySelectorAll('.rv-ck'),function(c){return !c.checked}).length;
+        if(n && !confirm('ยังไม่ได้ติ๊กข้อตรวจ '+n+' ข้อ ส่งต่อ ผอ. เลยไหม?')) e.preventDefault(); }
+    }); })();
+  </script>
+</div>
+{% elif is_director and r.status == 'personnel' %}
+<div class="rv-card rv-review">
+  <h2><svg class="icon"><use href="#ic-check"/></svg> ผู้อำนวยการพิจารณา</h2>
+  {% if r.personnel_comment %}<p style="margin:0 0 10px;"><b>ความเห็นงานบุคคล:</b> {{ r.personnel_comment }}</p>{% endif %}
+  <form method="post" action="{{ rv_base }}/{{ r.id }}/approve">
+    <label style="font-weight:700;">ความเห็นผู้อำนวยการ (ไม่บังคับ)</label>
+    <textarea name="comment" rows="2" placeholder="เช่น อนุญาต"></textarea>
+    <div class="rv-btns">
+      <button class="btn green" type="submit" name="decision" value="approve"><svg class="icon"><use href="#ic-check"/></svg> อนุมัติ และลงนาม</button>
+      <button class="btn rej" type="submit" name="decision" value="reject" onclick="return confirm('ไม่อนุมัติคำขอนี้?');">ไม่อนุมัติ</button>
+    </div>
+  </form>
+</div>
+{% else %}
+<div class="rv-card">
+  <h2><svg class="icon"><use href="#ic-clock"/></svg> สายการพิจารณา</h2>
+  <div class="rv-trail">
+    <div style="border-color:#93c5fd;"><b>งานบุคคล</b>
+      {% if r.personnel_at %}<span class="muted">{{ personnel.name if personnel else '-' }} {{ thai_date(r.personnel_at) }}</span><br>
+        {{ 'ส่งกลับให้แก้' if r.status == 'returned' else 'ตรวจแล้ว ส่งต่อ ผอ.' }}{% if r.personnel_comment %}<br>ความเห็น: {{ r.personnel_comment }}{% endif %}
+      {% elif r.status == 'rejected' %}ไม่เห็นชอบ{% if r.comment %}<br>ความเห็น: {{ r.comment }}{% endif %}
+      {% else %}<span class="muted">รอบุคคลตรวจ</span>{% endif %}</div>
+    <div style="border-color:#c4b5fd;"><b>ผู้อำนวยการ</b>
+      {% if r.decided_at and (r.status == 'approved' or (r.status == 'rejected' and r.personnel_at)) %}<span class="muted">{{ director.name if director else (school.director_name or '-') }} {{ thai_date(r.decided_at) }}</span><br>
+        {{ 'อนุมัติและลงนามแล้ว' if r.status == 'approved' else 'ไม่อนุมัติ' }}{% if r.comment %}<br>ความเห็น: {{ r.comment }}{% endif %}
+      {% elif r.status == 'personnel' %}<span class="muted">รอ ผอ. อนุมัติ</span>{% else %}<span class="muted">-</span>{% endif %}</div>
+  </div>
+</div>
+{% endif %}
+{% if rv_files %}
+<div class="rv-card">
+  <h2><svg class="icon"><use href="#ic-folder"/></svg> เอกสารแนบ</h2>
+  <ul class="rv-files">{% for nm, url in rv_files %}<li><i class="ft">{{ (nm.rsplit('.',1)[-1] if '.' in nm else 'ไฟล์')|upper|truncate(4, True, '') }}</i><span>{{ nm }}</span><a class="btn sm ghost" href="{{ url }}" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-eye"/></svg> ดูเอกสาร</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% elif rv_part == 'docs' %}
+<div class="rv-card" style="margin-top:16px;">
+  <h2><svg class="icon"><use href="#ic-file"/></svg> เอกสารคำขอ</h2>
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div class="rv-tabs">{% if doc_preview_on() %}<button type="button" class="on" data-rvt="p">ตัวอย่างเอกสาร</button>{% endif %}{% if rv_files %}<button type="button" data-rvt="f" class="{{ '' if doc_preview_on() else 'on' }}">ไฟล์แนบ ({{ rv_files|length }})</button>{% endif %}</div>
+    {% if not doc_preview_on() %}<a class="btn ghost sm" href="{{ rv_word }}"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลด Word</a>{% endif %}
+  </div>
+  {% if doc_preview_on() %}<div data-rvp="p"><div data-dp-inline="{{ rv_me }}/{{ r.id }}/preview"></div></div>{% endif %}
+  {% if rv_files %}<div data-rvp="f" {{ 'hidden' if doc_preview_on() }}>
+    {% for nm, url in rv_files %}{% if nm.lower().endswith(('.png','.jpg','.jpeg','.webp')) %}<img src="{{ url }}" alt="{{ nm }}" style="max-width:100%; border-radius:12px; margin-bottom:10px;">{% else %}<iframe src="{{ url }}" title="{{ nm }}" style="width:100%; height:640px; border:0; border-radius:12px; background:#f1f5f9; margin-bottom:10px;"></iframe>{% endif %}{% endfor %}
+  </div>{% endif %}
+  <script>
+    document.querySelectorAll('[data-rvt]').forEach(function(b){ b.addEventListener('click',function(){
+      document.querySelectorAll('[data-rvt]').forEach(function(x){ x.classList.toggle('on', x===b); });
+      document.querySelectorAll('[data-rvp]').forEach(function(p){ p.hidden = p.getAttribute('data-rvp')!==b.getAttribute('data-rvt'); });
+    }); });
+  </script>
+</div>
+{% endif %}

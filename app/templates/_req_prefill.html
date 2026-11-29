@@ -1,0 +1,20 @@
+{# เติมค่าเดิมลงฟอร์ม (คำขอที่ถูกส่งกลับให้แก้) ใช้: {% set form_id = '...' %}{% include "_req_prefill.html" %} #}
+{% if prefill %}
+<input type="hidden" name="edit_id" value="{{ prefill.edit_id }}" form="{{ form_id }}">
+<script>
+(function(){
+  var f=document.getElementById('{{ form_id }}'), d={{ prefill|tojson }};
+  if(!f) return;
+  Object.keys(d).forEach(function(n){
+    if(n==='edit_id') return;
+    var els=f.querySelectorAll('[name="'+n+'"]');
+    els.forEach(function(e){
+      if(e.type==='radio'){ e.checked=(e.value===String(d[n])); }
+      else if(e.type==='checkbox'){ e.checked=!!d[n]; }
+      else { e.value=d[n]; e.dataset.touched=1; }
+    });
+  });
+  f.dispatchEvent(new Event('change',{bubbles:true}));
+})();
+</script>
+{% endif %}

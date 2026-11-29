@@ -554,6 +554,40 @@ def _approver_for(db, r):
 _leave_approver = _approver_for
 
 
+def _send_back(db, request, r, comment, kind, edit_link, what, back):
+    """ขั้นบุคคล: ส่งกลับให้ผู้ขอแก้ (ต้องบอกเหตุผล) ผู้ขอแก้แล้วส่งใหม่ได้ที่คำขอเดิม"""
+    comment = (comment or "").strip()
+    if not comment:
+        return RedirectResponse(f"{back}/{r.id}?err=บอกสิ่งที่ต้องแก้ในช่องความเห็นก่อนส่งกลับ", status_code=303)
+    from app.services.nav import create_notice
+    r.status = "returned"
+    r.personnel_by = request.session.get("person_id")
+    r.personnel_at = datetime.now()
+    r.personnel_comment = comment
+    create_notice(db, r.person_id, f"{kind}ถูกส่งกลับให้แก้", reason=f"{what}  {comment}"[:200],
+                  link=edit_link, level="warn")
+    db.commit()
+    person = db.get(Person, r.person_id)
+    if person and (person.email or "").strip():
+        _notify(person.email, f"[ส่งกลับให้แก้] {kind} {what}",
+                f"<p>งานบุคคลส่ง{kind}ของท่านกลับให้แก้ไข</p><p>สิ่งที่ต้องแก้: {comment}</p>"
+                f"<p>เปิดระบบแล้วกด แก้ไขและส่งใหม่ ที่รายการนี้</p>")
+    return RedirectResponse(f"{back}?msg=ส่งกลับให้ผู้ขอแก้ไขแล้ว", status_code=303)
+
+
+@router.post("/hr/travel-requests/{tid}/no-reimburse")
+def travel_request_no_reimburse(tid: int, db: Session = Depends(get_db)):
+    """งานบุคคลแก้เป็นไม่ขอเบิก (ตรวจแล้วเอกสารไม่ได้ขอเบิก) ระหว่างรอบุคคลตรวจ"""
+    r = db.get(TravelRequest, tid)
+    if not r or r.status != "pending":
+        return RedirectResponse(f"/hr/travel-requests/{tid}?err=แก้ได้เฉพาะคำขอที่รอบุคคลตรวจ", status_code=303)
+    r.reimburse = "no"
+    r.cost_types = ""; r.car_plate = ""; r.cost_other = ""
+    r.budget = 0; r.budget_words = ""; r.cost_detail = ""
+    db.commit()
+    return RedirectResponse(f"/hr/travel-requests/{tid}?msg=เปลี่ยนเป็นไม่ขอเบิกค่าใช้จ่ายแล้ว", status_code=303)
+
+
 @router.post("/hr/leave-requests/{lid}/decide")
 def leave_request_decide(lid: int, request: Request, db: Session = Depends(get_db),
                          status: str = Form(""), comment: str = Form("")):
@@ -571,6 +605,9 @@ def leave_request_decide(lid: int, request: Request, db: Session = Depends(get_d
                           f"{(r.person.name if r.person else '')} · {r.leave_type}")
         db.commit()
         return RedirectResponse("/hr/leave-requests?msg=ส่งต่อ ผอ. เพื่ออนุมัติแล้ว", status_code=303)
+    if status == "return":
+        return _send_back(db, request, r, comment, "ใบลา", f"/me/leave?edit={r.id}",
+                          f"{r.leave_type} {be_date_input(r.start_date)}", "/hr/leave-requests")
     # ไม่อนุมัติตั้งแต่ขั้นบุคคล
     r.status = "rejected"
     r.comment = (comment or "").strip()
@@ -697,6 +734,9 @@ def travel_request_decide(tid: int, request: Request, db: Session = Depends(get_
                           f"{(r.person.name if r.person else '')} · {r.subject}")
         db.commit()
         return RedirectResponse("/hr/travel-requests?msg=ส่งต่อ ผอ. เพื่ออนุมัติแล้ว", status_code=303)
+    if status == "return":
+        return _send_back(db, request, r, comment, "คำขอไปราชการ", f"/me/travel?edit={r.id}",
+                          r.subject or "", "/hr/travel-requests")
     r.status = "rejected"
     r.comment = (comment or "").strip()
     r.decided_at = datetime.now()
@@ -736,7 +776,10 @@ def travel_request_detail(tid: int, request: Request, db: Session = Depends(get_
     except Exception:
         can_budget = False
     can_budget = can_budget and r.status != "rejected" and float(r.budget or 0) > 0
+    from app.services.travel_cost import detail_lines
+    sub = db.get(Person, r.substitute_person_id) if getattr(r, "substitute_person_id", None) else None
     return templates.TemplateResponse("travel_request_detail.html", {
+        "cost_lines": detail_lines(r), "substitute": sub,
         "request": request, "school": get_school(db), "r": r, "claim": claim, "claim_project": claim_project, "can_claim": eligible(r), "claim_posted": claim_posted,
         "br_req": br_req, "br_total": brs.total(br_req) if br_req else 0, "can_budget": can_budget,
         "person": r.person, "personnel": personnel, "director": director,

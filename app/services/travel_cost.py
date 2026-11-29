@@ -117,3 +117,19 @@ def detail_lines(tr) -> list[str]:
             label = "อื่น ๆ: " + x.get("what", "")
         out.append(f"{label}{extra}  {x.get('amount', 0):,.2f} บาท")
     return out
+
+
+def prefill_fields(tr) -> dict:
+    """ชื่อช่องในฟอร์ม -> ค่าเดิม (ใช้ตอนผู้ขอแก้คำขอที่ถูกส่งกลับ)"""
+    try:
+        it = json.loads(getattr(tr, "cost_detail", "") or "{}")
+    except ValueError:
+        it = {}
+    out = {}
+    for key, x in it.items():
+        out[f"c_{key}"] = "1"
+        for f, v in x.items():
+            if f == "rate":
+                continue
+            out[f"c_{key}_{f}"] = ("%g" % v) if isinstance(v, (int, float)) else str(v)
+    return out

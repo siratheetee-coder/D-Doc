@@ -11,6 +11,7 @@
 {% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
 {% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
 
+{% if edit_req %}<div class="alert warn" style="display:block;"><b>กำลังแก้คำขอที่ถูกส่งกลับ</b><br>สิ่งที่ต้องแก้: {{ edit_req.personnel_comment or '-' }}<br><span class="muted">แก้แล้วกดส่ง ระบบส่งคำขอเดิมกลับไปให้งานบุคคลตรวจอีกครั้ง</span></div>{% endif %}
 {% if my_pid %}
 <form method="post" action="/me/leave/submit" enctype="multipart/form-data" id="lvForm">
 <div class="rq-grid">
@@ -106,6 +107,7 @@
   },true);
 })();
 </script>
+{% set form_id = "lvForm" %}{% include "_req_prefill.html" %}
 {% else %}
 <div class="card"><p class="muted" style="margin:0;">บัญชีนี้ไม่ได้ผูกกับบุคลากร จึงส่งใบลาไม่ได้</p></div>
 {% endif %}
@@ -140,7 +142,7 @@
   </style>
   <div class="lvc-list">
   {% for lv in leaves %}
-    {% set st = {'pending':('รอบุคคลตรวจ','#fef3c7','#92400e','clock','#f59e0b'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af','clock','#3b82f6'), 'approved':('อนุมัติแล้ว','#dcfce7','#166534','check','#22c55e'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c','x','#ef4444')}.get(lv.status, ('รออนุมัติ','#fef3c7','#92400e','clock','#f59e0b')) %}
+    {% set st = {'pending':('รอบุคคลตรวจ','#fef3c7','#92400e','clock','#f59e0b'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af','clock','#3b82f6'), 'returned':('ส่งกลับให้แก้','#ffedd5','#9a3412','undo','#f97316'), 'approved':('อนุมัติแล้ว','#dcfce7','#166534','check','#22c55e'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c','x','#ef4444')}.get(lv.status, ('รออนุมัติ','#fef3c7','#92400e','clock','#f59e0b')) %}
     {% set ty = lv.leave_type or '' %}
     {% set ic = ('heart','#fb7185','#e11d48') if 'ป่วย' in ty else ('users','#f472b6','#db2777') if ('คลอด' in ty or 'บุตร' in ty) else ('star','#fbbf24','#d97706') if ('บวช' in ty or 'ศาสนา' in ty) else ('building','#38bdf8','#2563eb') if 'ราชการ' in ty else ('calendar','#a78bfa','#7c3aed') %}
     {% set k = 3 if lv.status == 'approved' else 2 if lv.personnel_at else 1 %}
@@ -161,7 +163,8 @@
         <div class="lvc-acts">
           <a class="btn sm gray" href="/me/leave/{{ lv.id }}/form.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์ใบลา</a>
           {% if lv.attachment_name %}<a class="btn sm gray" href="/me/leave/{{ lv.id }}/file" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-folder"/></svg> ไฟล์แนบ</a>{% endif %}
-          {% if lv.status in ('pending', 'rejected') %}<form method="post" action="/me/leave/{{ lv.id }}/delete" style="display:inline; margin:0;" onsubmit="return confirm('ลบคำขอลานี้?');"><button class="btn sm gray" type="submit" style="color:#dc2626;"><svg class="icon"><use href="#ic-trash"/></svg> ลบ</button></form>{% endif %}
+          {% if lv.status == 'returned' %}<a class="btn sm" href="/me/leave?edit={{ lv.id }}"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขและส่งใหม่</a>{% endif %}
+          {% if lv.status in ('pending', 'rejected', 'returned') %}<form method="post" action="/me/leave/{{ lv.id }}/delete" style="display:inline; margin:0;" onsubmit="return confirm('ลบคำขอลานี้?');"><button class="btn sm gray" type="submit" style="color:#dc2626;"><svg class="icon"><use href="#ic-trash"/></svg> ลบ</button></form>{% endif %}
         </div>
       </div>
       <div class="lvc-st">

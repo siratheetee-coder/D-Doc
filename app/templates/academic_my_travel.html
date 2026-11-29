@@ -11,6 +11,7 @@
 {% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
 {% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
 
+{% if edit_req %}<div class="alert warn" style="display:block;"><b>กำลังแก้คำขอที่ถูกส่งกลับ</b><br>สิ่งที่ต้องแก้: {{ edit_req.personnel_comment or '-' }}<br><span class="muted">แก้แล้วกดส่ง ระบบส่งคำขอเดิมกลับไปให้งานบุคคลตรวจอีกครั้ง</span></div>{% endif %}
 {% if my_pid %}
 <form method="post" action="/me/travel/submit" enctype="multipart/form-data" id="trForm">
 <div class="rq-grid">
@@ -148,6 +149,7 @@
   },true);
 })();
 </script>
+{% set form_id = "trForm" %}{% include "_req_prefill.html" %}
 {% else %}
 <div class="card"><p class="muted" style="margin:0;">บัญชีนี้ไม่ได้ผูกกับบุคลากร จึงส่งคำขอไม่ได้</p></div>
 {% endif %}
@@ -160,7 +162,7 @@
     <thead><tr><th>เรื่อง</th><th>สถานที่</th><th>ตั้งแต่</th><th>ถึง</th><th>วัน</th><th>งบ</th><th>สถานะ</th><th>ความเห็น</th><th>เอกสาร</th></tr></thead>
     <tbody>
     {% for tr in trips %}
-      {% set st = {'pending':('รอบุคคลตรวจ','#fef9c3','#854d0e'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(tr.status, ('รอบุคคลตรวจ','#fef9c3','#854d0e')) %}
+      {% set st = {'pending':('รอบุคคลตรวจ','#fef9c3','#854d0e'), 'personnel':('ผ่านบุคคล รอ ผอ.','#dbeafe','#1e40af'), 'returned':('ส่งกลับให้แก้','#ffedd5','#9a3412'), 'approved':('อนุมัติ','#dcfce7','#166534'), 'rejected':('ไม่อนุมัติ','#fee2e2','#b91c1c')}.get(tr.status, ('รอบุคคลตรวจ','#fef9c3','#854d0e')) %}
       <tr>
         <td data-label="เรื่อง">{{ tr.subject }}</td>
         <td data-label="สถานที่">{{ tr.place or '-' }}</td>
@@ -174,7 +176,8 @@
           <a class="btn sm soft" href="/me/travel/{{ tr.id }}/form.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์บันทึก</a>
           {% if tr.attachment_name %}<a class="btn sm gray" href="/me/travel/{{ tr.id }}/file" target="_blank" rel="noopener">📎 ใบไปราชการ</a>{% endif %}
           {% if tr.doc_attachment_name %}<a class="btn sm gray" href="/me/travel/{{ tr.id }}/doc" target="_blank" rel="noopener">📎 เอกสารประกอบ</a>{% endif %}
-          {% if tr.status in ('pending', 'rejected') %}<form method="post" action="/me/travel/{{ tr.id }}/delete" style="display:inline; margin:0;" onsubmit="return confirm('ลบคำขอไปราชการนี้?');"><button class="btn sm gray" type="submit" style="color:#dc2626;"><svg class="icon"><use href="#ic-trash"/></svg></button></form>{% endif %}
+          {% if tr.status == 'returned' %}<a class="btn sm" href="/me/travel?edit={{ tr.id }}"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขและส่งใหม่</a>{% endif %}
+          {% if tr.status in ('pending', 'rejected', 'returned') %}<form method="post" action="/me/travel/{{ tr.id }}/delete" style="display:inline; margin:0;" onsubmit="return confirm('ลบคำขอไปราชการนี้?');"><button class="btn sm gray" type="submit" style="color:#dc2626;"><svg class="icon"><use href="#ic-trash"/></svg></button></form>{% endif %}
         </td>
       </tr>
     {% endfor %}

@@ -1336,7 +1336,7 @@ async def lesson_plan_reupload(request: Request, plan_id: int, db: Session = Dep
 
 # ---------------- ส่งใบลา (ครูส่ง -> หัวหน้าฝ่ายบุคคลอนุมัติ + อีเมลแจ้ง) ----------------
 @router.get("/me/leave", response_class=HTMLResponse)
-def my_leave_page(request: Request, db: Session = Depends(get_db), msg: str = "", err: str = ""):
+def my_leave_page(request: Request, db: Session = Depends(get_db), msg: str = "", err: str = "", edit: int = 0):
     from app.models import LeaveRequest
     pid = request.session.get("person_id")
     plans = (db.query(LeaveRequest).filter(LeaveRequest.person_id == (pid or 0))
@@ -1345,9 +1345,16 @@ def my_leave_page(request: Request, db: Session = Depends(get_db), msg: str = ""
     stats = leave_stats(db, pid) if pid else None
     me = db.get(Person, pid) if pid else None
     last_wg = next((x.work_group for x in plans if (x.work_group or "").strip()), "")
+    ed_lv = next((x for x in plans if x.id == edit and x.status == "returned"), None)
+    prefill = {}
+    if ed_lv:          # ส่งกลับให้แก้: เติมข้อมูลเดิมลงฟอร์ม
+        prefill = {"edit_id": ed_lv.id, "leave_type": ed_lv.leave_type, "half_day": ed_lv.half_day or "",
+                   "start_date": be_date_input(ed_lv.start_date),
+                   "end_date": be_date_input(ed_lv.end_date) if ed_lv.end_date != ed_lv.start_date else "",
+                   "work_group": ed_lv.work_group or "", "reason": ed_lv.reason or "", "contact": ed_lv.contact or ""}
     return templates.TemplateResponse("academic_my_leave.html", {
         "request": request, "school": get_school(db), "leaves": plans, "stats": stats,
-        "half_label": HALF_LABEL, "me": me, "last_wg": last_wg,
+        "half_label": HALF_LABEL, "me": me, "last_wg": last_wg, "prefill": prefill, "edit_req": ed_lv,
         "my_pid": pid, "be_date": be_date_input, "msg": msg, "err": err,
     })
 
@@ -1400,7 +1407,7 @@ async def my_leave_submit(request: Request, db: Session = Depends(get_db),
                           leave_type: str = Form("ลากิจ"), start_date: str = Form(""),
                           end_date: str = Form(""), reason: str = Form(""), contact: str = Form(""),
                           work_group: str = Form(""), half_day: str = Form(""),
-                          attachment: UploadFile = File(None)):
+                          edit_id: str = Form(""), attachment: UploadFile = File(None)):
     from app.models import LeaveRequest
     pid = request.session.get("person_id")
     if not pid:
@@ -1421,12 +1428,22 @@ async def my_leave_submit(request: Request, db: Session = Depends(get_db),
     from app.services.leave_stats import HALF_LABEL
     half_txt = f" ({HALF_LABEL[half_day]})" if half_day else ""
     fdata, fname = await _read_upload(attachment)
-    lv = LeaveRequest(person_id=pid, leave_type=(leave_type or "ลากิจ").strip(),
-                      start_date=sd, end_date=ed, days=days, half_day=half_day,
-                      reason=(reason or "").strip(), contact=(contact or "").strip(),
-                      work_group=(work_group or "").strip(),
-                      attachment=fdata, attachment_name=fname)
-    db.add(lv); db.commit()
+    vals = dict(leave_type=(leave_type or "ลากิจ").strip(), start_date=sd, end_date=ed, days=days,
+                half_day=half_day, reason=(reason or "").strip(), contact=(contact or "").strip(),
+                work_group=(work_group or "").strip())
+    old = db.get(LeaveRequest, _to_int(edit_id, 0)) if edit_id else None
+    if old and old.person_id == pid and old.status == "returned":   # แก้แล้วส่งใหม่ที่คำขอเดิม
+        lv = old
+        for k, v in vals.items():
+            setattr(lv, k, v)
+        lv.status = "pending"
+        lv.personnel_at = None; lv.personnel_by = None; lv.personnel_comment = ""
+        if fdata:
+            lv.attachment, lv.attachment_name = fdata, fname
+    else:
+        lv = LeaveRequest(person_id=pid, attachment=fdata, attachment_name=fname, **vals)
+        db.add(lv)
+    db.commit()
     person = db.get(Person, pid)
     s = get_school(db)
     _atts = [(fname, fdata)] if fdata else None    # แนบใบลาที่เซ็นแล้ว (ถ้าครูแนบมา)
@@ -1444,15 +1461,27 @@ async def my_leave_submit(request: Request, db: Session = Depends(get_db),
 
 # ---------------- ขอไปราชการ/อบรม (ครูส่ง -> หัวหน้าฝ่ายบุคคลอนุมัติ + อีเมล) ----------------
 @router.get("/me/travel", response_class=HTMLResponse)
-def my_travel_page(request: Request, db: Session = Depends(get_db), msg: str = "", err: str = ""):
+def my_travel_page(request: Request, db: Session = Depends(get_db), msg: str = "", err: str = "", edit: int = 0):
     from app.models import TravelRequest
     pid = request.session.get("person_id")
     trips = (db.query(TravelRequest).filter(TravelRequest.person_id == (pid or 0))
              .order_by(TravelRequest.submitted_at.desc()).all())
     teachers = (db.query(Person).filter(Person.active == True, Person.id != (pid or 0))  # noqa: E712
                 .order_by(Person.name).all())
-    from app.services.travel_cost import ITEMS, CAR_RATE
+    from app.services.travel_cost import ITEMS, CAR_RATE, prefill_fields
+    ed_tr = next((x for x in trips if x.id == edit and x.status == "returned"), None)
+    prefill = {}
+    if ed_tr:
+        prefill = {"edit_id": ed_tr.id, "purpose_type": ed_tr.purpose_type or "", "purpose_other": ed_tr.purpose_other or "",
+                   "subject": ed_tr.subject or "", "place": ed_tr.place or "",
+                   "start_date": be_date_input(ed_tr.start_date),
+                   "end_date": be_date_input(ed_tr.end_date) if ed_tr.end_date != ed_tr.start_date else "",
+                   "reimburse": ed_tr.reimburse or "", "doc_ref": ed_tr.doc_ref or "",
+                   "doc_date": be_date_input(ed_tr.doc_date) if ed_tr.doc_date else "",
+                   "substitute_person_id": str(ed_tr.substitute_person_id or "")}
+        prefill.update(prefill_fields(ed_tr))
     return templates.TemplateResponse("academic_my_travel.html", {
+        "prefill": prefill, "edit_req": ed_tr,
         "request": request, "school": get_school(db), "trips": trips,
         "me": db.get(Person, pid) if pid else None, "cost_items": ITEMS, "car_rate": CAR_RATE,
         "teachers": teachers, "my_pid": pid, "msg": msg, "err": err,
@@ -1468,7 +1497,7 @@ async def my_travel_submit(request: Request, db: Session = Depends(get_db),
                            reimburse: str = Form(""), cost_types: list[str] = Form(default=[]),
                            car_plate: str = Form(""), cost_other: str = Form(""),
                            budget: str = Form(""), budget_words: str = Form(""),
-                           substitute_person_id: str = Form(""),
+                           substitute_person_id: str = Form(""), edit_id: str = Form(""),
                            travel_form: UploadFile = File(None),
                            doc_attachment: UploadFile = File(None)):
     from app.models import TravelRequest
@@ -1496,8 +1525,8 @@ async def my_travel_submit(request: Request, db: Session = Depends(get_db),
         cost = legacy_fields(parsed)
     tf_data, tf_name = await _read_upload(travel_form)    # ใบไปราชการที่กรอกแล้ว
     fdata, fname = await _read_upload(doc_attachment)      # เอกสารประกอบ (หนังสือเชิญ/คำสั่ง)
-    tr = TravelRequest(
-        person_id=pid, subject=subject.strip(), place=(place or "").strip(),
+    vals = dict(
+        subject=subject.strip(), place=(place or "").strip(),
         start_date=sd, end_date=ed, days=days,
         purpose_type=(purpose_type or "").strip(), purpose_other=(purpose_other or "").strip(),
         doc_ref=(doc_ref or "").strip(), doc_date=parse_be_date(doc_date),
@@ -1505,10 +1534,23 @@ async def my_travel_submit(request: Request, db: Session = Depends(get_db),
         car_plate=cost.get("car_plate", ""), cost_other=cost.get("cost_other", ""),
         budget=cost.get("budget", 0.0), budget_words=cost.get("budget_words", ""),
         cost_detail=cost.get("cost_detail", ""),
-        substitute_person_id=_to_int(substitute_person_id, 0) or None,
-        attachment=tf_data, attachment_name=tf_name,
-        doc_attachment=fdata, doc_attachment_name=fname)
-    db.add(tr); db.commit()
+        substitute_person_id=_to_int(substitute_person_id, 0) or None)
+    old = db.get(TravelRequest, _to_int(edit_id, 0)) if edit_id else None
+    if old and old.person_id == pid and old.status == "returned":   # แก้แล้วส่งใหม่ที่คำขอเดิม
+        tr = old
+        for k, v in vals.items():
+            setattr(tr, k, v)
+        tr.status = "pending"
+        tr.personnel_at = None; tr.personnel_by = None; tr.personnel_comment = ""
+        if tf_data:
+            tr.attachment, tr.attachment_name = tf_data, tf_name
+        if fdata:
+            tr.doc_attachment, tr.doc_attachment_name = fdata, fname
+    else:
+        tr = TravelRequest(person_id=pid, attachment=tf_data, attachment_name=tf_name,
+                           doc_attachment=fdata, doc_attachment_name=fname, **vals)
+        db.add(tr)
+    db.commit()
     person = db.get(Person, pid)
     s = get_school(db)
     _atts = [a for a in [(tf_name, tf_data), (fname, fdata)] if a[1]] or None
@@ -1532,7 +1574,7 @@ def my_leave_delete(lid: int, request: Request, db: Session = Depends(get_db)):
     """ครูลบคำขอลาของตัวเอง (ลบ record ในทะเบียนวันลาที่ผูกไว้ด้วย)"""
     from app.models import LeaveRequest, LeaveRecord
     lv = db.get(LeaveRequest, lid)
-    if lv and lv.person_id == request.session.get("person_id") and lv.status not in ("pending", "rejected"):
+    if lv and lv.person_id == request.session.get("person_id") and lv.status not in ("pending", "rejected", "returned"):
         # ส่งต่อ ผอ. หรืออนุมัติแล้ว ลบเองไม่ได้ (กันวันลาในทะเบียนหาย) ให้แจ้งงานบุคคล
         return RedirectResponse("/me/leave?err=ใบลานี้ผ่านการตรวจแล้ว ลบเองไม่ได้ แจ้งงานบุคคลหากต้องการยกเลิก", status_code=303)
     if lv and lv.person_id == request.session.get("person_id"):
@@ -1550,7 +1592,7 @@ def my_travel_delete(tid: int, request: Request, db: Session = Depends(get_db)):
     """ครูลบคำขอไปราชการของตัวเอง"""
     from app.models import TravelRequest, TravelRecord
     tr = db.get(TravelRequest, tid)
-    if tr and tr.person_id == request.session.get("person_id") and tr.status not in ("pending", "rejected"):
+    if tr and tr.person_id == request.session.get("person_id") and tr.status not in ("pending", "rejected", "returned"):
         return RedirectResponse("/me/travel?err=คำขอนี้ผ่านการตรวจแล้ว ลบเองไม่ได้ แจ้งงานบุคคลหากต้องการยกเลิก", status_code=303)
     if tr and tr.person_id == request.session.get("person_id"):
         if tr.record_id:
