@@ -692,6 +692,20 @@ def my_email_set(request: Request, db: Session = Depends(get_db), email: str = F
     return RedirectResponse(dest + ("?email=ok" if v else "?email=off"), status_code=303)
 
 
+@router.post("/me/phone")
+def my_phone_set(request: Request, db: Session = Depends(get_db), phone: str = Form("")):
+    """ครูแก้เบอร์โทรของตัวเองในทะเบียนบุคลากร (ใช้ในใบลา ไปราชการ และให้งานบุคคลติดต่อ)"""
+    p = db.get(Person, request.session.get("person_id") or 0)
+    if not p:
+        return RedirectResponse("/account/profile", status_code=303)
+    v = re.sub(r"[^0-9+\- ]", "", phone or "").strip()[:20]
+    if v and len(re.sub(r"\D", "", v)) < 9:
+        return RedirectResponse("/account/profile?phone=bad#email", status_code=303)
+    p.phone = v
+    db.commit()
+    return RedirectResponse("/account/profile?phone=ok#email", status_code=303)
+
+
 # ---------------- หนังสือถึงฉัน (ครูทุกบัญชีที่ผูกบุคลากร ไม่ขึ้นกับงานที่ซื้อ) ----------------
 def _my_rc(db, request, rcid):
     rc = db.get(LetterRecipient, rcid)

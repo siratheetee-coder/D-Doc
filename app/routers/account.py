@@ -90,7 +90,7 @@ def _my_person_email(request):
         db = session_for(tid)
         try:
             p = db.get(Person, pid)
-            return (p.email or "") if p else None
+            return {"email": p.email or "", "phone": p.phone or ""} if p else None
         finally:
             db.close()
     except Exception:
@@ -99,7 +99,8 @@ def _my_person_email(request):
 
 def _profile_ctx(request, **extra):
     ctx = {
-        "my_email": _my_person_email(request),
+        "my_contact": _my_person_email(request),
+        "phone_msg": request.query_params.get("phone", ""),
         "email_msg": request.query_params.get("email", ""),
         "request": request,
         "name": request.session.get("name", ""),

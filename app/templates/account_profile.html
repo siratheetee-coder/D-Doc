@@ -193,7 +193,7 @@
 </style>
 {% endif %}
 
-{% if my_email is not none %}
+{% if my_contact is not none %}{% set my_email = my_contact.email %}
 <div class="card em-card" id="email">
   <h2 style="margin-top:0;"><svg class="icon"><use href="#ic-send"/></svg> อีเมลรับหนังสือเวียน</h2>
   <p class="muted" style="font-size:13.5px; margin:4px 0 12px;">ระบบส่งหนังสือเวียนพร้อมไฟล์แนบ และแจ้งผลตรวจแผนการสอนเข้าอีเมลนี้ เว้นว่าง = ไม่ส่งทางอีเมล</p>
@@ -205,11 +205,19 @@
     <input type="email" name="email" value="{{ my_email }}" placeholder="เช่น kru.somchai@gmail.com" aria-label="อีเมลของฉัน">
     <button class="btn sm" data-no-floating-save>บันทึกอีเมล</button>
   </form>
+  <h2 style="margin:18px 0 0;"><svg class="icon"><use href="#ic-bell"/></svg> เบอร์โทรของฉัน</h2>
+  <p class="muted" style="font-size:13.5px; margin:4px 0 12px;">ใช้ในใบลา ขอไปราชการ และให้งานบุคคลติดต่อได้ บันทึกลงทะเบียนบุคลากรให้เลย</p>
+  {% if phone_msg == 'ok' %}<div class="alert">✔ บันทึกเบอร์โทรแล้ว</div>
+  {% elif phone_msg == 'bad' %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> เบอร์โทรไม่ครบ ลองพิมพ์ใหม่ (อย่างน้อย 9 หลัก)</div>{% endif %}
+  <form class="em-form" method="post" action="/me/phone">
+    <input type="tel" name="phone" value="{{ my_contact.phone }}" placeholder="เช่น 081-234-5678" inputmode="tel" maxlength="20" aria-label="เบอร์โทรของฉัน">
+    <button class="btn sm" data-no-floating-save>บันทึกเบอร์โทร</button>
+  </form>
 </div>
 <style>
   .em-card { background:linear-gradient(135deg,#eff6ff,#f5f3ff); }
   .em-form { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0; }
-  .em-form input[type=email] { flex:1; min-width:220px; }
+  .em-form input[type=email], .em-form input[type=tel] { flex:1; min-width:220px; }
 </style>
 {% endif %}
 
