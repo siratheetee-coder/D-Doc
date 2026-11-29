@@ -12,36 +12,25 @@ from fastapi.testclient import TestClient
 from openpyxl import Workbook, load_workbook
 
 import app.routers.auth as auth_mod
-from app.tenancy import session_for
+from tests.test_subsidy import env  # noqa: F401  (fixture: โรงเรียนตัวอย่างแยกจากข้อมูลจริง)
 from app.models import Student
 from app.main import app
 from app.routers.pages import _student_col_map
 from app.services.bulk_io import build_import_template, import_workbook
 
-TID = 1                 # โรงเรียนบ้านหินลาด (active, ไม่หมดอายุ)
 MARK = "ทดสอบพสด_"      # prefix เพื่อลบทิ้งใน finally
 
 
 def _db():
-    return session_for(TID)
+    """ฐานข้อมูลของโรงเรียนตัวอย่างใน env (แยกจากข้อมูลจริงบนเครื่อง)"""
+    import app.tenancy as tn
+    return tn.session_for(next(iter(tn._engines)))
 
 
 def _cleanup(db):
     for s in db.query(Student).filter(Student.name.like(MARK + "%")).all():
         db.delete(s)
     db.commit()
-
-
-def _login_client():
-    """สร้าง TestClient ที่ล็อกอินแล้ว โดย monkeypatch authenticate"""
-    auth_mod.authenticate = lambda u, p: {
-        "uid": 1, "username": "tester", "role": "owner", "tenant_id": TID,
-        "display_name": "ผู้ทดสอบ", "must_change": False,
-    }
-    c = TestClient(app)
-    r = c.post("/login", data={"username": "tester", "password": "x"}, follow_redirects=False)
-    assert r.status_code in (302, 303), f"login ไม่ผ่าน: {r.status_code}"
-    return c
 
 
 def test_col_map():
@@ -61,8 +50,8 @@ def test_col_map():
     print("[ok] col_map กันชนถูกต้อง")
 
 
-def test_http_add_detail_inline():
-    c = _login_client()
+def test_http_add_detail_inline(env):
+    c = env
     db = _db()
     _cleanup(db)
     try:
@@ -119,8 +108,8 @@ def test_sensitive_student_fields_stay_removed():
     assert not (cols & banned), sorted(cols & banned)
 
 
-def test_template_and_import():
-    c = _login_client()
+def test_template_and_import(env):
+    c = env
     db = _db()
     _cleanup(db)
     try:
