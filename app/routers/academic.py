@@ -1552,8 +1552,16 @@ def my_leave_form_docx(lid: int, request: Request, db: Session = Depends(get_db)
     if lv.status == "approved":
         d = db.get(Person, lv.director_by) if lv.director_by else None
         approver = d or SimpleNamespace(name=(school.director_name or ""))
+    from app.services.leave_stats import HALF_LABEL
+    rec = lv
+    if getattr(lv, "half_day", "") in HALF_LABEL:      # ใบลาครึ่งวัน: บอกช่วงเช้า/บ่ายต่อท้ายเหตุผล
+        class _R:
+            def __getattr__(self, k):
+                return getattr(lv, k)
+        rec = _R()
+        rec.reason = ((lv.reason or "").strip() + f" ({HALF_LABEL[lv.half_day]})").strip()
     return serve_generated(render_leave_official(
-        school, db.get(Person, lv.person_id), lv, db=db,
+        school, db.get(Person, lv.person_id), rec, db=db,
         checker=checker, checker_date=lv.personnel_at,
         approver=approver, approve_date=lv.decided_at,
         work_group=getattr(lv, "work_group", "")), _DOCX)
