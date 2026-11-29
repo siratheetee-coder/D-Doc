@@ -44,6 +44,7 @@
           {% if r.comment %}<div class="muted" style="font-size:12px;">{{ r.comment }}</div>{% endif %}</td>
         <td data-label="พิจารณา" class="stack-full">
           <div style="display:flex; gap:6px; margin-bottom:6px;">
+            {% if doc_preview_on() %}<button class="btn sm" type="button" data-dp-open="/me/leave/{{ r.id }}/preview" data-dp-title="ใบลา {{ r.person.name if r.person else '' }}"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่าง</button>{% endif %}
             {% if r.attachment_name %}
             <a class="btn sm" href="/me/leave/{{ r.id }}/file" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-file"/></svg> ดูใบลาที่แนบ</a>
             {% else %}

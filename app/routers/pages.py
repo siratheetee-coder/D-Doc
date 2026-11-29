@@ -833,7 +833,7 @@ def add_project(db: Session = Depends(get_db), name: str = Form(...),
 @router.post("/masters/{kind}/{item_id}/update")
 def update_master(kind: str, item_id: int, db: Session = Depends(get_db),
                   name: str = Form(...), position: str = Form("ครู"),
-                  budget: str = Form("0"), budget_note: str = Form("")):
+                  budget: str = Form("0"), budget_note: str = Form(""), email: str | None = Form(None)):
     model = {"person": Person, "department": Department, "project": Project}.get(kind)
     if model:
         obj = db.get(model, item_id)
@@ -841,6 +841,8 @@ def update_master(kind: str, item_id: int, db: Session = Depends(get_db),
             obj.name = name
             if kind == "person":
                 obj.position = position
+                if email is not None:          # อีเมลรับแจ้งเตือน (ใบลา/หนังสือเวียน/ผลอนุมัติ)
+                    obj.email = email.strip()
             elif kind == "project":
                 obj.budget = _to_float(budget, 0.0)
                 obj.budget_note = (budget_note or "").strip()

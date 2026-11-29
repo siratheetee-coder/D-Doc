@@ -68,5 +68,6 @@
     {% endif %}
   </div>
 </div>
+  {% if doc_preview_on() %}<div class="card"><h2 style="margin-top:0;"><svg class="icon"><use href="#ic-eye"/></svg> ตัวอย่างใบลา</h2><div data-dp-inline="/me/leave/{{ r.id }}/preview"></div></div>{% endif %}
 <a class="btn gray" href="{{ '/approvals' if is_director else '/hr/leave-requests' }}">← กลับ</a>
 {% endblock %}

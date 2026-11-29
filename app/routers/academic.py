@@ -1542,6 +1542,11 @@ def my_leave_form_docx(lid: int, request: Request, db: Session = Depends(get_db)
     lv = db.get(LeaveRequest, lid)
     if not lv or not _self_or_hr(request, lv.person_id):
         return RedirectResponse("/me/leave", status_code=303)
+    return serve_generated(_leave_docx(db, lv), _DOCX)
+
+
+def _leave_docx(db, lv):
+    """สร้างใบลา Word ของคำขอลา คืน path"""
     from app.services.gov_forms import render_leave_official
     from types import SimpleNamespace
     school = get_school(db)
@@ -1560,11 +1565,40 @@ def my_leave_form_docx(lid: int, request: Request, db: Session = Depends(get_db)
                 return getattr(lv, k)
         rec = _R()
         rec.reason = ((lv.reason or "").strip() + f" ({HALF_LABEL[lv.half_day]})").strip()
-    return serve_generated(render_leave_official(
+    return render_leave_official(
         school, db.get(Person, lv.person_id), rec, db=db,
         checker=checker, checker_date=lv.personnel_at,
         approver=approver, approve_date=lv.decided_at,
-        work_group=getattr(lv, "work_group", "")), _DOCX)
+        work_group=getattr(lv, "work_group", ""))
+
+
+def _doc_preview_json(path_fn, label, file_url, doc):
+    """ดูตัวอย่างเอกสาร 1 ฉบับ (รูปแบบเดียวกับ /approvals/.../preview ใช้กับ doc-preview.js)"""
+    from fastapi.responses import JSONResponse
+    from app.services import doc_preview as dp
+    from app.tenancy import current_school_id
+    if not doc:
+        return JSONResponse({"docs": [{"key": "form", "label": label, "file": file_url}]})
+    if not dp.available():
+        return JSONResponse({"ok": False, "msg": "เซิร์ฟเวอร์ยังไม่พร้อมแสดงตัวอย่าง ดาวน์โหลดไปเปิดแทน"})
+    try:
+        m = dp.build(path_fn(), current_school_id.get())
+    except (dp.PreviewBusy, dp.PreviewFailed) as e:
+        return JSONResponse({"ok": False, "msg": str(e)})
+    except Exception:
+        return JSONResponse({"ok": False, "msg": "สร้างตัวอย่างไม่สำเร็จ ดาวน์โหลดไปเปิดแทน"})
+    return JSONResponse({"ok": True, "total": m["total"], "cut": m["cut"],
+                         "pages": [f"/approvals/preview/{m['key']}/{i}.png" for i in range(1, m["pages"] + 1)]})
+
+
+@router.get("/me/leave/{lid}/preview")
+def my_leave_preview(lid: int, request: Request, db: Session = Depends(get_db), doc: str = ""):
+    from fastapi.responses import JSONResponse
+    from app.models import LeaveRequest
+    lv = db.get(LeaveRequest, lid)
+    if not lv or not _self_or_hr(request, lv.person_id):
+        return JSONResponse({"ok": False, "msg": "ไม่พบใบลานี้", "docs": []})
+    return _doc_preview_json(lambda: _leave_docx(db, lv), "ใบลา", f"/me/leave/{lid}/form.docx", doc)
 
 
 @router.get("/me/leave/{lid}/file")
@@ -1590,15 +1624,28 @@ def my_travel_form_docx(tid: int, request: Request, db: Session = Depends(get_db
     tr = db.get(TravelRequest, tid)
     if not tr or not _self_or_hr(request, tr.person_id):
         return RedirectResponse("/me/travel", status_code=303)
+    return serve_generated(_travel_docx(db, tr), _DOCX)
+
+
+@router.get("/me/travel/{tid}/preview")
+def my_travel_preview(tid: int, request: Request, db: Session = Depends(get_db), doc: str = ""):
+    from fastapi.responses import JSONResponse
+    from app.models import TravelRequest
+    tr = db.get(TravelRequest, tid)
+    if not tr or not _self_or_hr(request, tr.person_id):
+        return JSONResponse({"ok": False, "msg": "ไม่พบคำขอนี้", "docs": []})
+    return _doc_preview_json(lambda: _travel_docx(db, tr), "แบบขออนุญาตไปราชการ", f"/me/travel/{tid}/form.docx", doc)
+
+
+def _travel_docx(db, tr):
     from app.services.gov_forms import render_travel_official
     from types import SimpleNamespace
     approver = None
     if tr.status == "approved":
         d = db.get(Person, tr.director_by) if tr.director_by else None
         approver = d or SimpleNamespace(name=(get_school(db).director_name or ""))
-    return serve_generated(
-        render_travel_official(get_school(db), db.get(Person, tr.person_id), tr, db=db,
-                               approver=approver, approve_date=tr.decided_at), _DOCX)
+    return render_travel_official(get_school(db), db.get(Person, tr.person_id), tr, db=db,
+                                  approver=approver, approve_date=tr.decided_at)
 
 
 @router.get("/me/travel/{tid}/file")

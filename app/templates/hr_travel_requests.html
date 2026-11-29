@@ -33,6 +33,7 @@
           {% if r.comment %}<div class="muted" style="font-size:12px;">{{ r.comment }}</div>{% endif %}</td>
         <td data-label="พิจารณา" class="stack-full">
           <div style="display:flex; gap:6px; margin-bottom:6px;">
+            {% if doc_preview_on() %}<button class="btn sm" type="button" data-dp-open="/me/travel/{{ r.id }}/preview" data-dp-title="ไปราชการ {{ r.person.name if r.person else '' }}"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่าง</button>{% endif %}
             <a class="btn sm soft" href="/me/travel/{{ r.id }}/form.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์บันทึก</a>
             {% if r.attachment_name %}<a class="btn sm" href="/me/travel/{{ r.id }}/file" target="_blank" rel="noopener">📎 ใบไปราชการ</a>{% endif %}
             {% if r.doc_attachment_name %}<a class="btn sm" href="/me/travel/{{ r.id }}/doc" target="_blank" rel="noopener">📎 เอกสารประกอบ</a>{% endif %}

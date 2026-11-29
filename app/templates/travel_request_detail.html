@@ -94,5 +94,6 @@
     {% endif %}
   </div>
 </div>
+  {% if doc_preview_on() %}<div class="card"><h2 style="margin-top:0;"><svg class="icon"><use href="#ic-eye"/></svg> ตัวอย่างแบบขออนุญาตไปราชการ</h2><div data-dp-inline="/me/travel/{{ r.id }}/preview"></div></div>{% endif %}
 <a class="btn gray" href="{{ '/approvals' if is_director else '/hr/travel-requests' }}">← กลับ</a>
 {% endblock %}
