@@ -10,6 +10,7 @@
   </div>
   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
     <a class="btn sm" href="/finance/cashbook.docx?year={{ fiscal_year }}{{ _q }}"><svg class="icon"><use href="#ic-download"/></svg> Word</a>
+    <a class="btn sm" href="/finance/cashbook-monthly.docx?year={{ fiscal_year }}{% if sel_account %}&account={{ sel_account }}{% endif %}" title="ทั้งปีงบ แยกเดือน เดือนใหม่ขึ้นหน้าใหม่"><svg class="icon"><use href="#ic-download"/></svg> Word รายเดือน (เดือนละหน้า)</a>
     <a class="btn sm green" href="/finance/cashbook.xlsx?year={{ fiscal_year }}{{ _q }}"><svg class="icon"><use href="#ic-download"/></svg> Excel</a>
     <a class="btn sm gray" href="/finance/cashbook/print?year={{ fiscal_year }}{{ _q }}" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์ / PDF</a>
   </div>

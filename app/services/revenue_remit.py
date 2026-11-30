@@ -11,6 +11,7 @@
 (ใบแจ้งการชำระเงินแต่ละเขตออกแบบฟอร์มเอง ระบบไม่ออกให้)
 การนำส่งไม่ใช่การเบิกจ่าย ไม่ต้องทำบันทึกขอเบิกจ่าย บันทึกนำส่งแล้วระบบลง "นำส่ง" ในทะเบียนคุมให้
 """
+from app.services.txn_order import txn_key
 from datetime import datetime
 
 from docx.shared import Cm
@@ -59,7 +60,7 @@ def summary(db, today=None):
     out = []
     for a in accounts(db):
         rows = {k: {"key": k, "name": n, "got": 0.0, "sent": 0.0, "since": None} for k, n, _, _ in TYPES}
-        for t in sorted(a.txns, key=lambda x: (x.date or datetime.min, x.id)):
+        for t in sorted(a.txns, key=txn_key):
             r = rows[classify(t)]
             amt = float(t.amount or 0)
             if t.kind == "in":

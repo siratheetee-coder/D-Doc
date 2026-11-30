@@ -6,6 +6,7 @@ finance.py - งานการเงิน
 + รายงานการเงิน (Excel) + นำเข้าข้อมูลจาก Excel
 เลขบันทึกขอเบิกจ่ายใช้ชุดเลขกลาง 'memo' ร่วมกับทุกงาน
 """
+from app.services.txn_order import txn_key
 from pathlib import Path
 from datetime import datetime, timedelta
 
@@ -439,7 +440,7 @@ def account_ledger(aid: int, request: Request, db: Session = Depends(get_db), ye
     txns = [t for t in a.txns if t.fiscal_year == fy]
     rows = []
     bal = opening
-    for t in sorted(txns, key=lambda x: (x.date or datetime.min, x.id)):
+    for t in sorted(txns, key=txn_key):
         bal += (t.amount or 0) if t.kind == "in" else -(t.amount or 0)
         rows.append({"t": t, "balance": round(bal, 2)})
     # สรุปงบรายหมวด (เฉพาะปีงบที่เลือก) - เป็นต้นไม้ซ้อน 2 ชั้น หมวดแม่รวมยอดลูก
@@ -1712,7 +1713,7 @@ def _build_book_rows(txns, opening, *, acct_names=None, ledger=False):
     rows = []
     bal = float(opening or 0)
     tot_d = tot_c = 0.0
-    ordered = sorted(txns, key=lambda t: (t.date or datetime.min, t.id))
+    ordered = sorted(txns, key=txn_key)
     cur_month = None
     m_d = m_c = 0.0
 
@@ -1826,7 +1827,7 @@ def _cashbook_fund_data(db, fy, account_id=None, month=0):
         open_by_fund = {f: round(v, 2) for f, v in open_by_fund.items()}
         txns = [t for t in txns if t.date and m_start <= t.date < m_end]
     receipts, payments = [], []
-    for t in sorted(txns, key=lambda x: (x.date or datetime.min, x.id)):
+    for t in sorted(txns, key=txn_key):
         desc = " ".join(x for x in [(t.category or "").strip(), (t.note or "").strip()] if x) or "-"
         if multi and name_of.get(t.account_id):
             desc = f"[{name_of[t.account_id]}] {desc}"
@@ -1913,6 +1914,19 @@ def cashbook_docx(db: Session = Depends(get_db), year: int | None = None, accoun
     path = render_cash_book_fund(get_school(db), fy, scope, open_by_fund, receipts, payments,
                                  period_label=_fy_month_range(fy, m)[2] if m else "")
     return serve_generated(path, _DOCX)
+
+
+@router.get("/finance/cashbook-monthly.docx")
+def cashbook_monthly_docx(db: Session = Depends(get_db), year: int | None = None, account: int | None = None):
+    """สมุดเงินสดรายเดือนทั้งปีงบ เดือนละหน้า (เดือนที่ไม่มีรายการเลยข้ามไป)"""
+    from app.services.ledger_book_doc import render_cash_book_monthly
+    fy = year or current_fiscal_year()
+    pages, scope = [], ""
+    for m in _FY_MONTHS:
+        scope, open_by_fund, receipts, payments = _cashbook_fund_data(db, fy, account, m)
+        if receipts or payments:
+            pages.append((_fy_month_range(fy, m)[2], open_by_fund, receipts, payments))
+    return serve_generated(render_cash_book_monthly(get_school(db), fy, scope, pages), _DOCX)
 
 
 @router.get("/finance/cashbook.xlsx")

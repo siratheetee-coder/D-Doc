@@ -141,6 +141,26 @@ def _sign_block(doc, school):
     _p(doc, director_pos, align="center", after=2)
 
 
+def _sign_block_side(doc, school):
+    """ช่องลงนามผู้จัดทำกับผู้ตรวจสอบวางคู่กันซ้ายขวา (ประหยัดที่ เดือนที่รายการน้อยจบในหน้าเดียว)"""
+    _p(doc, "", after=0)
+    officer = (school.finance_officer_name or school.officer_name or "").strip()
+    t = doc.add_table(rows=1, cols=2)
+    for cell, (role, name, pos) in zip(t.rows[0].cells, [
+            ("ผู้จัดทำ", officer, "เจ้าหน้าที่การเงินและบัญชี"),
+            ("ผู้ตรวจสอบ", (school.director_name or "").strip(), head_title(school))]):
+        cell.paragraphs[0].text = ""
+        for i, line in enumerate([f"ลงชื่อ.............................................{role}", f"( {name} )", pos]):
+            para = cell.paragraphs[0] if i == 0 else cell.add_paragraph()
+            run = para.add_run(line)
+            run.font.size = Pt(14)
+            run.font.name = THAI_FONT
+            for k in ("w:cs", "w:ascii", "w:hAnsi"):
+                run._element.rPr.rFonts.set(qn(k), THAI_FONT)
+            para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            para.paragraph_format.space_after = Pt(0)
+
+
 # ---------------- สมุดเงินสด (Word) ----------------
 def render_cash_book(school, fiscal_year, rows, opening, totals, scope_name="ทุกบัญชี") -> str:
     """rows: list ของ dict {date, desc, ref, debit(รับ), credit(จ่าย), balance, subtotal(bool), month}"""
@@ -262,7 +282,21 @@ def render_cash_book_fund(school, fiscal_year, scope_name, open_by_fund, receipt
     เครดิต/เดบิตแยกตามประเภทเงิน (งบประมาณ/รายได้แผ่นดิน/นอกงบประมาณ)"""
     doc = Document(); set_a4(doc)
     _landscape(doc)
-    _p(doc, "สมุดเงินสด", align="center", bold=True, size=18, after=0)
+    _cb_page(doc, school, fiscal_year, scope_name, open_by_fund, receipts, payments, period_label)
+    out_dir = get_data_dir() / "documents"; out_dir.mkdir(exist_ok=True)
+    out = out_dir / (_safe(f"สมุดเงินสด_{period_label or 'ปีงบ' + str(fiscal_year)}_{scope_name}") + ".docx")
+    _sign_space(doc)
+    doc.save(str(out))
+    return str(out)
+
+
+def _cb_page(doc, school, fiscal_year, scope_name, open_by_fund, receipts, payments, period_label="",
+             new_page=False):
+    """สมุดเงินสด 1 ช่วง (ทั้งปี หรือ 1 เดือน): หัว ด้านรับ ด้านจ่าย ยอดยกไป ลงนาม
+    new_page = ขึ้นหน้าใหม่ที่หัวเรื่อง (ไม่เพิ่มย่อหน้าว่าง กันหน้าเปล่าแทรก)"""
+    head = _p(doc, "สมุดเงินสด", align="center", bold=True, size=18, after=0)
+    if new_page:
+        head.paragraph_format.page_break_before = True
     _p(doc, (school.name or ""), align="center", bold=True, size=16, after=0)
     _p(doc, f"{period_label or 'ประจำปีงบประมาณ ' + str(fiscal_year)}   ({scope_name})", align="center", size=14, after=8)
 
@@ -277,11 +311,21 @@ def render_cash_book_fund(school, fiscal_year, scope_name, open_by_fund, receipt
     per_fund = "   ".join(f"{f} {_fmt(rin[f] - rout[f])}" for f in _FUND_COLS)
     _p(doc, f"เงินสดคงเหลือยกไป  {_fmt(carry_cash)}  บาท", align="right", bold=True, size=14, after=0)
     _p(doc, f"คงเหลือแยกประเภทเงิน:  {per_fund}", align="right", size=12.5, after=2)
+    _sign_block_side(doc, school)
 
-    _sign_block(doc, school)
+
+def render_cash_book_monthly(school, fiscal_year, scope_name, pages) -> str:
+    """สมุดเงินสดรายเดือนทั้งปีงบ ในไฟล์เดียว: เดือนละชุด ขึ้นหน้าใหม่ทุกเดือน
+    (เดือนไหนรายการเยอะ ล้นไปหน้าถัดไปได้ แต่เดือนใหม่เริ่มหน้าใหม่เสมอ)
+    pages = [(ป้ายเดือน, ยอดยกมาแยกประเภทเงิน, ด้านรับ, ด้านจ่าย), ...] เรียงตามเดือน"""
+    doc = Document(); set_a4(doc)
+    _landscape(doc)
+    for i, (label, open_by_fund, receipts, payments) in enumerate(pages):
+        _cb_page(doc, school, fiscal_year, scope_name, open_by_fund, receipts, payments, label, new_page=bool(i))
+    if not pages:
+        _p(doc, "ยังไม่มีรายการในปีงบประมาณนี้", align="center", size=14)
     out_dir = get_data_dir() / "documents"; out_dir.mkdir(exist_ok=True)
-    out = out_dir / (_safe(f"สมุดเงินสด_{period_label or 'ปีงบ' + str(fiscal_year)}_{scope_name}") + ".docx")
-    _sign_space(doc)
+    out = out_dir / (_safe(f"สมุดเงินสด_รายเดือน_ปีงบ{fiscal_year}_{scope_name}") + ".docx")
     doc.save(str(out))
     return str(out)
 

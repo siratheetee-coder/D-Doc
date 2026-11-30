@@ -33,7 +33,7 @@ def route_functions():
     for n in funcs: n.decorator_list = []
     ns = dict(staff=NS(apply=lambda *a, **k: None), Session=Session, Depends=Depends, Form=Form, Request=Request, get_db=lambda: None,
               FinanceAccount=FinanceAccount, FinanceTxn=FinanceTxn, MoneyLoan=MoneyLoan, RedirectResponse=RedirectResponse,
-              datetime=datetime, opening_for=opening_for, thai_date=lambda d:str(d),
+              datetime=datetime, opening_for=opening_for, thai_date=lambda d:str(d), txn_key=__import__('app.services.txn_order', fromlist=['x']).txn_key,
               FUND_TYPES=FUND_TYPES, _FUND_DEFAULT=FUND_DEFAULT, DEPOSIT_TYPES={'cash': '', 'bank': '', 'agency': ''},
               resolve_fund_type=resolve_fund_type, parse_be_date=parse_be_date, timedelta=timedelta,
               current_fiscal_year=lambda:2569, _to_int=lambda x,d:int(x) if x else d,

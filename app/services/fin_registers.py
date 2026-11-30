@@ -14,6 +14,7 @@ fin_registers.py - ทะเบียนคุมเงินเฉพาะป�
   - บันทึกการรับเงินเพื่อเก็บรักษา  -> คู่กับรายงานเงินคงเหลือประจำวัน
   - ทะเบียนคุมหลักฐานขอเบิก        -> คู่กับหน้าบันทึกขอเบิกจ่าย
 """
+from app.services.txn_order import txn_key
 from datetime import datetime
 
 from docx.shared import Cm
@@ -248,7 +249,7 @@ def render_revenue_register(school, account, txns, fiscal_year) -> str:
     t = _head2(doc, groups, widths)
 
     bal = [0.0] * len(_REV_COLS)
-    ordered = sorted(txns, key=lambda x: (x.date or datetime.min, x.id))
+    ordered = sorted(txns, key=txn_key)
     for x in ordered:
         b = _rev_bucket(x)
         amt = float(x.amount or 0)
@@ -280,7 +281,7 @@ def render_agency_passbook(school, account, txns, opening, fiscal_year) -> str:
     bal = float(opening or 0)
     _row(t, ["", "ยอดยกมา", "", "", _money(bal), "", "", ""], widths,
          ["center", "left", "right", "right", "right", "center", "center", "left"], bold=True)
-    ordered = sorted(txns, key=lambda x: (x.date or datetime.min, x.id))
+    ordered = sorted(txns, key=txn_key)
     for x in ordered:
         amt = float(x.amount or 0)
         bal += amt if x.kind == "in" else -amt
@@ -390,7 +391,7 @@ def render_money_register(school, account, txns, opening, fiscal_year, *,
     _row(t, first, _MR_W, _MR_ALIGN)
 
     total_in = total_out = total_debtor = total_exp = 0.0
-    rows = sorted(txns, key=lambda x: (x.date or datetime.min, x.id or 0))
+    rows = sorted(txns, key=txn_key)
     from app.services.finance_txn_text import display_notes
     descriptions = display_notes(rows)
     for x in rows:
