@@ -219,9 +219,7 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
         <td class="right" style="color:#dc2626;">{{ "{:,.2f}".format(r.tout) if r.tout else "-" }}</td>
         <td class="right"><b>{{ "{:,.2f}".format(r.remain) }}</b></td>
         <td class="right" style="white-space:nowrap;">
-          <a class="btn sm gray" href="/finance/accounts/{{ account.id }}/money-register.docx?year={{ fiscal_year }}&item={{ r.it.id }}"
-             title="ทะเบียนคุมเงินของหมวดนี้"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม</a>
-          <a class="btn sm gray" href="/finance/accounts/{{ account.id }}/money-register.docx?monthly=1&year={{ fiscal_year }}&item={{ r.it.id }}" title="ทะเบียนคุมเงินรายเดือน เดือนละหน้า">รายเดือน</a>
+          {% set reg_url = '/finance/accounts/' ~ account.id ~ '/money-register.docx' %}{% set reg_item = r.it.id %}{% include '_reg_menu.html' %}
           <form method="post" action="/finance/items/{{ r.it.id }}/delete" style="display:inline" onsubmit="return confirm('ลบหมวดนี้? (รายการเงินที่เคยผูกจะไม่ถูกลบ แต่จะไม่ผูกกับหมวดแล้ว)')"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form></td>
       </tr>
       {% endfor %}

@@ -148,10 +148,7 @@
             <a class="btn sm" href="/finance/accounts/{{ a.id }}?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-clipboard"/></svg> รับ-จ่าย</a>
             {# บัญชีที่แบ่งเป็นรายการย่อย ไม่มีทะเบียนคุมของตัวเอง - คุมแยกทีละประเภทย่อย #}
             {% if not item_rows.get(a.id) %}
-            <a class="btn sm gray" href="/finance/accounts/{{ a.id }}/money-register.docx?year={{ fiscal_year }}"
-               title="ทะเบียนคุมเงินของบัญชีนี้"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม</a>
-            <a class="btn sm gray" href="/finance/accounts/{{ a.id }}/money-register.docx?monthly=1&year={{ fiscal_year }}"
-               title="ทะเบียนคุมเงินรายเดือน เดือนละหน้า">รายเดือน</a>
+            {% set reg_url = '/finance/accounts/' ~ a.id ~ '/money-register.docx' %}{% set reg_item = '' %}{% include '_reg_menu.html' %}
             {% endif %}
             <form method="post" action="/finance/accounts/{{ a.id }}/delete" style="display:inline" onsubmit="return confirm('ลบบัญชีนี้และรายการทั้งหมด?')"><button class="btn red sm" aria-label="ลบบัญชี {{ a.name }}"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
           </div></td>
@@ -172,10 +169,7 @@
           <td class="right tw">{{ "{:,.2f}".format(r.opening) }}</td>
           <td class="right"><b style="color:{{ '#b91c1c' if r.left < 0 else g.color.ink }};">{{ "{:,.2f}".format(r.left) }}</b></td>
           <td class="right">
-            <a class="btn sm gray" href="/finance/accounts/{{ a.id }}/money-register.docx?year={{ fiscal_year }}&item={{ r.o.id }}"
-               title="ทะเบียนคุมเงินของ {{ r.o.name }}"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม</a>
-            <a class="btn sm gray" href="/finance/accounts/{{ a.id }}/money-register.docx?monthly=1&year={{ fiscal_year }}&item={{ r.o.id }}"
-               title="ทะเบียนคุมเงินรายเดือน เดือนละหน้า">รายเดือน</a>
+            {% set reg_url = '/finance/accounts/' ~ a.id ~ '/money-register.docx' %}{% set reg_item = r.o.id %}{% include '_reg_menu.html' %}
           </td>
         </tr>
         {% endfor %}
