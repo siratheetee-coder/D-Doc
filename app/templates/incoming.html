@@ -1,108 +1,152 @@
 {% extends "base.html" %}
 {% block title %}ทะเบียนหนังสือรับ{% endblock %}
 {% block content %}
-<div class="card" style="border:1px solid #ddd6fe; background:#faf8ff;">
-  <h1><svg class="icon"><use href="#ic-download"/></svg> นำเข้าหนังสือจาก AMSS</h1>
-  {% set err = request.query_params.get('err') %}
-  {% if err %}
-  <div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg>
-    {{ {'notpdf':'ไฟล์/ลิงก์นี้ไม่ใช่ PDF หรือต้องล็อกอิน AMSS ก่อน - ลองอัปโหลดไฟล์ PDF ที่ดาวน์โหลดมาแทน',
-        'url':'ลิงก์ไม่ถูกต้อง','fetch':'ดึงไฟล์จากลิงก์ไม่สำเร็จ (เครื่องต้องต่อเน็ตและเข้าถึงลิงก์ได้)'}.get(err, err) }}
-  </div>
-  {% endif %}
-  <p class="muted" style="margin-top:0;">ระบบจะอ่าน เลขที่/วันที่/เรื่อง/ผู้รับ ให้อัตโนมัติ กรุณาตรวจก่อนบันทึก <b>อ่านด้วย AI</b> อ่านได้ทั้ง PDF/Word และรูปถ่าย/สแกน (แม่นกว่า สำหรับสมาชิก)</p>
-  <div class="row" style="align-items:flex-end;">
-    <form method="post" action="/admin/incoming/fetch" style="flex:1; display:flex; gap:8px; align-items:flex-end; margin:0;">
-      <div style="flex:1;"><label>วางลิงก์จาก AMSS</label><input name="url" placeholder="http://.../xxx.pdf"></div>
-      <button class="btn sm gray" type="submit"><svg class="icon"><use href="#ic-download"/></svg> ดึง</button>
-    </form>
-    <form method="post" action="/admin/incoming/upload" enctype="multipart/form-data" style="flex:1.7; display:flex; gap:8px; align-items:flex-end; margin:0; flex-wrap:wrap;">
-      <div style="flex:1;"><label>หรืออัปโหลดไฟล์ (PDF/Word/รูป)</label>
-        <input type="file" name="file" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp" required style="padding:6px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; width:100%;"></div>
-      <button class="btn sm gray" type="submit" style="white-space:nowrap;"><svg class="icon"><use href="#ic-upload"/></svg> ระบบอ่านไฟล์เอง</button>
-      <button class="btn ai sm" type="submit" name="ai" value="1" style="white-space:nowrap;"><span class="sp"><svg class="icon"><use href="#ic-ai"/></svg></span> อ่านด้วย AI</button>
-    </form>
+{% include "_admin_ui.html" %}
+{% set err = request.query_params.get('err') %}
+{% set n_none = rows|rejectattr('route_status')|list|length %}
+{% set n_dir = rows|selectattr('route_status', 'equalto', 'director')|list|length %}
+{% set n_sent = rows|selectattr('route_status', 'equalto', 'sent')|list|length %}
+
+<div class="ad-head">
+  <img src="/static/images/home3d/st_in.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
+  <div><div class="t">ทะเบียนหนังสือรับ</div>
+    <div class="s">{{ ('ปีทะเบียนตามวันที่รับ 1 มกราคม ถึง 31 ธันวาคม') if calendar_year > 0 else 'หนังสือเดิมที่รอตรวจปีทะเบียน' }}</div></div>
+  <div class="r">
+    {% if calendar_year > 0 %}
+    <details class="ad-new">
+      <summary class="btn"><svg class="icon"><use href="#ic-plus"/></svg> รับหนังสือใหม่ <span aria-hidden="true">▾</span></summary>
+      <div class="ad-pop">
+        <button type="button" data-open-panel="up"><span class="ic">📄</span><span><b>อัปโหลดไฟล์</b><small>PDF Word หรือรูปถ่าย ระบบอ่านข้อมูลให้</small></span></button>
+        <button type="button" data-open-panel="link"><span class="ic">🔗</span><span><b>วางลิงก์ AMSS</b><small>ดึงไฟล์จากลิงก์มาอ่านให้</small></span></button>
+        <button type="button" data-open-panel="manual"><span class="ic">✍️</span><span><b>กรอกข้อมูลเอง</b><small>ไม่มีไฟล์ หรือกรอกจากสมุดรับ</small></span></button>
+      </div>
+    </details>
+    {% endif %}
   </div>
 </div>
 
-<p><a class="btn" href="/admin/incoming-tracking?year={{ calendar_year }}"><svg class="icon"><use href="#ic-clipboard"/></svg> ติดตามการรับทราบและผลการดำเนินงาน</a></p>
+{% if err %}
+<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg>
+  {{ {'notpdf':'ไฟล์หรือลิงก์นี้ไม่ใช่ PDF หรือต้องล็อกอิน AMSS ก่อน ลองอัปโหลดไฟล์ PDF ที่ดาวน์โหลดมาแทน',
+      'url':'ลิงก์ไม่ถูกต้อง','fetch':'ดึงไฟล์จากลิงก์ไม่สำเร็จ (เครื่องต้องต่อเน็ตและเข้าถึงลิงก์ได้)'}.get(err, err) }}
+</div>
+{% endif %}
 {% if pending_years %}<div class="alert warn">มีหนังสือเดิม {{ pending_years }} ฉบับที่ไม่มีวันที่รับ จึงยังระบุปีทะเบียนไม่ได้ <a href="/admin/incoming?year=-1">ตรวจปีทะเบียนเดิม</a> ระบบคงเลขรับเดิมและเผื่อเลขเหล่านี้ไว้ในการแนะนำเลขถัดไป</div>{% endif %}
+
 {% if calendar_year > 0 %}
-<div class="card">
-  <h1>เพิ่มทะเบียนหนังสือรับเอง</h1>
-  <p class="muted">ปีทะเบียน {{ calendar_year }} ใช้วันที่ 1 มกราคม–31 ธันวาคม เลขรับเรียงต่อเนื่องตลอดปี ไม่เริ่มใหม่เมื่อขึ้นปีงบประมาณ</p>
+<div class="ad-panel" id="panel-up" hidden>
+  <div class="ad-panel-h"><b>📄 อัปโหลดไฟล์หนังสือ</b><button type="button" class="ad-x" data-close-panel aria-label="ปิด">✕</button></div>
+  <p class="muted" style="margin:0 0 10px;">ระบบอ่าน เลขที่ วันที่ เรื่อง และผู้รับให้ แล้วให้ตรวจก่อนบันทึก <b>อ่านด้วย AI</b> อ่านได้ทั้ง PDF Word และรูปถ่ายหรือสแกน (แม่นกว่า สำหรับสมาชิก)</p>
+  <form method="post" action="/admin/incoming/upload" enctype="multipart/form-data" class="ad-row">
+    <input type="file" name="file" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp" required>
+    <button class="btn gray" type="submit"><svg class="icon"><use href="#ic-upload"/></svg> ระบบอ่านไฟล์เอง</button>
+    <button class="btn ai" type="submit" name="ai" value="1"><span class="sp"><svg class="icon"><use href="#ic-ai"/></svg></span> อ่านด้วย AI</button>
+  </form>
+</div>
+<div class="ad-panel" id="panel-link" hidden>
+  <div class="ad-panel-h"><b>🔗 วางลิงก์จาก AMSS</b><button type="button" class="ad-x" data-close-panel aria-label="ปิด">✕</button></div>
+  <form method="post" action="/admin/incoming/fetch" class="ad-row">
+    <input name="url" placeholder="http://.../xxx.pdf" style="flex:1; min-width:240px;">
+    <button class="btn" type="submit"><svg class="icon"><use href="#ic-download"/></svg> ดึงไฟล์</button>
+  </form>
+</div>
+<div class="ad-panel" id="panel-manual" hidden>
+  <div class="ad-panel-h"><b>✍️ กรอกทะเบียนหนังสือรับเอง</b><button type="button" class="ad-x" data-close-panel aria-label="ปิด">✕</button></div>
+  <p class="muted" style="margin:0 0 10px;">ปีทะเบียน {{ calendar_year }} เลขรับเรียงต่อเนื่องตลอดปี ไม่เริ่มใหม่เมื่อขึ้นปีงบประมาณ</p>
   <form method="post" action="/admin/incoming">
     <input type="hidden" name="calendar_year" value="{{ calendar_year }}">
-    <div class="row">
-      <div style="max-width:90px;"><label>เลขรับ</label><input name="recv_no" value="{{ sug_recv }}"></div>
-      <div><label>วันที่รับ</label><input name="recv_date" value="{{ recv_date_default }}" required placeholder="วว/ดด/ปปปป" data-date="1"></div>
+    <div class="ad-4">
+      <div><label>เลขรับ</label><input name="recv_no" value="{{ sug_recv }}"></div>
+      <div><label>วันที่รับ *</label><input name="recv_date" value="{{ recv_date_default }}" required placeholder="วว/ดด/ปปปป" data-date="1"></div>
       <div><label>ที่หนังสือ</label><input name="letter_no" placeholder="เช่น ศธ 04xxx/123"></div>
       <div><label>ลงวันที่</label><input name="letter_date" placeholder="วว/ดด/ปปปป" data-date="1"></div>
     </div>
-    <div class="row">
-      <div style="flex:2;"><label>จาก (หน่วยงาน)</label><input name="from_org"></div>
+    <div class="ad-2">
+      <div><label>จาก (หน่วยงาน)</label><input name="from_org"></div>
       <div><label>ถึง/มอบให้</label><input name="to_person"></div>
     </div>
-    <label>เรื่อง</label><input name="subject" required>
-    <label>การปฏิบัติ/หมายเหตุ</label><input name="action_note">
-    <br><br><button class="btn sm" type="submit"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มลงทะเบียน</button>
+    <div class="ad-2">
+      <div><label>เรื่อง *</label><input name="subject" required></div>
+      <div><label>การปฏิบัติ/หมายเหตุ</label><input name="action_note"></div>
+    </div>
+    <div style="text-align:right; margin-top:12px;"><button class="btn green" type="submit"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มลงทะเบียน</button></div>
   </form>
 </div>
 {% endif %}
 
-<div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <h2>รายการหนังสือรับ {{ ('ปี พ.ศ. ' ~ calendar_year) if calendar_year > 0 else 'รอตรวจปีทะเบียน' }} ({{ rows|length }})</h2>
-    <div style="display:flex; gap:8px; align-items:center;">
-      {% if calendar_year > 0 %}<a class="btn sm green" href="/admin/incoming/export.xlsx?year={{ calendar_year }}"><svg class="icon"><use href="#ic-download"/></svg> ส่งออก Excel</a>{% endif %}
-      <form method="get" action="/admin/incoming" style="margin:0;">
-        <select name="year" onchange="submitReplace(this.form)" style="width:auto;">
-          <option value="-1" {{ 'selected' if calendar_year == -1 }}>รอตรวจปีทะเบียน</option>
-          {% for y in years %}<option value="{{ y }}" {{ "selected" if y==calendar_year }}>{{ y }}</option>{% endfor %}
-        </select>
-      </form>
-    </div>
+<div class="ad-box">
+  <div class="ad-tools">
+    <form method="get" action="/admin/incoming" class="ad-year"><label>ปีทะเบียน</label>
+      <select name="year" onchange="submitReplace(this.form)" aria-label="ปีทะเบียน">
+        <option value="-1" {{ 'selected' if calendar_year == -1 }}>รอตรวจปีทะเบียน</option>
+        {% for y in years %}<option value="{{ y }}" {{ "selected" if y==calendar_year }}>{{ y }}</option>{% endfor %}
+      </select></form>
+    <input type="search" id="adQ" placeholder="ค้นหาเลขรับ เลขหนังสือ เรื่อง หรือหน่วยงาน" aria-label="ค้นหาหนังสือรับ">
+    {% if calendar_year > 0 %}<a class="btn ghost" href="/admin/incoming/export.xlsx?year={{ calendar_year }}"><svg class="icon"><use href="#ic-download"/></svg> ส่งออก Excel</a>{% endif %}
+    <a class="btn ghost" href="/admin/incoming-tracking?year={{ calendar_year }}"><svg class="icon"><use href="#ic-clipboard"/></svg> ติดตามหนังสือ</a>
   </div>
+  <div class="ad-tabs">
+    <button type="button" class="on" data-st="">ทั้งหมด <b>{{ rows|length }}</b></button>
+    <button type="button" data-st="none">ยังไม่เวียน <b>{{ n_none }}</b></button>
+    <button type="button" data-st="director">รอ ผอ. <b>{{ n_dir }}</b></button>
+    <button type="button" data-st="sent">เวียนแล้ว <b>{{ n_sent }}</b></button>
+  </div>
+  <h2 class="sr-only">รายการหนังสือรับ {{ ('ปี พ.ศ. ' ~ calendar_year) if calendar_year > 0 else 'รอตรวจปีทะเบียน' }} ({{ rows|length }})</h2>
+
   {% if rows %}
-  <div style="overflow-x:auto;">
-  <table>
-    <thead><tr><th>เลขรับ</th><th>วันที่รับ</th><th>ที่หนังสือ</th><th>จาก</th><th>เรื่อง</th><th>มอบให้</th><th>เวียน</th><th></th></tr></thead>
-    <tbody>
-      {% for r in rows %}
-      <tr>
-        <td>{{ r.recv_no }}{% if r.recv_no in duplicate_numbers and calendar_year > 0 %}<br><span class="muted" style="color:#b45309">เลขรับซ้ำในทะเบียนเดิม</span>{% endif %}</td>
-        <td>{{ thai_date(r.recv_date) if r.recv_date else "-" }}</td>
-        <td>{{ r.letter_no or "-" }}</td>
-        <td>{{ r.from_org or "-" }}</td>
-        <td>{{ r.subject or "-" }}{% if r.action_note %}<br><span class="muted" style="font-size:13px;">{{ r.action_note }}</span>{% endif %}</td>
-        <td>{{ r.to_person or "-" }}</td>
-        <td style="white-space:nowrap;">
-          {% if r.route_status == 'sent' %}{% set n = r.recipients|length %}{% set a = r.recipients|selectattr('ack_at')|list|length %}
-          <span class="pill" style="background:{{ '#dcfce7' if a == n else '#e0e7ff' }}; color:{{ '#166534' if a == n else '#3730a3' }};">รับทราบ {{ a }}/{{ n }}</span>
-          {% elif r.route_status == 'director' %}<span class="pill" style="background:#fef3c7; color:#92400e;">รอ ผอ. สั่งการ</span>
-          {% else %}<span class="muted">-</span>{% endif %}
-        </td>
-        <td class="right" style="white-space:nowrap;">
-          <a class="btn sm" href="/admin/incoming/{{ r.id }}">{{ 'ส่งเวียน' if not r.route_status else 'ดู' }}</a>
-          {% if r.file_path %}<a class="btn sm gray" href="/admin/uploaded/{{ r.file_path }}" target="_blank"><svg class="icon"><use href="#ic-file"/></svg> PDF</a>{% endif %}
-          <form method="post" action="/admin/incoming/{{ r.id }}/delete" style="display:inline" onsubmit="return confirm('ลบรายการนี้?')"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="ad-list" id="adList">
+  {% for r in rows|reverse %}
+    {% set n = r.recipients|length %}{% set a = r.recipients|selectattr('ack_at')|list|length %}
+    {% set st = r.route_status or 'none' %}
+    <article class="ad-card" data-st="{{ st }}" data-q="{{ (r.recv_no|string ~ ' ' ~ (r.letter_no or '') ~ ' ' ~ (r.subject or '') ~ ' ' ~ (r.from_org or '') ~ ' ' ~ (r.to_person or ''))|lower }}"
+             style="--bar:{{ '#f59e0b' if st == 'none' else '#8b5cf6' if st == 'director' else ('#22c55e' if a == n else '#3b82f6') }};">
+      <div class="no"><span class="fi"><svg class="icon"><use href="#ic-file"/></svg></span>
+        <div><b>{{ r.recv_no }}/{{ calendar_year if calendar_year > 0 else '-' }}</b><small>{{ thai_date(r.recv_date) if r.recv_date else '-' }}</small>
+          {% if r.recv_no in duplicate_numbers and calendar_year > 0 %}<small style="color:#b45309">เลขรับซ้ำในทะเบียนเดิม</small>{% endif %}</div></div>
+      <div class="sub"><b>{{ r.subject or '-' }}</b>
+        <small>🏛 {{ r.from_org or '-' }}</small>
+        <small>{% if r.letter_no %}ที่ {{ r.letter_no }}{% endif %}{% if r.letter_date %} ลงวันที่ {{ thai_date(r.letter_date) }}{% endif %}{% if r.to_person %}  มอบให้ {{ r.to_person }}{% endif %}</small>
+        {% if r.action_note %}<small>{{ r.action_note }}</small>{% endif %}</div>
+      <div class="st">
+        {% if st == 'sent' %}<span class="pill" style="background:{{ '#dcfce7' if a == n else '#dbeafe' }}; color:{{ '#166534' if a == n else '#1e40af' }};">{{ '✓ รับทราบครบ' if a == n and n else '👥 รับทราบ ' ~ a ~ '/' ~ n }}</span>
+          <span class="sr-only">รับทราบ {{ a }}/{{ n }}</span>
+        {% elif st == 'director' %}<span class="pill" style="background:#ede9fe; color:#5b21b6;">👤 รอ ผอ. สั่งการ</span>
+        {% else %}<span class="pill" style="background:#fef3c7; color:#92400e;">🕒 ยังไม่เวียน</span>{% endif %}
+      </div>
+      <div class="act">
+        <a class="btn {{ '' if st == 'none' else 'ghost' }}" href="/admin/incoming/{{ r.id }}">{{ 'ส่งเวียน' if st == 'none' else 'เปิดหนังสือ' }} <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
+        <details class="ad-more" onclick="event.stopPropagation()"><summary aria-label="เมนูเพิ่มเติม">•••</summary>
+          <div class="ad-pop">
+            {% if r.file_path %}<a href="/admin/uploaded/{{ r.file_path }}" target="_blank" rel="noopener">📄 เปิดไฟล์ต้นฉบับ</a>{% endif %}
+            <a href="/admin/incoming/{{ r.id }}/edit">✏️ แก้ไขข้อมูลทะเบียน</a>
+            <form method="post" action="/admin/incoming/{{ r.id }}/delete" onsubmit="return confirm('ลบหนังสือรับเลข {{ r.recv_no }}?')"><button type="submit" class="del">🗑 ลบรายการ</button></form>
+          </div></details>
+      </div>
+    </article>
+  {% endfor %}
   </div>
-  {% else %}<p class="muted">ยังไม่มีหนังสือรับในปีทะเบียนนี้ กรุณาเพิ่มที่ด้านบน หรือ <a href="/admin/import">นำเข้าจาก Excel</a></p>{% endif %}
+  <div class="ad-empty" id="adNone" hidden>ไม่พบหนังสือตามที่เลือก</div>
+  {% else %}
+  <div class="ad-empty">ยังไม่มีหนังสือรับในปีทะเบียนนี้ กด "รับหนังสือใหม่" หรือ <a href="/admin/import">นำเข้าจาก Excel</a></div>
+  {% endif %}
+  <div class="ad-foot"><svg class="icon"><use href="#ic-info"/></svg> ปีทะเบียนใช้ปีปฏิทินตามวันที่รับ เลขรับเรียงต่อกันทั้งปี</div>
 </div>
 
 <script>
-  document.querySelectorAll('input[data-date]').forEach(function(el){
-    el.addEventListener('input', function(){
-      var v=this.value.replace(/\D/g,'').slice(0,8), o=v;
-      if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);
-      if(v.length>4)o=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);
-      if(this.value!==o)this.value=o;
-    });
-  });
+(function(){
+  var q=document.getElementById('adQ'), st='';
+  function f(){ var s=(q&&q.value||'').trim().toLowerCase(), n=0;
+    document.querySelectorAll('#adList .ad-card').forEach(function(c){ var ok=(!st||c.dataset.st===st)&&(!s||c.dataset.q.indexOf(s)>=0); c.hidden=!ok; if(ok)n++; });
+    var no=document.getElementById('adNone'); if(no) no.hidden=n>0; }
+  if(q) q.addEventListener('input',f);
+  document.querySelectorAll('.ad-tabs button').forEach(function(b){ b.addEventListener('click',function(){
+    st=b.dataset.st; document.querySelectorAll('.ad-tabs button').forEach(function(x){x.classList.toggle('on',x===b);}); f(); }); });
+  function panel(k){ document.querySelectorAll('.ad-panel').forEach(function(p){ p.hidden = p.id!=='panel-'+k; });
+    var p=document.getElementById('panel-'+k); if(p){ p.scrollIntoView({behavior:'smooth',block:'start'}); var i=p.querySelector('input:not([type=hidden])'); if(i) setTimeout(function(){i.focus();},250); } }
+  document.querySelectorAll('[data-open-panel]').forEach(function(b){ b.addEventListener('click',function(){ b.closest('details').open=false; panel(b.dataset.openPanel); }); });
+  document.querySelectorAll('[data-close-panel]').forEach(function(b){ b.addEventListener('click',function(){ b.closest('.ad-panel').hidden=true; }); });
+  document.querySelectorAll('input[data-date]').forEach(function(el){ el.addEventListener('input', function(){
+    var v=this.value.replace(/\D/g,'').slice(0,8), o=v; if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2); if(v.length>4)o=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4); if(this.value!==o)this.value=o; }); });
+})();
 </script>
 {% endblock %}

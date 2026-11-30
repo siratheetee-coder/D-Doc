@@ -141,6 +141,7 @@ def admin_dashboard(request: Request, db: Session = Depends(get_db)):
         "recent_memos": db.query(OfficeMemo).order_by(OfficeMemo.id.desc()).limit(5).all(),
         "recent_orders": db.query(SchoolOrder).order_by(SchoolOrder.id.desc()).limit(5).all(),
         "setup": _admin_setup(db, get_school(db)),
+        **__import__("app.services.admin_overview", fromlist=["x"]).overview(db, receipt_register.current_year()),
     })
 
 

@@ -1,84 +1,111 @@
 {% extends "base.html" %}
-{% block title %}งานธุรการ{% endblock %}
+{% block title %}ภาพรวมงานธุรการ{% endblock %}
 {% block content %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">ทะเบียนหนังสือ บันทึกข้อความ คำสั่งโรงเรียน</div>
-    <span class="hero-title">งานธุรการ</span>
-    <div class="hero-meta">{{ school.name or "" }} ปีทะเบียน {{ calendar_year }}</div>
-  </div>
-</div>
-{# รายการเริ่มต้นงาน (app/services/module_setup.py) ติ๊กเองจากข้อมูลจริง ครบแล้วหาย #}
-{% if setup %}{% set setup_key = 'admin' %}{% set setup_title = 'เริ่มต้นงานธุรการ' %}{% include '_setup_checklist.html' %}{% endif %}
+{% include "_admin_ui.html" %}
+<style>
+  .ah-setup{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#faf5ff,#eef2ff);border-radius:16px;padding:12px 18px;margin-bottom:14px}
+  .ah-setup .bar{flex:1;min-width:120px;height:10px;border-radius:99px;background:#e9d5ff;overflow:hidden}
+  .ah-setup .bar span{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#6d28d9)}
+  .ah-setup a{font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);padding:6px 14px;border-radius:10px;white-space:nowrap}
+  .ah-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .ah-stat{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;border-radius:18px;padding:14px 18px;box-shadow:0 1px 3px rgba(30,27,75,.06)}
+  .ah-stat img{width:62px;height:62px;flex:none}
+  .ah-stat .l{font-weight:700;font-size:15.5px;color:#1e293b}.ah-stat .n{font-size:30px;font-weight:800;line-height:1.1}
+  .ah-stat .n small{font-size:15px;color:#64748b;font-weight:500;margin-left:4px}.ah-stat .go{margin-left:auto;color:#64748b;font-size:20px}
+  .ah-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;align-items:start;margin-bottom:16px}
+  .ah-card{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(30,27,75,.06),0 8px 24px rgba(30,27,75,.05)}
+  .ah-card h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:19px;background:none;border:0;padding:0}
+  .ah-card h2 .icon{width:22px;height:22px;color:#7c3aed}
+  .ah-card h2 a{margin-left:auto;font-size:14px;font-weight:700;text-decoration:none;color:#6d28d9}
+  .ah-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#fafaff;margin-bottom:8px}
+  .ah-row .fi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#ede9fe;color:#6d28d9;flex:none}
+  .ah-row .m{flex:1;min-width:0}.ah-row .m b{display:block;font-size:15.5px;overflow-wrap:anywhere}.ah-row .m small{color:#64748b;font-size:13px}
+  .ah-row .pill{border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+  .tone-amber{background:#fef3c7;color:#92400e}.tone-violet{background:#ede9fe;color:#5b21b6}.tone-blue{background:#dbeafe;color:#1e40af}
+  .ah-row .btn{white-space:nowrap;border-radius:12px}
+  .ah-soon{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#fafaff;margin-bottom:8px;text-decoration:none;color:inherit}
+  .ah-soon .m{flex:1;min-width:0}.ah-soon b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ah-soon small{color:#64748b;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ah-soon .due{background:#ede9fe;color:#5b21b6;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+  .ah-late{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#fef2f2,#fff1f2);color:#b91c1c;border-radius:14px;padding:12px 14px;font-weight:700;margin-top:6px}
+  .ah-late a{margin-left:auto;color:#b91c1c;border:1.5px solid #fca5a5;border-radius:10px;padding:5px 12px;text-decoration:none;background:#fff}
+  .ah-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .ah-nav a{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 3px rgba(30,27,75,.08)}
+  .ah-nav a:hover{box-shadow:0 6px 18px rgba(30,27,75,.10)}
+  .ah-nav img{width:52px;height:52px;flex:none}
+  .ah-nav .m{flex:1;min-width:0}.ah-nav b{display:block;font-size:16px}.ah-nav small{color:#64748b;font-size:13px}
+  .ah-nav .cnt{background:#f5f3ff;color:#6d28d9;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px;white-space:nowrap}
+  .ah-act li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #eef2f7}
+  .ah-act ul{list-style:none;margin:0;padding:0}
+  .ah-act .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#f5f3ff;flex:none;font-size:14px}
+  .ah-act a{flex:1;color:#1e293b;text-decoration:none}.ah-act small{color:#64748b;white-space:nowrap}
+  @media(max-width:1100px){.ah-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ah-grid{grid-template-columns:1fr}.ah-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:640px){.ah-stats{grid-template-columns:1fr 1fr;gap:8px}.ah-stat{flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px}.ah-stat img{width:36px;height:36px}
+    .ah-stat .n{font-size:22px}.ah-stat .go{display:none}.ah-nav{grid-template-columns:1fr}.ah-row{flex-wrap:wrap}.ah-row .btn{width:100%;justify-content:center}}
+</style>
 
-<div class="card">
-  <div class="stat">
-    <div class="box"><div><div class="lab">หนังสือรับ<small style="display:block; font-weight:500; opacity:.75;">ปีทะเบียน {{ calendar_year }}</small></div><div class="num">{{ n_in }}</div></div>
-      <span class="ic-wrap ic-blue"><svg class="icon"><use href="#ic-download"/></svg></span></div>
-    <div class="box"><div><div class="lab">หนังสือส่ง<small style="display:block; font-weight:500; opacity:.75;">ปีทะเบียน {{ calendar_year }}</small></div><div class="num">{{ n_out }}</div></div>
-      <span class="ic-wrap ic-amber"><svg class="icon"><use href="#ic-upload"/></svg></span></div>
-    <div class="box"><div><div class="lab">บันทึกข้อความ<small style="display:block; font-weight:500; opacity:.75;">ปีทะเบียน {{ calendar_year }}</small></div><div class="num">{{ n_memo }}</div></div>
-      <span class="ic-wrap ic-green"><svg class="icon"><use href="#ic-file"/></svg></span></div>
-    <div class="box"><div><div class="lab">คำสั่งโรงเรียน<small style="display:block; font-weight:500; opacity:.75;">ปีทะเบียน {{ calendar_year }}</small></div><div class="num">{{ n_order }}</div></div>
-      <span class="ic-wrap ic-blue"><svg class="icon"><use href="#ic-clipboard"/></svg></span></div>
-  </div>
-</div>
-
-<div class="nav-grid">
-  <a class="nav-card" href="/admin/incoming">
-    <div class="nc-head"><span class="nc-ic"><svg class="icon"><use href="#ic-download"/></svg></span><h3>ทะเบียนหนังสือรับ</h3></div>
-    <p class="nc-desc">ลงทะเบียนหนังสือรับ อ่านเลขที่/วันที่/เรื่องจากไฟล์ให้อัตโนมัติ (PDF/Word)</p>
-    <span class="nc-go">เปิดทะเบียน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-  <a class="nav-card" href="/admin/outgoing">
-    <div class="nc-head"><span class="nc-ic"><svg class="icon"><use href="#ic-upload"/></svg></span><h3>ทะเบียนหนังสือส่ง</h3></div>
-    <p class="nc-desc">ลงทะเบียนหนังสือส่งออก เลขที่หนังสือส่งรันต่อเนื่องอัตโนมัติ</p>
-    <span class="nc-go">เปิดทะเบียน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-  <a class="nav-card" href="/admin/memos">
-    <div class="nc-head"><span class="nc-ic"><svg class="icon"><use href="#ic-file"/></svg></span><h3>บันทึกข้อความ</h3></div>
-    <p class="nc-desc">ออกบันทึกข้อความ มี AI ช่วยร่างเนื้อหา เลขที่รันร่วมทุกงาน</p>
-    <span class="nc-go">ออกบันทึก <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-  <a class="nav-card" href="/admin/orders">
-    <div class="nc-head"><span class="nc-ic"><svg class="icon"><use href="#ic-clipboard"/></svg></span><h3>คำสั่งโรงเรียน</h3></div>
-    <p class="nc-desc">ออกคำสั่งแต่งตั้ง/มอบหมายงาน พร้อมช่องลงนาม</p>
-    <span class="nc-go">ออกคำสั่ง <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-  <a class="nav-card" href="/admin/letters">
-    <div class="nc-head"><span class="nc-ic"><svg class="icon"><use href="#ic-file"/></svg></span><h3>ออกหนังสือราชการ</h3></div>
-    <p class="nc-desc">หนังสือราชการ 6 รูปแบบ (มี AI ช่วยเขียน) จัดหน้าตามระเบียบงานสารบรรณ</p>
-    <span class="nc-go">ออกหนังสือ <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-  <a class="nav-card" href="/admin/certificates">
-    <div class="nc-head"><span class="nc-ic"><svg class="icon"><use href="#ic-ai"/></svg></span><h3>เกียรติบัตร</h3></div>
-    <p class="nc-desc">พิมพ์เกียรติบัตรจากรายชื่อ ออกทีละหลายใบได้</p>
-    <span class="nc-go">ทำเกียรติบัตร <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
+<div class="ad-head">
+  <img src="/static/images/home3d/mod_admin.png" alt="">
+  <div><div class="t">ภาพรวมงานธุรการ</div><div class="s">{{ school.name or '' }}  ปีทะเบียน {{ calendar_year }}</div></div>
+  <div class="r"><a class="btn ghost" href="/settings"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่างานธุรการ</a></div>
 </div>
 
-<div class="row">
-  <div class="card" style="flex:1; min-width:300px;">
-    <h2>บันทึกข้อความล่าสุด</h2>
-    {% if recent_memos %}
-    <div class="table-wrap"><table><tbody>
-      {% for m in recent_memos %}
-      <tr><td><a href="/admin/memos/{{ m.id }}">{{ m.memo_no or "-" }}</a></td><td>{{ m.subject or "-" }}</td><td>{{ thai_date(m.date) if m.date else "" }}</td></tr>
-      {% endfor %}
-    </tbody></table></div>
-    {% else %}<p class="muted">ยังไม่มี</p>{% endif %}
-    <br><a class="btn sm" href="/admin/memos"><svg class="icon"><use href="#ic-plus"/></svg> ออกบันทึกข้อความ</a>
+{% if setup and not setup.complete %}
+<div class="ah-setup">
+  <svg class="icon" style="color:#7c3aed;"><use href="#ic-check"/></svg>
+  <b>ความคืบหน้าการตั้งค่างานธุรการ</b>
+  <div class="bar"><span style="width:{{ (setup.done / setup.total * 100)|round(0) }}%"></span></div>
+  <b>{{ setup.done }}/{{ setup.total }} ขั้นตอน</b>
+  {% if setup.next %}<span class="muted" style="font-size:14px;">ถัดไป: {{ setup.next.title }}</span><a href="{{ setup.next.href }}">ทำต่อ ›</a>{% endif %}
+</div>
+{% endif %}
+
+<div class="ah-stats">
+  <a class="ah-stat" href="/admin/incoming?year={{ calendar_year }}" style="background:linear-gradient(135deg,#f5f3ff,#faf5ff);"><img src="/static/images/home3d/letters.png" alt=""><div><div class="l">ยังไม่เวียน</div><div class="n" style="color:#6d28d9;">{{ c_not_routed }}<small>ฉบับ</small></div></div><span class="go">›</span></a>
+  <a class="ah-stat" href="/approvals#letters" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);"><img src="/static/images/home3d/a_wait_dir.png" alt=""><div><div class="l">รอ ผอ. สั่งการ</div><div class="n" style="color:#b45309;">{{ c_director }}<small>ฉบับ</small></div></div><span class="go">›</span></a>
+  <a class="ah-stat" href="/admin/incoming-tracking?year={{ calendar_year }}&status=unread" style="background:linear-gradient(135deg,#eff6ff,#f5f9ff);"><img src="/static/images/home3d/a_unacked.png" alt=""><div><div class="l">ยังมีผู้ไม่รับทราบ</div><div class="n" style="color:#1d4ed8;">{{ c_unacked }}<small>ฉบับ</small></div></div><span class="go">›</span></a>
+  <a class="ah-stat" href="/admin/incoming-tracking?year={{ calendar_year }}&status=review" style="background:linear-gradient(135deg,#ecfdf5,#f0fdf4);"><img src="/static/images/home3d/t_check.png" alt=""><div><div class="l">รายงานรอตรวจ</div><div class="n" style="color:#047857;">{{ c_review }}<small>งาน</small></div></div><span class="go">›</span></a>
+</div>
+
+<div class="ah-grid">
+  <div class="ah-card">
+    <h2><svg class="icon"><use href="#ic-clipboard"/></svg> งานที่ต้องดำเนินการ <a href="/admin/incoming?year={{ calendar_year }}">ดูทั้งหมด ›</a></h2>
+    {% for t in todo %}
+    <div class="ah-row"><span class="fi"><svg class="icon"><use href="#ic-file"/></svg></span>
+      <div class="m"><b>{{ t.r.subject or '-' }}</b><small>หนังสือรับ เลขที่ {{ t.r.recv_no }}/{{ calendar_year }}{% if t.r.recv_date %}  วันที่รับ {{ thai_date(t.r.recv_date) }}{% endif %}</small></div>
+      <span class="pill tone-{{ t.tone }}">{{ t.label }}</span>
+      <a class="btn sm" href="{{ t.href }}">{{ t.btn }}</a></div>
+    {% else %}
+    <div class="ad-empty" style="padding:16px;">✓ ไม่มีงานค้างในขั้นของธุรการ</div>
+    {% endfor %}
   </div>
-  <div class="card" style="flex:1; min-width:300px;">
-    <h2>คำสั่งล่าสุด</h2>
-    {% if recent_orders %}
-    <div class="table-wrap"><table><tbody>
-      {% for o in recent_orders %}
-      <tr><td><a href="/admin/orders/{{ o.id }}">{{ o.order_no or "-" }}</a></td><td>{{ o.subject or "-" }}</td><td>{{ thai_date(o.date) if o.date else "" }}</td></tr>
-      {% endfor %}
-    </tbody></table></div>
-    {% else %}<p class="muted">ยังไม่มี</p>{% endif %}
-    <br><a class="btn sm" href="/admin/orders"><svg class="icon"><use href="#ic-plus"/></svg> ออกคำสั่ง</a>
+  <div class="ah-card">
+    <h2><svg class="icon"><use href="#ic-calendar"/></svg> งานใกล้ครบกำหนด</h2>
+    {% for s in soon %}
+    <a class="ah-soon" href="{{ s.href }}"><span class="fi" style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#f5f3ff;">👤</span>
+      <span class="m"><b>{{ s.name }}</b><small>{{ s.what }}</small></span><span class="due">ส่งภายใน {{ thai_date(s.due) }}</span></a>
+    {% else %}
+    <div class="ad-empty" style="padding:14px;">ไม่มีงานที่ครบกำหนดใน 7 วัน</div>
+    {% endfor %}
+    {% if c_late %}<div class="ah-late">⚠ เกินกำหนด {{ c_late }} งาน<a href="/admin/incoming-tracking?year={{ calendar_year }}&status=overdue">ตรวจงาน →</a></div>{% endif %}
   </div>
+</div>
+
+<div class="ah-card" style="margin-bottom:16px;">
+  <h2><svg class="icon"><use href="#ic-layers"/></svg> เข้าใช้งานแต่ละส่วน</h2>
+  <div class="ah-nav">
+    <a href="/admin/incoming"><img src="/static/images/home3d/letters.png" alt=""><span class="m"><b>หนังสือรับ</b><small>รับหนังสือจากหน่วยงานภายนอก</small></span><span class="cnt">{{ n_in }} ฉบับ</span></a>
+    <a href="/admin/outgoing"><img src="/static/images/home3d/st_out.png" alt="" onerror="this.src='/static/images/home3d/letters.png'"><span class="m"><b>หนังสือส่ง</b><small>จัดทำและส่งหนังสือออก</small></span><span class="cnt">{{ n_out }} ฉบับ</span></a>
+    <a href="/admin/memos"><img src="/static/images/home3d/st_memo.png" alt="" onerror="this.src='/static/images/home3d/t_doc.png'"><span class="m"><b>บันทึกข้อความ</b><small>บันทึกข้อความภายใน</small></span><span class="cnt" data-n="memo">{{ n_memo }} ฉบับ</span></a>
+    <a href="/admin/orders"><img src="/static/images/home3d/st_order.png" alt="" onerror="this.src='/static/images/home3d/t_doc.png'"><span class="m"><b>คำสั่งโรงเรียน</b><small>จัดทำและเก็บคำสั่ง</small></span><span class="cnt">{{ n_order }} เรื่อง</span></a>
+    <a href="/admin/letters"><img src="/static/images/home3d/t_doc.png" alt=""><span class="m"><b>หนังสือราชการ</b><small>ออกหนังสือราชการ</small></span></a>
+    <a href="/admin/certificates"><img src="/static/images/home3d/notes.png" alt="" onerror="this.src='/static/images/home3d/t_doc.png'"><span class="m"><b>เกียรติบัตร</b><small>จัดทำและออกเกียรติบัตร</small></span></a>
+  </div>
+  <div class="muted" style="font-size:13px; margin-top:10px;">จำนวนนับตามปีทะเบียน {{ calendar_year }}</div>
+</div>
+
+<div class="ah-card ah-act">
+  <h2><svg class="icon"><use href="#ic-clock"/></svg> กิจกรรมล่าสุด</h2>
+  {% if activity %}<ul>{% for a in activity %}<li><span class="ic">{{ {'in':'📥','out':'📤','memo':'📝','order':'📋'}[a.kind] }}</span><a href="{{ a.href }}">{{ a.text }}</a><small>{{ thai_date(a.at) }}</small></li>{% endfor %}</ul>
+  {% else %}<div class="ad-empty" style="padding:14px;">ยังไม่มีรายการ</div>{% endif %}
 </div>
 {% endblock %}

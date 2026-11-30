@@ -1,0 +1,68 @@
+{# สไตล์ร่วมหน้างานธุรการแบบใหม่ (ทะเบียนรับ ส่ง บันทึก คำสั่ง ติดตาม หนังสือถึงฉัน) โทนม่วง #}
+<style>
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+  .ad-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 16px}
+  .ad-head>img{width:74px;height:74px;border-radius:18px}
+  .ad-head .t{font-size:30px;font-weight:800;line-height:1.2;color:#1e1b4b}
+  .ad-head .s{color:#64748b;font-size:15.5px}
+  .ad-head .r{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .ad-head .r .btn{padding:11px 20px;font-size:15.5px;border-radius:14px;display:inline-flex;align-items:center;gap:8px}
+  .ad-new,.ad-more{position:relative}
+  .ad-new summary,.ad-more summary{list-style:none;cursor:pointer}
+  .ad-new summary::-webkit-details-marker,.ad-more summary::-webkit-details-marker{display:none}
+  .ad-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:270px;background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(30,27,75,.18);padding:6px;display:grid}
+  .ad-pop a,.ad-pop button{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;text-decoration:none;color:#1e293b;background:none;border:0;font:inherit;font-size:15px;cursor:pointer;text-align:left;width:100%}
+  .ad-pop a:hover,.ad-pop button:hover{background:#f5f3ff}
+  .ad-pop .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#f5f3ff;font-size:17px;flex:none}
+  .ad-pop b{display:block}.ad-pop small{display:block;color:#64748b;font-size:12.5px}
+  .ad-pop form{margin:0}.ad-pop .del{color:#dc2626}
+  .ad-panel{background:linear-gradient(135deg,#faf5ff,#f5f3ff);border-radius:18px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(30,27,75,.06)}
+  .ad-panel-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:17px}
+  .ad-x{border:0;background:#ede9fe;color:#5b21b6;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px}
+  .ad-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0}
+  .ad-row input[type=file]{flex:1;min-width:220px;background:#fff;border-radius:10px;padding:8px}
+  .ad-4{display:grid;grid-template-columns:120px 1fr 1fr 1fr;gap:10px 12px;align-items:end}
+  .ad-2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;align-items:end;margin-top:10px}
+  .ad-4 label,.ad-2 label{display:block;font-weight:700;font-size:14px;margin:0 0 4px!important}
+  .ad-4 input,.ad-2 input{width:100%}
+  .ad-box{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(30,27,75,.06),0 8px 24px rgba(30,27,75,.05);margin-bottom:16px}
+  .ad-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .ad-tools input[type=search]{flex:1;min-width:220px}
+  .ad-year{display:flex;align-items:center;gap:8px;margin:0}.ad-year label{margin:0;font-weight:700;white-space:nowrap}
+  .ad-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .ad-tabs button,.ad-tabs a{border:0;font:inherit;font-weight:700;padding:9px 18px;border-radius:999px;background:#f1f5f9;color:#334155;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+  .ad-tabs b{background:rgba(255,255,255,.7);border-radius:999px;padding:0 9px;font-size:13.5px}
+  .ad-tabs .on{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}.ad-tabs .on b{background:rgba(255,255,255,.25)}
+  .ad-list{display:grid;gap:10px}
+  .ad-card{position:relative;display:grid;grid-template-columns:minmax(150px,.7fr) minmax(0,2fr) auto auto;gap:16px;align-items:center;background:#fff;border-radius:16px;padding:12px 16px 12px 20px;box-shadow:0 1px 3px rgba(30,27,75,.08),0 4px 14px rgba(30,27,75,.04);overflow:visible}
+  .ad-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:16px 0 0 16px;background:var(--bar,#c4b5fd)}
+  .ad-card .no{display:flex;align-items:center;gap:12px;border-right:1px solid #eef2f7;padding-right:12px}
+  .ad-card .fi{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#f5f3ff;color:#7c3aed;flex:none}
+  .ad-card .no b{display:block;font-size:19px;font-weight:800;color:#1e1b4b}.ad-card .no small{display:block;color:#64748b;font-size:13px}
+  .ad-card .sub{min-width:0}.ad-card .sub b{display:block;font-size:16.5px;color:#0f172a;line-height:1.35}
+  .ad-card .sub small{display:block;color:#64748b;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+  .ad-card .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;white-space:nowrap}
+  .ad-card .act{display:flex;gap:8px;align-items:center}
+  .ad-card .act>.btn{white-space:nowrap;border-radius:12px}
+  .ad-more summary{width:40px;height:38px;border-radius:10px;display:grid;place-items:center;background:#f1f5f9;font-weight:800;color:#334155}
+  .ad-more[open] summary{background:#ede9fe;color:#6d28d9}
+  .ad-empty{text-align:center;color:#64748b;padding:26px 10px}
+  .ad-foot{display:flex;gap:8px;align-items:center;background:linear-gradient(135deg,#faf5ff,#eff6ff);border-radius:14px;padding:11px 16px;margin-top:14px;font-size:14px;color:#475569}
+  @media(max-width:900px){.ad-card{grid-template-columns:1fr auto}.ad-card .no{border-right:0;padding-right:0}.ad-card .sub{grid-column:1/-1;grid-row:2}
+    .ad-card .st{grid-column:1/2;grid-row:3}.ad-card .act{grid-column:2/3;grid-row:3}.ad-4,.ad-2{grid-template-columns:1fr 1fr}}
+  @media(max-width:640px){.ad-head .t{font-size:24px}.ad-head>img{width:56px;height:56px}.ad-head .r{margin-left:0;width:100%}.ad-4,.ad-2{grid-template-columns:1fr}
+    .ad-card .st,.ad-card .act{grid-column:1/-1;grid-row:auto}.ad-card .act>.btn{flex:1;justify-content:center}}
+</style>
+<script>
+(function(){
+  if(window.__adUi) return; window.__adUi=1;
+  // เมนู ••• / รับหนังสือใหม่: ปิดเมื่อคลิกที่อื่น และวางแบบ fixed ไม่ถูกกล่องตัด
+  function place(m){ var pop=m.querySelector('.ad-pop'); if(!pop||m.classList.contains('ad-new')) return;
+    var r=m.querySelector('summary').getBoundingClientRect(); pop.style.position='fixed'; pop.style.top=(r.bottom+6)+'px'; pop.style.right=Math.max(8,innerWidth-r.right)+'px';
+    var h=pop.offsetHeight; if(r.bottom+6+h>innerHeight-8) pop.style.top=Math.max(8,r.top-6-h)+'px'; }
+  document.addEventListener('toggle',function(e){ var m=e.target; if(m.classList&&(m.classList.contains('ad-more')||m.classList.contains('ad-new'))&&m.open){ place(m);
+    document.querySelectorAll('.ad-more[open],.ad-new[open]').forEach(function(o){ if(o!==m) o.open=false; }); } },true);
+  document.addEventListener('click',function(e){ document.querySelectorAll('.ad-more[open],.ad-new[open]').forEach(function(m){ if(!m.contains(e.target)) m.open=false; }); });
+  addEventListener('scroll',function(){ document.querySelectorAll('.ad-more[open]').forEach(function(m){ m.open=false; }); },true);
+})();
+</script>

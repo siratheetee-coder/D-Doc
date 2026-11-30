@@ -40,4 +40,4 @@ def test_dashboard_counts_use_register_year(env):
         n = sum(1 for r in db.query(OfficeMemo).all() if (r.memo_no or "").endswith(f"/{cy}"))
     html = env.get("/admin").text
     assert f"ปีทะเบียน {cy}" in html
-    assert f'ปีทะเบียน {cy}</small></div><div class="num">{n}<' in html
+    assert f'data-n="memo">{n} ฉบับ<' in html

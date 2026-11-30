@@ -32,7 +32,7 @@ def test_receipt_calendar_continues_in_october_and_resets_january(env):
     assert 'ขอบเขตปี 2' in page.text and 'ขอบเขตปี 3' not in page.text
     capture('calendar-register',page)
     dashboard=env.get('/admin')
-    assert dashboard.status_code==200 and f'ปีทะเบียน {datetime.now().year+543}</small>' in dashboard.text
+    assert dashboard.status_code==200 and f'ปีทะเบียน {datetime.now().year+543}' in dashboard.text
 
 def test_year_and_duplicate_validation_is_friendly(env):
     from app.models import IncomingLetter
