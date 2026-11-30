@@ -5,14 +5,52 @@
 {% block content %}
 {% set director_view = request.session.get('director') and not request.session.get('owner') %}
 {% set st = {'':('ยังไม่เวียน','#eef1f7','#475569'), 'director':('รอ ผอ. สั่งการ','#fef3c7','#92400e'), 'sent':('เวียนแล้ว','#dcfce7','#166534')}[r.route_status or ''] %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">หนังสือรับ เลขรับ {{ r.recv_no }}</div>
-    <span class="hero-title">{{ r.subject or 'ไม่มีชื่อเรื่อง' }}</span>
-    <div class="hero-meta">{{ r.from_org or '-' }}&emsp;<span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span>
-      {% if r.route_status == 'sent' %}&emsp;รับทราบ {{ acked }}/{{ r.recipients|length }} คน{% endif %}</div>
+{% include "_admin_ui.html" %}
+{% from "_assign_pick.html" import assign_pick, assign_css %}
+<style>
+  .dt-crumb{font-size:14px;color:#64748b;margin:0 0 8px}.dt-crumb a{color:#6d28d9;text-decoration:none}
+  .dt-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border-radius:20px;padding:16px 20px;box-shadow:0 1px 3px rgba(30,27,75,.06);margin-bottom:14px}
+  .dt-top img{width:64px;height:64px}
+  .dt-top .t{font-size:24px;font-weight:800;color:#1e1b4b;line-height:1.3}.dt-top .s{color:#64748b;font-size:15px}
+  .dt-top .r{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .dt-top .pill{border-radius:999px;padding:7px 16px;font-weight:700}
+  .dt-edit{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;background:#f5f3ff;color:#5b21b6;font-weight:700;text-decoration:none;white-space:nowrap}
+  .dt-edit .icon{width:17px;height:17px;color:#5b21b6}
+  .dt-edit:hover{background:#ede9fe}
+  .dt-steps{display:flex;align-items:center;background:#fff;border-radius:18px;padding:12px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(30,27,75,.06);overflow-x:auto}
+  .dt-steps .st{display:flex;align-items:center;gap:10px;font-weight:700;color:#94a3b8;white-space:nowrap}
+  .dt-steps .st i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:#f1f5f9}
+  .dt-steps .st.done{color:#4c1d95}.dt-steps .st.done i{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
+  .dt-steps .st.now{color:#5b21b6;background:#ede9fe;border-radius:999px;padding:4px 14px 4px 4px}.dt-steps .st.now i{background:#fff;color:#6d28d9;box-shadow:inset 0 0 0 2px #8b5cf6}
+  .dt-steps .ln{flex:1;height:3px;background:#e2e8f0;margin:0 12px;min-width:24px;border-radius:3px}.dt-steps .ln.done{background:#8b5cf6}
+  .dt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
+  .dt-card{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(30,27,75,.06),0 8px 24px rgba(30,27,75,.05)}
+  .dt-card+.dt-card{margin-top:16px}
+  .dt-card>h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:19px;background:none;border:0;padding:0}
+  .dt-card>h2 .icon{width:22px;height:22px;color:#7c3aed}
+  .dt-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;border-top:1px solid #eef2f7;padding-top:12px}
+  .dt-meta small{display:block;color:#64748b;font-size:12.5px}.dt-meta b{font-size:15px}
+  .dt-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .dt-acts .btn{padding:11px 20px;border-radius:12px;font-size:15px}
+  @media(max-width:980px){.dt-grid{grid-template-columns:1fr}.dt-top .r{margin-left:0}}
+  @media(max-width:640px){.dt-steps .st span{display:none}.dt-steps .st.now span{display:inline}.dt-meta{grid-template-columns:1fr 1fr}}
+</style>
+{% set k = 3 if r.route_status == 'sent' else 2 if r.route_status == 'director' else 1 %}
+<div class="dt-crumb"><a href="/admin">หน้าหลักธุรการ</a>  ›  <a href="/admin/incoming?year={{ r.calendar_year or -1 }}">หนังสือรับ</a>  ›  {{ r.recv_no }}/{{ r.calendar_year or '-' }}</div>
+<div class="dt-top">
+  <img src="/static/images/home3d/letters.png" alt="">
+  <div style="min-width:0; flex:1;"><div class="t">{{ r.subject or 'ไม่มีชื่อเรื่อง' }}</div><div class="s">จาก {{ r.from_org or '-' }}{% if r.route_status == 'sent' %}  รับทราบ {{ acked }}/{{ r.recipients|length }} คน{% endif %}</div></div>
+  <div class="r">
+    <span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span>
+    {% if not director_view %}<a class="dt-edit" href="/admin/incoming/{{ r.id }}/edit"><svg class="icon"><use href="#ic-edit"/></svg><span>แก้ไขข้อมูลทะเบียน</span></a>{% endif %}
+    <a class="btn ghost" href="/admin/incoming?year={{ r.calendar_year or -1 }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับรายการ</a>
   </div>
-  {% if not director_view %}<a class="btn" href="/admin/incoming/{{ r.id }}/edit" style="background:#fff; color:#5b21b6;"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขข้อมูลทะเบียน</a>{% endif %}
+</div>
+<div class="dt-steps">
+  <div class="st done"><i>✓</i><span>ลงรับ</span></div><div class="ln {{ 'done' if k >= 2 }}"></div>
+  <div class="st {{ 'done' if k > 2 else 'now' if k == 2 else ('now' if k == 1 else '') }}"><i>{{ '✓' if k > 2 else '2' }}</i><span>เสนอ ผอ.</span></div><div class="ln {{ 'done' if k >= 3 }}"></div>
+  <div class="st {{ 'done' if k >= 3 }}"><i>{{ '✓' if k >= 3 else '3' }}</i><span>เวียนหนังสือ</span></div><div class="ln {{ 'done' if k >= 3 and acked == r.recipients|length and acked }}"></div>
+  <div class="st {{ 'done' if k >= 3 and acked == r.recipients|length and acked else 'now' if k >= 3 }}"><i>4</i><span>รับทราบ / รายงานผล</span></div>
 </div>
 {% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
 {% if err %}<div class="alert warn">{{ err }}</div>{% endif %}
@@ -23,38 +61,37 @@
   {% if not director_view %}<form method="post" action="/admin/incoming/{{ r.id }}/calendar-year" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap"><div><label>ปีทะเบียนตามสมุดรับเดิม (พ.ศ.)</label><input type="number" name="calendar_year" min="2443" max="2743" placeholder="เช่น 2569" required></div><button class="btn" data-no-floating-save>ยืนยันปีทะเบียน โดยคงเลขรับเดิม</button></form>{% else %}<p class="muted">ให้ธุรการตรวจสมุดทะเบียนเดิมและยืนยันปีทะเบียน</p>{% endif %}
 </div>
 {% endif %}
-<div class="row" style="align-items:flex-start;">
-  {% if r.file_path %}
-  <div class="card" style="flex:1.2; min-width:300px;">
-    <h2 style="margin-top:0;">ตัวหนังสือ</h2>
-    {{ letter_file(r, '/admin/uploaded/' ~ r.file_path) }}
-    {{ stamp_btn(r, '/admin/incoming/' ~ r.id ~ '/stamped.pdf') }}
-  </div>
-  {% endif %}
-
-  <div style="flex:1; min-width:300px; {{ '' if r.file_path else 'max-width:860px;' }}">
-    <div class="card">
-      {{ letter_info(r) }}
-      {% if not r.file_path %}<p class="muted" style="margin:12px 0 0;">หนังสือนี้ไม่ได้แนบไฟล์</p>{% endif %}
-      {% if r.route_note and r.route_status == 'director' %}
-      <div class="lt-order" style="background:#fffbeb;"><div class="lt-order-h" style="color:#92400e;">ธุรการเสนอ</div><div class="lt-order-t">{{ r.route_note }}</div></div>
-      {% endif %}
-      {{ order_box(r) }}
+<div class="dt-grid">
+  <div>
+    <div class="dt-card">
+      <h2><svg class="icon"><use href="#ic-folder"/></svg> เอกสารต้นฉบับ</h2>
+      {{ letter_file(r, '/admin/uploaded/' ~ r.file_path) }}
+      {{ stamp_btn(r, '/admin/incoming/' ~ r.id ~ '/stamped.pdf') }}
+      <div class="dt-meta">
+        <div><small>เลขรับ</small><b>{{ r.recv_no }}/{{ r.calendar_year or '-' }}</b></div>
+        <div><small>วันที่รับ</small><b>{{ thai_date(r.recv_date) if r.recv_date else '-' }}</b></div>
+        <div><small>ที่หนังสือ</small><b>{{ r.letter_no or '-' }}</b></div>
+      </div>
     </div>
+  </div>
+
+  <div>
+    {% if r.route_note and r.route_status == 'director' %}
+    <div class="dt-card" style="background:linear-gradient(135deg,#fffbeb,#fff);"><h2 style="color:#92400e;">ธุรการเสนอ</h2><div>{{ r.route_note }}</div></div>
+    {% endif %}
+    {% if r.director_order %}<div class="dt-card">{{ order_box(r) }}</div>{% endif %}
 
     {# ---------- ขั้นที่ 1: ธุรการเสนอ ผอ. หรือเวียนเลย ---------- #}
     {% if not r.route_status and not director_view %}
-    <form class="card" method="post" action="/admin/incoming/{{ r.id }}/route">
-      <h2 style="margin-top:0;">ส่งเวียนหนังสือ</h2>
-      <label for="note">ข้อความเสนอ ผอ. หรือข้อความถึงผู้รับ</label>
+    <form class="dt-card" method="post" action="/admin/incoming/{{ r.id }}/route">
+      <h2><svg class="icon"><use href="#ic-users"/></svg> ส่งเวียนหนังสือ <small class="muted" style="font-size:14px; font-weight:500;">กำหนดผู้รับและการดำเนินงาน</small></h2>
+      <label for="note" style="font-weight:700;">ข้อเสนอถึง ผอ.</label>
       <div class="chips" data-for="note"><button type="button">เรียน ผอ. เพื่อโปรดทราบ</button><button type="button">เรียน ผอ. เพื่อโปรดพิจารณาสั่งการ</button><button type="button">เห็นควรแจ้งครูทุกคนทราบ</button></div>
-      <textarea id="note" name="note" rows="3"></textarea>
-      <label style="margin-top:12px;">ผู้รับ (ผอ. แก้ได้ตอนสั่งการ)</label>
-      {{ people_pick(staff, picked) }}
-      {{ work.setup(staff, task_pids, task_instruction, task_due) }}
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
+      <textarea id="note" name="note" rows="2" placeholder="เช่น เห็นควรมอบผู้เกี่ยวข้องรวบรวมข้อมูลและรายงานผล"></textarea>
+      {{ assign_pick(staff, picked, task_pids, task_instruction, task_due) }}
+      <div class="dt-acts">
         <button class="btn" name="action" value="director"><svg class="icon"><use href="#ic-send"/></svg> เสนอ ผอ. สั่งการ</button>
-        <button class="btn gray" name="action" value="send" onclick="return confirm('เวียนถึงผู้รับเลยโดยไม่ผ่าน ผอ.?')">เวียนเลย ไม่ผ่าน ผอ.</button>
+        <button class="btn ghost" name="action" value="send" onclick="return confirm('เวียนถึงผู้รับเลยโดยไม่ผ่าน ผอ.?')">↪ เวียนโดยไม่ผ่าน ผอ.</button>
       </div>
     </form>
     {% endif %}
@@ -62,31 +99,35 @@
     {# ---------- ขั้นที่ 2: ผอ. สั่งการ ---------- #}
     {% if r.route_status == 'director' %}
       {% if can_endorse %}
-      <form class="card" method="post" action="/admin/incoming/{{ r.id }}/endorse" style="background:linear-gradient(135deg,#f5f3ff,#fff);">
-        <h2 style="margin-top:0;">ผอ. สั่งการ</h2>
-        <label for="order">ข้อสั่งการ</label>
+      <form class="dt-card" method="post" action="/admin/incoming/{{ r.id }}/endorse" style="background:linear-gradient(135deg,#f5f3ff,#fff);">
+        <h2><svg class="icon"><use href="#ic-check"/></svg> ผอ. สั่งการ</h2>
+        <label for="order" style="font-weight:700;">ข้อสั่งการ</label>
         <div class="chips" data-for="order"><button type="button">ทราบ</button><button type="button">ทราบ แจ้งครูทุกคนทราบ</button><button type="button">ทราบ มอบผู้เกี่ยวข้องดำเนินการ</button><button type="button">อนุญาต ดำเนินการตามเสนอ</button></div>
         <textarea id="order" name="order" rows="3" placeholder="เช่น ทราบ มอบครูสมชายดำเนินการ"></textarea>
-        <label style="margin-top:12px;">ผู้รับ</label>
-        {{ people_pick(staff, picked) }}
-      {{ work.setup(staff, task_pids, task_instruction, task_due) }}
-        <button class="btn" style="margin-top:14px;"><svg class="icon"><use href="#ic-check"/></svg> สั่งการและเวียนถึงผู้รับ</button>
+        {{ assign_pick(staff, picked, task_pids, task_instruction, task_due) }}
+        <div class="dt-acts"><button class="btn"><svg class="icon"><use href="#ic-check"/></svg> สั่งการและเวียนถึงผู้รับ</button></div>
         <p class="muted" style="margin:8px 0 0; font-size:13.5px;">ระบบแปะลายเซ็น{{ (' ' ~ director_name) if director_name }} และแจ้งเตือนผู้รับทุกคนทันที</p>
       </form>
       {% else %}
-      <div class="card">
-        <p style="margin:0 0 10px;">รอ ผอ. สั่งการ ผอ. จะเห็นหนังสือนี้ในกล่องรออนุมัติ</p>
+      <div class="dt-card">
+        <h2><svg class="icon"><use href="#ic-clock"/></svg> รอ ผอ. สั่งการ</h2>
+        <p style="margin:0 0 10px;">ผอ. จะเห็นหนังสือนี้ในกล่องรออนุมัติ</p>
         {% if picked %}<p class="muted" style="margin:0 0 10px;">ผู้รับที่เสนอ: {{ r.recipients|map(attribute='name')|join(', ') }}</p>{% endif %}
         <form method="post" action="/admin/incoming/{{ r.id }}/route"><button class="btn sm gray" name="action" value="recall" data-no-floating-save>ดึงกลับมาแก้</button></form>
       </div>
       {% endif %}
+    {% endif %}
+    {% if r.route_status == 'sent' %}
+    <div class="dt-card"><h2><svg class="icon"><use href="#ic-users"/></svg> การเวียน</h2>
+      <p style="margin:0;">เวียนแล้ว รับทราบ <b>{{ acked }}/{{ r.recipients|length }}</b> คน ดูรายชื่อและงานที่มอบหมายด้านล่าง</p>
+      <div class="dt-acts"><a class="btn ghost" href="#recipients">ดูผู้รับ</a><a class="btn ghost" href="/admin/incoming-tracking?year={{ r.calendar_year or -1 }}">ติดตามหนังสือทั้งหมด</a></div></div>
     {% endif %}
   </div>
 </div>
 
 {# ---------- ขั้นที่ 3: ติดตามการรับทราบ ---------- #}
 {% if r.route_status == 'sent' %}
-<div class="card" id="recipients">
+<div class="card" id="recipients" style="margin-top:16px;">
   {% set waiting = r.recipients|rejectattr('ack_at')|list %}
   {% set ES = {'sent': ('ส่งอีเมลแล้ว', '#dbeafe', '#1d4ed8'), 'sending': ('กำลังส่งอีเมล', '#e0e7ff', '#3730a3'),
                'failed': ('ส่งอีเมลไม่สำเร็จ', '#fee2e2', '#b91c1c'), 'none': ('ไม่มีอีเมล', '#f1f5f9', '#64748b')} %}
@@ -158,6 +199,7 @@
   .rc-warn a{ font-weight:700; }
 </style>
 {{ parts_css() }}
+{{ assign_css() }}
 {{ work.styles() }}
 <script>
 document.querySelectorAll('[data-recipient-filter]').forEach(function(button){button.onclick=function(){

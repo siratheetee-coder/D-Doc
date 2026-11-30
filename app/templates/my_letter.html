@@ -3,43 +3,59 @@
 {% import "_letter_tasks.html" as work %}
 {% block title %}{{ r.subject or 'หนังสือเวียน' }}{% endblock %}
 {% block content %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">หนังสือถึงฉัน</div>
-    <span class="hero-title">{{ r.subject or 'หนังสือรับ' }}</span>
-    <div class="hero-meta">{{ r.from_org or '-' }}</div>
-  </div>
+{% include "_admin_ui.html" %}
+<style>
+  .rl-crumb{font-size:14px;color:#64748b;margin:0 0 8px}.rl-crumb a{color:#6d28d9;text-decoration:none}
+  .rl-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border-radius:20px;padding:16px 20px;box-shadow:0 1px 3px rgba(30,27,75,.06);margin-bottom:12px}
+  .rl-top img{width:60px;height:60px}.rl-top .t{font-size:24px;font-weight:800;color:#1e1b4b;line-height:1.3}.rl-top .s{color:#64748b}
+  .rl-top .r{margin-left:auto}
+  .rl-ack{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-radius:16px;padding:12px 18px;margin-bottom:14px}
+  .rl-ack.done{background:linear-gradient(135deg,#ecfdf5,#f0fdf4);color:#166534}
+  .rl-ack.todo{background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#92400e}
+  .rl-ack b{font-size:17px}.rl-ack small{color:#475569}
+  .rl-ack form{margin:0 0 0 auto}
+  .rl-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+  .rl-card{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(30,27,75,.06),0 8px 24px rgba(30,27,75,.05)}
+  .rl-card+.rl-card{margin-top:16px}
+  .rl-card>h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:19px;background:none;border:0;padding:0}
+  .rl-card>h2 .icon{width:22px;height:22px;color:#7c3aed}
+  @media(max-width:980px){.rl-grid{grid-template-columns:1fr}.rl-top .r{margin-left:0}}
+</style>
+
+<div class="rl-crumb"><a href="/me/letters">หนังสือถึงฉัน</a>  ›  {{ r.recv_no }}/{{ r.calendar_year or '-' }}</div>
+<div class="rl-top">
+  <img src="/static/images/home3d/letters.png" alt="">
+  <div style="flex:1; min-width:0;"><div class="t">{{ r.subject or 'หนังสือรับ' }}</div><div class="s">{{ r.from_org or '-' }}</div></div>
+  <a class="btn ghost r" href="/me/letters"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับรายการ</a>
 </div>
 
 {% if msg %}<div class="alert">{{ msg }}</div>{% endif %}
 {% if err %}<div class="alert warn">{{ err }}</div>{% endif %}
-<div class="card ack-card">
-  {% if rc.ack_at %}
-  <div><b style="color:#166534;">✔ รับทราบแล้ว</b><br><span class="muted">{{ thai_date(rc.ack_at) }} เวลา {{ rc.ack_at.strftime('%H:%M') }} น.{% if rc.ack_by %} ({{ rc.ack_by }} บันทึกแทน){% endif %}</span></div>
-  {% else %}
-  <div><b>อ่านหนังสือแล้วกดรับทราบ</b><br><span class="muted">ธุรการและ ผอ. จะเห็นว่าคุณรับทราบแล้ว</span></div>
-  <form method="post" action="/me/letters/{{ rc.id }}/ack" style="margin:0;"><button class="btn green" data-no-floating-save><svg class="icon"><use href="#ic-check"/></svg> รับทราบ</button></form>
-  {% endif %}
-</div>
+{% if rc.ack_at %}
+<div class="rl-ack done"><span style="font-size:22px;">✅</span><b>รับทราบแล้ว {{ thai_date(rc.ack_at) }} เวลา {{ rc.ack_at.strftime('%H:%M') }} น.</b>
+  {% if rc.ack_by %}<small>({{ rc.ack_by }} บันทึกแทน)</small>{% endif %}<small>การรับทราบไม่ใช่การส่งรายงาน</small></div>
+{% else %}
+<div class="rl-ack todo"><span style="font-size:22px;">🔔</span><span><b>อ่านหนังสือแล้วกดรับทราบ</b><br><small>ธุรการและ ผอ. จะเห็นว่าคุณรับทราบแล้ว</small></span>
+  <form method="post" action="/me/letters/{{ rc.id }}/ack"><button class="btn green" data-no-floating-save><svg class="icon"><use href="#ic-check"/></svg> รับทราบ</button></form></div>
+{% endif %}
 
-<div class="row" style="align-items:flex-start;">
-  <div class="card" style="flex:1; min-width:300px;">
-    {{ letter_info(r) }}
-    {{ order_box(r) }}
-  </div>
-  {% if r.file_path %}
-  <div class="card" style="flex:1.3; min-width:300px;">
+<div class="rl-grid">
+  <div class="rl-card">
+    <h2><svg class="icon"><use href="#ic-folder"/></svg> เอกสารต้นฉบับ</h2>
+    {% if r.file_path %}
     {{ letter_file(r, '/me/letters/' ~ rc.id ~ '/file') }}
     {{ stamp_btn(r, '/me/letters/' ~ rc.id ~ '/stamped.pdf') }}
+    {% else %}<p class="muted" style="margin:0;">หนังสือฉบับนี้ไม่ได้แนบไฟล์</p>{% endif %}
   </div>
-  {% endif %}
+  <div>
+    <div class="rl-card">
+      <h2><svg class="icon"><use href="#ic-clipboard"/></svg> ข้อสั่งการ ผอ.</h2>
+      {{ letter_info(r) }}
+      {{ order_box(r) }}
+    </div>
+    {% include "my_letter_task.html" %}
+  </div>
 </div>
-{% include "my_letter_task.html" %}
-<p><a href="/me/letters">หนังสือถึงฉันทั้งหมด</a></p>
-<style>
-  .ack-card { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;
-    background:linear-gradient(135deg,#ecfdf5,#eff6ff); }
-</style>
 {{ parts_css() }}
 {{ work.styles() }}
 {% endblock %}

@@ -1,22 +1,88 @@
 {% extends "base.html" %}
 {% block title %}ติดตามหนังสือและงานที่มอบหมาย{% endblock %}
 {% block content %}
-<div class="hero"><div><div class="hero-sub">หนังสือรับ · ติดตามหลังส่งเวียน</div><span class="hero-title">ติดตามหนังสือและงานที่มอบหมาย</span><div class="hero-meta">ดูว่าใครรับทราบแล้ว และงานใดรอตรวจผลหรือเกินกำหนด</div></div></div>
+{% include "_admin_ui.html" %}
+<style>
+  .tk-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .tk-stat{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;border-radius:18px;padding:14px 18px;box-shadow:0 1px 3px rgba(30,27,75,.06)}
+  .tk-stat.on{box-shadow:inset 0 0 0 2px #7c3aed}
+  .tk-stat img{width:58px;height:58px;flex:none}.tk-stat .l{font-weight:700;font-size:15.5px}.tk-stat .n{font-size:30px;font-weight:800;line-height:1.1}
+  .tk-stat .n small{font-size:15px;color:#64748b;font-weight:500;margin-left:4px}.tk-stat .go{margin-left:auto;color:#64748b;font-size:20px}
+  .tk-search{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .tk-search input[type=search]{flex:2;min-width:220px}.tk-search label{margin:0;font-weight:700;white-space:nowrap}
+  .tk-row{display:grid;grid-template-columns:auto minmax(0,1.6fr) minmax(200px,1fr) auto;gap:16px;align-items:center;background:#fff;border-radius:18px;padding:14px 18px;box-shadow:0 1px 3px rgba(30,27,75,.08);margin-bottom:12px}
+  .tk-row>img{width:56px;height:56px}
+  .tk-row .sub b{display:block;font-size:17px;color:#0f172a}.tk-row .sub small{display:block;color:#64748b;font-size:13.5px;margin-top:2px}
+  .tk-bar{display:grid;gap:8px;border-left:1px solid #eef2f7;padding-left:16px}
+  .tk-bar div{font-size:14px;font-weight:600}.tk-bar progress{display:block;width:100%;height:9px;margin-top:4px;border-radius:9px;overflow:hidden}
+  .tk-bar progress::-webkit-progress-bar{background:#e2e8f0}.tk-bar progress.ack::-webkit-progress-value{background:linear-gradient(90deg,#3b82f6,#2563eb)}
+  .tk-bar progress.done::-webkit-progress-value{background:linear-gradient(90deg,#4ade80,#16a34a)}
+  .tk-act{display:grid;gap:8px;justify-items:stretch;min-width:190px}
+  .tk-act .pill{border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;text-align:center}
+  .tk-act .btn{justify-content:center;border-radius:12px}
+  .tk-row details{grid-column:1/-1}
+  .tk-row summary{cursor:pointer;color:#6d28d9;font-weight:700;font-size:14px}
+  .tk-task{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#f5f3ff;border-radius:12px;padding:10px 14px;margin-top:8px;font-size:14.5px}
+  .tk-task .st{margin-left:auto;border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;background:#fff}
+  .tk-note{display:flex;gap:8px;align-items:center;background:linear-gradient(135deg,#faf5ff,#eff6ff);border-radius:14px;padding:12px 16px;font-size:14.5px}
+  @media(max-width:1000px){.tk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tk-row{grid-template-columns:auto 1fr}.tk-bar,.tk-act{grid-column:1/-1;border-left:0;padding-left:0}}
+  @media(max-width:640px){.tk-stats{gap:8px}.tk-stat{flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px}.tk-stat img{width:36px;height:36px}.tk-stat .n{font-size:22px}.tk-stat .go{display:none}}
+</style>
+
+<div class="ad-head">
+  <img src="/static/images/home3d/todo.png" alt="" onerror="this.src='/static/images/home3d/t_check.png'">
+  <div><div class="t">ติดตามหนังสือและงาน</div><div class="s">รับทราบหนังสือ และผลการดำเนินงาน แยกจากกัน</div></div>
+</div>
 {% if request.query_params.get('err') %}<div class="alert warn">{{ request.query_params.get('err') }}</div>{% endif %}
-<div class="lt-stats">
-{% for key,label,icon,color in [('','เวียนแล้ว','ic-file','#4f46e5'),('unread','ยังมีผู้ไม่รับทราบ','ic-users','#d97706'),('review','รายงานรอตรวจผล','ic-clipboard','#2563eb'),('overdue','งานเกินกำหนด','ic-clock','#e11d48')] %}
-<a class="card lt-stat {{ 'chosen' if status == key }}" style="--stat-color:{{ color }}" href="?year={{ calendar_year }}&status={{ key }}"><span class="lt-stat-icon"><svg class="icon"><use href="#{{ icon }}"/></svg></span><span><small>{{ label }}</small><strong>{{ counts[{'':'total','unread':'unread','review':'review','overdue':'overdue'}[key]] }}</strong><small>{{ 'ฉบับ' if key in ['','unread'] else 'งาน' }}</small></span></a>
+
+<div class="tk-stats">
+{% for key,label,img,color,unit in [('','เวียนแล้ว','letters','#6d28d9','ฉบับ'),('unread','ยังมีผู้ไม่รับทราบ','a_unacked','#1d4ed8','ฉบับ'),('review','รายงานรอตรวจ','t_check','#047857','งาน'),('overdue','เกินกำหนด','a_late_report','#dc2626','งาน')] %}
+<a class="tk-stat {{ 'on' if status == key }}" href="?year={{ calendar_year }}&status={{ key }}" style="background:linear-gradient(135deg,{{ ['#f5f3ff','#eff6ff','#ecfdf5','#fef2f2'][loop.index0] }},#fff);">
+  <img src="/static/images/home3d/{{ img }}.png" alt=""><div><div class="l">{{ label }}</div><div class="n" style="color:{{ color }};">{{ counts[{'':'total','unread':'unread','review':'review','overdue':'overdue'}[key]] }}<small>{{ unit }}</small></div></div><span class="go">›</span></a>
 {% endfor %}
 </div>
-<div class="card">
-<form method="get" class="lt-search"><div><label>ปีทะเบียน (ปีปฏิทิน)</label><select name="year"><option value="-1" {{ 'selected' if calendar_year == -1 }}>รอตรวจปีทะเบียน</option><option value="0" {{ 'selected' if calendar_year==0 }}>ทุกปีทะเบียน</option>{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==calendar_year }}>{{ y }}</option>{% endfor %}</select></div><div style="flex:2"><label>ค้นหาชื่อเรื่อง</label><input name="q" value="{{ q }}" placeholder="พิมพ์ชื่อเรื่องหนังสือ"></div><div><label>แสดงรายการ</label><select name="status"><option value="">ทั้งหมด</option>{% for value,label in [('unread','ยังมีผู้ไม่รับทราบ'),('review','รอตรวจผล'),('overdue','เกินกำหนด')] %}<option value="{{ value }}" {{ 'selected' if status==value }}>{{ label }}</option>{% endfor %}</select></div><button class="btn" data-no-floating-save>ค้นหา</button></form>
-<p class="muted">รับทราบหนังสือและรายงานผลเป็นคนละสถานะ · “เกินกำหนด” แสดงงานที่ยังไม่ส่งรายงานหรือถูกส่งกลับแก้ไข</p>
-{% for c in cards %}
-<article class="lt-track-row"><div style="flex:2;min-width:200px"><small class="muted">เลขรับ {{ c.r.recv_no }} / ปี {{ c.r.calendar_year or 'รอตรวจปี' }} · {{ c.r.from_org or 'ไม่ระบุหน่วยงาน' }}</small><h3>{{ c.r.subject or 'ไม่มีชื่อเรื่อง' }}</h3><small class="muted">เวียนเมื่อ {{ thai_date(c.r.sent_at) if c.r.sent_at else '-' }}</small></div><div class="lt-progress"><b>รับทราบ {{ c.acked }}/{{ c.total }} คน</b><progress value="{{ c.acked }}" max="{{ c.total or 1 }}"></progress><small class="muted">ยังไม่รับทราบ {{ c.total-c.acked }} คน</small></div><div class="lt-task-count">{% if c.tasks %}<b>เสร็จสิ้น {{ c.done }}/{{ c.tasks }} งาน</b><small>รอตรวจผล {{ c.review }} · เกินกำหนด {{ c.overdue }}</small>{% else %}<span class="muted">แจ้งเพื่อทราบ</span>{% endif %}</div><a class="btn sm" href="/admin/incoming/{{ c.r.id }}#recipients">ดูผู้รับและติดตามผล <span aria-hidden="true">→</span></a></article>
-{% else %}<div style="text-align:center;padding:45px 12px"><h3>ไม่มีหนังสือในรายการนี้</h3><p class="muted">เลือกปีทะเบียน (ปีปฏิทิน)หรือเงื่อนไขอื่นเพื่อดูรายการ</p></div>{% endfor %}
+
+<div class="ad-box">
+  <form method="get" class="tk-search">
+    <input type="search" name="q" value="{{ q }}" placeholder="ค้นหาเรื่อง เลขหนังสือ หรือผู้รับผิดชอบ" aria-label="ค้นหา">
+    <label>ปีทะเบียน</label>
+    <select name="year"><option value="-1" {{ 'selected' if calendar_year == -1 }}>รอตรวจปีทะเบียน</option><option value="0" {{ 'selected' if calendar_year==0 }}>ทุกปีทะเบียน</option>{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==calendar_year }}>{{ y }}</option>{% endfor %}</select>
+    <label>สถานะ</label>
+    <select name="status"><option value="">สถานะทั้งหมด</option>{% for value,label in [('unread','ยังมีผู้ไม่รับทราบ'),('review','รอตรวจผล'),('overdue','เกินกำหนด')] %}<option value="{{ value }}" {{ 'selected' if status==value }}>{{ label }}</option>{% endfor %}</select>
+    <button class="btn" data-no-floating-save>ค้นหา</button>
+  </form>
+
+  {% for c in cards %}
+  {% set tasks = c.r.recipients|selectattr('task')|list %}
+  <article class="tk-row">
+    <img src="/static/images/home3d/{{ 'todo' if tasks else 'letters' }}.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
+    <div class="sub"><b>{{ c.r.subject or 'ไม่มีชื่อเรื่อง' }}</b>
+      <small>หนังสือรับ เลขที่ {{ c.r.recv_no }}/{{ c.r.calendar_year or 'รอตรวจปี' }}  {{ c.r.from_org or 'ไม่ระบุหน่วยงาน' }}</small>
+      <small>📅 เวียนเมื่อ {{ thai_date(c.r.sent_at) if c.r.sent_at else '-' }}{% if tasks %}  👤 ผู้รับผิดชอบ: {{ tasks|map(attribute='name')|join(', ') }}{% endif %}</small></div>
+    <div class="tk-bar">
+      <div>รับทราบ {{ c.acked }}/{{ c.total }} คน<progress class="ack" value="{{ c.acked }}" max="{{ c.total or 1 }}"></progress></div>
+      {% if c.tasks %}<div>งานเสร็จ {{ c.done }}/{{ c.tasks }} งาน<progress class="done" value="{{ c.done }}" max="{{ c.tasks or 1 }}"></progress></div>
+      {% else %}<div class="muted" style="font-weight:500;">แจ้งเพื่อทราบ ไม่ต้องรายงานผล</div>{% endif %}
+    </div>
+    <div class="tk-act">
+      {% if c.overdue %}<span class="pill" style="background:#fee2e2; color:#b91c1c;">เกินกำหนด {{ c.overdue }} งาน</span><a class="btn ghost" href="/admin/incoming/{{ c.r.id }}#recipients">ตรวจงาน →</a>
+      {% elif c.review %}<span class="pill" style="background:#dbeafe; color:#1e40af;">รายงานรอตรวจ {{ c.review }}</span><a class="btn" href="/admin/incoming/{{ c.r.id }}#recipients">ตรวจรายงาน →</a>
+      {% elif c.acked < c.total %}<span class="pill" style="background:#fef3c7; color:#92400e;">ยังไม่รับทราบ {{ c.total - c.acked }} คน</span><a class="btn ghost" href="/admin/incoming/{{ c.r.id }}#recipients">ดูผู้รับ →</a>
+      {% else %}<span class="pill" style="background:#dcfce7; color:#166534;">✓ ครบแล้ว</span><a class="btn ghost" href="/admin/incoming/{{ c.r.id }}#recipients">ดูผู้รับและติดตามผล →</a>{% endif %}
+    </div>
+    {% if tasks %}
+    <details><summary>งานที่มอบหมาย {{ tasks|length }} งาน</summary>
+      {% for x in tasks %}{% set t = x.task %}
+      <div class="tk-task">👤 <b>{{ x.name }}</b><span>{{ (t.instruction or '')[:90] }}</span>{% if t.due_at %}<span class="muted">กำหนด {{ thai_date(t.due_at) }}</span>{% endif %}
+        <span class="st">{{ {'pending':'ยังไม่ส่งรายงาน','submitted':'รอตรวจผล','returned':'ส่งกลับแก้ไข','done':'เสร็จสิ้น'}.get(t.status, t.status) }}</span></div>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </article>
+  {% else %}
+  <div class="ad-empty"><b>ไม่มีหนังสือในรายการนี้</b><br>เลือกปีทะเบียน (ปีปฏิทิน) หรือเงื่อนไขอื่นเพื่อดูรายการ</div>
+  {% endfor %}
 </div>
-<p><a href="/admin/incoming{% if calendar_year %}?year={{ calendar_year }}{% endif %}">กลับทะเบียนหนังสือรับ</a></p>
-<style>
-.lt-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.lt-stat.card{display:flex;align-items:center;gap:14px;margin:0;text-decoration:none;color:inherit;border:1px solid #e2e8f0;box-shadow:0 4px 14px #0f172a05}.lt-stat.chosen{border-color:var(--stat-color);box-shadow:0 0 0 1px var(--stat-color)}.lt-stat-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#f1f5f9;color:var(--stat-color);flex:none}.lt-stat-icon .icon{width:24px;height:24px}.lt-stat strong{display:block;font-size:30px;line-height:1.3;color:var(--stat-color)}.lt-stat small{display:block;color:#64748b}.lt-search{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}.lt-search>div{flex:1;min-width:150px}.lt-track-row{display:flex;gap:22px;align-items:center;flex-wrap:wrap;border-top:1px solid #e2e8f0;padding:22px 0}.lt-track-row h3{margin:5px 0 8px;font-size:17px}.lt-progress{min-width:160px;flex:1}.lt-progress progress{display:block;width:100%;height:8px;margin:9px 0;accent-color:#4f46e5}.lt-task-count{min-width:150px}.lt-task-count small{display:block;margin-top:8px;color:#64748b}@media(max-width:1000px){.lt-stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.lt-stat.card{padding:14px;gap:9px}.lt-stat-icon{width:34px;height:34px}.lt-stat small{font-size:12px}.lt-track-row>.btn{width:100%;justify-content:center}.lt-search>div{min-width:100%;}.lt-search>.btn{width:100%}}
-</style>
+<div class="tk-note"><svg class="icon"><use href="#ic-info"/></svg> <b>รับทราบแล้ว</b> ไม่ได้หมายความว่างานเสร็จสิ้น "เกินกำหนด" คืองานที่ยังไม่ส่งรายงานหรือถูกส่งกลับแก้ไข</div>
+<p style="margin-top:14px;"><a class="btn ghost" href="/admin/incoming{% if calendar_year %}?year={{ calendar_year }}{% endif %}"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับทะเบียนหนังสือรับ</a></p>
 {% endblock %}

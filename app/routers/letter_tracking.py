@@ -58,7 +58,10 @@ def tracking(request: Request, db: Session = Depends(get_db), year: int | None =
     if status == 'unread': cards = [c for c in cards if c['acked'] < c['total']]
     if status == 'review': cards = [c for c in cards if c['review']]
     if status == 'overdue': cards = [c for c in cards if c['overdue']]
-    if q.strip(): cards = [c for c in cards if q.strip().casefold() in (c['r'].subject or '').casefold()]
+    if q.strip():   # ค้นได้ทั้งชื่อเรื่อง เลขรับ เลขหนังสือ และชื่อผู้รับ/ผู้รับผิดชอบ
+        k = q.strip().casefold()
+        cards = [c for c in cards if k in ' '.join([c['r'].subject or '', str(c['r'].recv_no or ''), c['r'].letter_no or '',
+                                                     *[x.name or '' for x in c['r'].recipients]]).casefold()]
     years = receipt_register.year_options(db, cy)
     return templates.TemplateResponse('incoming_tracking.html', dict(request=request, cards=cards,
         counts=counts, calendar_year=cy, years=years, status=status, q=q))

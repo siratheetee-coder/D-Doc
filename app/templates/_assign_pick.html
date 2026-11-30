@@ -1,0 +1,96 @@
+{# เลือกผู้รับครั้งเดียว แล้วกำหนดต่อคนว่า รับทราบอย่างเดียว / ต้องรายงานผล
+   ส่งฟิลด์เดิมให้ฝั่ง server: pid (ผู้รับ), work_mode=task + task_pid (คนที่ต้องรายงาน), task_instruction, task_due, email_<id>
+   ใช้: {% from "_assign_pick.html" import assign_pick %}{{ assign_pick(staff, picked, task_pids, task_instruction, task_due) }} #}
+{% macro assign_pick(staff, picked, task_pids=(), instruction='', due=None) %}
+<div class="ap2" data-ap2>
+  <div class="ap2-bar">
+    <input type="search" placeholder="ค้นหาชื่อครู/บุคลากร เช่น มาลี สมชาย" data-ap2-q aria-label="ค้นหาชื่อผู้รับ">
+    <button type="button" class="btn sm gray" data-ap2-all>เลือกทุกคน</button>
+    <button type="button" class="btn sm gray" data-ap2-none>ล้าง</button>
+  </div>
+  <div class="ap2-tbl">
+    <div class="ap2-hd"><span>ผู้รับ (เลือกผู้เกี่ยวข้อง)</span><span>รูปแบบการดำเนินการ</span></div>
+    <div class="ap2-list">
+    {% for p in staff %}
+      {% set on = p.id in picked %}{% set rep = p.id in task_pids %}
+      <div class="ap2-row{{ ' on' if on }}" data-name="{{ (p.name ~ ' ' ~ (p.position or ''))|lower }}" data-pid="{{ p.id }}">
+        <label class="ap2-who"><input type="checkbox" name="pid" value="{{ p.id }}" {{ 'checked' if on }}>
+          <span><b>{{ p.name }}</b><small>{{ p.position or '' }}{% if not p.has_account %}  <i>ไม่มีบัญชีครู</i>{% endif %}{% if not p.has_email %}  <i>ไม่มีอีเมล</i>{% endif %}</small></span></label>
+        <div class="ap2-mode">
+          <label><input type="radio" name="mode_{{ p.id }}" value="ack" {{ 'checked' if not rep }}> รับทราบ</label>
+          <label title="{{ '' if p.has_account else 'ต้องมีบัญชีครูจึงรายงานผลในระบบได้' }}"><input type="radio" name="mode_{{ p.id }}" value="report" {{ 'checked' if rep }}{{ ' disabled' if not p.has_account }}> รายงานผล</label>
+        </div>
+        {% if not p.has_email %}<input class="ap2-mail" type="email" name="email_{{ p.id }}" placeholder="อีเมลของ {{ p.name }} (ไม่บังคับ)" autocomplete="off" hidden>{% endif %}
+      </div>
+    {% else %}
+      <p class="muted" style="margin:10px;">ยังไม่มีรายชื่อบุคลากร <a href="/masters">เพิ่มที่ข้อมูลพื้นฐาน</a></p>
+    {% endfor %}
+    </div>
+  </div>
+  <div class="ap2-task" data-ap2-task hidden>
+    <div class="ap2-task-h"><svg class="icon"><use href="#ic-clipboard"/></svg> <b>สิ่งที่ต้องดำเนินการ</b><span class="muted">สำหรับคนที่เลือก "รายงานผล"</span></div>
+    <div class="ap2-task-g">
+      <textarea name="task_instruction" rows="2" maxlength="4000" placeholder="เช่น รวบรวมข้อมูลนักเรียนและส่งสรุป">{{ instruction }}</textarea>
+      <div><label>กำหนดส่ง (รายงานผล)</label><input name="task_due" value="{{ be_date(due) if due else '' }}" data-date="1" placeholder="วว/ดด/ปปปป (พ.ศ.)"></div>
+    </div>
+  </div>
+  <input type="hidden" name="work_mode" value="{{ 'task' if task_pids else 'notice' }}" data-ap2-mode>
+  <div data-ap2-hidden></div>
+  <div class="ap2-sum">
+    <span>👥 ผู้รับ <b data-ap2-n>0</b> คน  รายงานผล <b data-ap2-r>0</b> คน</span>
+    {% set n_none = staff|rejectattr('has_account')|list|length %}
+    {% if n_none %}<span class="ap2-warn">⚠ {{ n_none }} คนยังไม่มีบัญชีครู <a href="/admin/staff-accounts">จัดการบัญชี</a></span>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro assign_css() %}
+<style>
+.ap2{margin-top:6px}
+.ap2-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.ap2-bar input{flex:1;min-width:180px}
+.ap2-tbl{border-radius:14px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px #ede9fe}
+.ap2-hd{display:grid;grid-template-columns:1fr 210px;gap:10px;padding:9px 14px;background:#f5f3ff;font-weight:700;font-size:14px;color:#4c1d95}
+.ap2-list{max-height:330px;overflow:auto}
+.ap2-row{display:grid;grid-template-columns:1fr 210px;gap:6px 10px;align-items:center;padding:8px 14px;border-top:1px solid #f1f0fb}
+.ap2-row.on{background:#faf9ff}.ap2-row[hidden]{display:none}
+.ap2-who{display:flex;gap:10px;align-items:center;margin:0;cursor:pointer;font-weight:500}
+.ap2-who input{width:19px;height:19px;accent-color:#7c3aed;flex:none}
+.ap2-who b{display:block;font-size:15px}.ap2-who small{display:block;color:#64748b;font-size:12.5px}.ap2-who i{color:#b45309;font-style:normal}
+.ap2-mode{display:flex;gap:14px}.ap2-mode label{display:flex;gap:6px;align-items:center;margin:0;font-weight:600;font-size:14px;cursor:pointer}
+.ap2-mode input{accent-color:#7c3aed}
+.ap2-row:not(.on) .ap2-mode{opacity:.35;pointer-events:none}
+.ap2-mail{grid-column:1/-1;margin-left:29px}
+.ap2-task{margin-top:12px;background:linear-gradient(135deg,#f5f3ff,#faf5ff);border-radius:14px;padding:12px 14px}
+.ap2-task-h{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.ap2-task-h .icon{color:#7c3aed}
+.ap2-task-g{display:grid;grid-template-columns:1fr 200px;gap:10px;align-items:end}.ap2-task-g textarea,.ap2-task-g input{width:100%}
+.ap2-task-g label{font-size:13.5px;font-weight:700;margin:0 0 4px!important;display:block}
+.ap2-sum{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:14.5px}
+.ap2-warn{background:#fffbeb;color:#92400e;border-radius:10px;padding:6px 12px}
+@media(max-width:640px){.ap2-hd{display:none}.ap2-row{grid-template-columns:1fr}.ap2-mode{margin-left:29px}.ap2-task-g{grid-template-columns:1fr}}
+</style>
+<script>
+(function(){
+  if(window.__ap2) return; window.__ap2=1;
+  function init(box){
+    var form=box.closest('form'), rows=[].slice.call(box.querySelectorAll('.ap2-row')), q=box.querySelector('[data-ap2-q]');
+    function sync(){
+      var n=0,r=0,hid=box.querySelector('[data-ap2-hidden]'); hid.innerHTML='';
+      rows.forEach(function(row){ var on=row.querySelector('input[name=pid]').checked; row.classList.toggle('on',on);
+        var m=row.querySelector('.ap2-mail'); if(m) m.hidden=!on;
+        if(on){ n++; var rep=row.querySelector('input[value=report]:checked'); if(rep){ r++; var h=document.createElement('input'); h.type='hidden'; h.name='task_pid'; h.value=row.dataset.pid; hid.appendChild(h); } } });
+      box.querySelector('[data-ap2-n]').textContent=n; box.querySelector('[data-ap2-r]').textContent=r;
+      box.querySelector('[data-ap2-mode]').value=r?'task':'notice';
+      var t=box.querySelector('[data-ap2-task]'); t.hidden=!r; var ta=t.querySelector('textarea'); if(ta) ta.required=!!r;
+    }
+    box.addEventListener('change',sync);
+    q&&q.addEventListener('input',function(){ var s=q.value.trim().toLowerCase(); rows.forEach(function(row){ row.hidden=!!s&&row.dataset.name.indexOf(s)<0; }); });
+    box.querySelector('[data-ap2-all]').onclick=function(){ rows.forEach(function(row){ if(!row.hidden) row.querySelector('input[name=pid]').checked=true; }); sync(); };
+    box.querySelector('[data-ap2-none]').onclick=function(){ rows.forEach(function(row){ row.querySelector('input[name=pid]').checked=false; }); sync(); };
+    if(form) form.addEventListener('submit',sync,true);
+    sync();
+  }
+  function go(){ document.querySelectorAll('[data-ap2]').forEach(init); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+})();
+</script>
+{% endmacro %}

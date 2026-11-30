@@ -2,69 +2,106 @@
 {% from "_empty.html" import empty_state %}
 {% block title %}หนังสือถึงฉัน{% endblock %}
 {% block content %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">หนังสือเวียน</div>
-    <span class="hero-title">หนังสือถึงฉัน</span>
-    <div class="hero-meta">{% if pending %}ยังไม่รับทราบ {{ pending }} ฉบับ{% else %}รับทราบครบทุกฉบับแล้ว{% endif %}</div>
+{% include "_admin_ui.html" %}
+{% set n_unack = rows|rejectattr('ack_at')|list|length %}
+{% set n_report = rows|selectattr('task')|selectattr('task.status', 'in', ['pending','returned'])|list|length %}
+{% set n_review = rows|selectattr('task')|selectattr('task.status', 'equalto', 'submitted')|list|length %}
+{% set n_back = rows|selectattr('task')|selectattr('task.status', 'equalto', 'returned')|list|length %}
+<style>
+  .ml-mail{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:9px 14px;box-shadow:0 1px 3px rgba(30,27,75,.06);font-size:14px;color:#475569}
+  .ml-mail .icon{width:16px;height:16px;color:#6d28d9}.ml-mail button{border:0;background:none;color:#6d28d9;font-weight:700;cursor:pointer;font:inherit;padding:0;text-decoration:underline}
+  .ml-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+  .ml-tabs button{display:flex;align-items:center;gap:10px;justify-content:center;border:0;border-radius:16px;padding:14px 12px;background:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 1px 3px rgba(30,27,75,.08);color:#1e293b}
+  .ml-tabs button b{border-radius:999px;padding:1px 10px;font-size:14px;background:#f1f5f9}
+  .ml-tabs button.on{background:linear-gradient(135deg,#f5f3ff,#ede9fe);box-shadow:inset 0 -3px 0 #7c3aed,0 1px 3px rgba(30,27,75,.08)}
+  .ml-tabs .t1 b{background:#ede9fe;color:#5b21b6}.ml-tabs .t2 b{background:#fef3c7;color:#92400e}.ml-tabs .t3 b{background:#dbeafe;color:#1e40af}.ml-tabs .t4 b{background:#fee2e2;color:#b91c1c}
+  .ml-card{position:relative;display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(0,1.3fr) auto;gap:16px;align-items:center;background:#fff;border-radius:18px;padding:14px 18px 14px 22px;box-shadow:0 1px 3px rgba(30,27,75,.08);margin-bottom:12px;text-decoration:none;color:inherit}
+  .ml-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:18px 0 0 18px;background:var(--bar)}
+  .ml-card>img{width:62px;height:62px}
+  .ml-card .m b{display:block;font-size:17.5px;color:#0f172a}.ml-card .m small{display:block;color:#64748b;font-size:13.5px;margin-top:3px}
+  .ml-card .info{border-left:1px solid #eef2f7;padding-left:16px;display:grid;gap:6px}
+  .ml-card .tags{display:flex;gap:6px;flex-wrap:wrap}.ml-card .tag{border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px}
+  .ml-card .info small{color:#475569;font-size:13.5px}
+  .ml-card .due{color:#b91c1c;font-weight:700}
+  .ml-card .go{white-space:nowrap;border-radius:12px;padding:10px 18px}
+  .ml-card[hidden]{display:none}
+  @media(max-width:900px){.ml-tabs{grid-template-columns:1fr 1fr}.ml-card{grid-template-columns:auto 1fr}.ml-card .info{grid-column:1/-1;border-left:0;padding-left:0}.ml-card .go{grid-column:1/-1;justify-content:center}}
+  @media(max-width:640px){.ml-tabs button{font-size:14px;padding:10px 8px}.ml-card>img{width:46px;height:46px}}
+</style>
+
+<div class="ad-head">
+  <img src="/static/images/home3d/letters.png" alt="">
+  <div><div class="t">หนังสือและงานถึงฉัน</div><div class="s">{% if n_unack %}ยังไม่รับทราบ {{ n_unack }} ฉบับ{% else %}รับทราบครบทุกฉบับแล้ว{% endif %}</div></div>
+  {% if linked %}
+  <div class="r">
+    <div class="ml-mail" id="emMini" {{ 'hidden' if not (my_email and email_msg != 'bad') }}><svg class="icon"><use href="#ic-send"/></svg>
+      รับแจ้งทางอีเมล: {{ my_email }} <button type="button" onclick="document.getElementById('emEdit').hidden=false;document.getElementById('emMini').hidden=true;">แก้ไข</button></div>
   </div>
+  {% endif %}
 </div>
 {% if request.query_params.get('err') %}<div class="alert warn">{{ request.query_params.get('err') }}</div>{% endif %}
 {% if email_msg == 'ok' %}<div class="alert">✔ บันทึกอีเมลแล้ว หนังสือเวียนฉบับต่อไปจะส่งเข้าอีเมลนี้ด้วย</div>
 {% elif email_msg == 'off' %}<div class="alert">✔ ลบอีเมลแล้ว จะไม่ส่งหนังสือเวียนเข้าอีเมล</div>
 {% elif email_msg == 'bad' %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> อีเมลไม่ถูกรูปแบบ ลองพิมพ์ใหม่</div>{% endif %}
 {% if linked %}
-{% if my_email and email_msg != 'bad' %}
-<div class="em-mini">
-  <span><svg class="icon"><use href="#ic-send"/></svg> ส่งหนังสือเวียนเข้าอีเมล <b>{{ my_email }}</b></span>
-  <button type="button" class="btn sm gray" onclick="document.getElementById('emEdit').hidden=false;this.parentNode.hidden=true;"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขอีเมล</button>
-</div>
-{% endif %}
-<div class="card em-card" id="emEdit" {{ 'hidden' if my_email and email_msg != 'bad' }}>
-  <h2 style="margin-top:0;"><svg class="icon"><use href="#ic-send"/></svg> {{ 'แก้ไขอีเมลรับหนังสือเวียน' if my_email else 'อยากได้หนังสือเวียนทางอีเมลด้วยไหม' }}</h2>
+<div class="ad-panel" id="emEdit" {{ 'hidden' if my_email and email_msg != 'bad' }}>
+  <div class="ad-panel-h"><b>✉️ {{ 'แก้ไขอีเมลรับหนังสือเวียน' if my_email else 'อยากได้หนังสือเวียนทางอีเมลด้วยไหม' }}</b></div>
   <p class="muted" style="margin:0 0 10px;">{{ 'ลบให้ว่างแล้วกดบันทึก = เลิกส่งทางอีเมล' if my_email else 'ใส่อีเมลของคุณ ระบบจะส่งหนังสือพร้อมไฟล์แนบเข้าอีเมลทุกครั้งที่มีหนังสือเวียนถึงคุณ' }}</p>
-  <form class="em-form" method="post" action="/me/email">
+  <form class="ad-row" method="post" action="/me/email">
     <input type="hidden" name="back" value="/me/letters">
-    <input type="email" name="email" value="{{ my_email }}" placeholder="เช่น kru.somchai@gmail.com" aria-label="อีเมลของฉัน">
-    <button class="btn sm" data-no-floating-save>บันทึกอีเมล</button>
+    <input type="email" name="email" value="{{ my_email }}" placeholder="เช่น kru.somchai@gmail.com" aria-label="อีเมลของฉัน" style="flex:1; min-width:220px;">
+    <button class="btn" data-no-floating-save>บันทึกอีเมล</button>
   </form>
 </div>
-<style>.em-mini{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:10px 14px;border-radius:14px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.06);font-size:14px;color:#475569}.em-mini .icon{width:16px;height:16px;vertical-align:-3px;color:#16a34a}.em-card[hidden]{display:none}</style>
 {% endif %}
+
 {% if not linked %}
 <div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> บัญชีนี้ยังไม่ได้ผูกกับรายชื่อบุคลากร จึงรับหนังสือเวียนไม่ได้ ติดต่อผู้ดูแลระบบของโรงเรียน</div>
 {% elif not rows %}
 {{ empty_state('ยังไม่มีหนังสือเวียนถึงคุณ', 'เมื่อ ผอ. สั่งการหรือธุรการเวียนหนังสือถึงคุณ จะขึ้นที่นี่และที่กระดิ่งด้านบน', '', '', 'ic-file') }}
 {% else %}
-<div class="ml-list">
-  {% for x in rows %}{% set r = x.letter %}
-  <a class="ml-item {{ 'new' if not x.ack_at }}" href="/me/letters/{{ x.id }}">
-    <span class="ml-dot"></span>
-    <span class="ml-m">
-      <b>{{ r.subject or 'หนังสือรับ' }}</b>
-      <small>{{ r.from_org or '-' }}&emsp;{{ thai_date(r.sent_at) if r.sent_at else '' }}</small>
-      {% if r.director_order %}<span class="ml-o">{{ r.director_order }}</span>{% endif %}
-      {% if x.task %}<span class="ml-o" style="color:#4338ca;font-weight:600">งานที่มอบหมาย: {{ {'pending':'ยังไม่รายงานผล','submitted':'รอตรวจผล','returned':'ให้แก้ไขรายงาน','done':'เสร็จสิ้น'}[x.task.status] }}{% if x.task.due_at %} · กำหนดส่ง {{ thai_date(x.task.due_at) }}{% endif %}</span>{% endif %}
+<div class="ml-tabs">
+  <button type="button" class="t1 on" data-f="">📚 ทั้งหมด <b>{{ rows|length }}</b></button>
+  <button type="button" class="t2" data-f="unack">🔔 ยังไม่รับทราบ <b>{{ n_unack }}</b></button>
+  <button type="button" class="t3" data-f="report">📊 ต้องรายงานผล <b>{{ n_report }}</b></button>
+  <button type="button" class="t4" data-f="back">↩ ส่งกลับแก้ไข <b>{{ n_back }}</b></button>
+</div>
+<div class="ad-tools"><input type="search" id="mlQ" placeholder="ค้นหาเรื่อง เลขหนังสือ หรือหน่วยงาน" aria-label="ค้นหาหนังสือ"></div>
+<div id="mlList">
+  {% for x in rows %}{% set r = x.letter %}{% set t = x.task %}
+  {% set need = t and t.status in ['pending','returned'] %}
+  {% set f = ((' unack' if not x.ack_at else '') ~ (' report' if need else '') ~ (' back' if t and t.status == 'returned' else '')) %}
+  <a class="ml-card" href="/me/letters/{{ x.id }}" data-f="{{ f }}" data-q="{{ ((r.subject or '') ~ ' ' ~ (r.from_org or '') ~ ' ' ~ (r.recv_no|string) ~ ' ' ~ (r.letter_no or ''))|lower }}"
+     style="--bar:{{ '#f59e0b' if not x.ack_at else '#ef4444' if t and t.status == 'returned' else '#8b5cf6' if need else '#22c55e' }};">
+    <img src="/static/images/home3d/{{ 'todo' if t else 'letters' }}.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
+    <span class="m"><b>{{ r.subject or 'หนังสือรับ' }}</b>
+      <small>🏛 {{ r.from_org or '-' }}</small>
+      <small>หนังสือรับ เลขที่ {{ r.recv_no }}/{{ r.calendar_year or '-' }}  เวียนเมื่อ {{ thai_date(r.sent_at) if r.sent_at else '-' }}</small></span>
+    <span class="info">
+      <span class="tags">
+        {% if not x.ack_at %}<span class="tag" style="background:#fef3c7; color:#92400e;">ยังไม่รับทราบ</span>{% else %}<span class="tag" style="background:#dcfce7; color:#166534;">รับทราบแล้ว</span>{% endif %}
+        {% if t %}<span class="tag" style="background:{{ {'pending':'#ede9fe','submitted':'#dbeafe','returned':'#fee2e2','done':'#dcfce7'}[t.status] }}; color:{{ {'pending':'#5b21b6','submitted':'#1e40af','returned':'#b91c1c','done':'#166534'}[t.status] }};">{{ {'pending':'ต้องรายงานผล','submitted':'รอตรวจผล','returned':'ให้แก้ไขรายงาน','done':'เสร็จสิ้น'}[t.status] }}</span>
+        {% else %}<span class="tag" style="background:#f1f5f9; color:#475569;">แจ้งเพื่อทราบ</span>{% endif %}
+      </span>
+      {% if t and t.due_at and need %}<small class="due">📅 กำหนดส่ง {{ thai_date(t.due_at) }}</small>{% endif %}
+      {% if t %}<small>📝 {{ (t.instruction or '')[:80] }}</small>{% elif r.director_order %}<small>{{ r.director_order[:80] }}</small>{% endif %}
     </span>
-    {% if x.ack_at %}<span class="pill" style="background:#dcfce7; color:#166534;">รับทราบแล้ว</span>
-    {% else %}<span class="pill" style="background:#fef3c7; color:#92400e;">ยังไม่รับทราบ</span>{% endif %}
+    <span class="btn go {{ '' if (need or not x.ack_at) else 'ghost' }}">{{ 'แก้ไขรายงาน' if t and t.status == 'returned' else 'เปิดดำเนินการ' if need else 'อ่านหนังสือ' if not x.ack_at else 'เปิดรายละเอียด' }} →</span>
   </a>
   {% endfor %}
+  <div class="ad-empty" id="mlNone" hidden>ไม่มีหนังสือในกลุ่มนี้</div>
 </div>
+<div class="ad-foot"><svg class="icon"><use href="#ic-info"/></svg> การรับทราบหนังสือ และผลการดำเนินงาน เป็นคนละสถานะ</div>
+<script>
+(function(){
+  var f='', q=document.getElementById('mlQ');
+  function go(){ var s=(q.value||'').trim().toLowerCase(), n=0;
+    document.querySelectorAll('#mlList .ml-card').forEach(function(c){ var ok=(!f||(' '+c.dataset.f+' ').indexOf(' '+f+' ')>=0)&&(!s||c.dataset.q.indexOf(s)>=0); c.hidden=!ok; if(ok)n++; });
+    document.getElementById('mlNone').hidden=n>0; }
+  q.addEventListener('input',go);
+  document.querySelectorAll('.ml-tabs button').forEach(function(b){ b.addEventListener('click',function(){ f=b.dataset.f;
+    document.querySelectorAll('.ml-tabs button').forEach(function(x){x.classList.toggle('on',x===b);}); go(); }); });
+})();
+</script>
 {% endif %}
-<style>
-  .em-card { background:linear-gradient(135deg,#eff6ff,#f5f3ff); }
-  .em-form { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0; }
-  .em-form input[type=email] { flex:1; min-width:220px; }
-  .ml-list { display:flex; flex-direction:column; gap:10px; }
-  .ml-item { display:flex; gap:12px; align-items:center; padding:14px 16px; border-radius:16px; background:var(--card, #fff);
-    box-shadow:0 2px 10px rgba(15,23,42,.06); text-decoration:none; color:inherit; }
-  .ml-item:hover { box-shadow:0 6px 18px rgba(79,70,229,.14); }
-  .ml-dot { width:10px; height:10px; border-radius:50%; flex:none; background:transparent; }
-  .ml-item.new .ml-dot { background:linear-gradient(135deg,#f59e0b,#ef4444); }
-  .ml-m { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-  .ml-m small { color:var(--muted); }
-  .ml-o { font-size:13.5px; color:#4338ca; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .ml-item .pill { flex:none; }
-</style>
 {% endblock %}
