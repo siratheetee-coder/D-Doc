@@ -5,7 +5,7 @@
   <div>
     <div class="hero-sub">ทะเบียนหนังสือ บันทึกข้อความ คำสั่งโรงเรียน</div>
     <span class="hero-title">งานธุรการ</span>
-    <div class="hero-meta">{{ school.name or "" }} ปีงบประมาณ {{ fiscal_year }}</div>
+    <div class="hero-meta">{{ school.name or "" }} ปีทะเบียน {{ calendar_year }}</div>
   </div>
 </div>
 {# รายการเริ่มต้นงาน (app/services/module_setup.py) ติ๊กเองจากข้อมูลจริง ครบแล้วหาย #}
@@ -13,13 +13,13 @@
 
 <div class="card">
   <div class="stat">
-    <div class="box"><div><div class="lab">หนังสือรับ ปี {{ calendar_year }}</div><div class="num">{{ n_in }}</div></div>
+    <div class="box"><div><div class="lab">หนังสือรับ<small style="display:block; font-weight:500; opacity:.75;">ปีทะเบียน {{ calendar_year }}</small></div><div class="num">{{ n_in }}</div></div>
       <span class="ic-wrap ic-blue"><svg class="icon"><use href="#ic-download"/></svg></span></div>
-    <div class="box"><div><div class="lab">หนังสือส่ง (ปีนี้)</div><div class="num">{{ n_out }}</div></div>
+    <div class="box"><div><div class="lab">หนังสือส่ง<small style="display:block; font-weight:500; opacity:.75;">ปีทะเบียน {{ calendar_year }}</small></div><div class="num">{{ n_out }}</div></div>
       <span class="ic-wrap ic-amber"><svg class="icon"><use href="#ic-upload"/></svg></span></div>
-    <div class="box"><div><div class="lab">บันทึกข้อความ</div><div class="num">{{ n_memo }}</div></div>
+    <div class="box"><div><div class="lab">บันทึกข้อความ<small style="display:block; font-weight:500; opacity:.75;">ปีทะเบียน {{ calendar_year }}</small></div><div class="num">{{ n_memo }}</div></div>
       <span class="ic-wrap ic-green"><svg class="icon"><use href="#ic-file"/></svg></span></div>
-    <div class="box"><div><div class="lab">คำสั่งโรงเรียน</div><div class="num">{{ n_order }}</div></div>
+    <div class="box"><div><div class="lab">คำสั่งโรงเรียน<small style="display:block; font-weight:500; opacity:.75;">ปีทะเบียน {{ calendar_year }}</small></div><div class="num">{{ n_order }}</div></div>
       <span class="ic-wrap ic-blue"><svg class="icon"><use href="#ic-clipboard"/></svg></span></div>
   </div>
 </div>

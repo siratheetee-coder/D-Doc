@@ -32,19 +32,18 @@ def test_receipt_calendar_continues_in_october_and_resets_january(env):
     assert 'ขอบเขตปี 2' in page.text and 'ขอบเขตปี 3' not in page.text
     capture('calendar-register',page)
     dashboard=env.get('/admin')
-    assert dashboard.status_code==200 and f'หนังสือรับ ปี {datetime.now().year+543}' in dashboard.text
+    assert dashboard.status_code==200 and f'ปีทะเบียน {datetime.now().year+543}</small>' in dashboard.text
 
 def test_year_and_duplicate_validation_is_friendly(env):
     from app.models import IncomingLetter
     from app.tenancy import session_for
+    # ปีทะเบียนไม่ตรงวันที่รับ: ไม่บันทึก กลับหน้าฟอร์มพร้อมข้อมูลเดิม และเปลี่ยนปีทะเบียนให้ตรงวันที่รับ
     a=env.post('/admin/incoming',data={'calendar_year':2569,'recv_date':'01/01/2570','subject':'wrong year'},follow_redirects=False)
-    params=parse_qs(urlparse(a.headers['location']).query)
-    assert a.status_code==303 and params['year']==['2570'] and 'err' in params
-    assert 'ปีทะเบียนต้องตรง' in env.get(a.headers['location']).text
+    assert a.status_code==400 and 'wrong year' in a.text and 'ปีทะเบียน 2570' in a.text
     form={'recv_date':'01/10/2569','recv_no':'8','subject':'original'}
     env.post('/admin/incoming',data=form)
     b=env.post('/admin/incoming',data={**form,'subject':'duplicate'},follow_redirects=False)
-    assert b.status_code==303 and 'err' in parse_qs(urlparse(b.headers['location']).query)
+    assert b.status_code==400 and 'duplicate' in b.text and 'aria-invalid="true"' in b.text
     with session_for(school()) as db: assert db.query(IncomingLetter).count()==1
 
 def test_undated_legacy_requires_confirmation_keeps_number_and_ack(env):

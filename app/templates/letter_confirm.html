@@ -2,8 +2,13 @@
 {% block title %}ตรวจก่อนลงทะเบียน{% endblock %}
 {% block content %}
 <div class="card">
-  <h1>{{ {"incoming":"ลงทะเบียนหนังสือรับ","outgoing":"ลงทะเบียนหนังสือส่ง","memo":"ลงทะเบียนบันทึกข้อความ","order":"ลงทะเบียนคำสั่งโรงเรียน"}[kind] }} (จากไฟล์)</h1>
-  {% if fields.ok %}
+  <h1>{{ {"incoming":"ลงทะเบียนหนังสือรับ","outgoing":"ลงทะเบียนหนังสือส่ง","memo":"ลงทะเบียนบันทึกข้อความ","order":"ลงทะเบียนคำสั่งโรงเรียน"}[kind] }}{% if pending_file %} (จากไฟล์){% endif %}</h1>
+  {% if err %}
+  <div class="alert warn" style="display:flex;align-items:center;gap:8px;">
+    <svg class="icon"><use href="#ic-alert"/></svg>
+    <span><b>ยังไม่ได้บันทึก</b> {{ err }} ข้อมูลที่กรอกไว้{% if pending_file %}และไฟล์แนบ{% endif %}ยังอยู่ครบ แก้เฉพาะช่องที่ผิดแล้วกดบันทึกอีกครั้ง</span>
+  </div>
+  {% elif fields.ok %}
   <div class="alert" style="display:flex;align-items:center;gap:8px;">
     <svg class="icon"><use href="#ic-check"/></svg>
     <span>ระบบอ่านข้อมูลจาก PDF ให้แล้ว <b>โปรดตรวจสอบ/แก้ไขก่อนกดบันทึก</b> ช่องที่อ่านไม่ได้กรอกเพิ่มได้</span>
@@ -24,8 +29,10 @@
       <p class="muted">ปีทะเบียน {{ calendar_year }} (ปีปฏิทิน 1 มกราคม–31 ธันวาคม)</p>
       <input type="hidden" name="pending_file" value="{{ pending_file }}">
       <div class="row">
-        <div style="max-width:90px;"><label>เลขรับ</label><input name="recv_no" value="{{ sug_recv }}"></div>
-        <div><label>วันที่รับ</label><input name="recv_date" value="{{ recv_date_default }}" required placeholder="วว/ดด/ปปปป" data-date="1"></div>
+        <div style="max-width:{{ '220px' if err_field == 'recv_no' else '90px' }};"><label>เลขรับ</label><input name="recv_no" value="{{ sug_recv }}"{% if err_field == 'recv_no' %} autofocus style="border:2px solid #dc2626; background:#fef2f2;" aria-invalid="true"{% endif %}>
+          {% if err_field == 'recv_no' %}<small style="color:#b91c1c; display:block; margin-top:4px;">เลขนี้ใช้แล้ว{% if next_free %} <button type="button" class="btn xs" onclick="this.closest('div').querySelector('input').value='{{ next_free }}'">ใช้เลข {{ next_free }}</button>{% endif %}</small>{% endif %}</div>
+        <div><label>วันที่รับ</label><input name="recv_date" value="{{ recv_date_default }}" required placeholder="วว/ดด/ปปปป" data-date="1"{% if err_field == 'recv_date' %} autofocus style="border:2px solid #dc2626; background:#fef2f2;" aria-invalid="true"{% endif %}>
+          {% if err_field == 'recv_date' %}<small style="color:#b91c1c; display:block; margin-top:4px;">ตรวจวันที่รับ (วว/ดด/ปปปป พ.ศ.)</small>{% endif %}</div>
       </div>
       <div class="row">
         <div><label>ที่หนังสือ</label><input name="letter_no" value="{{ fields.letter_no }}"></div>
@@ -34,7 +41,7 @@
       <label>จาก (หน่วยงาน)</label><input name="from_org" value="{{ fields.from_org }}">
       <label>ถึง/มอบให้</label><input name="to_person" value="{{ fields.addressee }}">
       <label>เรื่อง *</label><input name="subject" required value="{{ fields.subject }}">
-      <label>การปฏิบัติ/หมายเหตุ</label><input name="action_note">
+      <label>การปฏิบัติ/หมายเหตุ</label><input name="action_note" value="{{ action_note or '' }}">
       <br><br><button class="btn" type="submit"><svg class="icon"><use href="#ic-save"/></svg> เพิ่มลงทะเบียน</button>
       <a class="btn gray" href="/admin/incoming">ยกเลิก</a>
     </form>
@@ -80,6 +87,7 @@
     {% endif %}
   </div>
 
+  {% if pending_file %}
   <div class="card" style="flex:1; min-width:320px;">
     <h2>ไฟล์ต้นฉบับ (แนบให้อัตโนมัติ)</h2>
     {% if is_pdf %}
@@ -92,6 +100,7 @@
     <pre style="white-space:pre-wrap; max-height:520px; overflow:auto; margin-top:12px; padding:12px; background:#f8fafc; border:1px solid var(--border); border-radius:10px; font-family:inherit; font-size:14px;">{{ fields.raw_text or "(อ่านข้อความไม่ได้)" }}</pre>
     {% endif %}
   </div>
+  {% endif %}
 </div>
 
 <script>

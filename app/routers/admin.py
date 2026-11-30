@@ -106,6 +106,23 @@ def _render_letter_confirm(request, db, kind: str, pending_file: str, fields: di
     return templates.TemplateResponse("letter_confirm.html", ctx)
 
 
+def _incoming_retry(request, db, msg, field, pending_file, calendar_year, v):
+    """หน้าลงทะเบียนหนังสือรับแบบเติมค่าที่กรอกไว้กลับ (ไม่ต้องกรอกใหม่) + ข้อความผิดตรงช่อง"""
+    fields = {"ok": True, "letter_no": v["letter_no"], "from_org": v["from_org"], "addressee": v["to_person"],
+              "subject": v["subject"], "raw_text": ""}
+    cy = calendar_year or receipt_register.current_year()
+    ctx = {
+        "request": request, "kind": "incoming", "fiscal_year": current_fiscal_year(),
+        "pending_file": pending_file, "fields": fields, "letter_date_be": v["letter_date"],
+        "is_pdf": pending_file.lower().endswith(".pdf"),
+        "is_img": pending_file.lower().endswith((".png", ".jpg", ".jpeg", ".webp")),
+        "calendar_year": cy, "recv_date_default": v["recv_date"], "sug_recv": v["recv_no"],
+        "action_note": v["action_note"], "err": msg, "err_field": field,
+        "next_free": receipt_register.next_number(db, cy) if 2443 <= cy <= 2743 else "",
+    }
+    return templates.TemplateResponse("letter_confirm.html", ctx, status_code=400)
+
+
 # ---------------- Dashboard ----------------
 @router.get("/admin", response_class=HTMLResponse)
 def admin_dashboard(request: Request, db: Session = Depends(get_db)):
@@ -114,9 +131,13 @@ def admin_dashboard(request: Request, db: Session = Depends(get_db)):
         "request": request, "school": get_school(db), "fiscal_year": fy,
         "calendar_year": receipt_register.current_year(),
         "n_in": db.query(IncomingLetter).filter_by(calendar_year=receipt_register.current_year()).count(),
-        "n_out": db.query(OutgoingLetter).filter_by(fiscal_year=fy).count(),
-        "n_memo": db.query(OfficeMemo).filter_by(fiscal_year=fy).count(),
-        "n_order": db.query(SchoolOrder).filter_by(fiscal_year=fy).count(),
+        # นับตามปีทะเบียน (ปีของชุดเลข) แบบเดียวกับหน้ารายการ ไม่ใช่ฟิลด์ปีงบประมาณ
+        "n_out": sum(1 for r in db.query(OutgoingLetter).all()
+                     if doc_year("outgoing", r.fiscal_year, r.send_no, r.date) == receipt_register.current_year()),
+        "n_memo": sum(1 for r in db.query(OfficeMemo).all()
+                      if doc_year("memo", r.fiscal_year, r.memo_no, r.date) == receipt_register.current_year()),
+        "n_order": sum(1 for r in db.query(SchoolOrder).all()
+                       if doc_year("command", r.fiscal_year, r.order_no, r.date) == receipt_register.current_year()),
         "recent_memos": db.query(OfficeMemo).order_by(OfficeMemo.id.desc()).limit(5).all(),
         "recent_orders": db.query(SchoolOrder).order_by(SchoolOrder.id.desc()).limit(5).all(),
         "setup": _admin_setup(db, get_school(db)),
@@ -150,25 +171,33 @@ def incoming_page(request: Request, db: Session = Depends(get_db), year: int | N
 
 
 @router.post("/admin/incoming")
-def incoming_add(db: Session = Depends(get_db), fiscal_year: int = Form(0), calendar_year: int = Form(0),
+def incoming_add(request: Request, db: Session = Depends(get_db), fiscal_year: int = Form(0), calendar_year: int = Form(0),
                  recv_no: str = Form(""), recv_date: str = Form(""), letter_no: str = Form(""),
                  letter_date: str = Form(""), from_org: str = Form(""), to_person: str = Form(""),
                  subject: str = Form(""), action_note: str = Form(""), pending_file: str = Form("")):
+    fp = pending_file.strip() if _SAFE_FILE_NAME.match(pending_file.strip()) else ""
+
+    def retry(msg, field):
+        """กรอกผิด: กลับไปหน้าฟอร์มพร้อมข้อมูลที่กรอกไว้ครบ ไฟล์แนบยังอยู่ และบอกช่องที่ผิด"""
+        return _incoming_retry(request, db, msg, field, fp, calendar_year, dict(
+            recv_no=recv_no, recv_date=recv_date, letter_no=letter_no, letter_date=letter_date,
+            from_org=from_org, to_person=to_person, subject=subject, action_note=action_note))
+
     received = parse_be_date(recv_date)
     cy = calendar_year or (received.year + 543 if received else receipt_register.current_year())
     if recv_date.strip() and not received:
-        return _letter_back(f"/admin/incoming?year={cy}", "วันที่รับไม่ถูกต้อง กรุณาตรวจสอบ", True)
+        return retry("วันที่รับไม่ถูกต้อง กรุณาตรวจสอบ", "recv_date")
     if not received:
         if cy != receipt_register.current_year():
-            return _letter_back(f"/admin/incoming?year={cy}", "กรุณาระบุวันที่รับสำหรับทะเบียนย้อนหลัง", True)
+            return retry("กรุณาระบุวันที่รับสำหรับทะเบียนย้อนหลัง", "recv_date")
         received = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     if cy != received.year + 543 or not 2443 <= cy <= 2743:
-        return _letter_back(f"/admin/incoming?year={received.year + 543}", "ปีทะเบียนต้องตรงกับปีปฏิทินของวันที่รับ กรุณาตรวจข้อมูลแล้วบันทึกอีกครั้ง", True)
+        calendar_year = received.year + 543
+        return retry(f"วันที่รับอยู่ในปีทะเบียน {received.year + 543} ระบบเปลี่ยนปีทะเบียนให้แล้ว ตรวจเลขรับแล้วกดบันทึกอีกครั้ง", "recv_no")
     fy = received.year + 543 + (1 if received.month >= 10 else 0)
     rno = _to_int(recv_no, 0) or receipt_register.next_number(db, cy)
     if rno < 1 or receipt_register.duplicate(db, cy, rno):
-        return _letter_back(f"/admin/incoming?year={cy}", "เลขรับนี้มีในปีทะเบียนแล้ว กรุณาตรวจเลขรับก่อนบันทึก", True)
-    fp = pending_file.strip() if _SAFE_FILE_NAME.match(pending_file.strip()) else ""
+        return retry(f"เลขรับ {recv_no or rno} มีในปีทะเบียน {cy} แล้ว เลขถัดไปที่ว่างคือ {receipt_register.next_number(db, cy)}", "recv_no")
     db.add(IncomingLetter(
         fiscal_year=fy, calendar_year=cy, recv_no=rno, recv_date=received,
         letter_no=letter_no.strip(), letter_date=parse_be_date(letter_date),
