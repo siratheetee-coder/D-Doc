@@ -733,6 +733,7 @@ class IncomingLetter(Base):
     __tablename__ = "incoming_letter"
 
     id = Column(Integer, primary_key=True)
+    edit_log = Column(Text, default="")            # ประวัติแก้ไขข้อมูลทะเบียน (JSON, services/letter_edit.py)
     fiscal_year = Column(Integer, nullable=False)
     calendar_year = Column(Integer, nullable=True, index=True)  # ปีทะเบียนรับ (ปีปฏิทิน); None = รอตรวจปีเดิม
     recv_no = Column(Integer, default=0)           # เลขทะเบียนรับ (รันอัตโนมัติ)
@@ -814,6 +815,7 @@ class OutgoingLetter(Base):
     __tablename__ = "outgoing_letter"
 
     id = Column(Integer, primary_key=True)
+    edit_log = Column(Text, default="")            # ประวัติแก้ไขข้อมูลทะเบียน (JSON, services/letter_edit.py)
     fiscal_year = Column(Integer, nullable=False)
     send_seq = Column(Integer, default=0)           # เลขลำดับหนังสือส่ง
     send_no = Column(String, default="")            # เลขที่เต็ม เช่น ศธ 04123/45

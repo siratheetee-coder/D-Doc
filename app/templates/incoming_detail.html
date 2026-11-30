@@ -12,6 +12,7 @@
     <div class="hero-meta">{{ r.from_org or '-' }}&emsp;<span class="pill" style="background:{{ st[1] }}; color:{{ st[2] }};">{{ st[0] }}</span>
       {% if r.route_status == 'sent' %}&emsp;รับทราบ {{ acked }}/{{ r.recipients|length }} คน{% endif %}</div>
   </div>
+  {% if not director_view %}<a class="btn" href="/admin/incoming/{{ r.id }}/edit" style="background:#fff; color:#5b21b6;"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขข้อมูลทะเบียน</a>{% endif %}
 </div>
 {% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
 {% if err %}<div class="alert warn">{{ err }}</div>{% endif %}

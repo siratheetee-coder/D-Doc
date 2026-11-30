@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}ทะเบียนหนังสือส่ง{% endblock %}
 {% block content %}
+{% set _m = request.query_params.get('msg') %}{% if _m %}<div class="alert">✔ {{ _m }}</div>{% endif %}
 <div class="card" style="border:1px solid #ddd6fe; background:#faf8ff;">
   <h1><svg class="icon"><use href="#ic-download"/></svg> นำเข้าหนังสือจาก AMSS</h1>
   {% set err = request.query_params.get('err') %}
@@ -63,6 +64,7 @@
         <td>{{ r.subject or "-" }}</td>
         <td class="right" style="white-space:nowrap;">
           {% if r.file_path %}<a class="btn sm gray" href="/admin/uploaded/{{ r.file_path }}" target="_blank"><svg class="icon"><use href="#ic-file"/></svg> PDF</a>{% endif %}
+          <a class="btn sm gray" href="/admin/outgoing/{{ r.id }}/edit" title="แก้ไขข้อมูลทะเบียน"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไข</a>
           <form method="post" action="/admin/outgoing/{{ r.id }}/delete" style="display:inline" onsubmit="return confirm('ลบรายการนี้?')"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
         </td>
       </tr>

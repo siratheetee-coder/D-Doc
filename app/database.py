@@ -319,6 +319,8 @@ MIGRATIONS = [
     ("school", "hr_head_email", "VARCHAR DEFAULT ''"),
     ("leave_request", "half_day", "VARCHAR DEFAULT ''"),
     ("travel_request", "cost_detail", "TEXT DEFAULT ''"),
+    ("incoming_letter", "edit_log", "TEXT DEFAULT ''"),
+    ("outgoing_letter", "edit_log", "TEXT DEFAULT ''"),
     ("school", "leave_times_limit", "INTEGER DEFAULT 6"),
     ("leave_request", "record_id", "INTEGER"),
     ("leave_request", "attachment", "BLOB"),

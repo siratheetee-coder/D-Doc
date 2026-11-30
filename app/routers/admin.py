@@ -7,7 +7,7 @@ admin.py - งานธุรการ
 import re
 import uuid
 import urllib.request
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from pathlib import Path
 from datetime import datetime
 
@@ -499,6 +499,122 @@ def incoming_detail(rid: int, request: Request, db: Session = Depends(get_db), m
         "director_name": get_school(db).director_name or "",
         "err": err, "can_review": _can_endorse(request), **task_context(r),
     })
+
+
+# ---------------- แก้ไขข้อมูลทะเบียน (ไม่แตะการเวียน/รับทราบ/รายงานผล) ----------------
+def _who(request):
+    return (request.session.get("name") or request.session.get("username") or "").strip()
+
+
+async def _replace_file(upload):
+    """ไฟล์ใหม่ (ถ้าเลือก) -> ชื่อไฟล์ที่เก็บแล้ว, '' = ไม่เปลี่ยน, None = ไฟล์ไม่รองรับ"""
+    if not upload or not getattr(upload, "filename", ""):
+        return ""
+    data = await upload.read()
+    if not data:
+        return ""
+    ext = _detect_ext(data, upload.filename or "")
+    return _save_upload(data, ext) if ext else None
+
+
+@router.get("/admin/incoming/{rid}/edit", response_class=HTMLResponse)
+def incoming_edit_page(rid: int, request: Request, db: Session = Depends(get_db), err: str = ""):
+    from app.services.letter_edit import INCOMING_FIELDS, history_rows
+    r = db.get(IncomingLetter, rid)
+    if not r:
+        return RedirectResponse("/admin/incoming", status_code=303)
+    return templates.TemplateResponse("letter_edit.html", {
+        "request": request, "kind": "incoming", "r": r, "err": err, "be": be_date_input,
+        "history": history_rows(r, INCOMING_FIELDS), "back": f"/admin/incoming/{rid}",
+    })
+
+
+@router.post("/admin/incoming/{rid}/edit")
+async def incoming_edit_save(rid: int, request: Request, db: Session = Depends(get_db),
+                             subject: str = Form(""), letter_no: str = Form(""), letter_date: str = Form(""),
+                             from_org: str = Form(""), to_person: str = Form(""), recv_date: str = Form(""),
+                             action_note: str = Form(""), file: UploadFile = File(None)):
+    from app.services.letter_edit import INCOMING_FIELDS, apply
+    r = db.get(IncomingLetter, rid)
+    if not r:
+        return RedirectResponse("/admin/incoming", status_code=303)
+    back = f"/admin/incoming/{rid}/edit"
+    if not subject.strip():
+        return RedirectResponse(back + "?err=" + quote("กรอกเรื่องก่อนบันทึก"), status_code=303)
+    new = {"subject": subject.strip(), "letter_no": letter_no.strip(), "from_org": from_org.strip(),
+           "to_person": to_person.strip(), "action_note": action_note.strip()}
+    if letter_date.strip():
+        d = parse_be_date(letter_date)
+        if not d:
+            return RedirectResponse(back + "?err=" + quote("ลงวันที่ไม่ถูกต้อง (วว/ดด/ปปปป พ.ศ.)"), status_code=303)
+        new["letter_date"] = d
+    else:
+        new["letter_date"] = None
+    if recv_date.strip():
+        d = parse_be_date(recv_date)
+        if not d:
+            return RedirectResponse(back + "?err=" + quote("วันที่รับไม่ถูกต้อง (วว/ดด/ปปปป พ.ศ.)"), status_code=303)
+        if r.calendar_year and d.year + 543 != r.calendar_year:
+            return RedirectResponse(back + "?err=" + quote(
+                f"วันที่รับต้องอยู่ในปีทะเบียน {r.calendar_year} เพราะเลขรับ {r.recv_no} เป็นของปีนั้น"), status_code=303)
+        new["recv_date"] = d.replace(hour=r.recv_date.hour, minute=r.recv_date.minute) if r.recv_date else d
+    fp = await _replace_file(file)
+    if fp is None:
+        return RedirectResponse(back + "?err=" + quote("ไฟล์ต้องเป็น PDF Word หรือรูปภาพ"), status_code=303)
+    if fp:
+        new["file_path"] = fp
+    changed = apply(r, new, INCOMING_FIELDS, _who(request))
+    db.commit()
+    msg = ("แก้ไขแล้ว: " + " ".join(changed)) if changed else "ไม่มีข้อมูลที่เปลี่ยน"
+    return RedirectResponse(f"/admin/incoming/{rid}?msg=" + quote(msg), status_code=303)
+
+
+@router.get("/admin/outgoing/{rid}/edit", response_class=HTMLResponse)
+def outgoing_edit_page(rid: int, request: Request, db: Session = Depends(get_db), err: str = ""):
+    from app.services.letter_edit import OUTGOING_FIELDS, history_rows
+    r = db.get(OutgoingLetter, rid)
+    if not r:
+        return RedirectResponse("/admin/outgoing", status_code=303)
+    return templates.TemplateResponse("letter_edit.html", {
+        "request": request, "kind": "outgoing", "r": r, "err": err, "be": be_date_input,
+        "history": history_rows(r, OUTGOING_FIELDS), "back": "/admin/outgoing",
+    })
+
+
+@router.post("/admin/outgoing/{rid}/edit")
+async def outgoing_edit_save(rid: int, request: Request, db: Session = Depends(get_db),
+                             subject: str = Form(""), date: str = Form(""), to_org: str = Form(""),
+                             file: UploadFile = File(None)):
+    from app.models import IssuedDocNo
+    from app.services.letter_edit import OUTGOING_FIELDS, apply
+    r = db.get(OutgoingLetter, rid)
+    if not r:
+        return RedirectResponse("/admin/outgoing", status_code=303)
+    back = f"/admin/outgoing/{rid}/edit"
+    if not subject.strip():
+        return RedirectResponse(back + "?err=" + quote("กรอกเรื่องก่อนบันทึก"), status_code=303)
+    new = {"subject": subject.strip(), "to_org": to_org.strip()}
+    if date.strip():
+        d = parse_be_date(date)
+        if not d:
+            return RedirectResponse(back + "?err=" + quote("ลงวันที่ไม่ถูกต้อง (วว/ดด/ปปปป พ.ศ.)"), status_code=303)
+        if r.date and doc_year("outgoing", r.fiscal_year, r.send_no, d) != doc_year("outgoing", r.fiscal_year, r.send_no, r.date):
+            return RedirectResponse(back + "?err=" + quote("ลงวันที่ใหม่อยู่คนละปีทะเบียนกับเลขที่ส่ง"), status_code=303)
+        new["date"] = d
+    fp = await _replace_file(file)
+    if fp is None:
+        return RedirectResponse(back + "?err=" + quote("ไฟล์ต้องเป็น PDF Word หรือรูปภาพ"), status_code=303)
+    if fp:
+        new["file_path"] = fp
+    changed = apply(r, new, OUTGOING_FIELDS, _who(request))
+    # ทะเบียนเลขกลาง: เรื่อง/วันที่ของเลขนี้ให้ตรงกัน
+    for row in db.query(IssuedDocNo).filter_by(source="outgoing_register", ref_id=r.id).all():
+        row.subject = r.subject
+        if r.date:
+            row.date = r.date
+    db.commit()
+    msg = ("แก้ไขแล้ว: " + " ".join(changed)) if changed else "ไม่มีข้อมูลที่เปลี่ยน"
+    return RedirectResponse("/admin/outgoing?msg=" + quote(msg), status_code=303)
 
 
 @router.post("/admin/incoming/{rid}/route")

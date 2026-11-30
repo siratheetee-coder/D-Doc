@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}แก้ไขข้อมูลทะเบียน{% endblock %}
+{% block content %}
+<style>
+  .le-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 14px}
+  .le-head .t{font-size:26px;font-weight:800;color:#0f172a;line-height:1.25}
+  .le-head .s{color:#64748b;font-size:15px}
+  .le-head .r{margin-left:auto}
+  .le-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:16px;align-items:start}
+  .le-card{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.05)}
+  .le-card h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:19px;background:none;border:0;padding:0}
+  .le-card h2 .icon{width:22px;height:22px;color:#7c3aed}
+  .le-2{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;align-items:end}
+  .le-f label{display:block;font-weight:700;font-size:14.5px;margin:0 0 5px!important}
+  .le-f input,.le-f textarea{width:100%}
+  .le-f+.le-f,.le-2+.le-f,.le-f+.le-2{margin-top:12px}
+  .le-lock{display:flex;gap:10px;align-items:center;background:#f8fafc;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14.5px}
+  .le-lock b{font-size:17px}
+  .le-keep{background:linear-gradient(135deg,#ecfdf5,#f0fdfa);border-radius:14px;padding:12px 14px;font-size:14px;margin-top:14px}
+  .le-acts{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  .le-hist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .le-hist li{border-left:3px solid #c4b5fd;padding:4px 0 4px 12px;font-size:14px}
+  .le-hist small{color:#64748b}
+  .le-hist .c{display:block;margin-top:3px}
+  .le-hist s{color:#94a3b8}
+  @media(max-width:900px){.le-grid{grid-template-columns:1fr}.le-2{grid-template-columns:1fr}.le-head .r{margin-left:0}}
+</style>
+
+<div class="le-head">
+  <img src="/static/images/home3d/{{ 'st_in' if kind == 'incoming' else 'st_out' }}.png" alt="" style="width:60px; height:60px;" onerror="this.remove()">
+  <div><div class="t">แก้ไขข้อมูลทะเบียน{{ 'หนังสือรับ' if kind == 'incoming' else 'หนังสือส่ง' }}</div>
+    <div class="s">{{ r.subject or '-' }}</div></div>
+  <a class="btn ghost r" href="{{ back }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับ</a>
+</div>
+{% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
+
+<div class="le-grid">
+  <form class="le-card" method="post" enctype="multipart/form-data">
+    <h2><svg class="icon"><use href="#ic-edit"/></svg> ข้อมูลทะเบียน</h2>
+    {% if kind == 'incoming' %}
+      <div class="le-lock"><svg class="icon"><use href="#ic-lock"/></svg><span>เลขรับ <b>{{ r.recv_no }}</b> ปีทะเบียน {{ r.calendar_year or '-' }}</span>
+        <small class="muted" style="margin-left:auto;">เลขรับแก้ที่นี่ไม่ได้ เพราะผูกกับทะเบียนเลข</small></div>
+      <div class="le-f"><label>เรื่อง *</label><input name="subject" required value="{{ r.subject or '' }}"></div>
+      <div class="le-2">
+        <div class="le-f"><label>ที่หนังสือ</label><input name="letter_no" value="{{ r.letter_no or '' }}"></div>
+        <div class="le-f"><label>ลงวันที่</label><input name="letter_date" value="{{ be(r.letter_date) if r.letter_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+        <div class="le-f"><label>วันที่รับ</label><input name="recv_date" value="{{ be(r.recv_date) if r.recv_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+        <div class="le-f"><label>ถึง/มอบให้</label><input name="to_person" value="{{ r.to_person or '' }}"></div>
+      </div>
+      <div class="le-f"><label>จาก (หน่วยงาน)</label><input name="from_org" value="{{ r.from_org or '' }}"></div>
+      <div class="le-f"><label>การปฏิบัติ/หมายเหตุ</label><input name="action_note" value="{{ r.action_note or '' }}"></div>
+    {% else %}
+      <div class="le-lock"><svg class="icon"><use href="#ic-lock"/></svg><span>เลขที่ส่ง <b>{{ r.send_no or '-' }}</b></span>
+        <small class="muted" style="margin-left:auto;">เลขที่ส่งแก้ที่นี่ไม่ได้ เพราะผูกกับทะเบียนเลขกลาง</small></div>
+      <div class="le-f"><label>เรื่อง *</label><input name="subject" required value="{{ r.subject or '' }}"></div>
+      <div class="le-2">
+        <div class="le-f"><label>ลงวันที่</label><input name="date" value="{{ be(r.date) if r.date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+        <div class="le-f"><label>ถึง (หน่วยงาน)</label><input name="to_org" value="{{ r.to_org or '' }}"></div>
+      </div>
+    {% endif %}
+    <div class="le-f"><label>ไฟล์แนบ</label>
+      {% if r.file_path %}<div style="margin-bottom:6px;"><a class="btn sm ghost" href="/admin/uploaded/{{ r.file_path }}" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-eye"/></svg> ดูไฟล์ปัจจุบัน</a></div>{% endif %}
+      <input type="file" name="file" accept=".pdf,.docx,image/*">
+      <small class="muted">เลือกไฟล์ใหม่เฉพาะตอนต้องการเปลี่ยน ไม่เลือก = ใช้ไฟล์เดิม</small></div>
+    {% if kind == 'incoming' %}
+    <div class="le-keep"><b>✓ การเวียนและรับทราบไม่เปลี่ยน</b><br>ผู้รับ การรับทราบ ข้อสั่งการ ผอ. และรายงานผลเดิมยังอยู่ครบ แก้เฉพาะข้อมูลทะเบียน</div>
+    {% endif %}
+    <div class="le-acts">
+      <a class="btn gray" href="{{ back }}">ยกเลิก</a>
+      <button class="btn green" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึกการแก้ไข</button>
+    </div>
+  </form>
+
+  <div class="le-card">
+    <h2><svg class="icon"><use href="#ic-clock"/></svg> ประวัติการแก้ไข</h2>
+    {% if history %}
+    <ul class="le-hist">{% for h in history %}
+      <li><small>{{ h.at }}{% if h.by %}  {{ h.by }}{% endif %}</small>
+        {% for name, old, new in h['items'] %}<span class="c"><b>{{ name }}</b>: <s>{{ old or '(ว่าง)' }}</s> → {{ new or '(ว่าง)' }}</span>{% endfor %}</li>
+    {% endfor %}</ul>
+    {% else %}<p class="muted" style="margin:0;">ยังไม่เคยแก้ไข</p>{% endif %}
+  </div>
+</div>
+<script>
+  document.querySelectorAll('input[data-date]').forEach(function(el){ el.addEventListener('input', function(){
+    var v=this.value.replace(/\D/g,'').slice(0,8), o=v; if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2); if(v.length>4)o=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4); if(this.value!==o)this.value=o; }); });
+</script>
+{% endblock %}
