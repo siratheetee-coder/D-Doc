@@ -1,0 +1,67 @@
+{# รายการเลขรวมทุกงาน (บันทึกข้อความ / คำสั่ง) ใช้กับ admin_lists.doc_items #}
+{% macro doc_list(items, kind, base, list_year, list_years, new_label, img, msg="") %}
+{% set srcs = items|map(attribute='source_label')|unique|list %}
+{% set n_draft = items|selectattr('status','equalto','draft')|list|length %}
+<style>
+  .dl-src{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
+  .dl-src button{border:0;font:inherit;font-size:14px;font-weight:700;padding:6px 14px;border-radius:999px;background:#f8fafc;color:#475569;cursor:pointer}
+  .dl-src button.on{background:#ede9fe;color:#5b21b6}
+  .dl-pill.draft{background:#f1f5f9;color:#475569}.dl-pill.wait{background:#fef3c7;color:#92400e}.dl-pill.issued{background:#dcfce7;color:#166534}
+  .dl-src-tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;background:#eef2ff;color:#4338ca;margin-right:6px}
+</style>
+<div class="ad-head">
+  <img src="/static/images/home3d/{{ img }}.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
+  <div><div class="t">{{ 'บันทึกข้อความ' if kind == 'memo' else 'คำสั่งโรงเรียน' }}</div>
+    <div class="s">เลขทุกฉบับในชุดเลขเดียวกัน ทั้งที่ธุรการออกและที่งานอื่นออก</div></div>
+  <div class="r"><a class="btn" href="{{ base }}/new"><svg class="icon"><use href="#ic-plus"/></svg> {{ new_label }}</a></div>
+</div>
+{% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
+<div class="ad-box">
+  <div class="ad-tools">
+    <input type="search" id="dlQ" placeholder="ค้นหาเลขที่ เรื่อง หรือผู้รับ" aria-label="ค้นหา">
+    <form method="get" class="ad-year"><label for="dlY">ปี พ.ศ.</label>
+      <select id="dlY" name="year" onchange="this.form.submit()"><option value="0" {{ 'selected' if list_year == 0 }}>ทุกปี</option>
+        {% for y in list_years %}<option value="{{ y }}" {{ 'selected' if y == list_year }}>{{ y }}</option>{% endfor %}</select></form>
+  </div>
+  <div class="ad-tabs" id="dlTabs">
+    <button type="button" class="on" data-s="">ทั้งหมด <b>{{ items|length }}</b></button>
+    <button type="button" data-s="issued">ออกเลขแล้ว <b>{{ items|length - n_draft }}</b></button>
+    <button type="button" data-s="draft">ร่าง <b>{{ n_draft }}</b></button>
+  </div>
+  {% if srcs|length > 1 %}
+  <div class="dl-src" id="dlSrc"><button type="button" class="on" data-g="">ทุกงาน</button>
+    {% for s in srcs %}<button type="button" data-g="{{ s }}">{{ s }}</button>{% endfor %}</div>
+  {% endif %}
+  <div class="ad-list" id="dlList">
+    {% for i in items %}
+    <div class="ad-card" data-s="{{ i.status }}" data-g="{{ i.source_label }}" data-q="{{ (i.no ~ ' ' ~ i.subject ~ ' ' ~ i.to)|lower }}"
+         style="--bar:{{ '#8b5cf6' if i.own else '#38bdf8' }};">
+      <div class="no"><span class="fi"><svg class="icon"><use href="#ic-file"/></svg></span>
+        <div><b>{{ i.no or 'ยังไม่ออกเลข' }}</b><small>{{ thai_date(i.date) if i.date else '-' }}</small></div></div>
+      <div class="sub"><b>{{ i.subject or 'ไม่มีชื่อเรื่อง' }}</b>
+        <small><span class="dl-src-tag">{{ i.source_label }}</span>{% if i.to %}เรียน {{ i.to }}{% endif %}</small></div>
+      <div class="st"><span class="pill dl-pill {{ i.status }}">{{ {'draft':'ร่าง','wait':'รออนุมัติ','issued':'ออกเลขแล้ว'}[i.status] }}</span></div>
+      <div class="act">
+        {% if i.own %}<a class="btn ghost" href="{{ i.href }}">เปิด</a>
+          {% if i.file %}<a class="btn ghost" href="/admin/uploaded/{{ i.file }}" target="_blank">ไฟล์แนบ</a>{% elif i.word %}<a class="btn ghost" href="{{ i.word }}">Word</a>{% endif %}
+        {% elif i.href %}<a class="btn ghost" href="{{ i.href }}"><svg class="icon"><use href="#ic-arrow-right"/></svg> เปิดต้นทาง</a>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    <div class="ad-empty" id="dlNone" {{ 'hidden' if items }}>ยังไม่มีรายการ{% if list_year %}ในปี {{ list_year }}{% endif %}</div>
+  </div>
+  <div class="ad-foot"><svg class="icon"><use href="#ic-info"/></svg> เลขที่งานพัสดุ การเงิน หรืองานอื่นออก แก้ไขและพิมพ์ที่งานต้นทาง กด "เปิดต้นทาง"</div>
+</div>
+<script>
+(function(){
+  var s='', g='', q=document.getElementById('dlQ');
+  function go(){ var t=(q.value||'').trim().toLowerCase(), n=0;
+    document.querySelectorAll('#dlList .ad-card').forEach(function(c){ var ok=(!s||c.dataset.s===s)&&(!g||c.dataset.g===g)&&(!t||c.dataset.q.indexOf(t)>=0); c.hidden=!ok; if(ok)n++; });
+    document.getElementById('dlNone').hidden=n>0; }
+  q.addEventListener('input',go);
+  function bind(id,attr,set){ var w=document.getElementById(id); if(!w) return; w.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ set(b.dataset[attr]);
+    w.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);}); go(); }); }); }
+  bind('dlTabs','s',function(v){s=v;}); bind('dlSrc','g',function(v){g=v;});
+})();
+</script>
+{% endmacro %}

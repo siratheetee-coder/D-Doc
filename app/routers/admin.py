@@ -917,8 +917,10 @@ def outgoing_page(request: Request, db: Session = Depends(get_db), year: int | N
     school = get_school(db)
     seq = suggest_next(db, 'outgoing', cy, exact_year=True)
     sug_no = f"{school.doc_prefix or 'ศธ'} {seq}/{cy}"
+    from app.services.admin_lists import outgoing_items
+    items = outgoing_items(db, cy, rows, db.query(OfficialLetter).all())
     return templates.TemplateResponse("outgoing.html", {
-        "request": request, "rows": rows, "fiscal_year": fy, "years": years, "sug_no": sug_no,
+        "request": request, "rows": rows, "items": items, "fiscal_year": fy, "years": years, "sug_no": sug_no,
     })
 
 
@@ -1007,13 +1009,33 @@ def _external_issued(db: Session, doc_type: str):
 
 
 
+def _list_ctx(db, doc_type, rows, no_field, base, year):
+    from app.services.admin_lists import doc_items
+    items = doc_items(db, doc_type, rows, no_field, base)
+    cy = year or doc_year(doc_type, current_fiscal_year())
+    years = sorted({i["year"] for i in items if i["year"]} | {cy}, reverse=True)
+    if year != 0:
+        items = [i for i in items if i["year"] == cy]
+    return {"items": items, "list_year": cy if year != 0 else 0, "list_years": years}
+
+
 @router.get("/admin/memos", response_class=HTMLResponse)
-def memos_page(request: Request, db: Session = Depends(get_db)):
+def memos_page(request: Request, db: Session = Depends(get_db), year: int | None = None):
+    return _memos_view(request, db, False, year)
+
+
+@router.get("/admin/memos/new", response_class=HTMLResponse)
+def memos_new(request: Request, db: Session = Depends(get_db)):
+    return _memos_view(request, db, True, None)
+
+
+def _memos_view(request, db, new, year):
     fy = current_fiscal_year()
     rows = db.query(OfficeMemo).order_by(OfficeMemo.id.desc()).all()
     school = get_school(db)
     return templates.TemplateResponse("memos.html", {
-        "request": request, "rows": rows, "fiscal_year": fy, "school": school,
+        "request": request, "rows": rows, "fiscal_year": fy, "school": school, "new": new,
+        **_list_ctx(db, "memo", rows, "memo_no", "/admin/memos", year),
         "sug_memo": suggest_doc_no(db, "memo", fy),
         "external": _external_issued(db, "memo"),
         "persons": db.query(Person).order_by(Person.name).all(),
@@ -1113,11 +1135,21 @@ def memo_generate(mid: int, db: Session = Depends(get_db)):
 
 # ---------------- คำสั่งโรงเรียน ----------------
 @router.get("/admin/orders", response_class=HTMLResponse)
-def orders_page(request: Request, db: Session = Depends(get_db)):
+def orders_page(request: Request, db: Session = Depends(get_db), year: int | None = None):
+    return _orders_view(request, db, False, year)
+
+
+@router.get("/admin/orders/new", response_class=HTMLResponse)
+def orders_new(request: Request, db: Session = Depends(get_db)):
+    return _orders_view(request, db, True, None)
+
+
+def _orders_view(request, db, new, year):
     fy = current_fiscal_year()
     rows = db.query(SchoolOrder).order_by(SchoolOrder.id.desc()).all()
     return templates.TemplateResponse("orders.html", {
-        "request": request, "rows": rows, "fiscal_year": fy, "school": get_school(db),
+        "request": request, "rows": rows, "fiscal_year": fy, "school": get_school(db), "new": new,
+        **_list_ctx(db, "command", rows, "order_no", "/admin/orders", year),
         "sug_order": suggest_doc_no(db, "command", fy),
         "external": _external_issued(db, "command"),
     })

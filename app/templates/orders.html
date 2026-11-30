@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}คำสั่งโรงเรียน{% endblock %}
 {% block content %}
+{% include "_admin_ui.html" %}
+{% from "_doc_list.html" import doc_list %}
+{% if not new %}
+{{ doc_list(items, "command", "/admin/orders", list_year, list_years, "ออกคำสั่งใหม่", "st_order", request.query_params.get("msg") or "") }}
+{% else %}
+<p style="margin:0 0 10px;"><a href="/admin/orders" style="color:#6d28d9;">‹ กลับรายการ</a></p>
 <div class="card" style="border:1px solid #ddd6fe; background:#faf8ff;">
   <h1><svg class="icon"><use href="#ic-download"/></svg> นำเข้าคำสั่ง (มีไฟล์อยู่แล้ว)</h1>
   {% set err = request.query_params.get('err') %}
@@ -53,49 +59,6 @@
   </form>
 </div>
 
-<div class="card">
-  <h2>คำสั่งที่ออกแล้ว ({{ rows|length }})</h2>
-  {% if rows %}
-  <div class="table-wrap"><table>
-    <thead><tr><th>เลขที่</th><th>วันที่</th><th>เรื่อง</th><th></th></tr></thead>
-    <tbody>
-      {% for o in rows %}
-      <tr>
-        <td><a href="/admin/orders/{{ o.id }}">{{ o.order_no or "-" }}</a></td>
-        <td>{{ thai_date(o.date) if o.date else "-" }}</td>
-        <td>{{ o.subject or "-" }}</td>
-        <td class="right" style="white-space:nowrap;">
-          {% if o.file_path %}<a class="btn sm gray" href="/admin/uploaded/{{ o.file_path }}" target="_blank"><svg class="icon"><use href="#ic-file"/></svg> ไฟล์แนบ</a>
-          {% else %}<a class="btn sm gray" href="/admin/orders/{{ o.id }}/generate"><svg class="icon"><use href="#ic-file"/></svg> Word</a>{% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table></div>
-  {% else %}<p class="muted">ยังไม่มีคำสั่ง</p>{% endif %}
-</div>
-
-{% if external %}
-<div class="card">
-  <h2>เลขคำสั่งจากงานอื่น ({{ external|length }})</h2>
-  <p class="muted" style="margin-top:0;">เลขที่งานพัสดุออกโดยใช้ชุดเลขคำสั่งร่วมกัน (แก้/ออกไฟล์ที่งานต้นทาง)</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>เลขที่</th><th>วันที่</th><th>เรื่อง</th><th>งาน</th><th></th></tr></thead>
-    <tbody>
-      {% for e in external %}
-      <tr>
-        <td><b>{{ e.full_no or "-" }}</b></td>
-        <td>{{ thai_date(e.date) if e.date else "-" }}</td>
-        <td>{{ e.subject or "-" }}</td>
-        <td><span class="pill" style="background:#eef2ff; color:#4338ca; font-size:12px;">{{ e.source_label }}</span></td>
-        <td class="right" style="white-space:nowrap;">
-          {% if e.href %}<a class="btn sm gray" href="{{ e.href }}"><svg class="icon"><use href="#ic-arrow-right"/></svg> ดูต้นทาง</a>{% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table></div>
-</div>
 {% endif %}
 
 <script>

@@ -1,80 +1,122 @@
 {% extends "base.html" %}
 {% block title %}ทะเบียนหนังสือส่ง{% endblock %}
 {% block content %}
-{% set _m = request.query_params.get('msg') %}{% if _m %}<div class="alert">✔ {{ _m }}</div>{% endif %}
-<div class="card" style="border:1px solid #ddd6fe; background:#faf8ff;">
-  <h1><svg class="icon"><use href="#ic-download"/></svg> นำเข้าหนังสือจาก AMSS</h1>
-  {% set err = request.query_params.get('err') %}
-  {% if err %}
-  <div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg>
-    {{ {'notpdf':'ไฟล์/ลิงก์นี้ไม่ใช่ PDF หรือต้องล็อกอิน AMSS ก่อน - ลองอัปโหลดไฟล์ PDF ที่ดาวน์โหลดมาแทน',
-        'url':'ลิงก์ไม่ถูกต้อง','fetch':'ดึงไฟล์จากลิงก์ไม่สำเร็จ (เครื่องต้องต่อเน็ตและเข้าถึงลิงก์ได้)'}.get(err, 'นำเข้าไม่สำเร็จ') }}
-  </div>
-  {% endif %}
-  <p class="muted" style="margin-top:0;">ระบบจะอ่าน เลขที่/วันที่/เรื่อง/ผู้รับ ให้อัตโนมัติ กรุณาตรวจก่อนบันทึก <b>อ่านด้วย AI</b> อ่านได้ทั้ง PDF/Word และรูปถ่าย/สแกน (แม่นกว่า สำหรับสมาชิก)</p>
-  <div class="row" style="align-items:flex-end;">
-    <form method="post" action="/admin/outgoing/fetch" style="flex:1; display:flex; gap:8px; align-items:flex-end; margin:0;">
-      <div style="flex:1;"><label>วางลิงก์จาก AMSS</label><input name="url" placeholder="http://.../xxx.pdf"></div>
-      <button class="btn sm gray" type="submit"><svg class="icon"><use href="#ic-download"/></svg> ดึง</button>
-    </form>
-    <form method="post" action="/admin/outgoing/upload" enctype="multipart/form-data" style="flex:1.7; display:flex; gap:8px; align-items:flex-end; margin:0; flex-wrap:wrap;">
-      <div style="flex:1;"><label>หรืออัปโหลดไฟล์ (PDF/Word/รูป)</label>
-        <input type="file" name="file" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp" required style="padding:6px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; width:100%;"></div>
-      <button class="btn sm gray" type="submit" style="white-space:nowrap;"><svg class="icon"><use href="#ic-upload"/></svg> ระบบอ่านไฟล์เอง</button>
-      <button class="btn ai sm" type="submit" name="ai" value="1" style="white-space:nowrap;"><span class="sp"><svg class="icon"><use href="#ic-ai"/></svg></span> อ่านด้วย AI</button>
-    </form>
+{% include "_admin_ui.html" %}
+{% set err = request.query_params.get('err') %}
+{% set n_sys = items|selectattr('kind', 'equalto', 'sys')|list|length %}
+{% set n_ext = items|selectattr('kind', 'equalto', 'ext')|list|length %}
+
+<div class="ad-head">
+  <img src="/static/images/home3d/st_out.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
+  <div><div class="t">ทะเบียนหนังสือส่ง</div>
+    <div class="s">ปีทะเบียน {{ fiscal_year }} ตามปีปฏิทิน เลขส่งชุดเดียวกับหนังสือราชการที่สร้างในระบบ</div></div>
+  <div class="r">
+    <a class="btn ghost" href="/admin/letters/export.xlsx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> ส่งออก Excel</a>
+    <details class="ad-new">
+      <summary class="btn"><svg class="icon"><use href="#ic-plus"/></svg> ส่งหนังสือใหม่ <span aria-hidden="true">▾</span></summary>
+      <div class="ad-pop">
+        <a href="/admin/letters"><span class="ic">📝</span><span><b>สร้างหนังสือราชการในระบบ</b><small>กรอกแบบฟอร์ม ระบบออกเลขและไฟล์ Word ให้</small></span></a>
+        <button type="button" data-open-panel="up"><span class="ic">📄</span><span><b>ลงทะเบียนจากไฟล์</b><small>มีไฟล์หนังสือแล้ว ระบบอ่านข้อมูลให้</small></span></button>
+        <button type="button" data-open-panel="link"><span class="ic">🔗</span><span><b>วางลิงก์ AMSS</b><small>ดึงไฟล์จากลิงก์มาอ่านให้</small></span></button>
+        <button type="button" data-open-panel="manual"><span class="ic">✍️</span><span><b>กรอกข้อมูลเอง</b><small>ลงเลขส่งโดยไม่มีไฟล์</small></span></button>
+      </div>
+    </details>
   </div>
 </div>
 
-<div class="card">
-  <h1>เพิ่มทะเบียนหนังสือส่งเอง</h1>
+{% set _m = request.query_params.get('msg') %}{% if _m %}<div class="alert">✔ {{ _m }}</div>{% endif %}
+{% if err %}
+<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg>
+  {{ {'notpdf':'ไฟล์หรือลิงก์นี้ไม่ใช่ PDF หรือต้องล็อกอิน AMSS ก่อน ลองอัปโหลดไฟล์ PDF ที่ดาวน์โหลดมาแทน',
+      'url':'ลิงก์ไม่ถูกต้อง','fetch':'ดึงไฟล์จากลิงก์ไม่สำเร็จ (เครื่องต้องต่อเน็ตและเข้าถึงลิงก์ได้)'}.get(err, 'นำเข้าไม่สำเร็จ') }}
+</div>
+{% endif %}
+
+<div class="ad-panel" id="panel-up" hidden>
+  <div class="ad-panel-h"><b>📄 ลงทะเบียนจากไฟล์หนังสือ</b><button type="button" class="ad-x" data-close-panel aria-label="ปิด">✕</button></div>
+  <p class="muted" style="margin:0 0 10px;">ระบบอ่าน เลขที่ วันที่ เรื่อง และผู้รับให้ แล้วให้ตรวจก่อนบันทึก <b>อ่านด้วย AI</b> อ่านได้ทั้ง PDF Word และรูปถ่ายหรือสแกน (แม่นกว่า สำหรับสมาชิก)</p>
+  <form method="post" action="/admin/outgoing/upload" enctype="multipart/form-data" class="ad-row">
+    <input type="file" name="file" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp" required>
+    <button class="btn gray" type="submit"><svg class="icon"><use href="#ic-upload"/></svg> ระบบอ่านไฟล์เอง</button>
+    <button class="btn ai" type="submit" name="ai" value="1"><span class="sp"><svg class="icon"><use href="#ic-ai"/></svg></span> อ่านด้วย AI</button>
+  </form>
+</div>
+<div class="ad-panel" id="panel-link" hidden>
+  <div class="ad-panel-h"><b>🔗 วางลิงก์จาก AMSS</b><button type="button" class="ad-x" data-close-panel aria-label="ปิด">✕</button></div>
+  <form method="post" action="/admin/outgoing/fetch" class="ad-row">
+    <input name="url" placeholder="http://.../xxx.pdf" style="flex:1; min-width:240px;">
+    <button class="btn" type="submit"><svg class="icon"><use href="#ic-download"/></svg> ดึงไฟล์</button>
+  </form>
+</div>
+<div class="ad-panel" id="panel-manual" hidden>
+  <div class="ad-panel-h"><b>✍️ ลงทะเบียนหนังสือส่งเอง</b><button type="button" class="ad-x" data-close-panel aria-label="ปิด">✕</button></div>
   <form method="post" action="/admin/outgoing">
     <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
-    <div class="row">
+    <div class="ad-4" style="grid-template-columns:1fr 1fr 2fr;">
       <div><label>เลขที่ส่ง</label><input name="send_no" value="{{ sug_no }}"></div>
       <div><label>ลงวันที่</label><input name="date" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-      <div style="flex:2;"><label>ถึง (หน่วยงาน)</label><input name="to_org"></div>
+      <div><label>ถึง (หน่วยงาน)</label><input name="to_org"></div>
     </div>
-    <label>เรื่อง</label><input name="subject" required>
-    <br><br><button class="btn sm" type="submit"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มลงทะเบียน</button>
+    <div class="ad-2" style="grid-template-columns:1fr auto;">
+      <div><label>เรื่อง *</label><input name="subject" required></div>
+      <div><button class="btn" type="submit"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มลงทะเบียน</button></div>
+    </div>
   </form>
 </div>
 
-<div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <h2>รายการหนังสือส่ง ปีปฏิทิน {{ fiscal_year }} ({{ rows|length }})</h2>
-    <div style="display:flex; gap:8px; align-items:center;">
-      <a class="btn sm green" href="/admin/letters/export.xlsx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> ส่งออก Excel</a>
-      <form method="get" action="/admin/outgoing" style="margin:0;">
-        <select name="year" onchange="submitReplace(this.form)" style="width:auto;">
-          {% for y in years %}<option value="{{ y }}" {{ "selected" if y==fiscal_year }}>{{ y }}</option>{% endfor %}
-        </select>
-      </form>
-    </div>
+<div class="ad-box">
+  <h2 class="sr-only">รายการหนังสือส่ง ปีปฏิทิน {{ fiscal_year }}</h2>
+  <div class="ad-tools">
+    <input type="search" id="ogQ" placeholder="ค้นหาเลขที่ เรื่อง หรือหน่วยงานผู้รับ" aria-label="ค้นหาหนังสือส่ง">
+    <form method="get" action="/admin/outgoing" class="ad-year"><label for="ogY">ปี พ.ศ.</label>
+      <select id="ogY" name="year" onchange="submitReplace(this.form)">
+        {% for y in years %}<option value="{{ y }}" {{ "selected" if y==fiscal_year }}>{{ y }}</option>{% endfor %}
+      </select></form>
   </div>
-  {% if rows %}
-  <div class="table-wrap"><table>
-    <thead><tr><th>เลขที่ส่ง</th><th>ลงวันที่</th><th>ถึง</th><th>เรื่อง</th><th></th></tr></thead>
-    <tbody>
-      {% for r in rows %}
-      <tr>
-        <td><b>{{ r.send_no or r.send_seq }}</b></td>
-        <td>{{ thai_date(r.date) if r.date else "-" }}</td>
-        <td>{{ r.to_org or "-" }}</td>
-        <td>{{ r.subject or "-" }}</td>
-        <td class="right" style="white-space:nowrap;">
-          {% if r.file_path %}<a class="btn sm gray" href="/admin/uploaded/{{ r.file_path }}" target="_blank"><svg class="icon"><use href="#ic-file"/></svg> PDF</a>{% endif %}
-          <a class="btn sm gray" href="/admin/outgoing/{{ r.id }}/edit" title="แก้ไขข้อมูลทะเบียน"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไข</a>
-          <form method="post" action="/admin/outgoing/{{ r.id }}/delete" style="display:inline" onsubmit="return confirm('ลบรายการนี้?')"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table></div>
-  {% else %}<p class="muted">ยังไม่มีหนังสือส่งในปีปฏิทินนี้ กรุณาเพิ่มที่ด้านบน หรือ <a href="/admin/import">นำเข้าจาก Excel</a></p>{% endif %}
+  <div class="ad-tabs" id="ogTabs">
+    <button type="button" class="on" data-k="">ทั้งหมด <b>{{ items|length }}</b></button>
+    <button type="button" data-k="sys">สร้างในระบบ <b>{{ n_sys }}</b></button>
+    <button type="button" data-k="ext">ลงทะเบียนจากภายนอก <b>{{ n_ext }}</b></button>
+  </div>
+  <div class="ad-list" id="ogList">
+    {% for i in items %}
+    <div class="ad-card" data-k="{{ i.kind }}" data-q="{{ (i.no ~ ' ' ~ i.subject ~ ' ' ~ i.to)|lower }}" style="--bar:{{ '#8b5cf6' if i.kind == 'sys' else '#38bdf8' }};">
+      <div class="no"><span class="fi"><svg class="icon"><use href="#ic-send"/></svg></span>
+        <div><b>{{ i.no or '-' }}</b><small>{{ thai_date(i.date) if i.date else '-' }}</small></div></div>
+      <div class="sub"><b>{{ i.subject or 'ไม่มีชื่อเรื่อง' }}</b><small>ถึง {{ i.to or '-' }}</small></div>
+      <div class="st"><span class="pill" style="{{ 'background:#ede9fe;color:#5b21b6' if i.kind == 'sys' else 'background:#e0f2fe;color:#075985' }};">{{ 'สร้างในระบบ' if i.kind == 'sys' else 'ลงทะเบียนจากภายนอก' }}</span></div>
+      <div class="act">
+        {% if i.kind == 'sys' %}<a class="btn ghost" href="{{ i.href }}">เปิด</a>
+        {% elif i.file %}<a class="btn ghost" href="/admin/uploaded/{{ i.file }}" target="_blank">PDF</a>{% endif %}
+        {% if i.kind == 'ext' %}
+        <details class="ad-more"><summary aria-label="เมนูเพิ่มเติม">•••</summary>
+          <div class="ad-pop">
+            <a href="/admin/outgoing/{{ i.id }}/edit"><span class="ic">✏️</span><span><b>แก้ไขข้อมูลทะเบียน</b></span></a>
+            {% if i.file %}<a href="/admin/uploaded/{{ i.file }}" target="_blank"><span class="ic">📄</span><span><b>เปิดไฟล์</b></span></a>{% endif %}
+            <form method="post" action="/admin/outgoing/{{ i.id }}/delete" onsubmit="return confirm('ลบรายการนี้?')"><button class="del"><span class="ic">🗑</span><span><b>ลบรายการ</b></span></button></form>
+          </div></details>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    <div class="ad-empty" id="ogNone" {{ 'hidden' if items }}>ยังไม่มีหนังสือส่งในปีปฏิทินนี้ กด "ส่งหนังสือใหม่" หรือ <a href="/admin/import">นำเข้าจาก Excel</a></div>
+  </div>
+  <div class="ad-foot"><svg class="icon"><use href="#ic-info"/></svg> หนังสือที่สร้างในระบบ แก้ไขและพิมพ์ที่หน้าหนังสือราชการ กด "เปิด"</div>
 </div>
 
 <script>
+(function(){
+  var k='', q=document.getElementById('ogQ');
+  function go(){ var t=(q.value||'').trim().toLowerCase(), n=0;
+    document.querySelectorAll('#ogList .ad-card').forEach(function(c){ var ok=(!k||c.dataset.k===k)&&(!t||c.dataset.q.indexOf(t)>=0); c.hidden=!ok; if(ok)n++; });
+    document.getElementById('ogNone').hidden=n>0; }
+  q.addEventListener('input',go);
+  document.querySelectorAll('#ogTabs button').forEach(function(b){ b.addEventListener('click',function(){ k=b.dataset.k;
+    document.querySelectorAll('#ogTabs button').forEach(function(x){x.classList.toggle('on',x===b);}); go(); }); });
+  function panel(id){ document.querySelectorAll('.ad-panel').forEach(function(p){ p.hidden = p.id!=='panel-'+id; });
+    var p=document.getElementById('panel-'+id); if(p){ p.scrollIntoView({behavior:'smooth',block:'start'}); var i=p.querySelector('input:not([type=hidden])'); if(i) setTimeout(function(){i.focus();},250); } }
+  document.querySelectorAll('[data-open-panel]').forEach(function(b){ b.addEventListener('click',function(){ b.closest('details').open=false; panel(b.dataset.openPanel); }); });
+  document.querySelectorAll('[data-close-panel]').forEach(function(b){ b.addEventListener('click',function(){ b.closest('.ad-panel').hidden=true; }); });
   document.querySelectorAll('input[data-date]').forEach(function(el){
     el.addEventListener('input', function(){
       var v=this.value.replace(/\D/g,'').slice(0,8), o=v;
@@ -83,5 +125,6 @@
       if(this.value!==o)this.value=o;
     });
   });
+})();
 </script>
 {% endblock %}
