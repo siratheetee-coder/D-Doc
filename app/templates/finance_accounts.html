@@ -15,6 +15,9 @@
     <a class="btn sm" href="/finance/registers.docx?year={{ fiscal_year }}"
        title="ทะเบียนคุมทุกบัญชีและทุกรายการย่อย รวมเป็นไฟล์เดียว">
       <svg class="icon"><use href="#ic-download"/></svg> ออกทะเบียนคุมทั้งหมด</a>
+    <a class="btn sm" href="/finance/registers.docx?year={{ fiscal_year }}&monthly=1"
+       title="ทะเบียนคุมทุกบัญชี แยกเดือน เดือนใหม่ขึ้นหน้าใหม่">
+      <svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุมทั้งหมด รายเดือน</a>
     {% endif %}
     <form method="get" action="/finance/accounts" style="margin:0;">
       <select name="year" onchange="submitReplace(this.form)" style="color:var(--text);">
@@ -147,6 +150,8 @@
             {% if not item_rows.get(a.id) %}
             <a class="btn sm gray" href="/finance/accounts/{{ a.id }}/money-register.docx?year={{ fiscal_year }}"
                title="ทะเบียนคุมเงินของบัญชีนี้"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม</a>
+            <a class="btn sm gray" href="/finance/accounts/{{ a.id }}/money-register.docx?year={{ fiscal_year }}&monthly=1"
+               title="ทะเบียนคุมเงินรายเดือน เดือนละหน้า">รายเดือน</a>
             {% endif %}
             <form method="post" action="/finance/accounts/{{ a.id }}/delete" style="display:inline" onsubmit="return confirm('ลบบัญชีนี้และรายการทั้งหมด?')"><button class="btn red sm" aria-label="ลบบัญชี {{ a.name }}"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
           </div></td>
@@ -169,6 +174,8 @@
           <td class="right">
             <a class="btn sm gray" href="/finance/accounts/{{ a.id }}/money-register.docx?year={{ fiscal_year }}&item={{ r.o.id }}"
                title="ทะเบียนคุมเงินของ {{ r.o.name }}"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม</a>
+            <a class="btn sm gray" href="/finance/accounts/{{ a.id }}/money-register.docx?year={{ fiscal_year }}&item={{ r.o.id }}&monthly=1"
+               title="ทะเบียนคุมเงินรายเดือน เดือนละหน้า">รายเดือน</a>
           </td>
         </tr>
         {% endfor %}

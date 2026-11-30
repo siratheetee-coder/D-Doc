@@ -19,6 +19,7 @@
          (ปุ่มอยู่ในตารางงบรายหมวดข้างล่าง) #}
       {% if not item_rows %}
       <a class="btn sm" href="/finance/accounts/{{ account.id }}/money-register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุมเงิน (Word)</a>
+      <a class="btn sm" href="/finance/accounts/{{ account.id }}/money-register.docx?year={{ fiscal_year }}&monthly=1" title="เดือนละหน้า เดือนใหม่ขึ้นหน้าใหม่"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม รายเดือน</a>
       {% endif %}
       {% if special_key %}<a class="btn sm gray" href="/finance/accounts/{{ account.id }}/register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> {{ special_label[special_key] }}</a>{% endif %}
       <a class="btn gray sm" href="/finance/accounts"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับ</a>
@@ -220,6 +221,7 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
         <td class="right" style="white-space:nowrap;">
           <a class="btn sm gray" href="/finance/accounts/{{ account.id }}/money-register.docx?year={{ fiscal_year }}&item={{ r.it.id }}"
              title="ทะเบียนคุมเงินของหมวดนี้"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม</a>
+          <a class="btn sm gray" href="/finance/accounts/{{ account.id }}/money-register.docx?year={{ fiscal_year }}&item={{ r.it.id }}&monthly=1" title="ทะเบียนคุมเงินรายเดือน เดือนละหน้า">รายเดือน</a>
           <form method="post" action="/finance/items/{{ r.it.id }}/delete" style="display:inline" onsubmit="return confirm('ลบหมวดนี้? (รายการเงินที่เคยผูกจะไม่ถูกลบ แต่จะไม่ผูกกับหมวดแล้ว)')"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form></td>
       </tr>
       {% endfor %}

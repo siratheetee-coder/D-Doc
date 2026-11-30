@@ -2837,7 +2837,7 @@ def _item_family(db, it):
 
 @router.get("/finance/accounts/{aid}/money-register.docx")
 def account_money_register_docx(aid: int, db: Session = Depends(get_db),
-                                year: int | None = None, item: int | None = None):
+                                year: int | None = None, item: int | None = None, monthly: int = 0):
     """ทะเบียนคุมเงินของบัญชีนี้ (ใส่ item=<id> เพื่อออกเฉพาะรายการย่อยนั้น)"""
     fy = year or current_fiscal_year()
     a = db.get(FinanceAccount, aid)
@@ -2851,19 +2851,23 @@ def account_money_register_docx(aid: int, db: Session = Depends(get_db),
             raise HTTPException(status_code=404, detail="ไม่พบรายการย่อยนี้ในบัญชี")
         ids = _item_family(db, sub)
         txns = [t for t in txns if t.item_id in ids]
-    path = render_money_register(get_school(db), a, txns,
-                                 sum(i.opening_balance or 0 for i in a.items if i.id in ids) if sub else opening_for(a, fy), fy, item=sub)
+    opening = sum(i.opening_balance or 0 for i in a.items if i.id in ids) if sub else opening_for(a, fy)
+    if monthly:                      # เดือนละหน้า เดือนใหม่ขึ้นหน้าใหม่
+        from app.services.fin_registers import render_money_register_monthly
+        path = render_money_register_monthly(get_school(db), a, txns, opening, fy, item=sub)
+    else:
+        path = render_money_register(get_school(db), a, txns, opening, fy, item=sub)
     return serve_generated(path, _DOCX)
 
 
 # ใช้ /finance/registers.docx ไม่ใช่ /finance/accounts/registers.docx
 # เพราะจะไปชนกับ /finance/accounts/{aid} (aid เป็น int -> ได้ 422 แทนไฟล์)
 @router.get("/finance/registers.docx")
-def all_money_registers_docx(db: Session = Depends(get_db), year: int | None = None):
-    """ออกทะเบียนคุมทุกบัญชีและทุกรายการย่อย รวมเป็นไฟล์เดียว"""
+def all_money_registers_docx(db: Session = Depends(get_db), year: int | None = None, monthly: int = 0):
+    """ออกทะเบียนคุมทุกบัญชีและทุกรายการย่อย รวมเป็นไฟล์เดียว (monthly=1 แยกเดือนละหน้า)"""
     fy = year or current_fiscal_year()
     try:
-        path = render_all_registers(get_school(db), _register_rows(db, fy), fy)
+        path = render_all_registers(get_school(db), _register_rows(db, fy), fy, monthly=bool(monthly))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return serve_generated(path, _DOCX)

@@ -341,7 +341,7 @@ def _is_debtor(txn) -> bool:
 
 
 def render_money_register(school, account, txns, opening, fiscal_year, *,
-                          item=None, doc=None) -> str:
+                          item=None, doc=None, month=None, carry=None) -> str:
     """ทะเบียนคุมเงินของบัญชีหนึ่ง (หรือรายการย่อยหนึ่ง) ตามแบบฟอร์มกลาง
 
     item = AccountItem -> ออกทะเบียนคุมเฉพาะรายการย่อยนั้น (เช่น ค่าเครื่องแบบนักเรียน
@@ -360,7 +360,8 @@ def render_money_register(school, account, txns, opening, fiscal_year, *,
     money_name = (item.name if item is not None else account.name) or ""
     _title(doc, school, title, fiscal_year,
            sub=f"ประเภทเงิน {money_name.strip()}"
-               + (f"  (บัญชี{account.name})" if item is not None else ""))
+               + (f"  (บัญชี{account.name})" if item is not None else "")
+               + (f"  {month[1]}" if month else ""))
 
     t = _head2(doc, _MR_GROUPS, _MR_W)
     # คงเหลือแยก 3 ช่องตามที่เก็บเงินจริงของแต่ละรายการ (เงินสด / ธนาคาร / ส่วนราชการผู้เบิก)
@@ -371,8 +372,13 @@ def render_money_register(school, account, txns, opening, fiscal_year, *,
     else:
         place_bal = opening_by_place(account, fiscal_year)
         place_bal[home] += float(opening or 0) - sum(place_bal.values())
+    if carry:                       # รายเดือน: เริ่มจากยอดยกไปของเดือนก่อน
+        place_bal = dict(carry["place"])
+        opening = carry["running"]
     used = {k for k, v in place_bal.items() if abs(v) > 0.005} | {home}
     used |= {txn_place(x) for x in txns}
+    if carry and carry.get("used"):
+        used |= carry["used"]
 
     def put_bal(vals):
         for k in used:
@@ -384,8 +390,9 @@ def render_money_register(school, account, txns, opening, fiscal_year, *,
     # ---- แถวยอดยกมา ----
     running = float(opening or 0)
     first = blank_row()
-    first[0] = thai_date_short(datetime(fiscal_year - 544, 10, 1))
-    first[2] = f"ยอดยกมาจากปีงบประมาณ {fiscal_year - 1}"
+    first[0] = thai_date_short(month[0] if month else datetime(fiscal_year - 544, 10, 1))
+    first[2] = (("ยอดยกมาจากเดือนก่อน" if carry else f"ยอดยกมาจากปีงบประมาณ {fiscal_year - 1}") if month
+                else f"ยอดยกมาจากปีงบประมาณ {fiscal_year - 1}")
     first[3] = _money(running)
     put_bal(first)
     _row(t, first, _MR_W, _MR_ALIGN)
@@ -429,10 +436,52 @@ def render_money_register(school, account, txns, opening, fiscal_year, *,
     put_bal(sums)
     _merge_label(_row(t, sums, _MR_W, _MR_ALIGN, bold=True), 0, 2, "รวม")   # วันที่+ที่เอกสาร+รายการ = ช่องเดียว
     _sign_finance(doc, school)
+    if month is not None:           # ส่งยอดยกไปให้เดือนถัดไป
+        out = {"running": running, "place": dict(place_bal), "used": set(used)}
+        if carry is not None:
+            carry.clear()
+        else:
+            carry = {}
+        carry.update(out)
+        return carry if not own else _save(doc, f"ทะเบียนคุมเงิน_{(money_name or account.name).strip()}_ปีงบ{fiscal_year}")
     if not own:
         return doc
     tag = f"{money_name.strip()}" if money_name.strip() else account.name
     return _save(doc, f"ทะเบียนคุมเงิน_{tag}_ปีงบ{fiscal_year}")
+
+
+def render_money_register_monthly(school, account, txns, opening, fiscal_year, *, item=None, doc=None):
+    """ทะเบียนคุมเงินรายเดือนทั้งปีงบ: เดือนละชุด เดือนใหม่ขึ้นหน้าใหม่เสมอ
+    (เดือนที่รายการเยอะล้นไปหน้าถัดไปได้) ยอดยกมาของแต่ละเดือน = ยอดยกไปของเดือนก่อน
+    เดือนที่ไม่มีรายการข้ามไป แต่ยอดยังยกต่อถูกต้อง"""
+    own = doc is None
+    if own:
+        doc = _new(landscape=True)
+    carry = None
+    for m in (10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9):
+        y = fiscal_year - 543 - (1 if m >= 10 else 0)
+        start = datetime(y, m, 1)
+        end = datetime(y + (m == 12), 1 if m == 12 else m + 1, 1)
+        mt = [x for x in txns if x.date and start <= x.date < end]
+        if not mt:
+            continue
+        label = f"ประจำเดือน {_TH_MONTH_FULL[m]} {y + 543}"
+        res = render_money_register(school, account, mt, opening, fiscal_year, item=item, doc=doc,
+                                    month=(start, label), carry=carry)
+        carry = res
+    undated = [x for x in txns if not x.date]
+    if carry is None or undated:      # ไม่มีรายการมีวันที่เลย หรือมีรายการไม่ระบุวันที่: ออกรวมไว้ท้ายเล่ม
+        render_money_register(school, account, undated, opening, fiscal_year, item=item, doc=doc,
+                              month=(datetime(fiscal_year - 544, 10, 1), "รายการไม่ระบุวันที่" if undated else "ยังไม่มีรายการ"),
+                              carry=carry)
+    if not own:
+        return doc
+    tag = ((item.name if item is not None else account.name) or "").strip()
+    return _save(doc, f"ทะเบียนคุมเงินรายเดือน_{tag}_ปีงบ{fiscal_year}")
+
+
+_TH_MONTH_FULL = ["", "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม",
+                  "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
 
 
 def _break_land(doc):
@@ -451,7 +500,7 @@ def _break_land(doc):
     return sec
 
 
-def render_all_registers(school, rows, fiscal_year) -> str:
+def render_all_registers(school, rows, fiscal_year, monthly=False) -> str:
     """ทะเบียนคุมทุกบัญชี (และทุกรายการย่อย) รวมเป็นไฟล์เดียว
 
     rows = [(account, item_or_None, txns, opening), ...] เรียงมาแล้วจากผู้เรียก
@@ -460,9 +509,12 @@ def render_all_registers(school, rows, fiscal_year) -> str:
         raise ValueError("ยังไม่มีบัญชีให้ออกทะเบียนคุม")
     doc = _new(landscape=True)
     for account, item, txns, opening in rows:
-        render_money_register(school, account, txns, opening, fiscal_year,
-                              item=item, doc=doc)
-    return _save(doc, f"ทะเบียนคุมเงินทุกบัญชี_ปีงบ{fiscal_year}")
+        if monthly:
+            render_money_register_monthly(school, account, txns, opening, fiscal_year, item=item, doc=doc)
+        else:
+            render_money_register(school, account, txns, opening, fiscal_year,
+                                  item=item, doc=doc)
+    return _save(doc, f"ทะเบียนคุมเงินทุกบัญชี{'_รายเดือน' if monthly else ''}_ปีงบ{fiscal_year}")
 
 
 # --------------------------------------- ทะเบียนคุมใบเสร็จรับเงิน/ใบสำคัญ
