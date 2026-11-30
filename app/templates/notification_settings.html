@@ -1,7 +1,8 @@
 {% extends 'public_base.html' %}
 {% block title %}อีเมลแจ้งเตือน | Easy Ekkasan{% endblock %}
 {% block content %}
-<a href="/admin-console/leads">← กลับคอนโซลแอดมิน</a>
+<link rel="stylesheet" href="/static/console-ui.css?v=1">
+<a class="cx-back" href="/admin-console/leads">← กลับคอนโซลแอดมิน</a>
 <form class="card" method="post" action="/admin-console/notifications">
   <h1>อีเมลแจ้งเตือนผู้ดูแล</h1>
   <p>แจ้งเมื่อมีคำขอใบเสนอราคา หรือส่งสลิปสั่งซื้อ รวมถึงชำระผ่านลิงก์ใบเสนอราคา</p>

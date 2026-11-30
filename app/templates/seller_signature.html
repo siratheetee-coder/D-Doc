@@ -1,7 +1,8 @@
 {% extends 'public_base.html' %}
 {% block title %}ลายเซ็นผู้ขาย | Easy Ekkasan{% endblock %}
 {% block content %}
-<a href="/admin-console/leads">← กลับคอนโซลแอดมิน</a>
+<link rel="stylesheet" href="/static/console-ui.css?v=1">
+<a class="cx-back" href="/admin-console/leads">← กลับคอนโซลแอดมิน</a>
 <form class="card" method="post" enctype="multipart/form-data" action="/admin-console/signature">
   <h1>ลายเซ็นผู้ขาย</h1>
   <p>ตั้งครั้งเดียว ใช้ในใบเสนอราคาและใบเสร็จ PDF/Word รวมถึงเอกสารที่แนบส่งทางอีเมล</p>

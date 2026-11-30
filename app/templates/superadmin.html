@@ -78,15 +78,19 @@
     .t-actions { display:flex; flex-direction:column; gap:7px; align-items:flex-start; }
     .t-actions form { margin:0; }
   </style>
+  <link rel="stylesheet" href="/static/console-ui.css?v=1">
 </head>
 <body>
-  <div class="top"><b>Easy Ekkasan คอนโซลผู้ดูแลระบบ</b>
-    <a href="/admin-console/chat" style="color:#fff;font-weight:600">💬 แชทโรงเรียน <span id="consoleChatCount"></span></a>
+  <div class="top"><b>Easy Ekkasan คอนโซลผู้ดูแลระบบ</b>
     <script src="/static/support_chat_badge.js?v=2" defer></script>
-    <span><a href="/admin-console/leads" style="color:#fff; font-weight:600;">📥 คำขอจากเว็บ
+    <span class="cx-top">
+      <a class="cx-hot" href="/admin-console/chat">💬 แชทโรงเรียน <span id="consoleChatCount"></span></a>
+      <a class="cx-hot" href="/admin-console/leads">📥 คำขอจากเว็บ
         <span class="lead-cnt">{{ lead_counts.all if lead_counts else 0 }}</span>{% if lead_counts and lead_counts.new %}<span class="lead-cnt new">ใหม่ {{ lead_counts.new }}</span>{% endif %}</a>
-      {{ admin_name }} <a href="/account/profile">โปรไฟล์ / ยืนยัน 2 ชั้น</a>
-      <a href="/account/password">เปลี่ยนรหัสผ่าน</a> <a href="/logout">ออกจากระบบ</a></span></div>
+      <span class="cx-name">{{ admin_name }}</span>
+      <a href="/account/profile">👤 โปรไฟล์ / ยืนยัน 2 ชั้น</a>
+      <a href="/account/password">🔑 เปลี่ยนรหัสผ่าน</a>
+      <a class="cx-out" href="/logout">ออกจากระบบ</a></span></div>
   <div class="wrap">
     {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
 
@@ -112,7 +116,7 @@
           {% if online.now %}🟠 กำลังมีคนใช้งาน <span style="font-size:20px;">{{ online.now|length }}</span> คน
           {% else %}🟢 ตอนนี้ไม่มีใครใช้งาน รีสตาร์ทได้เลย{% endif %}</b>
         <span class="muted2">ใช้งานใน 5 นาทีล่าสุด ใน 30 นาทีล่าสุด {{ online.n30 }} คน</span>
-        <a href="/admin-console" class="muted2" style="margin-left:auto;">↻ รีเฟรช</a>
+        <a href="/admin-console" class="cx-btn" style="margin-left:auto;">↻ รีเฟรช</a>
       </div>
       {% if online.now %}
       <div class="table-wrap" style="margin-top:10px;">
@@ -138,15 +142,17 @@
 
     <div class="card">
       <h1>ภาพรวมระบบ</h1>
-      <a href="/admin-console/usage">📊 การใช้งานรายวัน</a>
-      <a href="/admin-console/marketing">📈 ลูกค้ามาจากไหน</a>
-      <a href="/admin-console/finance-health">🩺 ข้อมูลการเงินทุกโรงเรียน</a>
-      <a href="/admin-console/jobs">⏰ งานอัตโนมัติรายวัน</a>
-      <a href="/admin-console/ai">✨ คำถามถาม AI</a>
-      <a href="/admin-console/articles">📝 เขียนบทความคลังความรู้</a>
-      <a href="/admin-console/notice">📣 ประกาศแจ้งปิดปรับปรุง</a>
-      <a href="/admin-console/notifications">ตั้งค่าอีเมลแจ้งเตือน</a>
-      <a href="/admin-console/signature">ตั้งค่าลายเซ็นผู้ขายสำหรับอีเมลและเอกสาร</a>
+      <div class="cx-tiles">
+        <a href="/admin-console/usage"><span class="ic">📊</span><span><b>การใช้งานรายวัน</b><small>ใครใช้ งานไหน วันไหน</small></span><span class="go">›</span></a>
+        <a href="/admin-console/marketing"><span class="ic">📈</span><span><b>ลูกค้ามาจากไหน</b><small>ช่องทางที่รู้จักเรา</small></span><span class="go">›</span></a>
+        <a href="/admin-console/finance-health"><span class="ic">🩺</span><span><b>ข้อมูลการเงินทุกโรงเรียน</b><small>ตรวจสุขภาพการเงิน</small></span><span class="go">›</span></a>
+        <a href="/admin-console/jobs"><span class="ic">⏰</span><span><b>งานอัตโนมัติรายวัน</b><small>สำรองข้อมูล ตรวจระบบ</small></span><span class="go">›</span></a>
+        <a href="/admin-console/ai"><span class="ic">✨</span><span><b>คำถามถาม AI</b><small>โรงเรียนถามอะไรบ้าง</small></span><span class="go">›</span></a>
+        <a href="/admin-console/articles"><span class="ic">📝</span><span><b>บทความคลังความรู้</b><small>เขียนและแก้บทความ</small></span><span class="go">›</span></a>
+        <a href="/admin-console/notice"><span class="ic">📣</span><span><b>ประกาศแจ้งปิดปรับปรุง</b><small>แจ้งทุกโรงเรียน</small></span><span class="go">›</span></a>
+        <a href="/admin-console/notifications"><span class="ic">🔔</span><span><b>อีเมลแจ้งเตือน</b><small>ตั้งค่าการแจ้งเตือนผู้ขาย</small></span><span class="go">›</span></a>
+        <a href="/admin-console/signature"><span class="ic">✍️</span><span><b>ลายเซ็นผู้ขาย</b><small>ใช้ในอีเมลและเอกสาร</small></span><span class="go">›</span></a>
+      </div>
       <div class="stats">
         <div class="stat slate"><div class="n">{{ summ.total }}</div><div class="l">โรงเรียนทั้งหมด</div></div>
         <div class="stat green"><div class="n">{{ summ.active }}</div><div class="l">ใช้งานอยู่</div></div>

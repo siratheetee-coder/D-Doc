@@ -42,10 +42,11 @@
     .amt { font-weight:700; white-space:nowrap; }
     .empty { color:#5a6a85; padding:20px; text-align:center; }
   </style>
+  <link rel="stylesheet" href="/static/console-ui.css?v=1">
 </head>
 <body>
   <div class="top"><b>📥 คำขอจากเว็บ</b>
-    <span><a href="/admin-console">← คอนโซล</a> <a href="/admin-console/signature">ลายเซ็นผู้ขาย</a> {{ admin_name }} <a href="/logout">ออกจากระบบ</a></span></div>
+    <span><a class="cx-back" href="/admin-console">← คอนโซล</a> <a class="cx-btn" href="/admin-console/signature">✍️ ลายเซ็นผู้ขาย</a> {{ admin_name }} <a class="cx-btn" href="/logout">ออกจากระบบ</a></span></div>
   <div class="wrap">
     {% if lead_msg %}
     <div class="card" style="background:{{ '#e9f7ef' if lead_msg.ok else '#fde8e8' }}; border:1px solid {{ '#b7ebcd' if lead_msg.ok else '#f7caca' }};">
@@ -60,7 +61,7 @@
         {% if counts and counts.new %}<span class="cnt new">ใหม่ {{ counts.new }}</span>{% endif %}
       </h1>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-        <a href="/admin-console/notifications">ตั้งค่าอีเมลแจ้งเตือน</a>
+        <a class="cx-btn" href="/admin-console/notifications" style="margin-bottom:10px;">🔔 ตั้งค่าอีเมลแจ้งเตือน</a>
         {% if counts and counts.closed %}
         <form class="inline" method="post" action="/admin-console/leads/delete-closed"
               onsubmit="return confirm('ลบคำขอที่สถานะ ปิด ทั้งหมด {{ counts.closed }} รายการถาวร?\nรายการที่ยังใหม่/ต่ออายุแล้วจะไม่ถูกลบ');">
@@ -99,7 +100,7 @@
             <td class="sub">{% if l.email %}<a class="slip" href="mailto:{{ l.email }}">{{ l.email }}</a><br>{% endif %}{{ l.phone or '' }}</td>
             <td class="sub">{{ l.packages or '-' }}{% if (l.years or 1) > 1 %} <b>({{ l.years }} ปี)</b>{% endif %}</td>
             <td class="amt">{{ "{:,.0f}".format(l.amount) if l.amount else '-' }}</td>
-            <td>{% if l.slip_file %}<a class="slip" href="/admin-console/leads/slip/{{ l.slip_file }}" target="_blank">ดูสลิป</a>{% else %}<span class="sub">-</span>{% endif %}</td>
+            <td>{% if l.slip_file %}<a class="slip cx-btn cx-green" href="/admin-console/leads/slip/{{ l.slip_file }}" target="_blank">ดูสลิป</a>{% else %}<span class="sub">-</span>{% endif %}</td>
             <td style="white-space:nowrap; line-height:2;">
               <span class="sub">ใบเสนอราคา:</span>
               <a class="btn gray" href="/admin-console/leads/{{ l.id }}/quotation.pdf" target="_blank">PDF</a>

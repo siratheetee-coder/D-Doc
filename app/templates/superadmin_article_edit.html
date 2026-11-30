@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ a.title if a else 'เขียนบทความใหม่' }}{% endblock %}
 {% block content %}
+<link rel="stylesheet" href="/static/console-ui.css?v=1">
 <div class="ae-bar">
   <a class="btn sm gray" href="/admin-console/articles"><svg class="icon"><use href="#ic-arrow-left"/></svg> รายการบทความ</a>
   <span class="ae-st {{ 'live' if a and not a.draft else 'draft' }}" id="aeStatus">{{ 'เผยแพร่แล้ว' if a and not a.draft else 'ร่าง' }}</span>

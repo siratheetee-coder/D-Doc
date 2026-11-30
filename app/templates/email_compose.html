@@ -33,16 +33,17 @@
     .btn.send:hover { background:#0e9152; }
     .btn.gray { background:#eef0f4; color:#5a6a85; }
   </style>
+  <link rel="stylesheet" href="/static/console-ui.css?v=1">
 </head>
 <body>
   <div class="top">
     <b>Easy Ekkasan ส่งอีเมลให้ลูกค้า</b>
-    <a href="/admin-console/leads">← กลับคอนโซล</a>
+    <a class="cx-back" href="/admin-console/leads">← กลับคอนโซล</a>
   </div>
   <div class="wrap">
     <div class="card">
       <h1>ส่ง{{ doc_label }}ทางอีเมล</h1>
-      <p>เอกสารแนบจะใช้ <a href="/admin-console/signature">ลายเซ็นผู้ขายที่ตั้งไว้</a> อัตโนมัติ</p>
+      <p>เอกสารแนบจะใช้ <a class="cx-btn" href="/admin-console/signature">ลายเซ็นผู้ขายที่ตั้งไว้</a> อัตโนมัติ</p>
       <p class="sub">ตรวจ/แก้ข้อความได้ตามต้องการ แล้วกด "ส่งอีเมล" ระบบจะแนบไฟล์ {{ doc_label }} (PDF) ไปให้อัตโนมัติ{% if school %} โรงเรียน {{ school }}{% endif %}</p>
       {% if not smtp_ok %}<div class="warn">⚠ ยังไม่ได้ตั้งค่า SMTP ใน seller_local.py ส่งอีเมลไม่ได้จนกว่าจะตั้งค่า</div>{% endif %}
       <form method="post" action="/admin-console/leads/{{ lid }}/email">

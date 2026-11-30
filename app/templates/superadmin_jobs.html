@@ -32,9 +32,10 @@
     .good { background:linear-gradient(120deg,#dcfce7,#fff); color:#166534; }
     details summary { cursor:pointer; color:#5a6a85; font-size:14px; margin-top:10px; }
   </style>
+  <link rel="stylesheet" href="/static/console-ui.css?v=1">
 </head>
 <body>
-<div class="top"><b>งานอัตโนมัติรายวัน</b><span><a href="/admin-console">← กลับคอนโซล</a></span></div>
+<div class="top"><b>งานอัตโนมัติรายวัน</b><span><a class="cx-back" href="/admin-console">← กลับคอนโซล</a></span></div>
 <div class="wrap">
   {% if wal_missing %}
   <div class="alert bad"><b>ด่วน: ไฟล์ -wal ของฐานข้อมูลหายขณะระบบทำงาน</b> ห้ามรีสตาร์ทระบบ ให้ดึงไฟล์คืนด้วย deploy/rescue_deleted_wal.sh ก่อน
