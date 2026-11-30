@@ -122,62 +122,107 @@ def _i(v) -> int:
         return 0
 
 
-def import_admin_workbook(file_bytes: bytes, db) -> dict:
-    wb = load_workbook(BytesIO(file_bytes), data_only=True)
-    fy = current_fiscal_year()
-    summary = {}
+IN_FIELDS = ["recv_no", "recv_date", "letter_no", "letter_date", "from_org", "to_person", "subject", "action_note"]
+OUT_FIELDS = ["send_no", "date", "to_org", "subject"]
 
+
+def _ds(v) -> str:
+    """วันที่จาก Excel เป็นข้อความ วว/ดด/ปปปป (พ.ศ.) ให้แก้ในหน้าตรวจได้"""
+    if isinstance(v, (date, datetime)):
+        y = v.year if v.year > 2400 else v.year + 543
+        return f"{v.day:02d}/{v.month:02d}/{y}"
+    return _s(v)
+
+
+def parse_admin_workbook(file_bytes: bytes) -> list:
+    """อ่านไฟล์เป็นแถวข้อความ (ยังไม่บันทึก) [{sheet:'in'|'out', row:เลขแถว, ...ช่อง}]"""
+    wb = load_workbook(BytesIO(file_bytes), data_only=True)
+    rows = []
     if "หนังสือรับ" in wb.sheetnames:
-        added = 0
-        for row in wb["หนังสือรับ"].iter_rows(min_row=3, values_only=True):
+        for n, row in enumerate(wb["หนังสือรับ"].iter_rows(min_row=3, values_only=True), start=3):
             if not row or not any(row):
                 continue
-            subject = _s(row[6]) if len(row) > 6 else ""
-            if not (subject or (len(row) > 0 and _s(row[0]))):
+            row = list(row) + [None] * 8
+            if not (_s(row[6]) or _s(row[0])):
                 continue
-            raw_date = row[1] if len(row) > 1 else None
-            if isinstance(raw_date, (date, datetime)):
-                yr = raw_date.year - 543 if raw_date.year > 2400 else raw_date.year
-                d = datetime(yr, raw_date.month, raw_date.day)
-            else:
-                d = parse_be_date(_s(raw_date))
+            r = {"sheet": "in", "row": n}
+            for k, f in enumerate(IN_FIELDS):
+                r[f] = _ds(row[k]) if f in ("recv_date", "letter_date") else (str(_i(row[k]) or "") if f == "recv_no" else _s(row[k]))
+            rows.append(r)
+    if "หนังสือส่ง" in wb.sheetnames:
+        for n, row in enumerate(wb["หนังสือส่ง"].iter_rows(min_row=3, values_only=True), start=3):
+            if not row or not any(row):
+                continue
+            row = list(row) + [None] * 4
+            if not (_s(row[0]) or _s(row[3])):
+                continue
+            r = {"sheet": "out", "row": n}
+            for k, f in enumerate(OUT_FIELDS):
+                r[f] = _ds(row[k]) if f == "date" else _s(row[k])
+            rows.append(r)
+    return rows
+
+
+def check_rows(rows: list, db) -> list:
+    """ใส่ issues ให้แต่ละแถว: วันที่ไม่ถูกต้อง เลขซ้ำในระบบ เลขซ้ำในไฟล์ ไม่มีเรื่อง"""
+    have_in = {(r.calendar_year, r.recv_no) for r in db.query(IncomingLetter)}
+    have_out = {(r.send_no or "").replace(" ", "") for r in db.query(OutgoingLetter) if r.send_no}
+    seen = set()
+    for r in rows:
+        iss = []
+        dkeys = ("recv_date", "letter_date") if r["sheet"] == "in" else ("date",)
+        for k in dkeys:
+            if r.get(k) and not parse_be_date(r[k]):
+                iss.append("วันที่ไม่ถูกต้อง")
+                break
+        if not r.get("subject"):
+            iss.append("ไม่มีชื่อเรื่อง")
+        if r["sheet"] == "in":
+            d = parse_be_date(r.get("recv_date") or "")
+            key = ("in", d.year + 543 if d else None, _i(r.get("recv_no")))
+            if key[2] and key[1] and (key[1], key[2]) in have_in:
+                iss.append("เลขรับซ้ำกับในระบบ")
+        else:
+            key = ("out", (r.get("send_no") or "").replace(" ", ""))
+            if key[1] and key[1] in have_out:
+                iss.append("เลขส่งซ้ำกับในระบบ")
+        if key[-1] and key in seen:
+            iss.append("เลขซ้ำในไฟล์")
+        seen.add(key)
+        r["issues"] = iss
+    return rows
+
+
+def save_admin_rows(rows: list, db) -> dict:
+    from app.services.doc_number import parse_outgoing_seq
+    fy = current_fiscal_year()
+    summary = {}
+    for r in rows:
+        if r["sheet"] == "in":
+            d = parse_be_date(r.get("recv_date") or "")
             db.add(IncomingLetter(
                 # ปีทะเบียนรับมาจากวันที่รับ; ไม่มีวันที่ต้องให้ผู้ใช้ตรวจปีเดิม
                 fiscal_year=current_fiscal_year(d) if d else fy,
-                calendar_year=d.year + 543 if d else None, recv_no=_i(row[0]),
-                recv_date=d,
-                letter_no=_s(row[2]) if len(row) > 2 else "",
-                letter_date=parse_be_date(_s(row[3])) if len(row) > 3 else None,
-                from_org=_s(row[4]) if len(row) > 4 else "",
-                to_person=_s(row[5]) if len(row) > 5 else "",
-                subject=subject,
-                action_note=_s(row[7]) if len(row) > 7 else "",
+                calendar_year=d.year + 543 if d else None, recv_no=_i(r.get("recv_no")),
+                recv_date=d, letter_no=r.get("letter_no", ""),
+                letter_date=parse_be_date(r.get("letter_date") or ""),
+                from_org=r.get("from_org", ""), to_person=r.get("to_person", ""),
+                subject=r.get("subject", ""), action_note=r.get("action_note", ""),
             ))
-            added += 1
-        if added:
-            summary["หนังสือรับ"] = added
-
-    if "หนังสือส่ง" in wb.sheetnames:
-        import re
-        added = 0
-        for row in wb["หนังสือส่ง"].iter_rows(min_row=3, values_only=True):
-            if not row or not any(row):
-                continue
-            send_no = _s(row[0])
-            subject = _s(row[3]) if len(row) > 3 else ""
-            if not (send_no or subject):
-                continue
-            from app.services.doc_number import parse_outgoing_seq
-            d = parse_be_date(_s(row[1])) if len(row) > 1 else None
+            summary["หนังสือรับ"] = summary.get("หนังสือรับ", 0) + 1
+        else:
+            d = parse_be_date(r.get("date") or "")
+            send_no = r.get("send_no", "")
             db.add(OutgoingLetter(
-                fiscal_year=current_fiscal_year(d) if d else fy, send_no=send_no, send_seq=parse_outgoing_seq(send_no),
-                date=d,
-                to_org=_s(row[2]) if len(row) > 2 else "",
-                subject=subject,
+                fiscal_year=current_fiscal_year(d) if d else fy, send_no=send_no,
+                send_seq=parse_outgoing_seq(send_no), date=d,
+                to_org=r.get("to_org", ""), subject=r.get("subject", ""),
             ))
-            added += 1
-        if added:
-            summary["หนังสือส่ง"] = added
-
+            summary["หนังสือส่ง"] = summary.get("หนังสือส่ง", 0) + 1
     db.commit()
     return summary
+
+
+def import_admin_workbook(file_bytes: bytes, db) -> dict:
+    """นำเข้าทันทีโดยไม่ผ่านหน้าตรวจ (ใช้ในสคริปต์และเทสต์)"""
+    return save_admin_rows(parse_admin_workbook(file_bytes), db)

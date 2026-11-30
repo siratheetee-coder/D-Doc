@@ -1270,15 +1270,51 @@ def admin_template():
     return serve_generated(path, _XLSX)
 
 
-@router.post("/admin/import")
-async def admin_import(db: Session = Depends(get_db), file: UploadFile = File(...)):
+@router.post("/admin/import", response_class=HTMLResponse)
+async def admin_import(request: Request, db: Session = Depends(get_db), file: UploadFile = File(...)):
+    """อ่านไฟล์แล้วแสดงหน้าตรวจก่อน ยังไม่บันทึก"""
+    from app.services.admin_io import parse_admin_workbook, check_rows
     if not file.filename or not file.filename.lower().endswith(".xlsx"):
         return RedirectResponse("/admin/import?import_err=type", status_code=303)
     content = await file.read()
     try:
-        summary = import_admin_workbook(content, db)
+        rows = parse_admin_workbook(content)
     except Exception:
         return RedirectResponse("/admin/import?import_err=read", status_code=303)
+    if not rows:
+        return RedirectResponse("/admin/import?imported=none", status_code=303)
+    return _import_review(request, db, rows, file.filename)
+
+
+def _import_review(request, db, rows, fname, msg=""):
+    from app.services.admin_io import check_rows
+    check_rows(rows, db)
+    return templates.TemplateResponse("admin_import_review.html", {
+        "request": request, "rows": rows, "fname": fname, "msg": msg,
+        "n_ok": sum(1 for r in rows if not r["issues"]), "n_bad": sum(1 for r in rows if r["issues"]),
+    })
+
+
+@router.post("/admin/import/confirm", response_class=HTMLResponse)
+async def admin_import_confirm(request: Request, db: Session = Depends(get_db)):
+    from app.services.admin_io import IN_FIELDS, OUT_FIELDS, save_admin_rows, check_rows
+    form = await request.form()
+    rows = []
+    for k in range(int(form.get("n") or 0)):
+        sheet = form.get(f"r{k}_sheet")
+        if sheet not in ("in", "out"):
+            continue
+        r = {"sheet": sheet, "row": form.get(f"r{k}_row") or "", "use": form.get(f"r{k}_use") == "1"}
+        for f in (IN_FIELDS if sheet == "in" else OUT_FIELDS):
+            r[f] = (form.get(f"r{k}_{f}") or "").strip()
+        rows.append(r)
+    picked = [r for r in rows if r["use"]]
+    check_rows(picked, db)
+    bad = [r for r in picked if "วันที่ไม่ถูกต้อง" in r["issues"]]
+    if bad:
+        return _import_review(request, db, rows, form.get("fname") or "",
+                              f"ยังมีวันที่ไม่ถูกต้อง {len(bad)} แถว แก้หรือเอาเครื่องหมายเลือกออกก่อนยืนยัน")
+    summary = save_admin_rows(picked, db)
     q = ",".join(f"{k}:{v}" for k, v in summary.items()) or "none"
     return RedirectResponse(f"/admin/import?imported={q}", status_code=303)
 

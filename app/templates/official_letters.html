@@ -1,56 +1,132 @@
 {% extends "base.html" %}
 {% block title %}ออกหนังสือราชการ{% endblock %}
 {% block content %}
-<div class="card">
-  <h1><svg class="icon"><use href="#ic-file"/></svg> ออกหนังสือราชการ (ภายนอก)</h1>
-  <p class="muted" style="margin-top:0;">เลือกแม่แบบเพื่อเติมเรื่อง/เนื้อความให้อัตโนมัติ แล้วแก้ได้ เลขที่ใช้ชุดเดียวกับทะเบียนหนังสือส่ง</p>
+{% include "_admin_ui.html" %}
+<style>
+  .lw-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .lw-form{background:#fff;border-radius:20px;padding:18px 20px;box-shadow:0 1px 3px rgba(30,27,75,.06),0 8px 24px rgba(30,27,75,.05)}
+  .lw-form label{font-weight:700;font-size:14px;margin:10px 0 4px;display:block}
+  .lw-ai{background:linear-gradient(135deg,#fdf4ff,#f5f3ff);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+  .lw-prev{position:sticky;top:90px}
+  .lw-prev .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700;color:#475569}
+  .lw-paper{background:#fff;border-radius:6px;box-shadow:0 10px 30px rgba(30,27,75,.14);padding:36px 40px 40px;font-family:"TH SarabunPSK","Sarabun",sans-serif;font-size:17px;line-height:1.55;color:#111;min-height:640px;overflow-wrap:anywhere}
+  .lw-paper .hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:8px;margin-bottom:10px}
+  .lw-paper .krut{width:60px;height:66px;border-radius:50%;background:radial-gradient(circle,#e2e8f0,#f8fafc);display:grid;place-items:center;font-size:11px;color:#94a3b8;text-align:center}
+  .lw-paper .org{text-align:right;white-space:pre-line}
+  .lw-paper .dt{text-align:center;margin:6px 0 12px}
+  .lw-paper .body p{text-indent:2.5em;margin:0 0 6px}
+  .lw-paper .sig{text-align:center;margin-top:22px;margin-left:40%}
+  .lw-paper .ph{color:#94a3b8}
+  .lw-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+  .lw-acts .r{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+  @media(max-width:1000px){.lw-grid{grid-template-columns:1fr}.lw-prev{position:static}.lw-paper{padding:24px 20px;min-height:0}}
+</style>
 
-  <div class="tipbox">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <b><svg class="icon"><use href="#ic-ai"/></svg> ให้ AI ช่วยเขียน</b>
-      <span id="aiMsg" class="muted" style="font-size:13px;"></span>
-    </div>
-    <p class="muted" style="margin:6px 0;">กรอกข้อมูลสำคัญ แล้วให้ AI ร่างเรื่อง+เนื้อความให้ (ตรวจ/แก้ก่อนบันทึกได้)</p>
-    <div class="row">
-      <div style="flex:2;"><label>ต้องการเขียนเรื่องอะไร</label><input id="ai_subject" placeholder="เช่น ขออนุญาตใช้สนามกีฬาอำเภอจัดกีฬาสี"></div>
-      <div style="flex:2;"><label>ถึงใคร (เรียน)</label><input id="ai_to" placeholder="เช่น นายอำเภอเมืองมหาสารคาม"></div>
-    </div>
-    <label>จุดประสงค์/ประเด็นสำคัญ (ใส่ วัน เวลา สถานที่ จำนวนคน ฯลฯ)</label>
-    <textarea id="ai_points" rows="3" placeholder="เช่น ขอใช้สนามวันที่ 15 ส.ค. 2569 เวลา 08.00-16.00 น. นักเรียน 300 คน จัดกีฬาสีประจำปี"></textarea>
-    <label>รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
-    <input id="ai_detail" placeholder="ข้อมูลอื่นที่อยากให้ AI รู้">
-    <br><br><button type="button" class="btn ai sm" onclick="aiWrite(this)"><span class="sp"><svg class="icon"><use href="#ic-ai"/></svg></span> ให้ AI ช่วยเขียน</button>
-  </div>
-
-  <form method="post" action="/admin/letters">
-    <div class="row">
-      <div style="flex:2;"><label>แม่แบบสำเร็จ</label>
-        <select id="presetSel" onchange="applyPreset()">
-          {% for key, p in presets.items() %}<option value="{{ key }}">{{ p[0] }}</option>{% endfor %}
-        </select>
-      </div>
-      <div><label>เลขที่หนังสือ</label><input name="doc_no" value="{{ sug_no }}" placeholder="เช่น ศธ 04123/45"></div>
-      <div><label>ลงวันที่</label><input name="date" value="{{ today_input }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-    </div>
-    <label>เรื่อง *</label><input name="subject" id="f_subject" required placeholder="เช่น ขอเชิญประชุม...">
-    <label>เรียน *</label><input name="to" required placeholder="เช่น นายอำเภอเมือง / ผู้อำนวยการ...">
-    <div class="row">
-      <div><label>อ้างถึง (ไม่บังคับ)</label><input name="ref"></div>
-      <div><label>สิ่งที่ส่งมาด้วย (ไม่บังคับ)</label><input name="enclosure"></div>
-    </div>
-    <label>เนื้อความ</label>
-    <textarea name="body" id="f_body" rows="7" placeholder="พิมพ์เนื้อความ เว้นบรรทัดว่าง = ย่อหน้าใหม่"></textarea>
-    <div class="row">
-      <div><label>คำลงท้าย</label><input name="closing" value="ขอแสดงความนับถือ"></div>
-      <div><label>ผู้ลงนาม</label><input name="signer_name" list="persons_dl" value="{{ school.director_name }}"></div>
-      <div><label>ตำแหน่ง</label><input name="signer_position" value="{{ 'ผู้อำนวยการ' + school.name if school.name.startswith('โรงเรียน') else 'ผู้อำนวยการโรงเรียน' }}"></div>
-    </div>
-    <datalist id="persons_dl">{% for ps in persons %}<option value="{{ ps.name }}">{% endfor %}</datalist>
-    <br><br><button class="btn" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึกและออกหนังสือ</button>
-  </form>
+<div class="ad-head">
+  <img src="/static/images/home3d/st_out.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
+  <div><div class="t">สร้างหนังสือราชการ</div><div class="s">กรอกด้านซ้าย ดูหน้าตาหนังสือจริงด้านขวาทันที เลขที่ใช้ชุดเดียวกับทะเบียนหนังสือส่ง</div></div>
+  <div class="r"><button type="button" class="btn ai" id="aiOpen"><span class="sp"><svg class="icon"><use href="#ic-ai"/></svg></span> AI ช่วยร่าง</button></div>
 </div>
 
-<div class="card">
+<div class="lw-grid">
+  <div class="lw-form">
+    <div class="lw-ai" id="aiBox" hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <b>✨ AI ช่วยร่างเรื่องและเนื้อความ</b><button type="button" class="ad-x" onclick="document.getElementById('aiBox').hidden=true" aria-label="ปิด">✕</button>
+      </div>
+      <span id="aiMsg" class="muted" style="font-size:13px;"></span>
+      <label>ต้องการเขียนเรื่องอะไร</label><input id="ai_subject" placeholder="เช่น ขออนุญาตใช้สนามกีฬาอำเภอจัดกีฬาสี">
+      <label>ถึงใคร (เรียน)</label><input id="ai_to" placeholder="เช่น นายอำเภอเมืองมหาสารคาม">
+      <label>จุดประสงค์และประเด็นสำคัญ</label>
+      <textarea id="ai_points" rows="3" placeholder="เช่น ขอใช้สนามวันที่ 15 ส.ค. 2569 เวลา 08.00-16.00 น. นักเรียน 300 คน"></textarea>
+      <label>รายละเอียดเพิ่มเติม (ไม่บังคับ)</label><input id="ai_detail">
+      <div style="margin-top:10px;"><button type="button" class="btn ai sm" onclick="aiWrite(this)"><span class="sp"><svg class="icon"><use href="#ic-ai"/></svg></span> ให้ AI ร่าง</button></div>
+    </div>
+
+    <form method="post" action="/admin/letters" id="lwForm">
+      <div class="ad-2" style="margin-top:0;">
+        <div><label>แม่แบบสำเร็จ</label>
+          <select id="presetSel" onchange="applyPreset()">
+            {% for key, p in presets.items() %}<option value="{{ key }}">{{ p[0] }}</option>{% endfor %}
+          </select></div>
+        <div><label>ลงวันที่</label><input name="date" value="{{ today_input }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+      </div>
+      <label>เลขที่หนังสือ</label><input name="doc_no" value="{{ sug_no }}" placeholder="เช่น ศธ 04123/45">
+      <label>เรื่อง *</label><input name="subject" id="f_subject" required placeholder="เช่น ขอเชิญประชุม...">
+      <label>เรียน *</label><input name="to" required placeholder="เช่น นายอำเภอเมือง">
+      <div class="ad-2" style="margin-top:0;">
+        <div><label>อ้างถึง (ไม่บังคับ)</label><input name="ref"></div>
+        <div><label>สิ่งที่ส่งมาด้วย (ไม่บังคับ)</label><input name="enclosure"></div>
+      </div>
+      <label>เนื้อความ</label>
+      <textarea name="body" id="f_body" rows="8" placeholder="พิมพ์เนื้อความ เว้นบรรทัดว่าง = ย่อหน้าใหม่"></textarea>
+      <div class="ad-2" style="margin-top:0;">
+        <div><label>คำลงท้าย</label><input name="closing" value="ขอแสดงความนับถือ"></div>
+        <div><label>ผู้ลงนาม</label><input name="signer_name" list="persons_dl" value="{{ school.director_name }}"></div>
+      </div>
+      <label>ตำแหน่งผู้ลงนาม</label><input name="signer_position" value="{{ 'ผู้อำนวยการ' + school.name if school.name.startswith('โรงเรียน') else 'ผู้อำนวยการโรงเรียน' }}">
+      <input type="hidden" name="preset" id="f_preset">
+      <datalist id="persons_dl">{% for ps in persons %}<option value="{{ ps.name }}">{% endfor %}</datalist>
+      <div class="lw-acts">
+        <a class="btn ghost" href="/admin/outgoing"><svg class="icon"><use href="#ic-arrow-left"/></svg> ย้อนกลับ</a>
+        <div class="r">
+          <button type="button" class="btn gray" id="draftBtn"><svg class="icon"><use href="#ic-save"/></svg> บันทึกร่าง</button>
+          <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-check"/></svg> ยืนยันออกเลขและบันทึก</button>
+        </div>
+      </div>
+      <p class="muted" id="draftMsg" style="font-size:13px; margin:8px 0 0;">ร่างจะเก็บไว้ในเครื่องนี้ ยังไม่ใช้เลขหนังสือ จนกว่าจะกดยืนยันออกเลข</p>
+    </form>
+  </div>
+
+  <div class="lw-prev">
+    <div class="bar"><span>👁 ตัวอย่างหนังสือ</span><small class="muted">ไฟล์ Word จริงจัดหน้าตามแบบราชการ</small></div>
+    <div class="lw-paper" id="lwPaper" aria-live="polite">
+      <div class="hd"><div id="pv_no"></div><div class="krut">ตราครุฑ</div><div class="org">{{ school.name or 'ชื่อโรงเรียน' }}{% if school.address %}
+{{ school.address }}{% endif %}</div></div>
+      <div class="dt" id="pv_date"></div>
+      <div>เรื่อง  <span id="pv_subject"></span></div>
+      <div>เรียน  <span id="pv_to"></span></div>
+      <div id="pv_ref_w">อ้างถึง  <span id="pv_ref"></span></div>
+      <div id="pv_enc_w">สิ่งที่ส่งมาด้วย  <span id="pv_enc"></span></div>
+      <div class="body" id="pv_body" style="margin-top:10px;"></div>
+      <div class="sig"><div id="pv_closing"></div><div style="height:46px;"></div><div>(<span id="pv_signer"></span>)</div><div id="pv_pos"></div></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var F=document.getElementById('lwForm'), KEY='ddoc-letter-draft';
+  var TM=['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  function v(n){ var e=F.elements[n]; return e?e.value.trim():''; }
+  function put(id,t,ph){ var e=document.getElementById(id); e.textContent=t||ph||''; e.classList.toggle('ph',!t); }
+  function thd(s){ var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s||''); return m&&TM[+m[2]]?(+m[1])+' '+TM[+m[2]]+' '+m[3]:s; }
+  window.prev=function(){
+    put('pv_no','ที่ '+(v('doc_no')||'...'));
+    put('pv_date',thd(v('date')),'วัน เดือน ปี');
+    put('pv_subject',v('subject'),'(เรื่อง)'); put('pv_to',v('to'),'(ผู้รับ)');
+    put('pv_ref',v('ref')); document.getElementById('pv_ref_w').hidden=!v('ref');
+    put('pv_enc',v('enclosure')); document.getElementById('pv_enc_w').hidden=!v('enclosure');
+    var b=document.getElementById('pv_body'); b.innerHTML='';
+    var paras=(F.elements['body'].value||'').split(/\n\s*\n|\n/).filter(function(x){return x.trim();});
+    if(!paras.length){ var p=document.createElement('p'); p.className='ph'; p.textContent='(เนื้อความ)'; b.appendChild(p); }
+    paras.forEach(function(x){ var p=document.createElement('p'); p.textContent=x.trim(); b.appendChild(p); });
+    put('pv_closing',v('closing')); put('pv_signer',v('signer_name'),'ชื่อผู้ลงนาม'); put('pv_pos',v('signer_position'));
+  };
+  F.addEventListener('input',prev);
+  document.getElementById('aiOpen').addEventListener('click',function(){ var a=document.getElementById('aiBox'); a.hidden=false; document.getElementById('ai_subject').focus(); });
+  var names=['subject','to','ref','enclosure','body','closing','signer_name','signer_position','date'];
+  document.getElementById('draftBtn').addEventListener('click',function(){
+    var d={}; names.forEach(function(n){ d[n]=F.elements[n].value; });
+    try{ localStorage.setItem(KEY,JSON.stringify(d)); document.getElementById('draftMsg').textContent='✔ บันทึกร่างในเครื่องนี้แล้ว เปิดหน้านี้ครั้งหน้าจะเติมให้อัตโนมัติ'; }
+    catch(e){ document.getElementById('draftMsg').textContent='บันทึกร่างในเครื่องนี้ไม่ได้'; }
+  });
+  F.addEventListener('submit',function(){ try{ localStorage.removeItem(KEY); }catch(e){} });
+  try{ var d=JSON.parse(localStorage.getItem(KEY)||'null'); if(d){ names.forEach(function(n){ if(d[n]!=null) F.elements[n].value=d[n]; });
+    document.getElementById('draftMsg').textContent='เติมร่างที่บันทึกไว้ในเครื่องนี้แล้ว'; } }catch(e){}
+  prev();
+})();
+</script>
+<div class="card" style="margin-top:18px;">
   <h2>หนังสือราชการที่ออกแล้ว</h2>
   {% if rows %}
   <div class="table-wrap"><table>
@@ -89,7 +165,7 @@
       if(d.body){ document.getElementById('f_body').value=d.body; }
       var to=document.getElementById('ai_to').value.trim();
       if(to && !document.querySelector('input[name=to]').value){ document.querySelector('input[name=to]').value=to; }
-      msg.textContent='AI เขียนให้แล้ว - ตรวจ/แก้ด้านล่างก่อนบันทึก';
+      msg.textContent='AI ร่างให้แล้ว ตรวจและแก้ในฟอร์มก่อนบันทึก'; prev();
     }).catch(function(){ btn.disabled=false; msg.textContent='เชื่อมต่อ AI ไม่สำเร็จ'; });
   }
   var PRESETS = {{ presets|tojson }};
@@ -98,8 +174,9 @@
     var p = PRESETS[k]; if(!p) return;
     var subj = document.getElementById('f_subject'), body = document.getElementById('f_body');
     // เติมให้เฉพาะตอนช่องยังว่าง หรือผู้ใช้ยืนยันทับ
-    if(p[1] && (!subj.value || confirm('แทนที่เรื่อง/เนื้อความด้วยแม่แบบนี้?'))){ subj.value = p[1]; body.value = p[2]; }
+    if(p[1] && (!subj.value || confirm('แทนที่เรื่องและเนื้อความด้วยแม่แบบนี้?'))){ subj.value = p[1]; body.value = p[2]; }
     else if(!subj.value){ subj.value = p[1]; body.value = p[2]; }
+    prev();
   }
   document.querySelectorAll('input[data-date]').forEach(function(el){
     el.addEventListener('input', function(){

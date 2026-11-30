@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}ตรวจข้อมูลก่อนนำเข้า{% endblock %}
+{% block content %}
+{% include "_admin_ui.html" %}
+<style>
+  .ir-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .ir-stat{border-radius:18px;padding:14px 18px;box-shadow:0 1px 3px rgba(30,27,75,.06)}
+  .ir-stat .l{font-weight:700}.ir-stat .n{font-size:30px;font-weight:800;line-height:1.1}
+  .ir-tbl{width:100%;border-collapse:separate;border-spacing:0 8px}
+  .ir-tbl th{text-align:left;font-size:13.5px;color:#64748b;padding:0 6px}
+  .ir-tbl td{background:#fff;padding:6px;vertical-align:top}
+  .ir-tbl tr td:first-child{border-radius:12px 0 0 12px}.ir-tbl tr td:last-child{border-radius:0 12px 12px 0}
+  .ir-tbl tr.bad td{background:#fff7ed}
+  .ir-tbl input[type=text]{width:100%;min-width:90px;padding:6px 8px;font-size:14px}
+  .ir-tbl input.err{box-shadow:inset 0 0 0 2px #f87171;background:#fef2f2}
+  .ir-iss{display:flex;gap:4px;flex-wrap:wrap}.ir-iss span{background:#fee2e2;color:#b91c1c;border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:700;white-space:nowrap}
+  .ir-ok{background:#dcfce7;color:#166534;border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:700}
+  .ir-wrap{overflow-x:auto}
+  @media(max-width:700px){.ir-stats{grid-template-columns:1fr 1fr 1fr;gap:8px}.ir-stat{padding:10px}.ir-stat .n{font-size:22px}}
+</style>
+{% set ins = rows|selectattr('sheet','equalto','in')|list %}
+{% set outs = rows|selectattr('sheet','equalto','out')|list %}
+
+<div class="ad-head">
+  <img src="/static/images/home3d/st_in.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
+  <div><div class="t">ตรวจข้อมูลก่อนนำเข้า</div><div class="s">ไฟล์ {{ fname }} ยังไม่บันทึกจนกว่าจะกดยืนยัน</div></div>
+</div>
+{% if msg %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ msg }}</div>{% endif %}
+
+<div class="ir-stats">
+  <div class="ir-stat" style="background:linear-gradient(135deg,#f5f3ff,#fff);"><div class="l">อ่านได้</div><div class="n" style="color:#6d28d9;">{{ rows|length }} <small style="font-size:15px;color:#64748b;">แถว</small></div></div>
+  <div class="ir-stat" style="background:linear-gradient(135deg,#ecfdf5,#fff);"><div class="l">พร้อมนำเข้า</div><div class="n" style="color:#047857;">{{ n_ok }}</div></div>
+  <div class="ir-stat" style="background:linear-gradient(135deg,#fff7ed,#fff);"><div class="l">ต้องตรวจ</div><div class="n" style="color:#c2410c;">{{ n_bad }}</div></div>
+</div>
+
+<form method="post" action="/admin/import/confirm">
+  <input type="hidden" name="n" value="{{ rows|length }}"><input type="hidden" name="fname" value="{{ fname }}">
+  {% for group, label, fields, heads in [(ins,'หนังสือรับ',['recv_no','recv_date','letter_no','letter_date','from_org','to_person','subject','action_note'],['เลขรับ','วันที่รับ','ที่หนังสือ','ลงวันที่','จาก','ถึง','เรื่อง','การปฏิบัติ']),
+                                         (outs,'หนังสือส่ง',['send_no','date','to_org','subject'],['เลขที่ส่ง','ลงวันที่','ถึง','เรื่อง'])] %}
+  {% if group %}
+  <div class="ad-box">
+    <h2 style="margin:0 0 6px;font-size:19px;">{{ label }} {{ group|length }} แถว</h2>
+    <div class="ir-wrap"><table class="ir-tbl">
+      <thead><tr><th>นำเข้า</th><th>แถว</th>{% for h in heads %}<th>{{ h }}</th>{% endfor %}<th>ผลตรวจ</th></tr></thead>
+      <tbody>
+      {% for r in group %}{% set k = rows.index(r) %}
+        <tr class="{{ 'bad' if r.issues }}">
+          <td><input type="hidden" name="r{{ k }}_sheet" value="{{ r.sheet }}"><input type="hidden" name="r{{ k }}_row" value="{{ r.row }}">
+            <input type="checkbox" name="r{{ k }}_use" value="1" aria-label="นำเข้าแถว {{ r.row }}"
+              {{ 'checked' if (r.use if r.use is defined else not (r.issues|select('in',['เลขรับซ้ำกับในระบบ','เลขส่งซ้ำกับในระบบ','เลขซ้ำในไฟล์'])|list)) }}></td>
+          <td class="muted">{{ r.row }}</td>
+          {% for f in fields %}
+          <td><input type="text" name="r{{ k }}_{{ f }}" value="{{ r[f] }}" aria-label="{{ heads[loop.index0] }} แถว {{ r.row }}"
+            class="{{ 'err' if ('date' in f and r[f] and 'วันที่ไม่ถูกต้อง' in r.issues) or (f == 'subject' and not r[f]) }}"
+            {% if 'date' in f %}placeholder="วว/ดด/ปปปป" data-date="1"{% endif %}></td>
+          {% endfor %}
+          <td>{% if r.issues %}<div class="ir-iss">{% for i in r.issues %}<span>{{ i }}</span>{% endfor %}</div>{% else %}<span class="ir-ok">พร้อม</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  {% endif %}
+  {% endfor %}
+  <div class="ad-foot" style="margin-bottom:14px;"><svg class="icon"><use href="#ic-info"/></svg> แถวที่เลขซ้ำจะไม่ถูกเลือกไว้ก่อน แก้ข้อมูลในช่องได้เลย แล้วกดยืนยัน ระบบจะตรวจอีกครั้งก่อนบันทึก</div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a class="btn ghost" href="/admin/import"><svg class="icon"><use href="#ic-arrow-left"/></svg> ยกเลิก เลือกไฟล์ใหม่</a>
+    <button class="btn" style="margin-left:auto;" data-no-floating-save><svg class="icon"><use href="#ic-check"/></svg> ยืนยันนำเข้าแถวที่เลือก</button>
+  </div>
+</form>
+<script>
+  document.querySelectorAll('input[data-date]').forEach(function(el){
+    el.addEventListener('input', function(){
+      var v=this.value.replace(/\D/g,'').slice(0,8), o=v;
+      if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);
+      if(v.length>4)o=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);
+      if(this.value!==o)this.value=o; this.classList.remove('err');
+    });
+  });
+</script>
+{% endblock %}

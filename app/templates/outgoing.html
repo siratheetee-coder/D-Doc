@@ -5,7 +5,7 @@
 {% set err = request.query_params.get('err') %}
 {% set n_sys = items|selectattr('kind', 'equalto', 'sys')|list|length %}
 {% set n_ext = items|selectattr('kind', 'equalto', 'ext')|list|length %}
-<style>@media(min-width:901px){#ogList .ad-card{grid-template-columns:minmax(230px,.8fr) minmax(0,2fr) auto auto}}#ogList .ad-card .no b{white-space:nowrap}</style>
+<style>@media(min-width:901px){ #ogList .ad-card{grid-template-columns:minmax(230px,.8fr) minmax(0,2fr) auto auto}}#ogList .ad-card .no b{white-space:nowrap}</style>
 
 <div class="ad-head">
   <img src="/static/images/home3d/st_out.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
