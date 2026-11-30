@@ -393,7 +393,8 @@ def render_money_register(school, account, txns, opening, fiscal_year, *,
     first[0] = thai_date_short(month[0] if month else datetime(fiscal_year - 544, 10, 1))
     first[2] = (("ยอดยกมาจากเดือนก่อน" if carry else f"ยอดยกมาจากปีงบประมาณ {fiscal_year - 1}") if month
                 else f"ยอดยกมาจากปีงบประมาณ {fiscal_year - 1}")
-    first[3] = _money(running)
+    if month is None:               # รายเดือน: ยอดยกมาอยู่ช่องเงินคงเหลืออย่างเดียว ไม่นับเป็นรับ (ตามแบบทะเบียนคุมรายเดือน)
+        first[3] = _money(running)
     put_bal(first)
     _row(t, first, _MR_W, _MR_ALIGN)
 
@@ -428,16 +429,31 @@ def render_money_register(school, account, txns, opening, fiscal_year, *,
         _row(t, vals, _MR_W, _MR_ALIGN)
 
     _blank_rows(t, max(0, 8 - len(rows)), _MR_W, len(_MR_W))
-    sums = blank_row()
-    sums[3] = _money(float(opening or 0) + total_in)
-    sums[4] = _money(total_debtor)
-    sums[5] = _money(total_exp)
-    sums[6] = _money(total_out)
-    put_bal(sums)
-    _merge_label(_row(t, sums, _MR_W, _MR_ALIGN, bold=True), 0, 2, "รวม")   # วันที่+ที่เอกสาร+รายการ = ช่องเดียว
+    if month is not None:
+        # รายเดือน: 2 แถว "รวมเดือนนี้" (รับ/จ่ายของเดือน) และ "รวมตั้งแต่ต้นปี" (สะสมตั้งแต่ 1 ต.ค.)
+        cum = (carry or {}).get("cum", {"in": 0.0, "debtor": 0.0, "exp": 0.0, "out": 0.0})
+        cum = {"in": cum["in"] + total_in, "debtor": cum["debtor"] + total_debtor,
+               "exp": cum["exp"] + total_exp, "out": cum["out"] + total_out}
+        for label, v in (("รวมเดือนนี้", {"in": total_in, "debtor": total_debtor, "exp": total_exp, "out": total_out}),
+                         ("รวมตั้งแต่ต้นปี", cum)):
+            sums = blank_row()
+            sums[3] = _money(v["in"]) or "0.00"
+            sums[4] = _money(v["debtor"])
+            sums[5] = _money(v["exp"])
+            sums[6] = _money(v["out"]) or "0.00"
+            put_bal(sums)
+            _merge_label(_row(t, sums, _MR_W, _MR_ALIGN, bold=True), 0, 2, label)
+    else:
+        sums = blank_row()
+        sums[3] = _money(float(opening or 0) + total_in)
+        sums[4] = _money(total_debtor)
+        sums[5] = _money(total_exp)
+        sums[6] = _money(total_out)
+        put_bal(sums)
+        _merge_label(_row(t, sums, _MR_W, _MR_ALIGN, bold=True), 0, 2, "รวม")   # วันที่+ที่เอกสาร+รายการ = ช่องเดียว
     _sign_finance(doc, school)
     if month is not None:           # ส่งยอดยกไปให้เดือนถัดไป
-        out = {"running": running, "place": dict(place_bal), "used": set(used)}
+        out = {"running": running, "place": dict(place_bal), "used": set(used), "cum": cum}
         if carry is not None:
             carry.clear()
         else:
