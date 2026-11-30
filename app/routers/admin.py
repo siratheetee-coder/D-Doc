@@ -1505,6 +1505,7 @@ def certificates_page(request: Request, db: Session = Depends(get_db)):
         "cert_no_on": bool(getattr(b, "cert_no_on", 0)), "cert_no_prefix": getattr(b, "cert_no_prefix", "") or "",
         "cert_no_x": getattr(b, "cert_no_x", 50.0), "cert_no_y": getattr(b, "cert_no_y", 85.0),
         "cert_no_size": getattr(b, "cert_no_size", 26),
+        "name_font": getattr(b, "name_font", "") or "semi", "name_align": getattr(b, "name_align", "") or "center",
     } for b in batches if b.bg_image]
     # รายชื่อนักเรียนจากทะเบียนกลาง จัดกลุ่มตามชั้น/ห้อง (เรียงตามลำดับชั้นมาตรฐาน) ให้เลือกในหน้าเกียรติบัตร
     def _lvl_key(s):
@@ -1556,6 +1557,16 @@ async def certificate_bg(file: UploadFile = File(...)):
     return JSONResponse({"file": name, "w": w, "h": h, "url": f"/admin/uploaded/{name}"})
 
 
+@router.post("/admin/certificates/template")
+def certificate_template(db: Session = Depends(get_db), style: str = Form("gold"),
+                         school: str = Form(""), activity: str = Form(""), line: str = Form("")):
+    """แม่แบบสำเร็จ: สร้างรูปพื้นหลังจากชื่อโรงเรียนและกิจกรรม แล้วใช้เหมือนรูปที่อัปโหลด"""
+    from app.services.cert_doc import render_template_bg
+    data = render_template_bg(style, school or (get_school(db).name or ""), activity, line)
+    name = file_upload.save_upload(data, "png")
+    return JSONResponse({"file": name, "w": 1754, "h": 1240, "url": f"/admin/uploaded/{name}"})
+
+
 @router.post("/admin/certificates/names-excel")
 async def certificate_names_excel(file: UploadFile = File(...)):
     """อ่านรายชื่อจาก Excel (คอลัมน์แรก) -> คืนเป็นรายการ"""
@@ -1585,8 +1596,9 @@ def certificate_generate(db: Session = Depends(get_db), title: str = Form(""),
                          name_size: str = Form("48"), name_color: str = Form("#1a1a1a"),
                          cert_no_on: str = Form(""), cert_no_prefix: str = Form(""),
                          cert_no_x: str = Form("50"), cert_no_y: str = Form("85"),
-                         cert_no_size: str = Form("26"), names: str = Form("")):
-    from app.services.cert_doc import render_certificates
+                         cert_no_size: str = Form("26"), names: str = Form(""),
+                         name_font: str = Form("semi"), name_align: str = Form("center")):
+    from app.services.cert_doc import render_certificates, FONT_FILES, ANCHORS
     name_list = [n.strip() for n in (names or "").splitlines() if n.strip()]
     if not bg_image.strip() or not name_list:
         return RedirectResponse("/admin/certificates?err=1", status_code=303)
@@ -1598,6 +1610,8 @@ def certificate_generate(db: Session = Depends(get_db), title: str = Form(""),
         cert_no_on=1 if use_no else 0, cert_no_prefix=(cert_no_prefix or "").strip(),
         cert_no_x=_to_float(cert_no_x, 50.0), cert_no_y=_to_float(cert_no_y, 85.0),
         cert_no_size=_to_int(cert_no_size, 26),
+        name_font=name_font if name_font in FONT_FILES else "semi",
+        name_align=name_align if name_align in ANCHORS else "center",
         names="\n".join(name_list))
     db.add(batch); db.commit(); db.refresh(batch)
     # เลขที่เกียรติบัตร: รันต่อเนื่องต่อโรงเรียน/ปี (ใช้ตัวนับเดียวกับเลขหนังสือ doc_type=certificate)

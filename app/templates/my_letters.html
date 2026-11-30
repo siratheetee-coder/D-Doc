@@ -73,7 +73,7 @@
   {% set f = ((' unack' if not x.ack_at else '') ~ (' report' if need else '') ~ (' back' if t and t.status == 'returned' else '')) %}
   <a class="ml-card" href="/me/letters/{{ x.id }}" data-f="{{ f }}" data-q="{{ ((r.subject or '') ~ ' ' ~ (r.from_org or '') ~ ' ' ~ (r.recv_no|string) ~ ' ' ~ (r.letter_no or ''))|lower }}"
      style="--bar:{{ '#f59e0b' if not x.ack_at else '#ef4444' if t and t.status == 'returned' else '#8b5cf6' if need else '#22c55e' }};">
-    <img src="/static/images/home3d/{{ 'todo' if t else 'letters' }}.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
+    <img src="/static/images/home3d/{{ 't_doc' if t else 'letters' }}.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
     <span class="m"><b>{{ r.subject or 'หนังสือรับ' }}</b>
       <small>🏛 {{ r.from_org or '-' }}</small>
       <small>หนังสือรับ เลขที่ {{ r.recv_no }}/{{ r.calendar_year or '-' }}  เวียนเมื่อ {{ thai_date(r.sent_at) if r.sent_at else '-' }}</small></span>

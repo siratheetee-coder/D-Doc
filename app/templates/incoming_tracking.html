@@ -30,7 +30,7 @@
 </style>
 
 <div class="ad-head">
-  <img src="/static/images/home3d/todo.png" alt="" onerror="this.src='/static/images/home3d/t_check.png'">
+  <img src="/static/images/home3d/t_doc.png" alt="" onerror="this.src='/static/images/home3d/t_check.png'">
   <div><div class="t">ติดตามหนังสือและงาน</div><div class="s">รับทราบหนังสือ และผลการดำเนินงาน แยกจากกัน</div></div>
 </div>
 {% if request.query_params.get('err') %}<div class="alert warn">{{ request.query_params.get('err') }}</div>{% endif %}
@@ -55,7 +55,7 @@
   {% for c in cards %}
   {% set tasks = c.r.recipients|selectattr('task')|list %}
   <article class="tk-row">
-    <img src="/static/images/home3d/{{ 'todo' if tasks else 'letters' }}.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
+    <img src="/static/images/home3d/{{ 't_doc' if tasks else 'letters' }}.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
     <div class="sub"><b>{{ c.r.subject or 'ไม่มีชื่อเรื่อง' }}</b>
       <small>หนังสือรับ เลขที่ {{ c.r.recv_no }}/{{ c.r.calendar_year or 'รอตรวจปี' }}  {{ c.r.from_org or 'ไม่ระบุหน่วยงาน' }}</small>
       <small>📅 เวียนเมื่อ {{ thai_date(c.r.sent_at) if c.r.sent_at else '-' }}{% if tasks %}  👤 ผู้รับผิดชอบ: {{ tasks|map(attribute='name')|join(', ') }}{% endif %}</small></div>

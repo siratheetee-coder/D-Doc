@@ -902,6 +902,8 @@ class CertificateBatch(Base):
     cert_no_x = Column(Float, default=50.0)         # ตำแหน่งเลขที่ (% กว้าง)
     cert_no_y = Column(Float, default=85.0)         # ตำแหน่งเลขที่ (% สูง)
     cert_no_size = Column(Integer, default=26)      # ขนาดฟอนต์เลขที่ (px เทียบความกว้างรูป)
+    name_font = Column(String, default="semi")      # น้ำหนักฟอนต์ชื่อ regular/medium/semi/bold
+    name_align = Column(String, default="center")   # จัดชื่อ center/left/right ที่จุดที่วาง
     created_at = Column(DateTime, default=datetime.now)
 
 

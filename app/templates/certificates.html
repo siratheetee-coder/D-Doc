@@ -1,344 +1,469 @@
 {% extends "base.html" %}
 {% block title %}เกียรติบัตร{% endblock %}
 {% block content %}
+{% include "_admin_ui.html" %}
 <style>
   /* ใช้ฟอนต์ Prompt เดียวกับตอน render จริง เพื่อให้ตัวอย่างตรงกับไฟล์ที่ได้ */
-  @font-face { font-display:swap; font-family:'PromptCert'; src:url('/static/fonts/Prompt-SemiBold.ttf'); font-weight:600; }
   @font-face { font-display:swap; font-family:'PromptCert'; src:url('/static/fonts/Prompt-Regular.ttf'); font-weight:400; }
-  #pvName { font-family:'PromptCert', sans-serif; font-weight:600; }
-  #pvCertNo { font-family:'PromptCert', sans-serif; font-weight:400; }
+  @font-face { font-display:swap; font-family:'PromptCert'; src:url('/static/fonts/Prompt-Medium.ttf'); font-weight:500; }
+  @font-face { font-display:swap; font-family:'PromptCert'; src:url('/static/fonts/Prompt-SemiBold.ttf'); font-weight:600; }
+  @font-face { font-display:swap; font-family:'PromptCert'; src:url('/static/fonts/Prompt-Bold.ttf'); font-weight:700; }
+  #pvName, #pvSub, #pvCertNo { font-family:'PromptCert', sans-serif; }
   #imgBox [data-drag] { pointer-events:auto !important; cursor:grab; touch-action:none; user-select:none; padding:5px; border-radius:4px; }
-  #imgBox [data-drag]:hover, #imgBox [data-drag]:focus-visible { outline:2px dashed #6366f1; background:rgba(99,102,241,.07); }
-  #imgBox [data-drag].dragging { cursor:grabbing; outline:2px solid #6366f1; }
-  .cert-slider { display:flex; gap:10px; align-items:center; margin:8px 0; }
-  .cert-slider input[type=range] { flex:1; min-width:80px; accent-color:#4f46e5; padding:0; }
-  #pvSub  { font-family:'PromptCert', sans-serif; font-weight:400; }
-  /* จอกว้าง: ตัวอย่าง(ซ้าย) ตรึงไว้เห็นตลอด | ตั้งค่า+รายชื่อ(ขวา) เลื่อนได้ */
-  .cert-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+  #imgBox [data-drag]:hover, #imgBox [data-drag]:focus-visible, #imgBox [data-drag].sel { outline:2px dashed #7c3aed; background:rgba(124,58,237,.07); }
+  #imgBox [data-drag].dragging { cursor:grabbing; outline:2px solid #7c3aed; }
+  #imgBox .guide { position:absolute; background:#ec4899; pointer-events:none; display:none; z-index:3; }
+  #guideV { top:0; bottom:0; left:50%; width:1px; } #guideH { left:0; right:0; top:50%; height:1px; }
+  .ct-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+  .ct-steps a { display:flex; align-items:center; gap:10px; background:#fff; border-radius:16px; padding:12px 14px; text-decoration:none; color:#475569; font-weight:700; box-shadow:0 1px 3px rgba(30,27,75,.06); }
+  .ct-steps .n { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:#f1f5f9; flex:none; }
+  .ct-steps a.done .n { background:linear-gradient(135deg,#8b5cf6,#6d28d9); color:#fff; }
+  .ct-steps a.now { box-shadow:inset 0 -3px 0 #7c3aed, 0 1px 3px rgba(30,27,75,.08); color:#1e1b4b; }
+  .cert-layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:18px; align-items:start; }
   .cert-preview { position:sticky; top:74px; }
-  .cert-preview .card { margin-bottom:0; }
+  .ct-box { background:#fff; border-radius:20px; padding:16px 18px; box-shadow:0 1px 3px rgba(30,27,75,.06),0 8px 24px rgba(30,27,75,.05); margin-bottom:16px; }
+  .ct-box > h2 { display:flex; align-items:center; gap:10px; margin:0 0 10px; font-size:18px; }
+  .ct-box > h2 .n { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:#ede9fe; color:#5b21b6; font-size:15px; }
+  .ct-bar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px; font-size:13.5px; }
+  .ct-bar .sp { flex:1; }
+  .ct-chip { border:0; font:inherit; font-size:13.5px; font-weight:700; padding:6px 12px; border-radius:999px; background:#f1f5f9; color:#334155; cursor:pointer; }
+  .ct-chip.on { background:#ede9fe; color:#5b21b6; } .ct-chip:disabled { opacity:.4; cursor:default; }
+  .ct-tool { position:absolute; z-index:5; display:none; gap:4px; align-items:center; background:#1e1b4b; color:#fff; border-radius:12px; padding:5px 6px; box-shadow:0 8px 24px rgba(30,27,75,.3); white-space:nowrap; transform:translate(-50%,-100%); }
+  .ct-tool button, .ct-tool select { border:0; background:rgba(255,255,255,.12); color:#fff; font:inherit; font-size:13px; font-weight:700; border-radius:8px; padding:4px 8px; cursor:pointer; height:30px; }
+  .ct-tool select option { color:#111; }
+  .ct-tool button.on { background:#a78bfa; }
+  .ct-tool input[type=color] { width:30px; height:30px; padding:0; border:0; border-radius:8px; background:none; cursor:pointer; }
+  .ct-tool .sz { min-width:30px; text-align:center; font-size:13px; }
+  .ct-warn { background:linear-gradient(135deg,#fff7ed,#fffbeb); color:#9a3412; border-radius:12px; padding:9px 12px; font-size:14px; margin-top:8px; }
+  .ct-tpl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:6px 0 10px; }
+  .ct-tpl button { border:0; border-radius:12px; padding:12px 6px; font:inherit; font-weight:700; cursor:pointer; box-shadow:inset 0 0 0 3px transparent; }
+  .ct-tpl button.on { box-shadow:inset 0 0 0 3px #7c3aed; }
+  .ct-modal { position:fixed; inset:0; background:rgba(15,23,42,.6); z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .ct-modal .in { background:#fff; border-radius:20px; padding:18px; width:min(1000px,100%); max-height:94vh; overflow:auto; }
+  .ct-modal canvas { width:100%; height:auto; border-radius:8px; box-shadow:0 6px 20px rgba(30,27,75,.15); display:block; }
+  .ct-modal .nav { display:flex; align-items:center; gap:10px; justify-content:center; margin:10px 0; font-weight:700; }
+  .ct-draft { display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:linear-gradient(135deg,#f5f3ff,#eff6ff); border-radius:14px; padding:10px 14px; margin-bottom:14px; }
   @media (max-width:1000px) { .cert-layout { grid-template-columns:1fr; } .cert-preview { position:static; } }
+  @media (max-width:640px) { .ct-steps { grid-template-columns:1fr 1fr; } .ct-steps a { padding:9px 10px; font-size:14px; } }
 </style>
-<div class="card">
-  <h1><svg class="icon"><use href="#ic-ai"/></svg> ออกเกียรติบัตร (อัปโหลดพื้นหลัง + พิมพ์ชื่อทับ)</h1>
-  <p class="muted" style="margin-top:0;">อัปโหลดรูปเกียรติบัตรของคุณ → ลากชื่อบนรูปเพื่อจัดตำแหน่ง → ใส่รายชื่อ (วางหรืออัป Excel) → ได้ PDF หลายหน้า (1 คน/หน้า)</p>
-  {% if request.query_params.get('err') %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> ต้องอัปโหลดพื้นหลังและใส่รายชื่ออย่างน้อย 1 ชื่อ</div>{% endif %}
-</div>
 
-<form method="post" action="/admin/certificates" onsubmit="return onGen(this)">
+<div class="ad-head">
+  <img src="/static/images/home3d/mod_admin.png" alt="" onerror="this.src='/static/images/home3d/letters.png'">
+  <div><div class="t">ออกเกียรติบัตร</div><div class="s">พื้นหลัง จัดตำแหน่งชื่อ ใส่รายชื่อ แล้วตรวจก่อนส่งออก PDF (1 คนต่อหน้า)</div></div>
+</div>
+{% if request.query_params.get('err') %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> ต้องมีพื้นหลังและใส่รายชื่ออย่างน้อย 1 ชื่อ</div>{% endif %}
+<div class="ct-draft" id="draftBar" hidden><span>📝 มีร่างเกียรติบัตรที่ยังไม่ได้ส่งออก บันทึกไว้ในเครื่องนี้</span>
+  <button type="button" class="btn sm" id="draftUse">ใช้ร่างนี้ต่อ</button><button type="button" class="btn sm gray" id="draftDrop">ทิ้งร่าง</button></div>
+
+<nav class="ct-steps" aria-label="ขั้นตอน">
+  <a href="#st1" id="s1"><span class="n">1</span> พื้นหลัง</a>
+  <a href="#st2" id="s2"><span class="n">2</span> จัดตำแหน่ง</a>
+  <a href="#st3" id="s3"><span class="n">3</span> รายชื่อ</a>
+  <a href="#st4" id="s4"><span class="n">4</span> ตรวจและส่งออก</a>
+</nav>
+
+<form method="post" action="/admin/certificates" id="certForm" onsubmit="return onGen(this)">
   <input type="hidden" name="bg_image" id="bg_image">
   <input type="hidden" name="name_x" id="name_x" value="50">
   <input type="hidden" name="name_y" id="name_y" value="45">
   <input type="hidden" name="cert_no_x" id="cert_no_x" value="50">
   <input type="hidden" name="cert_no_y" id="cert_no_y" value="85">
+  <input type="hidden" name="name_font" id="name_font" value="semi">
+  <input type="hidden" name="name_align" id="name_align" value="center">
 
   <div class="cert-layout">
-    <!-- ซ้าย: ตัวอย่าง (ตรึงไว้เห็นตลอดขณะปรับค่าทางขวา) -->
     <div class="cert-preview">
-      <div class="card">
-        <h2><svg class="icon"><use href="#ic-file"/></svg> ตัวอย่างเกียรติบัตร</h2>
-        <p class="muted" id="pvEmpty" style="margin:0;">อัปโหลดรูปพื้นหลังทางขวา แล้วตัวอย่างจะแสดงตรงนี้ ปรับขนาด/สีฟอนต์และพิมพ์รายชื่อได้โดยไม่ต้องเลื่อนขึ้นมาดู</p>
+      <div class="ct-box">
+        <div class="ct-bar">
+          <b>👁 ตัวอย่าง</b>
+          <button type="button" class="ct-chip on" data-show="first">ชื่อแรก</button>
+          <button type="button" class="ct-chip" data-show="short">ชื่อสั้นสุด</button>
+          <button type="button" class="ct-chip" data-show="long">ชื่อยาวสุด</button>
+          <span class="sp"></span>
+          <button type="button" class="ct-chip" id="undoBtn" title="ย้อนกลับ (Ctrl+Z)" disabled>↶ ย้อน</button>
+          <button type="button" class="ct-chip" id="redoBtn" title="ทำซ้ำ (Ctrl+Y)" disabled>↷ ทำซ้ำ</button>
+        </div>
+        <p class="muted" id="pvEmpty" style="margin:0;">เลือกพื้นหลังที่ขั้นที่ 1 แล้วตัวอย่างจะแสดงตรงนี้</p>
         <div id="previewWrap" style="display:none;">
-          <div style="margin:0 0 6px; display:flex; gap:7px; align-items:center; flex-wrap:wrap; font-size:13px;">
-            <b>เลือกข้อความ:</b>
-            <button type="button" class="btn sm" id="modeName" onclick="setPlaceMode('name')">ชื่อ + ข้อความเสริม</button>
-            <button type="button" class="btn sm gray" id="modeCert" onclick="setPlaceMode('cert')" style="display:none;">เลขที่เกียรติบัตร</button>
+          <div id="imgBox" style="position:relative; display:inline-block; max-width:100%; cursor:crosshair; border-radius:6px; overflow:visible;">
+            <img id="bgImg" draggable="false" alt="พื้นหลังเกียรติบัตร" style="display:block; max-width:100%; height:auto; border-radius:6px;" onclick="placeName(event)">
+            <div class="guide" id="guideV"></div><div class="guide" id="guideH"></div>
+            <div id="pvName" data-drag="name" tabindex="0" role="button" aria-label="ชื่อ คลิกเพื่อแก้รูปแบบ ลากเพื่อย้าย หรือใช้ปุ่มลูกศร" style="position:absolute; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; line-height:1;"></div>
+            <div id="pvSub" data-drag="name" tabindex="-1" style="position:absolute; transform:translate(-50%,-50%); text-align:center; white-space:pre; line-height:1; font-weight:400;"></div>
+            <div id="pvCertNo" data-drag="cert" tabindex="0" role="button" aria-label="เลขที่เกียรติบัตร ลากเพื่อย้าย" style="position:absolute; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; line-height:1; display:none; font-weight:400;"></div>
+            <div class="ct-tool" id="tool" role="toolbar" aria-label="รูปแบบข้อความ">
+              <button type="button" data-t="size-" aria-label="เล็กลง">A−</button><span class="sz" id="toolSize">48</span><button type="button" data-t="size+" aria-label="ใหญ่ขึ้น">A+</button>
+              <input type="color" id="toolColor" aria-label="สีข้อความ" value="#1a1a1a">
+              <select id="toolFont" aria-label="ความหนาตัวอักษร"><option value="regular">ปกติ</option><option value="medium">กลาง</option><option value="semi">หนา</option><option value="bold">หนามาก</option></select>
+              <span id="toolAlign"><button type="button" data-a="left" aria-label="ชิดซ้าย">⬅</button><button type="button" data-a="center" aria-label="กึ่งกลาง">⬌</button><button type="button" data-a="right" aria-label="ชิดขวา">➡</button></span>
+              <button type="button" data-t="center" title="วางกึ่งกลางแนวนอน">กลางหน้า</button>
+            </div>
           </div>
-          <div class="cert-slider"><label for="liveSize" id="liveSizeLabel">ขนาดชื่อ</label><input id="liveSize" type="range" min="10" max="120" value="48" oninput="setLiveSize(this.value)"><output id="liveSizeValue" for="liveSize">48</output></div>
-          <div id="imgBox" style="position:relative; display:inline-block; max-width:100%; cursor:crosshair; border:1px solid var(--border);">
-            <img id="bgImg" draggable="false" style="display:block; max-width:100%; height:auto;" onclick="placeName(event)">
-            <div id="pvName" data-drag="name" tabindex="0" role="button" aria-label="ลากตำแหน่งชื่อ หรือใช้ปุ่มลูกศร" style="position:absolute; transform:translate(-50%,-50%); text-align:center; pointer-events:none; white-space:nowrap; line-height:1;"></div>
-            <div id="pvSub" data-drag="name" tabindex="0" role="button" aria-label="ลากชื่อพร้อมข้อความเสริม หรือใช้ปุ่มลูกศร" style="position:absolute; transform:translate(-50%,-50%); text-align:center; pointer-events:none; white-space:pre; line-height:1;"></div>
-            <div id="pvCertNo" data-drag="cert" tabindex="0" role="button" aria-label="ลากตำแหน่งเลขที่ หรือใช้ปุ่มลูกศร" style="position:absolute; transform:translate(-50%,-50%); text-align:center; pointer-events:none; white-space:nowrap; line-height:1; display:none;"></div>
-            <div id="marker" style="position:absolute; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:#e11; box-shadow:0 0 0 2px #fff; left:50%; top:45%; pointer-events:none;"></div>
-            <div id="markerCert" style="position:absolute; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:#2563eb; box-shadow:0 0 0 2px #fff; left:50%; top:85%; pointer-events:none; display:none;"></div>
-          </div>
-          <p class="muted" style="margin:6px 0 0; font-size:13px;">ลากข้อความเพื่อย้าย เลื่อนแถบเพื่อปรับขนาดทันที ใช้ปุ่มลูกศรขยับละเอียด (Shift เพื่อขยับเร็ว) ข้อความเสริมเคลื่อนตามชื่อ</p>
+          <p class="muted" style="margin:6px 0 0; font-size:13px;">คลิกข้อความเพื่อแก้ขนาด สี ตัวอักษร และการจัดวาง ลากเพื่อย้าย เส้นชมพูขึ้นเมื่อตรงกลางหน้า ใช้ลูกศรขยับละเอียด</p>
+          <div class="ct-warn" id="ovWarn" hidden></div>
         </div>
       </div>
     </div>
 
-    <!-- ขวา: ตั้งค่า + รายชื่อ -->
     <div class="cert-controls">
-      <div class="card">
-        <h2>ชื่อชุดเกียรติบัตร</h2>
-        <input name="title" id="f_title" placeholder="เช่น เกียรติบัตรกีฬาสี 2569 (ตั้งชื่อไว้เรียกใช้ทีหลัง)">
+      <div class="ct-box" id="st1">
+        <h2><span class="n">1</span> พื้นหลังเกียรติบัตร</h2>
+        <div class="ad-tabs" style="margin-bottom:10px;">
+          <button type="button" class="on" data-bgtab="up">อัปโหลดรูปเอง</button>
+          <button type="button" data-bgtab="tpl">แม่แบบสำเร็จ</button>
+          {% if saved %}<button type="button" data-bgtab="saved">ชุดที่บันทึกไว้ <b>{{ saved|length }}</b></button>{% endif %}
+        </div>
+        <div data-bgpane="up">
+          <input type="file" accept="image/*" onchange="bgUpload(this)" aria-label="รูปพื้นหลัง">
+        </div>
+        <div data-bgpane="tpl" hidden>
+          <div class="ct-tpl" id="tplStyles">
+            <button type="button" class="on" data-style="gold" style="background:#fffaf0; color:#7a5a00;">ทอง</button>
+            <button type="button" data-style="blue" style="background:#f5f9ff; color:#1e3a8a;">น้ำเงิน</button>
+            <button type="button" data-style="green" style="background:#f6fff8; color:#14532d;">เขียว</button>
+          </div>
+          <label>ชื่อโรงเรียน</label><input id="tplSchool" value="{{ school.name or '' }}">
+          <label>ชื่อกิจกรรม</label><input id="tplAct" placeholder="เช่น ได้รับรางวัลชนะเลิศการแข่งขันกีฬาสี ประจำปี 2569">
+          <label>บรรทัดเพิ่ม (ไม่บังคับ)</label><input id="tplLine" placeholder="เช่น ให้ไว้ ณ วันที่ 15 สิงหาคม 2569">
+          <div style="margin-top:10px;"><button type="button" class="btn sm" onclick="makeTemplate(this)">สร้างพื้นหลังจากแม่แบบ</button></div>
+        </div>
         {% if saved %}
-        <label style="margin-top:10px; display:block;">หรือเลือกชุดที่บันทึกไว้ (โหลดพื้นหลัง+ตำแหน่ง+รูปแบบ)</label>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+        <div data-bgpane="saved" hidden style="display:flex; gap:8px; flex-wrap:wrap;">
           {% for b in saved %}
-          <span style="display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden;">
+          <span style="display:inline-flex; border-radius:10px; overflow:hidden; background:#f1f5f9;">
             <button type="button" class="btn sm gray" style="border:none; border-radius:0;" onclick='loadBatch({{ b|tojson }})'><svg class="icon"><use href="#ic-file"/></svg> {{ b.title }}</button>
-            <button type="button" class="btn sm gray" style="border:none; border-radius:0; border-left:1px solid var(--border); color:#dc2626; padding:5px 9px;" title="ลบชุดนี้" onclick='deleteBatch({{ b.id }}, {{ b.title|tojson }})'>✕</button>
+            <button type="button" class="btn sm gray" style="border:none; border-radius:0; color:#dc2626; padding:5px 9px;" title="ลบชุดนี้" onclick='deleteBatch({{ b.id }}, {{ b.title|tojson }})'>✕</button>
           </span>
           {% endfor %}
         </div>
         {% endif %}
+        <span id="bgMsg" class="muted" style="display:block; margin-top:8px; font-size:13px;"></span>
       </div>
 
-      <div class="card">
-        <h2>1) รูปพื้นหลังเกียรติบัตร</h2>
-        <input type="file" accept="image/*" onchange="bgUpload(this)"
-               style="padding:6px; border:1px solid #cbd5e1; border-radius:8px; background:#fff;">
-        <span id="bgMsg" class="muted" style="margin-left:8px; font-size:13px;"></span>
-      </div>
-
-      <div class="card" id="optCard" style="display:none;">
-        <h2>2) รูปแบบชื่อ + ข้อความเสริม</h2>
-        <div class="row">
-          <div><label>ขนาดชื่อ</label><input name="name_size" id="name_size" type="number" min="10" max="120" value="48" oninput="preview()"></div>
-          <div><label>สีชื่อ</label><input name="name_color" id="name_color" type="color" value="#1a1a1a" oninput="preview()" style="height:42px; padding:4px;"></div>
-          <div style="flex:2;"><label>ข้อความเสริมใต้ชื่อ (ไม่บังคับ)</label><input name="sub_text" id="f_sub" placeholder="เช่น ได้รับรางวัลชนะเลิศ..." oninput="preview()"></div>
+      <div class="ct-box" id="st2">
+        <h2><span class="n">2</span> จัดตำแหน่งและรูปแบบ</h2>
+        <div class="ad-2" style="margin-top:0;">
+          <div><label>ขนาดชื่อ</label><input name="name_size" id="name_size" type="number" min="10" max="120" value="48" oninput="preview(); remember()"></div>
+          <div><label>สีชื่อ</label><input name="name_color" id="name_color" type="color" value="#1a1a1a" oninput="preview(); remember()" style="height:42px; padding:4px;"></div>
         </div>
-        <div style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
+        <label>ข้อความเสริมใต้ชื่อ (ไม่บังคับ)</label><input name="sub_text" id="f_sub" placeholder="เช่น ได้รับรางวัลชนะเลิศ..." oninput="preview(); remember()">
+        <div style="margin-top:12px;">
           <label style="display:inline-flex; align-items:center; gap:7px; font-weight:600; cursor:pointer; margin:0;">
-            <input type="checkbox" name="cert_no_on" id="cert_no_on" value="1" style="width:auto;" onchange="toggleCertNo()"> ใส่เลขที่เกียรติบัตร (รันอัตโนมัติ)
+            <input type="checkbox" name="cert_no_on" id="cert_no_on" value="1" style="width:auto;" onchange="toggleCertNo(); remember()"> ใส่เลขที่เกียรติบัตร (รันอัตโนมัติ)
           </label>
-          <div id="certNoOpts" style="display:none; margin-top:8px;" class="row">
-            <div><label>คำนำหน้าเลข</label><input name="cert_no_prefix" id="cert_no_prefix" placeholder="เช่น กช." oninput="preview()" style="width:120px;"></div>
-            <div><label>ขนาดเลข</label><input name="cert_no_size" id="cert_no_size" type="number" min="8" max="80" value="26" oninput="preview()" style="width:90px;"></div>
-            <div style="flex:2; display:flex; align-items:flex-end;"><span class="muted" style="font-size:13px;">รันต่อเนื่องทั้งโรงเรียนต่อปี เช่น <b>กช.0001/2569</b> กดปุ่ม "ตำแหน่งเลขที่" ด้านซ้ายแล้วคลิกบนรูปเพื่อวาง</span></div>
+          <div id="certNoOpts" style="display:none; margin-top:8px;" class="ad-2">
+            <div><label>คำนำหน้าเลข</label><input name="cert_no_prefix" id="cert_no_prefix" placeholder="เช่น กช." oninput="preview(); remember()"></div>
+            <div><label>ขนาดเลข</label><input name="cert_no_size" id="cert_no_size" type="number" min="8" max="80" value="26" oninput="preview(); remember()"></div>
           </div>
+          <p class="muted" id="certNoTip" style="display:none; font-size:13px; margin:6px 0 0;">รันต่อเนื่องทั้งโรงเรียนต่อปี เช่น <b>กช.0001/2569</b> ลากเลขบนรูปเพื่อวางตำแหน่ง</p>
         </div>
       </div>
 
-      <div class="card">
-        <h2>3) รายชื่อ <span class="muted" style="font-size:14px;">(1 ชื่อ/บรรทัด)</span>
-          <span id="nameCount" style="font-size:14px; color:var(--brand,#2563eb); font-weight:600;">0 ชื่อ</span></h2>
-        <!-- ดึงรายชื่อจากทะเบียนกลาง: เลือกชั้น/ห้อง แล้วติ๊กเลือกนักเรียน -->
-        <div style="border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:10px; background:#f8fafc;">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn sm gray" onclick="toggleRegPick()"><svg class="icon"><use href="#ic-users"/></svg> ดึงจากทะเบียนกลาง</button>
-            <span class="muted" style="font-size:13px;">เลือกชั้น/ห้อง แล้วติ๊กรายชื่อที่ต้องการ</span>
-          </div>
-          <div id="regPickBox" style="display:none; margin-top:10px;">
-            {% if class_list %}
-            <label style="margin-top:0;">ชั้น/ห้อง</label>
-            <select id="regClass" onchange="renderRegStudents()" style="max-width:280px;">
-              <option value="">- เลือกชั้น/ห้อง -</option>
-              {% for c in class_list %}<option value="{{ loop.index0 }}">{{ c.label }} ({{ c.names|length }} คน)</option>{% endfor %}
-            </select>
-            <div id="regStudents" style="margin-top:10px;"></div>
-            {% else %}
-            <p class="muted" style="margin:0;">ยังไม่มีนักเรียนในทะเบียนกลาง เพิ่มได้ที่เมนู "ทะเบียนนักเรียน"</p>
-            {% endif %}
-          </div>
-        </div>
-        <div style="margin-bottom:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <label class="btn gray sm" style="cursor:pointer;">
-            <svg class="icon"><use href="#ic-upload"/></svg> อัปโหลดรายชื่อจาก Excel
+      <div class="ct-box" id="st3">
+        <h2><span class="n">3</span> รายชื่อ <span class="muted" style="font-size:14px; font-weight:500;">(1 ชื่อต่อบรรทัด)</span>
+          <span id="nameCount" style="font-size:14px; color:#6d28d9; margin-left:auto;">0 ชื่อ</span></h2>
+        <label style="display:block; margin-top:0;">ชื่อชุดเกียรติบัตร</label>
+        <input name="title" id="f_title" placeholder="เช่น เกียรติบัตรกีฬาสี 2569 (ตั้งชื่อไว้เรียกใช้ทีหลัง)" oninput="remember()">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:10px 0;">
+          <button type="button" class="btn sm gray" onclick="toggleRegPick()"><svg class="icon"><use href="#ic-users"/></svg> ดึงจากทะเบียนนักเรียน</button>
+          <label class="btn gray sm" style="cursor:pointer; margin:0;">
+            <svg class="icon"><use href="#ic-upload"/></svg> จาก Excel
             <input type="file" accept=".xlsx" style="display:none;" onchange="excelUpload(this)">
           </label>
           <span id="xlMsg" class="muted" style="font-size:13px;"></span>
-          <button type="button" class="btn sm gray" style="margin-left:auto; color:#dc2626;" onclick="clearNames()"><svg class="icon"><use href="#ic-trash"/></svg> ล้างรายชื่อทั้งหมด</button>
+          <button type="button" class="btn sm gray" style="margin-left:auto; color:#dc2626;" onclick="clearNames()"><svg class="icon"><use href="#ic-trash"/></svg> ล้าง</button>
         </div>
-        <textarea name="names" id="names" rows="8" oninput="onNamesInput()" placeholder="นายสมชาย ใจดี&#10;นางสาวสมหญิง รักเรียน&#10;..."></textarea>
-        <br><br><button class="btn green" type="submit" id="genBtn"><svg class="icon"><use href="#ic-download"/></svg> ออกเกียรติบัตร (PDF)</button>
+        <div id="regPickBox" style="display:none; margin-bottom:10px; background:#f8fafc; border-radius:12px; padding:10px 12px;">
+          {% if class_list %}
+          <label style="margin-top:0;">ชั้นและห้อง</label>
+          <select id="regClass" onchange="renderRegStudents()" style="max-width:280px;">
+            <option value="">- เลือกชั้นและห้อง -</option>
+            {% for c in class_list %}<option value="{{ loop.index0 }}">{{ c.label }} ({{ c.names|length }} คน)</option>{% endfor %}
+          </select>
+          <div id="regStudents" style="margin-top:10px;"></div>
+          {% else %}
+          <p class="muted" style="margin:0;">ยังไม่มีนักเรียนในทะเบียนกลาง เพิ่มได้ที่เมนู "ทะเบียนนักเรียน"</p>
+          {% endif %}
+        </div>
+        <textarea name="names" id="names" rows="8" oninput="onNamesInput()" placeholder="นายสมชาย ใจดี&#10;นางสาวสมหญิง รักเรียน&#10;..." aria-label="รายชื่อ"></textarea>
+      </div>
+
+      <div class="ct-box" id="st4">
+        <h2><span class="n">4</span> ตรวจและส่งออก</h2>
+        <p class="muted" style="margin:0 0 10px;" id="sumLine">ยังไม่มีพื้นหลังหรือรายชื่อ</p>
+        <button class="btn" type="button" id="genBtn" onclick="openReview()"><svg class="icon"><use href="#ic-check"/></svg> ตรวจก่อนส่งออก PDF</button>
       </div>
     </div>
   </div>
 </form>
 
+<div class="ct-modal" id="review" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+  <div class="in">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <h2 id="rvTitle" style="margin:0; font-size:20px;">ตรวจก่อนส่งออก</h2>
+      <span class="pill" id="rvCount" style="background:#ede9fe; color:#5b21b6; border-radius:999px; padding:4px 12px; font-weight:700;"></span>
+      <button type="button" class="ad-x" style="margin-left:auto;" onclick="closeReview()" aria-label="ปิด">✕</button>
+    </div>
+    <div class="nav"><button type="button" class="ct-chip" onclick="rvGo(-1)" aria-label="ใบก่อนหน้า">‹</button><span id="rvPos"></span><button type="button" class="ct-chip" onclick="rvGo(1)" aria-label="ใบถัดไป">›</button></div>
+    <canvas id="rvCanvas"></canvas>
+    <div class="ct-warn" id="rvWarn" hidden></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+      <button type="button" class="btn ghost" onclick="closeReview()">กลับไปแก้ไข</button>
+      <button type="button" class="btn green" style="margin-left:auto;" id="rvGo" onclick="doExport()"><svg class="icon"><use href="#ic-download"/></svg> ยืนยันส่งออก PDF</button>
+    </div>
+  </div>
+</div>
+
 <script>
+  var $ = function(id){ return document.getElementById(id); };
+  var WEIGHT = {regular:400, medium:500, semi:600, bold:700};
+  var placeMode = 'name', showWhich = 'first', selected = null;
+
+  /* ---------- พื้นหลัง ---------- */
+  function setBg(file, url, msg){
+    $('bg_image').value = file; $('bgImg').src = url;
+    $('previewWrap').style.display = 'block'; $('pvEmpty').style.display = 'none';
+    $('bgMsg').textContent = msg || ''; setTimeout(function(){ preview(); remember(); }, 200);
+  }
   function bgUpload(input){
     if(!input.files || !input.files[0]) return;
-    var msg = document.getElementById('bgMsg'); msg.innerHTML = '<span class="spin"></span> กำลังอัปโหลด...';
+    var msg = $('bgMsg'); msg.innerHTML = '<span class="spin"></span> กำลังอัปโหลด...';
     var fd = new FormData(); fd.append('file', input.files[0]);
     fetch('/admin/certificates/bg', {method:'POST', body:fd}).then(function(r){return r.json();}).then(function(d){
       if(d.error){ msg.textContent = d.error; return; }
-      document.getElementById('bg_image').value = d.file;
-      document.getElementById('bgImg').src = d.url;
-      document.getElementById('previewWrap').style.display = 'block';
-      var e = document.getElementById('pvEmpty'); if(e) e.style.display = 'none';
-      document.getElementById('optCard').style.display = 'block';
-      msg.textContent = 'อัปโหลดแล้ว - ลากชื่อบนรูปเพื่อจัดตำแหน่ง';
-      setTimeout(preview, 200);
+      setBg(d.file, d.url, 'อัปโหลดแล้ว ลากชื่อบนรูปเพื่อจัดตำแหน่ง');
     }).catch(function(){ msg.textContent = 'อัปโหลดไม่สำเร็จ'; });
   }
-  var placeMode = 'name';
-  function setPlaceMode(m){
-    placeMode = m;
-    syncLiveSize();
-    document.getElementById('modeName').className = 'btn sm' + (m==='name' ? '' : ' gray');
-    document.getElementById('modeCert').className = 'btn sm' + (m==='cert' ? '' : ' gray');
+  var tplStyle = 'gold';
+  document.querySelectorAll('#tplStyles button').forEach(function(b){ b.addEventListener('click', function(){ tplStyle = b.dataset.style;
+    document.querySelectorAll('#tplStyles button').forEach(function(x){ x.classList.toggle('on', x===b); }); }); });
+  function makeTemplate(btn){
+    var fd = new FormData(); fd.append('style', tplStyle); fd.append('school', $('tplSchool').value); fd.append('activity', $('tplAct').value); fd.append('line', $('tplLine').value);
+    btn.disabled = true; $('bgMsg').innerHTML = '<span class="spin"></span> กำลังสร้างพื้นหลัง...';
+    fetch('/admin/certificates/template', {method:'POST', body:fd}).then(function(r){return r.json();}).then(function(d){
+      btn.disabled = false;
+      $('name_x').value = 50; $('name_y').value = 44.5; $('name_size').value = 40; $('name_color').value = '#1e1b4b';
+      setBg(d.file, d.url, 'สร้างพื้นหลังแล้ว ชื่อจะวางบนเส้นกลางหน้า แก้ข้อความแม่แบบแล้วกดสร้างใหม่ได้');
+    }).catch(function(){ btn.disabled = false; $('bgMsg').textContent = 'สร้างพื้นหลังไม่สำเร็จ'; });
   }
+  document.querySelectorAll('[data-bgtab]').forEach(function(b){ b.addEventListener('click', function(){
+    document.querySelectorAll('[data-bgtab]').forEach(function(x){ x.classList.toggle('on', x===b); });
+    document.querySelectorAll('[data-bgpane]').forEach(function(p){ p.hidden = p.dataset.bgpane !== b.dataset.bgtab; }); }); });
+
+  /* ---------- เลขที่ ---------- */
   function toggleCertNo(){
-    var on = document.getElementById('cert_no_on').checked;
-    document.getElementById('certNoOpts').style.display = on ? '' : 'none';
-    document.getElementById('modeCert').style.display = on ? '' : 'none';
-    if(!on && placeMode === 'cert') setPlaceMode('name');
+    var on = $('cert_no_on').checked;
+    $('certNoOpts').style.display = on ? '' : 'none'; $('certNoTip').style.display = on ? '' : 'none';
+    if(!on && placeMode === 'cert') select('name');
     preview();
   }
+
+  /* ---------- วางตำแหน่ง ---------- */
   function placeName(ev){
-    var img = document.getElementById('bgImg');
-    var rect = img.getBoundingClientRect();
-    var px = (ev.clientX - rect.left) / rect.width * 100;
-    var py = (ev.clientY - rect.top) / rect.height * 100;
-    if(placeMode === 'cert'){
-      document.getElementById('cert_no_x').value = px.toFixed(1);
-      document.getElementById('cert_no_y').value = py.toFixed(1);
-    } else {
-      document.getElementById('name_x').value = px.toFixed(1);
-      document.getElementById('name_y').value = py.toFixed(1);
-    }
+    var rect = $('bgImg').getBoundingClientRect();
+    moveText(placeMode, (ev.clientX - rect.left) / rect.width * 100, (ev.clientY - rect.top) / rect.height * 100, false);
+    remember(); select(placeMode);
+  }
+  function coordinate(id,fallback){ var v=parseFloat($(id).value); return isFinite(v)?v:fallback; }
+  function moveText(mode, x, y, snap){
+    var prefix = mode==='cert' ? 'cert_no' : 'name', gv = false, gh = false;
+    if(snap){ if(Math.abs(x-50) < 1.2){ x = 50; gv = true; } if(Math.abs(y-50) < 1.2){ y = 50; gh = true; } }
+    $('guideV').style.display = gv ? 'block' : 'none'; $('guideH').style.display = gh ? 'block' : 'none';
+    $(prefix+'_x').value = Math.max(0,Math.min(100,x)).toFixed(2);
+    $(prefix+'_y').value = Math.max(0,Math.min(100,y)).toFixed(2);
     preview();
   }
-  function coordinate(id,fallback){const v=parseFloat(document.getElementById(id).value);return Number.isFinite(v)?v:fallback;}
-  function syncLiveSize(){
-    const field=document.getElementById(placeMode==='cert'?'cert_no_size':'name_size');
-    const slider=document.getElementById('liveSize');slider.min=field.min;slider.max=field.max;slider.value=field.value;
-    document.getElementById('liveSizeLabel').textContent=placeMode==='cert'?'ขนาดเลขที่':'ขนาดชื่อ';
-    document.getElementById('liveSizeValue').value=field.value;
-  }
-  function setLiveSize(value){document.getElementById(placeMode==='cert'?'cert_no_size':'name_size').value=value;preview();}
-  function moveText(mode,x,y){
-    const prefix=mode==='cert'?'cert_no':'name';
-    document.getElementById(prefix+'_x').value=Math.max(0,Math.min(100,x)).toFixed(2);
-    document.getElementById(prefix+'_y').value=Math.max(0,Math.min(100,y)).toFixed(2);
-    preview();
-  }
-  document.querySelectorAll('[data-drag]').forEach(el=>{
-    let drag=null;
-    el.addEventListener('pointerdown',e=>{
-      if(e.button!==0)return;e.preventDefault();setPlaceMode(el.dataset.drag);el.focus({preventScroll:true});
-      const rect=document.getElementById('bgImg').getBoundingClientRect();if(!rect.width||!rect.height)return;
-      const prefix=placeMode==='cert'?'cert_no':'name';
-      drag={id:e.pointerId,mode:placeMode,x:e.clientX,y:e.clientY,nx:coordinate(prefix+'_x',50),ny:coordinate(prefix+'_y',45),rect};
-      el.setPointerCapture(e.pointerId);el.classList.add('dragging');
+  document.querySelectorAll('[data-drag]').forEach(function(el){
+    var drag = null;
+    el.addEventListener('pointerdown', function(e){
+      if(e.button!==0) return; e.preventDefault(); select(el.dataset.drag); el.focus({preventScroll:true});
+      var rect = $('bgImg').getBoundingClientRect(); if(!rect.width||!rect.height) return;
+      var prefix = placeMode==='cert' ? 'cert_no' : 'name';
+      drag = {id:e.pointerId, mode:placeMode, x:e.clientX, y:e.clientY, nx:coordinate(prefix+'_x',50), ny:coordinate(prefix+'_y',45), rect:rect, moved:false};
+      el.setPointerCapture(e.pointerId); el.classList.add('dragging'); $('tool').style.display = 'none';
     });
-    el.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();moveText(drag.mode,drag.nx+(e.clientX-drag.x)/drag.rect.width*100,drag.ny+(e.clientY-drag.y)/drag.rect.height*100);});
-    function stop(){drag=null;el.classList.remove('dragging');}
-    el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',stop);
-    el.addEventListener('keydown',e=>{
-      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
-      e.preventDefault();setPlaceMode(el.dataset.drag);const prefix=placeMode==='cert'?'cert_no':'name',step=e.shiftKey?1:.1;
-      moveText(placeMode,coordinate(prefix+'_x',50)+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),coordinate(prefix+'_y',45)+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0));
+    el.addEventListener('pointermove', function(e){ if(!drag||e.pointerId!==drag.id) return; e.preventDefault(); drag.moved = true;
+      moveText(drag.mode, drag.nx+(e.clientX-drag.x)/drag.rect.width*100, drag.ny+(e.clientY-drag.y)/drag.rect.height*100, true); });
+    function stop(){ if(!drag) return; var m = drag.moved; drag = null; el.classList.remove('dragging');
+      $('guideV').style.display = 'none'; $('guideH').style.display = 'none'; if(m) remember(); showTool(); }
+    el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop); el.addEventListener('lostpointercapture', stop);
+    el.addEventListener('keydown', function(e){
+      if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key) < 0) return;
+      e.preventDefault(); select(el.dataset.drag); var prefix = placeMode==='cert'?'cert_no':'name', step = e.shiftKey?1:.1;
+      moveText(placeMode, coordinate(prefix+'_x',50)+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0), coordinate(prefix+'_y',45)+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0), false);
+      rememberSoon();
     });
   });
-  document.getElementById('bgImg').addEventListener('load',preview);
-  if(window.ResizeObserver)new ResizeObserver(()=>preview()).observe(document.getElementById('bgImg'));
-  function preview(){
-    syncLiveSize();
-    var nxp = coordinate('name_x',50);
-    var nyp = coordinate('name_y',45);
-    var m = document.getElementById('marker');
-    m.style.left = nxp + '%'; m.style.top = nyp + '%';
-    var pv = document.getElementById('pvName'), sv = document.getElementById('pvSub');
-    if(!pv) return;
-    var img = document.getElementById('bgImg');
-    var w = img.clientWidth || 600, h = img.clientHeight || 400;
-    var size = parseInt(document.getElementById('name_size').value||48)||48;
-    var color = document.getElementById('name_color').value || '#1a1a1a';
-    var px = w * size / 1000;                       // สเกลเดียวกับตอน render จริง (อิงความกว้างรูป)
-    var xpx = w * nxp / 100, ypx = h * nyp / 100;   // จุดที่คลิก (พิกเซลบนรูปที่แสดง)
-    var first = (document.getElementById('names').value.split('\n').map(function(s){return s.trim();}).filter(Boolean)[0]) || 'ชื่อ-นามสกุล';
-    var sub = (document.getElementById('f_sub') ? document.getElementById('f_sub').value : '');
-    // ชื่อ: กึ่งกลางอยู่ที่จุดพอดี (ตรงกับ render anchor="mm" ที่ (nx,ny))
-    pv.style.left = xpx + 'px'; pv.style.top = ypx + 'px';
-    pv.style.fontSize = px + 'px'; pv.style.color = color; pv.style.fontWeight = '600';
-    pv.textContent = first;
-    // บรรทัดรอง: กึ่งกลางห่างลงมา name_px*0.95 (ตรงกับ render)
-    if(sub && sub.trim()){
-      sv.style.display = 'block';
-      sv.style.left = xpx + 'px'; sv.style.top = (ypx + px*0.95) + 'px';
-      sv.style.fontSize = (px*0.5) + 'px'; sv.style.color = color;
-      sv.textContent = sub;
-    } else { sv.style.display = 'none'; }
-    // เลขที่เกียรติบัตร (ตัวอย่าง = เลขแรก)
-    var cOn = document.getElementById('cert_no_on') && document.getElementById('cert_no_on').checked;
-    var cpv = document.getElementById('pvCertNo'), cm = document.getElementById('markerCert');
-    if(cOn){
-      var cxp = coordinate('cert_no_x',50);
-      var cyp = coordinate('cert_no_y',85);
-      cm.style.left = cxp + '%'; cm.style.top = cyp + '%'; cm.style.display = 'block';
-      var csize = parseInt(document.getElementById('cert_no_size').value||26)||26;
-      var cpx = w * csize / 1000;
-      var prefix = (document.getElementById('cert_no_prefix')||{}).value || '';
-      var yr = (new Date().getFullYear() + 543);
-      cpv.style.display = 'block'; cpv.style.left = (w*cxp/100) + 'px'; cpv.style.top = (h*cyp/100) + 'px';
-      cpv.style.fontSize = cpx + 'px'; cpv.style.color = color;
-      cpv.textContent = prefix + '0001/' + yr;
-    } else { if(cpv) cpv.style.display = 'none'; if(cm) cm.style.display = 'none'; }
+
+  /* ---------- แถบเครื่องมือใกล้ข้อความ ---------- */
+  function select(mode){
+    placeMode = mode; selected = mode;
+    $('pvName').classList.toggle('sel', mode==='name'); $('pvCertNo').classList.toggle('sel', mode==='cert');
+    showTool();
   }
-  function _esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function showTool(){
+    var t = $('tool'); if(!selected){ t.style.display = 'none'; return; }
+    var el = selected==='cert' ? $('pvCertNo') : $('pvName');
+    if(el.style.display==='none'){ t.style.display = 'none'; return; }
+    var box = $('imgBox').getBoundingClientRect(), r = el.getBoundingClientRect();
+    t.style.display = 'flex';
+    var cx = r.left - box.left + r.width/2, top = r.top - box.top - 8;
+    t.style.left = Math.max(t.offsetWidth/2, Math.min(box.width - t.offsetWidth/2, cx)) + 'px';
+    t.style.top = Math.max(t.offsetHeight, top) + 'px';
+    var cert = selected==='cert';
+    $('toolSize').textContent = $(cert ? 'cert_no_size' : 'name_size').value;
+    $('toolColor').value = $('name_color').value;
+    $('toolFont').style.display = cert ? 'none' : ''; $('toolAlign').style.display = cert ? 'none' : '';
+    $('toolFont').value = $('name_font').value;
+    document.querySelectorAll('#toolAlign button').forEach(function(b){ b.classList.toggle('on', b.dataset.a === $('name_align').value); });
+  }
+  $('tool').addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  $('tool').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return; e.stopPropagation();
+    var f = $(selected==='cert' ? 'cert_no_size' : 'name_size');
+    if(b.dataset.t==='size+'||b.dataset.t==='size-'){ f.value = Math.max(+f.min, Math.min(+f.max, (+f.value||40) + (b.dataset.t==='size+'?2:-2))); }
+    if(b.dataset.t==='center'){ var pre = selected==='cert'?'cert_no':'name'; $(pre+'_x').value = 50; if(selected==='name') $('name_align').value = 'center'; }
+    if(b.dataset.a){ $('name_align').value = b.dataset.a; }
+    preview(); remember(); showTool();
+  });
+  $('toolColor').addEventListener('input', function(){ $('name_color').value = this.value; preview(); rememberSoon(); });
+  $('toolFont').addEventListener('change', function(){ $('name_font').value = this.value; preview(); remember(); showTool(); });
+  document.addEventListener('pointerdown', function(e){ if(!e.target.closest('#imgBox')){ selected = null; $('pvName').classList.remove('sel'); $('pvCertNo').classList.remove('sel'); $('tool').style.display='none'; } });
+
+  /* ---------- รายชื่อ + ตัวอย่าง ---------- */
+  function nameList(){ return $('names').value.split('\n').map(function(s){return s.trim();}).filter(Boolean); }
+  function pickName(list){
+    if(!list.length) return 'ชื่อ-นามสกุล';
+    if(showWhich==='first') return list[0];
+    var m = measure(); return list.slice().sort(function(a,b){ return m(a)-m(b); })[showWhich==='short' ? 0 : list.length-1];
+  }
+  document.querySelectorAll('[data-show]').forEach(function(b){ b.addEventListener('click', function(){ showWhich = b.dataset.show;
+    document.querySelectorAll('[data-show]').forEach(function(x){ x.classList.toggle('on', x===b); }); preview(); }); });
+  var _mc = document.createElement('canvas').getContext('2d');
+  function measure(){ _mc.font = WEIGHT[$('name_font').value] + ' 100px PromptCert'; return function(s){ return _mc.measureText(s).width / 100; }; }
+  function overflowNames(){
+    var img = $('bgImg'), W = img.naturalWidth; if(!W) return [];
+    var px = W * (+$('name_size').value||48) / 1000, x = coordinate('name_x',50), al = $('name_align').value;
+    var room = (al==='center' ? 2*Math.min(x,100-x) : al==='left' ? 100-x : x) / 100 * W * 0.96;
+    var m = measure(); return nameList().filter(function(n){ return m(n) * px > room; });
+  }
+  function preview(){
+    var nxp = coordinate('name_x',50), nyp = coordinate('name_y',45);
+    var pv = $('pvName'), sv = $('pvSub'), img = $('bgImg');
+    var w = img.clientWidth || 600, h = img.clientHeight || 400;
+    var size = parseInt($('name_size').value||48)||48, color = $('name_color').value || '#1a1a1a';
+    var px = w * size / 1000, xpx = w * nxp / 100, ypx = h * nyp / 100, al = $('name_align').value;
+    var tr = al==='left' ? 'translate(0,-50%)' : al==='right' ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)';
+    pv.style.left = xpx + 'px'; pv.style.top = ypx + 'px'; pv.style.transform = tr;
+    pv.style.fontSize = px + 'px'; pv.style.color = color; pv.style.fontWeight = WEIGHT[$('name_font').value] || 600;
+    pv.textContent = pickName(nameList());
+    var sub = $('f_sub').value;
+    if(sub && sub.trim()){
+      sv.style.display = 'block'; sv.style.left = xpx + 'px'; sv.style.top = (ypx + px*0.95) + 'px'; sv.style.transform = tr;
+      sv.style.fontSize = (px*0.5) + 'px'; sv.style.color = color; sv.textContent = sub;
+    } else { sv.style.display = 'none'; }
+    var cpv = $('pvCertNo');
+    if($('cert_no_on').checked){
+      var cx = coordinate('cert_no_x',50), cy = coordinate('cert_no_y',85), cpx = w * (parseInt($('cert_no_size').value||26)||26) / 1000;
+      cpv.style.display = 'block'; cpv.style.left = (w*cx/100) + 'px'; cpv.style.top = (h*cy/100) + 'px';
+      cpv.style.fontSize = cpx + 'px'; cpv.style.color = color;
+      cpv.textContent = ($('cert_no_prefix').value || '') + '0001/' + (new Date().getFullYear() + 543);
+    } else { cpv.style.display = 'none'; }
+    var ov = overflowNames(), wv = $('ovWarn');
+    wv.hidden = !ov.length;
+    if(ov.length) wv.textContent = '⚠ ' + ov.length + ' ชื่อยาวเกินขอบรูป เช่น ' + ov.slice(0,3).join(', ') + ' ลดขนาดชื่อ หรือย้ายไปกลางหน้า';
+    steps(); if(selected) showTool();
+  }
+  function steps(){
+    var bg = !!$('bg_image').value, n = nameList().length;
+    var st = [bg, bg, n>0, false], now = !bg ? 0 : !n ? 2 : 3;
+    ['s1','s2','s3','s4'].forEach(function(id,i){ $(id).classList.toggle('done', st[i]); $(id).classList.toggle('now', i===now); });
+    $('sumLine').textContent = !bg ? 'ยังไม่มีพื้นหลัง' : !n ? 'ยังไม่มีรายชื่อ' : 'พร้อมส่งออก ' + n + ' หน้า (1 คนต่อหน้า)';
+    $('nameCount').textContent = n + ' ชื่อ';
+  }
+  $('bgImg').addEventListener('load', preview);
+  if(window.ResizeObserver) new ResizeObserver(function(){ preview(); }).observe($('bgImg'));
+  window.addEventListener('resize', preview);
+  if(document.fonts) document.fonts.ready.then(preview);
+
+  /* ---------- ย้อน/ทำซ้ำ + ร่างอัตโนมัติ ---------- */
+  var FIELDS = ['name_x','name_y','name_size','name_color','name_font','name_align','f_sub','cert_no_x','cert_no_y','cert_no_size','cert_no_prefix'];
+  var hist = [], hi = -1, DKEY = 'ddoc-cert-draft', soon = null;
+  function snap(){ var s = {}; FIELDS.forEach(function(f){ s[f] = $(f).value; }); s.cert_no_on = $('cert_no_on').checked; return s; }
+  function apply(s){ FIELDS.forEach(function(f){ if(s[f]!=null) $(f).value = s[f]; }); $('cert_no_on').checked = !!s.cert_no_on; toggleCertNo(); preview(); }
+  function remember(){
+    var s = snap(), j = JSON.stringify(s);
+    if(hi < 0 || JSON.stringify(hist[hi]) !== j){ hist = hist.slice(0, hi+1); hist.push(s); if(hist.length > 60) hist.shift(); hi = hist.length-1; }
+    $('undoBtn').disabled = hi <= 0; $('redoBtn').disabled = hi >= hist.length-1;
+    saveDraft();
+  }
+  function rememberSoon(){ clearTimeout(soon); soon = setTimeout(remember, 400); }
+  function undo(){ if(hi > 0){ hi--; apply(hist[hi]); } $('undoBtn').disabled = hi <= 0; $('redoBtn').disabled = hi >= hist.length-1; saveDraft(); }
+  function redo(){ if(hi < hist.length-1){ hi++; apply(hist[hi]); } $('undoBtn').disabled = hi <= 0; $('redoBtn').disabled = hi >= hist.length-1; saveDraft(); }
+  $('undoBtn').addEventListener('click', undo); $('redoBtn').addEventListener('click', redo);
+  document.addEventListener('keydown', function(e){
+    if(!(e.ctrlKey||e.metaKey) || /INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))) return;
+    var k = e.key.toLowerCase();
+    if(k==='z' && !e.shiftKey){ e.preventDefault(); undo(); } else if(k==='y' || (k==='z' && e.shiftKey)){ e.preventDefault(); redo(); }
+  });
+  function saveDraft(){
+    if(!$('bg_image').value) return;
+    try{ localStorage.setItem(DKEY, JSON.stringify({s:snap(), bg:$('bg_image').value, url:$('bgImg').getAttribute('src'), names:$('names').value, title:$('f_title').value, at:Date.now()})); }catch(e){}
+  }
+  function dropDraft(){ try{ localStorage.removeItem(DKEY); }catch(e){} }
+  (function(){
+    var d = null; try{ d = JSON.parse(localStorage.getItem(DKEY) || 'null'); }catch(e){}
+    if(!d || !d.bg) return;
+    $('draftBar').hidden = false;
+    $('draftUse').onclick = function(){ apply(d.s); $('names').value = d.names || ''; $('f_title').value = d.title || ''; setBg(d.bg, d.url, 'ใช้ร่างที่บันทึกไว้แล้ว'); $('draftBar').hidden = true; hist = []; hi = -1; remember(); };
+    $('draftDrop').onclick = function(){ dropDraft(); $('draftBar').hidden = true; };
+  })();
+
+  /* ---------- ชุดที่บันทึกไว้ ---------- */
   function deleteBatch(id, title){
     if(!confirm('ลบชุดเกียรติบัตร "'+title+'" ?')) return;
-    var fd=new FormData();
-    fetch('/admin/certificates/'+id+'/delete', {method:'POST', body:fd})
-      .then(function(){ location.reload(); })
-      .catch(function(){ alert('ลบไม่สำเร็จ'); });
+    fetch('/admin/certificates/'+id+'/delete', {method:'POST', body:new FormData()}).then(function(){ location.reload(); }).catch(function(){ alert('ลบไม่สำเร็จ'); });
   }
   function loadBatch(b){
-    document.getElementById('bg_image').value = b.bg_image;
-    document.getElementById('bgImg').src = b.url;
-    document.getElementById('previewWrap').style.display = 'block';
-    var e = document.getElementById('pvEmpty'); if(e) e.style.display = 'none';
-    document.getElementById('optCard').style.display = 'block';
-    document.getElementById('name_x').value = b.name_x;
-    document.getElementById('name_y').value = b.name_y;
-    document.getElementById('name_size').value = b.name_size;
-    document.getElementById('name_color').value = b.name_color;
-    if(document.getElementById('f_sub')) document.getElementById('f_sub').value = b.sub_text || '';
-    document.getElementById('cert_no_on').checked = !!b.cert_no_on;
-    document.getElementById('cert_no_prefix').value = b.cert_no_prefix || '';
-    document.getElementById('cert_no_size').value = b.cert_no_size || 26;
-    document.getElementById('cert_no_x').value = (b.cert_no_x != null ? b.cert_no_x : 50);
-    document.getElementById('cert_no_y').value = (b.cert_no_y != null ? b.cert_no_y : 85);
-    toggleCertNo();
-    if(!document.getElementById('f_title').value) document.getElementById('f_title').value = b.title || '';
-    document.getElementById('bgMsg').textContent = 'โหลดชุด "'+b.title+'" แล้ว - ใส่รายชื่อได้เลย';
-    setTimeout(preview, 200);
+    $('name_x').value = b.name_x; $('name_y').value = b.name_y; $('name_size').value = b.name_size; $('name_color').value = b.name_color;
+    $('name_font').value = b.name_font || 'semi'; $('name_align').value = b.name_align || 'center';
+    $('f_sub').value = b.sub_text || ''; $('cert_no_on').checked = !!b.cert_no_on; $('cert_no_prefix').value = b.cert_no_prefix || '';
+    $('cert_no_size').value = b.cert_no_size || 26; $('cert_no_x').value = (b.cert_no_x != null ? b.cert_no_x : 50); $('cert_no_y').value = (b.cert_no_y != null ? b.cert_no_y : 85);
+    toggleCertNo(); if(!$('f_title').value) $('f_title').value = b.title || '';
+    setBg(b.bg_image, b.url, 'โหลดชุด "'+b.title+'" แล้ว ใส่รายชื่อได้เลย');
   }
-  window.addEventListener('resize', preview);
+
+  /* ---------- รายชื่อ ---------- */
   function excelUpload(input){
     if(!input.files || !input.files[0]) return;
-    var msg = document.getElementById('xlMsg'); msg.innerHTML = '<span class="spin"></span> กำลังอ่าน Excel...';
+    var msg = $('xlMsg'); msg.innerHTML = '<span class="spin"></span> กำลังอ่าน Excel...';
     var fd = new FormData(); fd.append('file', input.files[0]);
     fetch('/admin/certificates/names-excel', {method:'POST', body:fd}).then(function(r){return r.json();}).then(function(d){
       input.value = '';
       if(d.error){ msg.textContent = d.error; return; }
-      var ta = document.getElementById('names');
-      var cur = ta.value.trim();
-      ta.value = (cur ? cur + '\n' : '') + (d.names || []).join('\n');
-      updateCount(); if(window.preview) preview();
-      msg.textContent = 'เพิ่ม ' + (d.names||[]).length + ' ชื่อจาก Excel';
+      var cur = $('names').value.trim(); $('names').value = (cur ? cur + '\n' : '') + (d.names || []).join('\n');
+      onNamesInput(); msg.textContent = 'เพิ่ม ' + (d.names||[]).length + ' ชื่อจาก Excel';
     }).catch(function(){ msg.textContent = 'อ่าน Excel ไม่สำเร็จ'; });
   }
-  // ---- นับจำนวนชื่อ + ล้างรายชื่อ ----
-  function updateCount(){
-    var n = document.getElementById('names').value.split('\n').map(function(s){return s.trim();}).filter(Boolean).length;
-    var el = document.getElementById('nameCount'); if(el) el.textContent = '' + n + ' ชื่อ';
-  }
-  function onNamesInput(){ preview(); updateCount(); }
+  function onNamesInput(){ preview(); clearTimeout(window._nt); window._nt = setTimeout(saveDraft, 500); }
   function clearNames(){
-    var ta = document.getElementById('names');
-    if(!ta.value.trim()){ return; }
-    if(!confirm('ล้างรายชื่อทั้งหมด (' + ta.value.split('\n').map(function(s){return s.trim();}).filter(Boolean).length + ' ชื่อ) ?')) return;
-    ta.value = ''; preview(); updateCount();
-    if(window.showToast) showToast('ล้างรายชื่อแล้ว');
+    if(!$('names').value.trim()) return;
+    if(!confirm('ล้างรายชื่อทั้งหมด (' + nameList().length + ' ชื่อ) ?')) return;
+    $('names').value = ''; onNamesInput(); if(window.showToast) showToast('ล้างรายชื่อแล้ว');
   }
-  document.addEventListener('DOMContentLoaded', updateCount);
-
-  // ---- ดึงรายชื่อจากทะเบียนกลาง ----
   var REG_CLASSES = {{ class_list|tojson if class_list is defined else '[]' }};
-  function toggleRegPick(){ var b=document.getElementById('regPickBox'); if(b) b.style.display = (b.style.display==='none'?'block':'none'); }
+  function toggleRegPick(){ var b=$('regPickBox'); if(b) b.style.display = (b.style.display==='none'?'block':'none'); }
   function renderRegStudents(){
-    var sel=document.getElementById('regClass'), box=document.getElementById('regStudents');
-    box.innerHTML='';
-    var idx=sel.value; if(idx==='') return;
-    var c=REG_CLASSES[+idx]; if(!c) return;
-    var head=document.createElement('div');
-    head.style.cssText='display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;';
-    var lbl=document.createElement('label');
-    lbl.style.cssText='margin:0; cursor:pointer; font-weight:600;';
-    var allc=document.createElement('input'); allc.type='checkbox'; allc.id='regAll'; allc.style.cssText='width:auto; margin-right:6px;';
+    var sel=$('regClass'), box=$('regStudents'); box.innerHTML='';
+    var idx=sel.value; if(idx==='') return; var c=REG_CLASSES[+idx]; if(!c) return;
+    var head=document.createElement('div'); head.style.cssText='display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;';
+    var lbl=document.createElement('label'); lbl.style.cssText='margin:0; cursor:pointer; font-weight:600;';
+    var allc=document.createElement('input'); allc.type='checkbox'; allc.style.cssText='width:auto; margin-right:6px;';
     allc.onchange=function(){ document.querySelectorAll('.regChk').forEach(function(x){ x.checked=allc.checked; }); };
     lbl.appendChild(allc); lbl.appendChild(document.createTextNode('เลือกทั้งหมด ('+c.names.length+' คน)'));
-    var add=document.createElement('button'); add.type='button'; add.className='btn sm';
-    add.innerHTML='<svg class="icon"><use href="#ic-plus"/></svg> เพิ่มที่เลือก'; add.onclick=addSelected;
+    var add=document.createElement('button'); add.type='button'; add.className='btn sm'; add.textContent='+ เพิ่มที่เลือก'; add.onclick=addSelected;
     head.appendChild(lbl); head.appendChild(add); box.appendChild(head);
-    var list=document.createElement('div');
-    list.style.cssText='max-height:240px; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:8px 10px; background:#fff;';
+    var list=document.createElement('div'); list.style.cssText='max-height:240px; overflow:auto; border-radius:8px; padding:8px 10px; background:#fff;';
     c.names.forEach(function(nm){
       var row=document.createElement('label'); row.style.cssText='display:block; padding:3px 0; cursor:pointer; font-size:14.5px;';
       var chk=document.createElement('input'); chk.type='checkbox'; chk.className='regChk'; chk.value=nm; chk.style.cssText='width:auto; margin-right:8px;';
@@ -349,20 +474,46 @@
   function addSelected(){
     var picked=[]; document.querySelectorAll('.regChk:checked').forEach(function(x){ picked.push(x.value); });
     if(!picked.length){ alert('ยังไม่ได้เลือกรายชื่อ'); return; }
-    var ta=document.getElementById('names');
-    var existing=ta.value.split('\n').map(function(s){return s.trim();}).filter(Boolean);
-    var seen={}; existing.forEach(function(n){ seen[n]=1; });
+    var existing=nameList(), seen={}; existing.forEach(function(n){ seen[n]=1; });
     var added=0; picked.forEach(function(n){ if(!seen[n]){ existing.push(n); seen[n]=1; added++; } });
-    ta.value=existing.join('\n'); preview(); updateCount();
+    $('names').value=existing.join('\n'); onNamesInput();
     if(window.showToast) showToast('เพิ่ม '+added+' ชื่อ'+(added<picked.length?' (ข้ามชื่อซ้ำ)':''));
   }
-  function onGen(form){
-    if(!document.getElementById('bg_image').value){ alert('กรุณาอัปโหลดรูปพื้นหลังก่อน'); return false; }
-    if(!document.getElementById('names').value.trim()){ alert('กรุณาใส่รายชื่ออย่างน้อย 1 ชื่อ'); return false; }
-    var b = document.getElementById('genBtn');
-    b.disabled = true; b.innerHTML = '<span class="spin" style="border-color:rgba(255,255,255,.4); border-top-color:#fff;"></span> กำลังสร้าง PDF...';
-    setTimeout(function(){ b.disabled=false; b.innerHTML='<svg class="icon"><use href="#ic-download"/></svg> ออกเกียรติบัตร (PDF)'; }, 4000);
-    return true;
+
+  /* ---------- ตรวจก่อนส่งออก ---------- */
+  var rvIdx = 0;
+  function openReview(){
+    if(!$('bg_image').value){ alert('กรุณาเลือกพื้นหลังก่อน (ขั้นที่ 1)'); location.hash = '#st1'; return; }
+    if(!nameList().length){ alert('กรุณาใส่รายชื่ออย่างน้อย 1 ชื่อ (ขั้นที่ 3)'); location.hash = '#st3'; return; }
+    rvIdx = 0; $('review').hidden = false; drawReview();
+    var ov = overflowNames(), w = $('rvWarn'); w.hidden = !ov.length;
+    if(ov.length) w.textContent = '⚠ ' + ov.length + ' ชื่อยาวเกินขอบรูป: ' + ov.slice(0,6).join(', ') + (ov.length>6?' และอื่นๆ':'') + ' แนะนำให้กลับไปลดขนาดชื่อก่อน';
+    $('rvGo').focus();
   }
+  function closeReview(){ $('review').hidden = true; }
+  function rvGo(d){ var n = nameList().length; rvIdx = (rvIdx + d + n) % n; drawReview(); }
+  function drawReview(){
+    var names = nameList(), img = $('bgImg'), c = $('rvCanvas');
+    var W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1, 1600 / W);
+    c.width = Math.round(W*k); c.height = Math.round(H*k);
+    var g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+    var w = c.width, h = c.height, px = w * (+$('name_size').value||48) / 1000, color = $('name_color').value, al = $('name_align').value;
+    g.fillStyle = color; g.textBaseline = 'middle'; g.textAlign = al;
+    var nx = w * coordinate('name_x',50) / 100, ny = h * coordinate('name_y',45) / 100;
+    g.font = (WEIGHT[$('name_font').value]||600) + ' ' + px + 'px PromptCert'; g.fillText(names[rvIdx], nx, ny);
+    if($('f_sub').value.trim()){ g.font = '400 ' + (px*0.5) + 'px PromptCert'; g.fillText($('f_sub').value, nx, ny + px*0.95); }
+    if($('cert_no_on').checked){ g.textAlign = 'center'; g.font = '400 ' + (w * (+$('cert_no_size').value||26) / 1000) + 'px PromptCert';
+      g.fillText(($('cert_no_prefix').value||'') + String(rvIdx+1).padStart(4,'0') + '/' + (new Date().getFullYear()+543) + ' (ตัวอย่าง)', w*coordinate('cert_no_x',50)/100, h*coordinate('cert_no_y',85)/100); }
+    $('rvPos').textContent = 'ใบที่ ' + (rvIdx+1) + ' จาก ' + names.length + '  ' + names[rvIdx];
+    $('rvCount').textContent = 'PDF ' + names.length + ' หน้า';
+  }
+  document.addEventListener('keydown', function(e){ if($('review').hidden) return; if(e.key==='Escape') closeReview(); if(e.key==='ArrowRight') rvGo(1); if(e.key==='ArrowLeft') rvGo(-1); });
+  function doExport(){
+    var b = $('rvGo'); b.disabled = true; b.innerHTML = '<span class="spin" style="border-color:rgba(255,255,255,.4); border-top-color:#fff;"></span> กำลังสร้าง PDF...';
+    dropDraft(); $('certForm').submit();
+    setTimeout(function(){ b.disabled=false; b.innerHTML='ยืนยันส่งออก PDF'; closeReview(); }, 4000);
+  }
+  function onGen(form){ openReview(); return false; }
+  document.addEventListener('DOMContentLoaded', function(){ steps(); remember(); });
 </script>
 {% endblock %}

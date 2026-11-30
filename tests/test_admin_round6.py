@@ -68,3 +68,16 @@ def test_letter_creator_has_preview_and_draft(env):
     assert r.status_code == 200
     for t in ("ตัวอย่างหนังสือ", "AI ช่วยร่าง", "บันทึกร่าง", "ยืนยันออกเลขและบันทึก", "ย้อนกลับ"):
         assert t in r.text
+
+
+def test_certificate_page_steps_and_template_bg(env):
+    r = env.get("/admin/certificates")
+    assert r.status_code == 200
+    for t in ("พื้นหลัง", "จัดตำแหน่ง", "รายชื่อ", "ตรวจและส่งออก", "แม่แบบสำเร็จ", "ชื่อยาวสุด", "ย้อน"):
+        assert t in r.text
+    res = env.post("/admin/certificates/template", data={"style": "blue", "school": "โรงเรียนทดสอบ", "activity": "กีฬาสี"})
+    d = res.json()
+    assert d["url"].startswith("/admin/uploaded/") and d["file"].endswith(".png")
+    pdf = env.post("/admin/certificates", data={"bg_image": d["file"], "names": "ด.ช.หนึ่ง\nด.ญ.สองชื่อยาวมาก", "name_font": "bold",
+                                                "name_align": "left", "title": "ทดสอบ"})
+    assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"

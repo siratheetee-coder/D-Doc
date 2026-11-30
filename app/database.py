@@ -124,6 +124,8 @@ MIGRATIONS = [
     ("certificate_batch", "cert_no_x",      "FLOAT DEFAULT 50.0"),
     ("certificate_batch", "cert_no_y",      "FLOAT DEFAULT 85.0"),
     ("certificate_batch", "cert_no_size",   "INTEGER DEFAULT 26"),
+    ("certificate_batch", "name_font",      "VARCHAR DEFAULT 'semi'"),
+    ("certificate_batch", "name_align",     "VARCHAR DEFAULT 'center'"),
     ("vendor",      "owner_name",       "VARCHAR DEFAULT ''"),
     ("procurement", "spec_memo_date",   "DATETIME"),
     ("procurement", "result_memo_date", "DATETIME"),
