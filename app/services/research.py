@@ -129,7 +129,7 @@ def collect(acc_db, start: date, end: date, with_work: bool = True) -> dict:
         # ครูที่เข้าใช้ทั้งช่วง นับไม่ซ้ำ (ไม่ใช่ผลรวมรายเดือน)
         total["users"] = len(set().union(*[data[t.id][ym]["users"] for ym in months])) if months else 0
         schools.append({"tenant": t, "code": f"S{n:02d}", "rows": rows, "total": total,
-                        "used": total.get("days", 0) > 0})
+                        "used": any(total.get(k, 0) > 0 for k in ("days", "procs", "txns", "lunch"))})
     grand = {}
     for ym in months:
         if totals[ym]:
