@@ -175,3 +175,5 @@ def _thai_digits_on() -> bool:
 
 
 templates.env.globals["thai_digits_on"] = _thai_digits_on
+
+templates.env.globals["ux_on"] = lambda: __import__("app.services.ux_flag", fromlist=["x"]).on()

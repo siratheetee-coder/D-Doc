@@ -334,7 +334,10 @@ async def usage_ping(request: Request):
     รับแค่ path ของหน้า (ตัดเลขรหัสออก) กับจำนวนวินาที ไม่รับข้อมูลที่กรอก"""
     from fastapi.responses import Response as _R
     sess = request.session
-    if not sess.get("pilot") or sess.get("sandbox") or not sess.get("tid") or not sess.get("uid"):
+    from app.services.ux_flag import on as _ux_on
+    pilot = bool(sess.get("pilot"))
+    if sess.get("sandbox") or sess.get("student_id") or not sess.get("tid") or not sess.get("uid") \
+            or not (pilot or _ux_on()):
         return _R(status_code=204)
     try:
         body = await request.json()
@@ -344,10 +347,11 @@ async def usage_ping(request: Request):
         from app.usage import record_active, record_events
         acc = {"uid": sess.get("uid"), "username": sess.get("username") or "",
                "display_name": sess.get("display_name") or ""}
-        record_active(sess.get("tid"), acc, str(body.get("p") or "/"), body.get("s"), view=bool(body.get("v")))
+        record_active(sess.get("tid"), acc, str(body.get("p") or "/"), body.get("s"),
+                      view=bool(body.get("v")), pilot=pilot)
         if body.get("e"):
-            record_events(sess.get("tid"), acc, body.get("e"))
-        if body.get("c"):
+            record_events(sess.get("tid"), acc, body.get("e"), pilot=pilot)
+        if body.get("c") and pilot:
             from app.usage import record_clicks
             record_clicks(sess.get("tid"), acc, body.get("c"))
     return _R(status_code=204)

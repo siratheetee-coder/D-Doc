@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Easy Ekkasan | ใช้งานยากตรงไหน</title>
+  <link rel="icon" type="image/png" href="/static/favicon-ekkasan.png">
+  <style>
+    @font-face { font-display:swap; font-family:"Prompt"; font-weight:400; src:url("/static/fonts/Prompt-Regular.ttf") format("truetype"); }
+    @font-face { font-display:swap; font-family:"Prompt"; font-weight:600; src:url("/static/fonts/Prompt-SemiBold.ttf") format("truetype"); }
+    @font-face { font-display:swap; font-family:"Prompt"; font-weight:700; src:url("/static/fonts/Prompt-Bold.ttf") format("truetype"); }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Prompt","Sarabun","Segoe UI",sans-serif; background:#F5F6FA; color:#202224; }
+    .top { background:#1b2433; color:#fff; padding:14px 26px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .top b { font-size:18px; }
+    .wrap { max-width:1180px; margin:24px auto; padding:0 20px; }
+    .card { background:#fff; border-radius:16px; padding:20px 22px; margin-bottom:18px; box-shadow:0 2px 10px rgba(16,24,40,.06); }
+    h1 { font-size:21px; margin:0 0 6px; } h2 { font-size:17px; margin:0 0 4px; }
+    .muted { color:#5a6a85; font-size:14px; }
+    .note { color:#64748b; font-size:13px; margin:0 0 12px; }
+    input, select { font-family:inherit; font-size:14.5px; padding:8px 11px; border:0; border-radius:10px; background:#f1f5f9; }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:14px; }
+    .stat { border-radius:14px; padding:14px 16px; }
+    .stat .n { font-size:28px; font-weight:700; line-height:1.1; }
+    .stat .l { font-size:14px; font-weight:600; margin-top:2px; }
+    .stat small { display:block; font-size:12.5px; color:#475569; margin-top:4px; line-height:1.4; }
+    .g1 { background:linear-gradient(135deg,#ede9fe,#fff); } .g1 .n { color:#6d28d9; }
+    .g2 { background:linear-gradient(135deg,#dbeafe,#fff); } .g2 .n { color:#1d4ed8; }
+    .g3 { background:linear-gradient(135deg,#dcfce7,#fff); } .g3 .n { color:#15803d; }
+    .g4 { background:linear-gradient(135deg,#fef3c7,#fff); } .g4 .n { color:#b45309; }
+    .g5 { background:linear-gradient(135deg,#fce7f3,#fff); } .g5 .n { color:#be185d; }
+    .g6 { background:linear-gradient(135deg,#e0f2fe,#fff); } .g6 .n { color:#0369a1; }
+    .heat { width:auto !important; border-collapse:separate; border-spacing:3px; font-size:12px; }
+    .heat th { font-weight:600; color:#6b7280; padding:0 2px; text-align:center; }
+    .heat th.d { text-align:left; padding-right:8px; white-space:nowrap; }
+    .heat td { width:26px; height:24px; border-radius:6px; text-align:center; color:#fff; font-size:11px; padding:0; }
+    .tops { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
+    .tops span { background:linear-gradient(120deg,#f5f3ff,#eef2ff); color:#4c1d95; border-radius:999px; padding:6px 12px; font-size:14px; font-weight:600; }
+    .t-filter { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+    .t-filter button { border:0; font:inherit; font-size:14px; font-weight:600; padding:7px 14px; border-radius:999px; background:#eef1f7; color:#44506b; cursor:pointer; }
+    .t-filter button b { background:rgba(255,255,255,.7); border-radius:999px; padding:0 8px; margin-left:4px; font-size:12.5px; }
+    .t-filter button.on { color:#fff; background:linear-gradient(120deg,#2563eb,#6366f1); }
+    @media (max-width:760px){ .hm-wrap { grid-template-columns:1fr !important; } }
+    .chart { display:grid; gap:10px; margin-top:12px; }
+    .mrow { display:grid; grid-template-columns:90px 1fr 160px; gap:12px; align-items:center; font-size:14px; }
+    .mbar { height:22px; border-radius:8px; background:#f1f5f9; overflow:hidden; display:flex; }
+    .mbar span { display:block; height:100%; }
+    .c-p { background:linear-gradient(90deg,#a78bfa,#7c3aed); } .c-f { background:linear-gradient(90deg,#60a5fa,#2563eb); } .c-l { background:linear-gradient(90deg,#fbbf24,#f59e0b); }
+    .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:#475569; margin-top:8px; }
+    .legend i { display:inline-block; width:12px; height:12px; border-radius:4px; margin-right:5px; vertical-align:-1px; }
+    table { width:100%; border-collapse:separate; border-spacing:0 6px; font-size:14px; }
+    th { font-size:12.5px; color:#5a6a85; text-align:right; padding:0 8px; font-weight:600; }
+    th:first-child, td:first-child { text-align:left; }
+    td { background:#f8fafc; padding:10px 8px; text-align:right; }
+    tr td:first-child { border-radius:10px 0 0 10px; } tr td:last-child { border-radius:0 10px 10px 0; }
+    .sch b { display:block; font-size:15px; } .sch small { color:#64748b; }
+    .chip { display:inline-block; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; }
+    .chip.ok { background:#dcfce7; color:#166534; } .chip.no { background:#fee2e2; color:#b91c1c; }
+    details.mon > summary { list-style:none; cursor:pointer; } details.mon > summary::-webkit-details-marker { display:none; }
+    .sub td { background:#fff; font-size:13px; padding:7px 8px; border-bottom:1px dashed #e5e7eb; border-radius:0 !important; }
+    .wide { overflow-x:auto; }
+    .pl { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 12px; }
+    .pl span { display:inline-flex; align-items:center; gap:6px; background:#f5f3ff; border-radius:999px; padding:4px 6px 4px 12px; font-size:14px; }
+    .pl form { margin:0; } .pl button { border:0; background:#fee2e2; color:#b91c1c; border-radius:999px; width:26px; height:26px; cursor:pointer; font-family:inherit; }
+    @media (max-width:640px) { .mrow { grid-template-columns:70px 1fr; } .mrow .v { grid-column:1/-1; } }
+  </style>
+  <link rel="stylesheet" href="/static/console-ui.css?v=2">
+</head>
+<body>
+<div class="top">
+  <b>🧭 ใช้งานยากตรงไหน</b>
+  <span class="cx-top"><a href="/admin-console/research">📑 ข้อมูลวิจัย TDRI</a><a href="/admin-console/usage">📊 การใช้งานรายวัน</a><a class="cx-hot" href="/admin-console">← กลับคอนโซล</a></span>
+</div>
+<div class="wrap">
+  {% if msg %}<div class="card" style="background:linear-gradient(120deg,#dcfce7,#fff);">{{ 'เปิดเก็บข้อมูลทุกโรงเรียนแล้ว' if msg == 'on' else 'ปิดการเก็บข้อมูลของโรงเรียนทั่วไปแล้ว (โรงเรียนนำร่องยังเก็บต่อ)' }}</div>{% endif %}
+  <div class="card">
+    <h1>ใช้งานยากตรงไหน</h1>
+    <p class="note">รวมทุกโรงเรียน ไม่รวมระบบตัวอย่าง เก็บย้อนหลัง {{ retention }} วัน ข้อมูลเชิงลึกกว่านี้อยู่ที่หน้าข้อมูลวิจัย (เฉพาะโรงเรียนนำร่อง)</p>
+    <div class="row" style="justify-content:space-between;">
+      <div class="t-filter" style="margin:0;">{% for n in (7, 30, 90) %}<a href="?days={{ n }}" style="text-decoration:none;"><button type="button" class="{{ 'on' if days == n }}">{{ n }} วัน</button></a>{% endfor %}</div>
+      <form method="post" action="/admin-console/ux/switch" class="row" style="margin:0;">
+        <span class="chip {{ 'ok' if on else 'no' }}">{{ 'กำลังเก็บทุกโรงเรียน' if on else 'เก็บเฉพาะโรงเรียนนำร่อง' }}</span>
+        <input type="hidden" name="on" value="{{ '0' if on else '1' }}">
+        <button class="cx-btn" type="submit" onclick="return confirm('{{ 'ปิดการเก็บของโรงเรียนทั่วไป?' if on else 'เปิดเก็บทุกโรงเรียน?
+
+ควรประกาศนโยบายความเป็นส่วนตัวฉบับใหม่ก่อน' }}');">{{ '⏸ ปิดการเก็บ' if on else '▶ เปิดเก็บทุกโรงเรียน' }}</button>
+      </form>
+    </div>
+    <div class="stats">
+      <div class="stat g2"><div class="n">{{ res.active_schools }}</div><div class="l">โรงเรียนที่เข้าใช้</div><small>จาก {{ res.schools|length }} โรงเรียน</small></div>
+      <div class="stat g3"><div class="n">{{ '{:,.1f}'.format(res.hours) }}</div><div class="l">ชั่วโมงที่ใช้งานจริง</div><small>นับเฉพาะตอนมีการขยับ</small></div>
+      <div class="stat g1"><div class="n">{{ res.abandon }}</div><div class="l">ออกจากฟอร์มโดยไม่บันทึก</div><small>จากที่เริ่มกรอก {{ res.starts }} ครั้ง</small></div>
+      <div class="stat g6"><div class="n">{{ res.nosearch }}</div><div class="l">ค้นหาแล้วไม่พบ</div><small>นับจำนวนครั้ง ไม่เก็บคำที่พิมพ์</small></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>ฟอร์มที่ทำไม่จบบ่อย</h2>
+    <p class="note">เริ่มกรอกแล้วออกไปโดยไม่กดบันทึก อัตราตั้งแต่ 30% ขึ้นไปขึ้นสีแดง ฟอร์มสร้างเรื่องจัดซื้อบอกขั้นที่ออกด้วย</p>
+    {% if res.forms %}
+    <div class="wide"><table>
+      <thead><tr><th>หน้า</th><th>งาน</th><th>เริ่มกรอก</th><th>บันทึก</th><th>ไม่บันทึก</th><th>อัตราทำไม่จบ</th><th>ออกที่ขั้น</th></tr></thead>
+      <tbody>{% for f in res.forms[:25] %}
+        <tr><td style="font-family:monospace; font-size:13px;">{{ f.page }}</td><td>{{ f.label }}</td><td>{{ f.starts }}</td><td>{{ f.saved }}</td><td>{{ f.abandon }}</td>
+          <td>{% if f.starts %}<span class="chip {{ 'no' if f.rate >= 30 else 'ok' }}">{{ f.rate }}%</span>{% else %}-{% endif %}</td>
+          <td>{% for k, v in f.steps %}{{ k }}: {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="muted">ยังไม่มีข้อมูล</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>เวลาใช้งานจริงรายโรงเรียน</h2>
+    <p class="note">เรียงจากใช้น้อยไปมาก โรงเรียนด้านบนคือกลุ่มที่ควรติดต่อไปช่วยดูแลก่อน</p>
+    <input id="uxFind" placeholder="🔍 ค้นหาชื่อโรงเรียน" style="margin-bottom:8px; min-width:260px;">
+    <div class="wide"><table id="uxTable">
+      <thead><tr><th>โรงเรียน</th><th>ชั่วโมงจริง</th><th>วันที่ใช้</th><th>บัญชีที่ใช้</th><th>ฟอร์มไม่จบ</th><th>ค้นไม่พบ</th><th>ใช้ล่าสุด</th></tr></thead>
+      <tbody>{% for s in res.schools %}
+        <tr data-n="{{ (s.tenant.name or '')|lower }}"><td class="sch"><b>{{ s.tenant.name }}{% if s.pilot %} <span class="chip ok">นำร่อง</span>{% endif %}</b></td>
+          <td>{{ s.hours }}</td><td>{{ s.days }}</td><td>{{ s.users }}</td>
+          <td>{{ s.abandon }}{% if s.starts %} / {{ s.starts }}{% endif %}</td><td>{{ s.nosearch }}</td>
+          <td>{% if s.last %}{{ s.last[8:10] }}/{{ s.last[5:7] }}/{{ s.last[:4]|int + 543 }}{% else %}<span class="chip no">ไม่ได้ใช้ในช่วงนี้</span>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <script>
+      document.getElementById('uxFind').addEventListener('input', function(){ var q=this.value.trim().toLowerCase();
+        document.querySelectorAll('#uxTable tbody tr').forEach(function(r){ r.style.display = !q || r.dataset.n.indexOf(q) >= 0 ? '' : 'none'; }); });
+    </script>
+  </div>
+</div>
+</body>
+</html>

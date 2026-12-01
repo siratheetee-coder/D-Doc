@@ -928,6 +928,35 @@ def _research_range(start: str, end: str):
     return (s.date() if s else d0), (e.date() if e else d1)
 
 
+@router.get("/admin-console/ux", response_class=HTMLResponse)
+def ux_page(request: Request, days: int = 30):
+    """ใช้งานยากตรงไหน: ทุกโรงเรียน (ไม่รวมระบบตัวอย่าง) ฟอร์มที่ทำไม่จบ ค้นหาไม่พบ เวลาใช้งานจริงรายโรงเรียน"""
+    from app.usage import flush, RETENTION_DAYS
+    from app.services import ux_flag
+    from app.services.ux_report import collect_all
+    flush()
+    from datetime import timedelta
+    days = days if days in (7, 30, 90) else 30
+    db = acc_session()
+    try:
+        res = collect_all(db, date.today() - timedelta(days=days - 1), date.today())
+    finally:
+        db.close()
+    return templates.TemplateResponse("superadmin_ux.html", {
+        "request": request, "res": res, "days": days, "on": ux_flag.on(), "retention": RETENTION_DAYS,
+        "msg": request.query_params.get("msg", ""),
+    })
+
+
+@router.post("/admin-console/ux/switch")
+def ux_switch(request: Request, on: str = Form("0")):
+    from app.services import ux_flag
+    ux_flag.set_on(on == "1")
+    from app.accounts import audit
+    audit("admin.ux_tracking", request=request, tenant_id=None, target="เปิด" if on == "1" else "ปิด")
+    return RedirectResponse(f"/admin-console/ux?msg={'on' if on == '1' else 'off'}", status_code=303)
+
+
 @router.get("/admin-console/research", response_class=HTMLResponse)
 def research_page(request: Request, start: str = "", end: str = ""):
     from app.usage import flush, PILOT_RETENTION_DAYS

@@ -145,7 +145,10 @@ def _merge_clicks(dst: dict, src: dict) -> dict:
     return dst
 
 
-def record_events(tenant_id, acc, events) -> None:
+LITE_EVENTS = ("fstart", "fsubmit", "fabandon", "nosearch")
+
+
+def record_events(tenant_id, acc, events, pilot: bool = True) -> None:
     """เหตุการณ์จุดติดขัดจากสคริปต์ในหน้าเว็บ (โรงเรียนนำร่องวิจัยเท่านั้น) ไม่รับค่าที่ครูกรอก"""
     if not tenant_id or not acc or not acc.get("uid") or not isinstance(events, list):
         return
@@ -161,9 +164,11 @@ def record_events(tenant_id, acc, events) -> None:
             }
         ev = row.setdefault("events", {})
         for e in events[:30]:
-            if not isinstance(e, dict) or e.get("t") not in EVENT_TYPES:
+            if not isinstance(e, dict) or e.get("t") not in (EVENT_TYPES if pilot else LITE_EVENTS):
                 continue
             k = str(e.get("k") or "")[:120].strip()
+            if not pilot and e["t"] == "nosearch":
+                k = "*"                  # โรงเรียนทั่วไป: นับจำนวนครั้ง ไม่เก็บคำค้น
             if e["t"] in ("fstart", "fsubmit", "fabandon", "invalid"):
                 # คีย์ฟอร์ม = หน้า|ปลายทางฟอร์ม|ขั้น ตัดเลขรหัสเรื่องออกทุกส่วน
                 k = "|".join(page_key(x) if x.startswith("/") else x[:40] for x in k.split("|"))
@@ -183,7 +188,7 @@ def page_key(path: str) -> str:
     return "/".join(segs) or "/"
 
 
-def record_active(tenant_id, acc, path: str, seconds, view: bool = False) -> None:
+def record_active(tenant_id, acc, path: str, seconds, view: bool = False, pilot: bool = True) -> None:
     """เวลาที่ใช้งานจริงจากสคริปต์ในหน้าเว็บ (เรียกเฉพาะโรงเรียนนำร่องวิจัย)"""
     if not tenant_id or not acc or not acc.get("uid"):
         return
@@ -205,6 +210,8 @@ def record_active(tenant_id, acc, path: str, seconds, view: bool = False) -> Non
                 "first_at": now, "last_at": now, "hours": {}, "active_sec": 0, "pages": {},
             }
         row["active_sec"] += sec
+        if not pilot:
+            return                       # โรงเรียนทั่วไป: ไม่เก็บเวลาต่อหน้า
         if pk in row["pages"] or len(row["pages"]) < _MAX_PAGES:
             pg = row["pages"].setdefault(pk, [0, 0])
             pg[0] += sec

@@ -162,3 +162,36 @@ def test_click_heatmap(env):
         assert not any(p["page"] == "/settings" for p in hm["pages"])
     finally:
         db.close()
+
+
+def test_ux_all_schools_lite(env):
+    import app.usage as usage
+    from app.accounts import acc_session, Tenant, UsageDay
+    from app.services import ux_flag
+    db = acc_session()
+    try:
+        t = Tenant(name="โรงเรียนทั่วไปยูเอ็กซ์", slug="plain-ux")
+        db.add(t); db.commit(); tid = t.id
+    finally:
+        db.close()
+    acc = {"uid": 94}
+    usage.record_active(tid, acc, "/finance", 40, view=True, pilot=False)
+    usage.record_events(tid, acc, [{"t": "fstart", "k": "/finance|/finance"}, {"t": "fabandon", "k": "/finance|/finance"},
+                                   {"t": "nosearch", "k": "ชื่อนักเรียน"}, {"t": "invalid", "k": "/finance|/finance|x"}],
+                        pilot=False)
+    usage.flush()
+    db = acc_session()
+    try:
+        r = db.query(UsageDay).filter_by(tenant_id=tid, uid=94).one()
+        assert r.active_sec == 40 and r.pages in (None, "{}")
+        assert "ชื่อนักเรียน" not in (r.events or "") and "invalid" not in (r.events or "")
+    finally:
+        db.close()
+    c = _boss()
+    assert ux_flag.on() is False
+    assert c.post("/admin-console/ux/switch", data={"on": "1"}, follow_redirects=False).status_code == 303
+    assert ux_flag.on() is True
+    html = c.get("/admin-console/ux?days=7").text
+    assert "ใช้งานยากตรงไหน" in html and "โรงเรียนทั่วไปยูเอ็กซ์" in html and "กำลังเก็บทุกโรงเรียน" in html
+    c.post("/admin-console/ux/switch", data={"on": "0"})
+    assert ux_flag.on() is False

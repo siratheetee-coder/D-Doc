@@ -4,6 +4,8 @@
    3) จุดคลิก: เฉพาะ 10 หน้าหลักบนจอคอมพิวเตอร์ ตำแหน่งเป็นช่องตาราง + ข้อความบนปุ่ม (ลิงก์ในตารางไม่เก็บข้อความ)
    ส่งแค่ path ของหน้า ชื่อช่อง และจำนวนวินาที ไม่ส่งสิ่งที่พิมพ์ในฟอร์มหรือตำแหน่งเมาส์ */
 (function () {
+  // โรงเรียนทั่วไป (data-full=0): เก็บแค่เวลาใช้งานจริง ฟอร์มที่ทำไม่จบ และจำนวนครั้งที่ค้นหาไม่พบ
+  var me = document.currentScript, FULL = !me || me.getAttribute('data-full') !== '0';
   var IDLE = 60, SEND = 60, sec = 0, last = Date.now(), first = true, ev = [], ck = [];
   function poke() { last = Date.now(); }
   ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(function (e) {
@@ -18,7 +20,11 @@
       else fetch('/usage/ping', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
     } catch (e) { /* ไม่ต้องทำอะไร */ }
   }
-  window.ddocTrack = function (t, k) { ev.push({ t: t, k: String(k || '').slice(0, 120) }); };
+  window.ddocTrack = function (t, k) {
+    if (!FULL && t === 'invalid') return;
+    if (!FULL && t === 'nosearch') k = '*';   // นับจำนวนครั้งอย่างเดียว ไม่ส่งคำที่พิมพ์
+    ev.push({ t: t, k: String(k || '').slice(0, 120) });
+  };
 
   // ---------- ฟอร์ม
   function fkey(f) {
@@ -73,7 +79,7 @@
     return (el.tagName === 'A' ? 'ลิงก์ ' : 'ปุ่ม ') + (txt || el.id || '(ไอคอน)');
   }
   var burst = [];
-  if (HEAT.indexOf(pk) >= 0) document.addEventListener('click', function (e) {
+  if (FULL && HEAT.indexOf(pk) >= 0) document.addEventListener('click', function (e) {
     if (window.innerWidth < 1024 || !e.isTrusted) return;
     var t = e.target instanceof Element ? e.target : null;
     if (!t) return;
