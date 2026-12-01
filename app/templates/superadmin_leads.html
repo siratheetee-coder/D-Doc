@@ -97,7 +97,7 @@
                 {% if l.tax_id %}<br><span class="sub">เลขภาษี {{ l.tax_id }}</span>{% endif %}
                 {% if l.address %}<br><span class="sub">{{ l.address }}</span>{% endif %}
                 {% if l.note %}<br><span class="sub">📝 {{ l.note }}</span>{% endif %}</td>
-            <td class="sub">{% if l.email %}<a class="slip" href="mailto:{{ l.email }}">{{ l.email }}</a><br>{% endif %}{{ l.phone or '' }}</td>
+            <td class="sub" style="white-space:nowrap;">{% if l.email %}<a class="cx-btn" href="mailto:{{ l.email }}" title="{{ l.email }}">✉️ อีเมล</a><div style="margin:3px 0 6px;">{{ l.email }}</div>{% endif %}{% if l.phone %}<a class="cx-btn cx-green" href="tel:{{ l.phone|replace(' ','')|replace('-','') }}">📞 โทร</a><div style="margin-top:3px;">{{ l.phone }}</div>{% endif %}{% if not l.email and not l.phone %}-{% endif %}</td>
             <td class="sub">{{ l.packages or '-' }}{% if (l.years or 1) > 1 %} <b>({{ l.years }} ปี)</b>{% endif %}</td>
             <td class="amt">{{ "{:,.0f}".format(l.amount) if l.amount else '-' }}</td>
             <td>{% if l.slip_file %}<a class="slip cx-btn cx-green" href="/admin-console/leads/slip/{{ l.slip_file }}" target="_blank">ดูสลิป</a>{% else %}<span class="sub">-</span>{% endif %}</td>

@@ -122,7 +122,8 @@ def console(request: Request, msg: str | None = None):
                     .filter(AiQuestion.created_at >= datetime.combine(today.replace(day=1), datetime.min.time()))
                     .group_by(AiQuestion.tenant_id)}
         rows = []
-        summ = {"total": 0, "active": 0, "trial": 0, "member": 0, "expired": 0, "expiring": 0}
+        summ = {"total": 0, "active": 0, "trial": 0, "member": 0, "expired": 0, "expiring": 0,
+                "pilot": sum(1 for t in tenants if getattr(t, "research_pilot", False))}
         for t in tenants:
             users = db.query(Account).filter_by(tenant_id=t.id).all()
             expired = bool(t.expiry_date and t.expiry_date < today)
@@ -138,6 +139,11 @@ def console(request: Request, msg: str | None = None):
                 "docs_left": max(0, docs_limit - docs_used),
                 "unverified": sum(1 for u in users if not getattr(u, "verified", True)),
                 "ai_n": ai_month.get(t.id, (0, 0))[0], "ai_thb": ai_month.get(t.id, (0, 0))[1] or 0,
+                "group": " ".join(g for g, ok in (
+                    ("member", plan != "trial"), ("trial", plan == "trial"),
+                    ("expiring", (not expired) and days_left is not None and 0 <= days_left <= 30),
+                    ("expired", expired), ("off", not t.active),
+                    ("pilot", bool(getattr(t, "research_pilot", False)))) if ok),
             })
             summ["total"] += 1
             if t.active and not expired:
@@ -579,6 +585,24 @@ def set_tenant_ai(tid: int, on: str = Form("0")):
     return RedirectResponse(f"/admin-console?msg={quote(msg)}", status_code=303)
 
 
+@router.post("/admin-console/tenant/{tid}/pilot")
+def set_tenant_pilot(tid: int, on: str = Form("0"), back: str = Form("")):
+    """ติด/เอาเครื่องหมายโรงเรียนนำร่องวิจัย (เก็บสรุปการใช้งาน 400 วัน + ขึ้นในหน้าข้อมูลวิจัย)"""
+    from urllib.parse import quote
+    db = acc_session()
+    try:
+        t = db.get(Tenant, tid)
+        if not t:
+            return RedirectResponse("/admin-console?msg=ไม่พบโรงเรียน", status_code=303)
+        t.research_pilot = on == "1"
+        db.commit()
+        msg = f"{'ตั้ง' if t.research_pilot else 'เอาออกจาก'}โรงเรียนนำร่องวิจัย {t.name} แล้ว"
+    finally:
+        db.close()
+    to = back if back in ("/admin-console/research",) else "/admin-console"
+    return RedirectResponse(f"{to}?msg={quote(msg)}", status_code=303)
+
+
 @router.get("/admin-console/ai", response_class=HTMLResponse)
 def ai_questions(request: Request):
     """คำถามล่าสุดที่โรงเรียนถาม AI (ใช้ปรับคู่มือ + ดูค่าใช้จ่าย)"""
@@ -893,3 +917,45 @@ def notice_email(nid: int):
     return RedirectResponse("/admin-console/notice?msg=" + quote(
         f"กำลังทยอยส่งอีเมลถึง {total} โรงเรียนเบื้องหลัง · รีเฟรชหน้านี้เพื่อดูความคืบหน้า"),
         status_code=303)
+
+
+# ---------------- ข้อมูลวิจัย TDRI (TOR ข้อ 3.3) เฉพาะโรงเรียนนำร่อง ----------------
+def _research_range(start: str, end: str):
+    from app.services.research import default_range
+    from app.thai_utils import parse_be_date
+    d0, d1 = default_range()
+    s, e = parse_be_date(start or ""), parse_be_date(end or "")
+    return (s.date() if s else d0), (e.date() if e else d1)
+
+
+@router.get("/admin-console/research", response_class=HTMLResponse)
+def research_page(request: Request, start: str = "", end: str = ""):
+    from app.usage import flush, PILOT_RETENTION_DAYS
+    from app.services.research import collect, month_label
+    from app.thai_utils import be_date_input
+    flush()
+    s, e = _research_range(start, end)
+    db = acc_session()
+    try:
+        res = collect(db, s, e)
+        others = db.query(Tenant).filter(Tenant.plan != "sandbox", Tenant.research_pilot.isnot(True)).order_by(Tenant.name).all()
+        return templates.TemplateResponse("superadmin_research.html", {
+            "request": request, "res": res, "start": s, "end": e, "month_label": month_label,
+            "start_in": be_date_input(s), "end_in": be_date_input(e), "others": others,
+            "retention": PILOT_RETENTION_DAYS,
+        })
+    finally:
+        db.close()
+
+
+@router.get("/admin-console/research.xlsx")
+def research_export(start: str = "", end: str = "", names: str = ""):
+    from app.services.research import collect, export_xlsx
+    from app.routers.pages import serve_generated
+    s, e = _research_range(start, end)
+    db = acc_session()
+    try:
+        path = export_xlsx(collect(db, s, e), s, e, anonymous=names != "1")
+    finally:
+        db.close()
+    return serve_generated(path, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

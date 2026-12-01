@@ -71,6 +71,12 @@
     .t-head { display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:13px;
       padding-bottom:11px; border-bottom:1px solid #eef0f4; }
     .t-head .t-name { font-size:17px; font-weight:800; }
+    .t-grid[hidden] { display:none !important; }
+    .t-filter { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+    .t-filter button { border:0; font:inherit; font-size:14px; font-weight:600; padding:7px 14px; border-radius:999px; background:#eef1f7; color:#44506b; cursor:pointer; }
+    .t-filter button b { background:rgba(255,255,255,.7); border-radius:999px; padding:0 8px; margin-left:4px; font-size:12.5px; }
+    .t-filter button.on { color:#fff; background:linear-gradient(120deg,#2563eb,#6366f1); }
+    .pill.pilot { background:#f5f3ff; color:#6d28d9; }
     .t-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(232px, 1fr)); gap:16px 20px; align-items:start; }
     .t-lbl { font-size:11px; color:#8a93a3; font-weight:700; letter-spacing:.4px; margin-bottom:6px; text-transform:uppercase; }
     .t-mods { display:flex; flex-wrap:wrap; gap:5px 14px; margin-bottom:7px; }
@@ -143,6 +149,7 @@
     <div class="card">
       <h1>ภาพรวมระบบ</h1>
       <div class="cx-tiles">
+        <a href="/admin-console/research"><span class="ic">📑</span><span><b>ข้อมูลวิจัย TDRI</b><small>โรงเรียนนำร่อง ส่งออก Excel</small></span><span class="go">›</span></a>
         <a href="/admin-console/usage"><span class="ic">📊</span><span><b>การใช้งานรายวัน</b><small>ใครใช้ งานไหน วันไหน</small></span><span class="go">›</span></a>
         <a href="/admin-console/marketing"><span class="ic">📈</span><span><b>ลูกค้ามาจากไหน</b><small>ช่องทางที่รู้จักเรา</small></span><span class="go">›</span></a>
         <a href="/admin-console/finance-health"><span class="ic">🩺</span><span><b>ข้อมูลการเงินทุกโรงเรียน</b><small>ตรวจสุขภาพการเงิน</small></span><span class="go">›</span></a>
@@ -190,8 +197,16 @@
     <div class="card">
       <h2>โรงเรียนทั้งหมด ({{ rows|length }})</h2>
       <input class="find" id="findBox" placeholder="🔍 ค้นหา ชื่อโรงเรียน / ชื่อย่อ / ไอดีผู้ใช้...">
+      <div class="t-filter" id="tFilter">
+        <button type="button" class="on" data-g="">ทั้งหมด <b>{{ summ.total }}</b></button>
+        <button type="button" data-g="member">สมาชิก <b>{{ summ.member }}</b></button>
+        <button type="button" data-g="trial">ทดลองใช้ <b>{{ summ.trial }}</b></button>
+        <button type="button" data-g="expiring">ใกล้หมดอายุ <b>{{ summ.expiring }}</b></button>
+        <button type="button" data-g="expired">หมดอายุ <b>{{ summ.expired }}</b></button>
+        <button type="button" data-g="pilot">📑 นำร่องวิจัย <b>{{ summ.pilot }}</b></button>
+      </div>
       {% for r in rows %}
-      <div class="t-card trow" data-find="{{ r.t.name }} {{ r.t.slug }} {% for u in r.users %}{{ u.username }} {% endfor %}">
+      <div class="t-card trow" data-g="{{ r.group }}" data-find="{{ r.t.name }} {{ r.t.slug }} {% for u in r.users %}{{ u.username }} {% endfor %}">
         <div class="t-head">
           <span class="t-name">{{ r.t.name }}</span>
           <span class="muted2">id {{ r.t.id }} {{ r.t.slug }}</span>
@@ -199,7 +214,10 @@
           {% if not r.t.active %}<span class="pill off">ระงับ</span>
           {% elif r.expired %}<span class="pill exp">หมดอายุ</span>
           {% else %}<span class="pill ok">ใช้งาน</span>{% endif %}
+          {% if r.t.research_pilot %}<span class="pill pilot">📑 นำร่องวิจัย</span>{% endif %}
+          <span class="muted2">{% if r.t.expiry_date %}หมดอายุ {{ be_date(r.t.expiry_date) }}{% else %}ไม่จำกัดเวลา{% endif %}  ผู้ใช้ {{ r.users|length }} คน</span>
           <span style="display:inline-flex; align-items:center; gap:7px; margin-left:auto;">
+            <button type="button" class="cx-btn t-open" aria-expanded="false" onclick="var g=this.closest('.t-card').querySelector('.t-grid'); g.hidden=!g.hidden; this.setAttribute('aria-expanded', !g.hidden); this.textContent=g.hidden?'⚙️ จัดการ ▾':'⚙️ ซ่อน ▴';">⚙️ จัดการ ▾</button>
             <label class="ios" title="เปิด/ระงับการใช้งาน">
               <input type="checkbox" {{ 'checked' if r.t.active }} onchange="document.getElementById('tg{{ r.t.id }}').submit()">
               <span class="tr"></span>
@@ -208,7 +226,7 @@
             <form id="tg{{ r.t.id }}" method="post" action="/admin-console/tenant/{{ r.t.id }}/toggle" data-stay></form>
           </span>
         </div>
-        <div class="t-grid">
+        <div class="t-grid" hidden>
           <div>
             <div class="t-lbl">โควตา / อายุการใช้งาน</div>
             {% if r.plan == 'trial' %}
@@ -292,6 +310,10 @@
                     onsubmit="return confirm('ต่ออายุ {{ r.t.name }} เป็นสมาชิกครบทุกงาน 1 ปี?');">
                 <button class="btn sm green" type="submit">✓ ต่อ 1 ปี (ครบทุกงาน)</button>
               </form>
+              <form method="post" action="/admin-console/tenant/{{ r.t.id }}/pilot">
+                <input type="hidden" name="on" value="{{ '0' if r.t.research_pilot else '1' }}">
+                <button class="btn sm {{ 'gray' if r.t.research_pilot else '' }}" type="submit">📑 {{ 'เอาออกจากนำร่องวิจัย' if r.t.research_pilot else 'ตั้งเป็นโรงเรียนนำร่องวิจัย' }}</button>
+              </form>
               {% if r.plan == 'trial' %}
               <form method="post" action="/admin-console/tenant/{{ r.t.id }}/quota">
                 <button class="btn sm gray" type="submit">+50 โควตาทดลอง</button>
@@ -310,15 +332,20 @@
     </div>
   </div>
   <script>
-    var fb=document.getElementById('findBox');
-    if(fb) fb.addEventListener('input', function(){
-      var q=this.value.trim().toLowerCase(), shown=0;
+    var fb=document.getElementById('findBox'), grp='';
+    function tFind(){
+      var q=(fb?fb.value:'').trim().toLowerCase(), shown=0;
       document.querySelectorAll('.trow').forEach(function(r){
-        var ok = !q || (r.dataset.find||'').toLowerCase().indexOf(q)>=0;
+        var ok = (!q || (r.dataset.find||'').toLowerCase().indexOf(q)>=0) && (!grp || (' '+r.dataset.g+' ').indexOf(' '+grp+' ')>=0);
         r.style.display = ok ? '' : 'none'; if(ok) shown++;
       });
       document.getElementById('findEmpty').style.display = shown ? 'none' : 'block';
-    });
+    }
+    if(fb) fb.addEventListener('input', tFind);
+    document.querySelectorAll('#tFilter button').forEach(function(b){ b.addEventListener('click', function(){ grp=b.dataset.g;
+      document.querySelectorAll('#tFilter button').forEach(function(x){ x.classList.toggle('on', x===b); }); tFind(); }); });
+    // มีโรงเรียนเดียว เปิดช่องจัดการไว้เลย
+    if(document.querySelectorAll('.trow').length === 1){ var o=document.querySelector('.t-open'); if(o) o.click(); }
   </script>
   <script src="/static/no-wheel-number.js?v=1"></script>
 </body>

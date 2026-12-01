@@ -53,9 +53,9 @@
     .pill.trial { background:#fff4e5; color:#b45309; }
     .pill.off { background:#fde8e8; color:#991b1b; }
     .sch { font-weight:600; font-size:15px; }
-    details.sd > summary { cursor:pointer; color:#2563eb; font-size:13px; list-style:none; margin-top:4px; }
+    details.sd > summary { cursor:pointer; color:#3730a3; background:#eef2ff; font-size:13px; font-weight:600; list-style:none; margin-top:6px; display:inline-flex; padding:5px 12px; border-radius:999px; }
     details.sd > summary::-webkit-details-marker { display:none; }
-    details.sd[open] > summary { color:#5a6a85; }
+    details.sd[open] > summary { background:#e0e7ff; }
     .utab { margin:8px 0 2px; background:#f8f9fc; border-radius:10px; padding:4px 10px; }
     .utab th, .utab td { border-bottom:1px dashed #e4e8f0; font-size:13px; padding:6px; }
     .utab tr:last-child td { border-bottom:0; }
@@ -65,7 +65,7 @@
 <body>
 <div class="top">
   <b>การใช้งาน</b>
-  <span><a class="cx-back" href="/admin-console">← กลับคอนโซล</a></span>
+  <span class="cx-top"><a href="/admin-console/research">📑 ข้อมูลวิจัย TDRI</a><a class="cx-hot" href="/admin-console">← กลับคอนโซล</a></span>
 </div>
 
 <div class="wrap">
@@ -128,7 +128,7 @@
             {% if not s.active %}<span class="pill off">ระงับ</span>
             {% elif s.plan == 'trial' %}<span class="pill trial">ทดลองใช้</span>{% endif %}
             {% if s.users|length %}
-            <details class="sd"><summary>ดูรายบัญชี ({{ s.n_users }})</summary>
+            <details class="sd"><summary>👁 ดูรายบัญชี ({{ s.n_users }})</summary>
               <table class="utab">
                 <thead><tr><th>ผู้ใช้</th><th class="r">วันที่ใช้</th><th class="r">ครั้ง</th>
                   <th class="r">บันทึก</th><th class="r">เอกสาร</th><th>ใช้ล่าสุด</th></tr></thead>

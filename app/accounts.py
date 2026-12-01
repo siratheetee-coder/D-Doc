@@ -68,6 +68,7 @@ class Tenant(AccBase):
     signup_ref = Column(String, default="")         # ลิงก์ที่มา (?ref= ในลิงก์ที่แชร์)
     from_sandbox = Column(Boolean, default=False)   # เคยลองระบบตัวอย่างก่อนสมัคร
     ai_help = Column(Boolean, default=False)        # เปิดบริการเสริม "ถาม AI" (ผู้ขายเปิดให้ในคอนโซล)
+    research_pilot = Column(Boolean, default=False) # โรงเรียนนำร่องโครงการวิจัย TDRI เก็บสรุปการใช้งาน 400 วัน
 
     accounts = relationship("Account", back_populates="tenant",
                             cascade="all, delete-orphan")
@@ -436,6 +437,7 @@ def _ensure_engine():
                     "ALTER TABLE tenant ADD COLUMN signup_ref VARCHAR DEFAULT ''",
                     "ALTER TABLE tenant ADD COLUMN from_sandbox BOOLEAN DEFAULT 0",
                     "ALTER TABLE tenant ADD COLUMN ai_help BOOLEAN DEFAULT 0",
+                    "ALTER TABLE tenant ADD COLUMN research_pilot BOOLEAN DEFAULT 0",
                     # โรงเรียนเดิมยังไม่มีค่า -> ถือว่าใช้งานล่าสุด ณ วันที่สร้างบัญชี
                     # (ไม่ใช่ NULL ไม่งั้นจะถูกนับว่าไม่ใช้งานมานานทันทีตั้งแต่วันอัปเดต)
                     "UPDATE tenant SET last_active_at = created_at WHERE last_active_at IS NULL",

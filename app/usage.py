@@ -23,6 +23,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import func
 
 RETENTION_DAYS = 90        # อายุข้อมูลสรุปการใช้งาน
+PILOT_RETENTION_DAYS = 400  # โรงเรียนนำร่องวิจัย (Tenant.research_pilot) เก็บนานกว่า ให้ครอบคลุมทั้งโครงการ
 _FLUSH_SECONDS = 30        # เขียนลงฐานข้อมูลทุก ๆ กี่วินาที (ระหว่างนั้นพักไว้ในหน่วยความจำ)
 _FLUSH_MAX_KEYS = 200      # หรือเมื่อค้างเกินกี่รายการ
 
@@ -71,12 +72,26 @@ def record(tenant_id, acc, module, method: str, content_type: str = "") -> None:
         flush()
 
 
-def _fold_into_lifetime(db, cut: str) -> None:
+def _old_rows(db, today=None):
+    """เงื่อนไขแถวที่หมดอายุ: โรงเรียนทั่วไปเกิน 90 วัน โรงเรียนนำร่องวิจัยเกิน 400 วัน"""
+    from sqlalchemy import and_, or_
+    from app.accounts import UsageDay, Tenant
+    today = today or date.today()
+    cut = (today - timedelta(days=RETENTION_DAYS)).isoformat()
+    cut_pilot = (today - timedelta(days=PILOT_RETENTION_DAYS)).isoformat()
+    pilots = [t.id for t in db.query(Tenant.id).filter(Tenant.research_pilot.is_(True))]
+    if not pilots:
+        return UsageDay.day < cut
+    return or_(and_(UsageDay.day < cut, UsageDay.tenant_id.notin_(pilots)),
+               and_(UsageDay.day < cut_pilot, UsageDay.tenant_id.in_(pilots)))
+
+
+def _fold_into_lifetime(db, cond) -> None:
     """รวมยอดของวันที่กำลังจะถูกลบเข้ายอดสะสม (ทำใน transaction เดียวกับการลบ จึงไม่นับซ้ำ)"""
     from app.accounts import UsageDay, UsageLifetime
     rows = (db.query(UsageDay.tenant_id, func.sum(UsageDay.hits), func.sum(UsageDay.writes),
                      func.sum(UsageDay.docs))
-            .filter(UsageDay.day < cut).group_by(UsageDay.tenant_id).all())
+            .filter(cond).group_by(UsageDay.tenant_id).all())
     for tid, hits, writes, docs in rows:
         life = db.get(UsageLifetime, tid)
         if life is None:
@@ -143,9 +158,7 @@ def flush() -> int:
     if _last_purge != today:
         db = acc_session()
         try:
-            cut = (date.today() - timedelta(days=RETENTION_DAYS)).isoformat()
-            _fold_into_lifetime(db, cut)
-            db.query(UsageDay).filter(UsageDay.day < cut).delete(synchronize_session=False)
+            purge_old(db)
             db.commit()
             _last_purge = today
         except Exception as e:  # noqa: BLE001
@@ -154,6 +167,14 @@ def flush() -> int:
         finally:
             db.close()
     return len(pending)
+
+
+def purge_old(db, today=None) -> None:
+    """ลบสรุปที่หมดอายุ (รวมเข้ายอดสะสมก่อน) ผู้เรียกต้อง commit เอง"""
+    from app.accounts import UsageDay
+    cond = _old_rows(db, today)
+    _fold_into_lifetime(db, cond)
+    db.query(UsageDay).filter(cond).delete(synchronize_session=False)
 
 
 def days_with_data(db, limit: int = RETENTION_DAYS) -> list:

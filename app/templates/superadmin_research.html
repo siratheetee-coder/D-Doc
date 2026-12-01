@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Easy Ekkasan | ข้อมูลวิจัย</title>
+  <link rel="icon" type="image/png" href="/static/favicon-ekkasan.png">
+  <style>
+    @font-face { font-display:swap; font-family:"Prompt"; font-weight:400; src:url("/static/fonts/Prompt-Regular.ttf") format("truetype"); }
+    @font-face { font-display:swap; font-family:"Prompt"; font-weight:600; src:url("/static/fonts/Prompt-SemiBold.ttf") format("truetype"); }
+    @font-face { font-display:swap; font-family:"Prompt"; font-weight:700; src:url("/static/fonts/Prompt-Bold.ttf") format("truetype"); }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Prompt","Sarabun","Segoe UI",sans-serif; background:#F5F6FA; color:#202224; }
+    .top { background:#1b2433; color:#fff; padding:14px 26px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .top b { font-size:18px; }
+    .wrap { max-width:1180px; margin:24px auto; padding:0 20px; }
+    .card { background:#fff; border-radius:16px; padding:20px 22px; margin-bottom:18px; box-shadow:0 2px 10px rgba(16,24,40,.06); }
+    h1 { font-size:21px; margin:0 0 6px; } h2 { font-size:17px; margin:0 0 4px; }
+    .muted { color:#5a6a85; font-size:14px; }
+    .note { color:#64748b; font-size:13px; margin:0 0 12px; }
+    input, select { font-family:inherit; font-size:14.5px; padding:8px 11px; border:0; border-radius:10px; background:#f1f5f9; }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:14px; }
+    .stat { border-radius:14px; padding:14px 16px; }
+    .stat .n { font-size:28px; font-weight:700; line-height:1.1; }
+    .stat .l { font-size:14px; font-weight:600; margin-top:2px; }
+    .stat small { display:block; font-size:12.5px; color:#475569; margin-top:4px; line-height:1.4; }
+    .g1 { background:linear-gradient(135deg,#ede9fe,#fff); } .g1 .n { color:#6d28d9; }
+    .g2 { background:linear-gradient(135deg,#dbeafe,#fff); } .g2 .n { color:#1d4ed8; }
+    .g3 { background:linear-gradient(135deg,#dcfce7,#fff); } .g3 .n { color:#15803d; }
+    .g4 { background:linear-gradient(135deg,#fef3c7,#fff); } .g4 .n { color:#b45309; }
+    .g5 { background:linear-gradient(135deg,#fce7f3,#fff); } .g5 .n { color:#be185d; }
+    .g6 { background:linear-gradient(135deg,#e0f2fe,#fff); } .g6 .n { color:#0369a1; }
+    .chart { display:grid; gap:10px; margin-top:12px; }
+    .mrow { display:grid; grid-template-columns:90px 1fr 160px; gap:12px; align-items:center; font-size:14px; }
+    .mbar { height:22px; border-radius:8px; background:#f1f5f9; overflow:hidden; display:flex; }
+    .mbar span { display:block; height:100%; }
+    .c-p { background:linear-gradient(90deg,#a78bfa,#7c3aed); } .c-f { background:linear-gradient(90deg,#60a5fa,#2563eb); } .c-l { background:linear-gradient(90deg,#fbbf24,#f59e0b); }
+    .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:#475569; margin-top:8px; }
+    .legend i { display:inline-block; width:12px; height:12px; border-radius:4px; margin-right:5px; vertical-align:-1px; }
+    table { width:100%; border-collapse:separate; border-spacing:0 6px; font-size:14px; }
+    th { font-size:12.5px; color:#5a6a85; text-align:right; padding:0 8px; font-weight:600; }
+    th:first-child, td:first-child { text-align:left; }
+    td { background:#f8fafc; padding:10px 8px; text-align:right; }
+    tr td:first-child { border-radius:10px 0 0 10px; } tr td:last-child { border-radius:0 10px 10px 0; }
+    .sch b { display:block; font-size:15px; } .sch small { color:#64748b; }
+    .chip { display:inline-block; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; }
+    .chip.ok { background:#dcfce7; color:#166534; } .chip.no { background:#fee2e2; color:#b91c1c; }
+    details.mon > summary { list-style:none; cursor:pointer; } details.mon > summary::-webkit-details-marker { display:none; }
+    .sub td { background:#fff; font-size:13px; padding:7px 8px; border-bottom:1px dashed #e5e7eb; border-radius:0 !important; }
+    .wide { overflow-x:auto; }
+    .pl { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 12px; }
+    .pl span { display:inline-flex; align-items:center; gap:6px; background:#f5f3ff; border-radius:999px; padding:4px 6px 4px 12px; font-size:14px; }
+    .pl form { margin:0; } .pl button { border:0; background:#fee2e2; color:#b91c1c; border-radius:999px; width:26px; height:26px; cursor:pointer; font-family:inherit; }
+    @media (max-width:640px) { .mrow { grid-template-columns:70px 1fr; } .mrow .v { grid-column:1/-1; } }
+  </style>
+  <link rel="stylesheet" href="/static/console-ui.css?v=2">
+</head>
+<body>
+<div class="top">
+  <b>📑 ข้อมูลวิจัย TDRI</b>
+  <span class="cx-top"><a href="/admin-console/usage">📊 การใช้งานรายวัน</a><a class="cx-hot" href="/admin-console">← กลับคอนโซล</a></span>
+</div>
+{% set g = res.grand %}
+{% set used = res.schools|selectattr('used')|list|length %}
+<div class="wrap">
+  <div class="card">
+    <h1>ข้อมูลการใช้งานของโรงเรียนนำร่อง</h1>
+    <p class="note">เตรียมไว้ส่งสถาบันตาม TOR ข้อ 3.3 (งวด 2 และงวด 3) ข้อมูลเป็นยอดสรุป ไม่มีเนื้อหาที่ครูกรอกและไม่มีชื่อครู โรงเรียนนำร่องเก็บข้อมูลย้อนหลัง {{ retention }} วัน</p>
+    <form method="get" class="row">
+      <label class="muted" for="s">ตั้งแต่</label><input id="s" name="start" value="{{ start_in }}" placeholder="วว/ดด/ปปปป" style="width:140px;">
+      <label class="muted" for="e">ถึง</label><input id="e" name="end" value="{{ end_in }}" placeholder="วว/ดด/ปปปป" style="width:140px;">
+      <button class="cx-btn" type="submit">🔍 ดูช่วงนี้</button>
+      <span style="flex:1;"></span>
+      <a class="cx-btn cx-green" href="/admin-console/research.xlsx?start={{ start_in }}&end={{ end_in }}">⬇ Excel ส่งสถาบัน (ใช้รหัสแทนชื่อ)</a>
+      <a class="cx-btn" href="/admin-console/research.xlsx?start={{ start_in }}&end={{ end_in }}&names=1">⬇ Excel มีชื่อโรงเรียน</a>
+    </form>
+
+    <div class="stats">
+      <div class="stat g1"><div class="n">{{ used }}<span style="font-size:16px; color:#64748b;"> / {{ res.schools|length }}</span></div><div class="l">โรงเรียนที่ใช้งานแล้ว</div><small>จากโรงเรียนนำร่องทั้งหมด</small></div>
+      <div class="stat g2"><div class="n">{{ res.schools|sum(attribute='total.users') }}</div><div class="l">ครูที่เข้าใช้</div><small>นับบัญชีไม่ซ้ำทั้งช่วง</small></div>
+      <div class="stat g3"><div class="n">{{ '{:,.1f}'.format(g.hours or 0) }}</div><div class="l">ชั่วโมงในระบบ</div><small>ประมาณจากเวลาเข้าแรกถึงออกล่าสุดต่อวัน</small></div>
+      <div class="stat g4"><div class="n">{{ '{:,}'.format(g.docs|int) }}</div><div class="l">เอกสารที่ออก</div><small>Word PDF Excel ที่ระบบสร้างให้</small></div>
+      <div class="stat g5"><div class="n">{{ '{:,}'.format(g.procs|int) }}</div><div class="l">เรื่องจัดซื้อจัดจ้าง</div><small>เบิกจ่ายแล้ว {{ g.procs_paid|int }} เรื่อง</small></div>
+      <div class="stat g6"><div class="n">{{ '{:,}'.format(g.txns|int) }}</div><div class="l">รายการรับจ่ายเงิน</div><small>รอบอาหารกลางวัน {{ g.lunch|int }} รอบ</small></div>
+    </div>
+  </div>
+
+  {% if res.schools %}
+  <div class="card">
+    <h2>แนวโน้มรายเดือน</h2>
+    <p class="note">ความยาวแถบ = จำนวนครั้งที่ใช้งานแต่ละงาน ตัวเลขด้านขวาคือเอกสารที่ออกและครูที่เข้าใช้ในเดือนนั้น</p>
+    {% set peak = [1] %}{% for ym in res.months %}{% set t = res.totals[ym] %}{% set s = t.mods.procurement + t.mods.finance + t.mods.lunch %}{% if s > peak[0] %}{% set _ = peak.pop() %}{% set _ = peak.append(s) %}{% endif %}{% endfor %}
+    <div class="chart">
+      {% for ym in res.months %}{% set t = res.totals[ym] %}
+      <div class="mrow"><b>{{ month_label(ym) }}</b>
+        <div class="mbar" title="พัสดุ {{ t.mods.procurement }} การเงิน {{ t.mods.finance }} อาหารกลางวัน {{ t.mods.lunch }}">
+          <span class="c-p" style="width:{{ (t.mods.procurement / peak[0] * 100)|round(1) }}%"></span>
+          <span class="c-f" style="width:{{ (t.mods.finance / peak[0] * 100)|round(1) }}%"></span>
+          <span class="c-l" style="width:{{ (t.mods.lunch / peak[0] * 100)|round(1) }}%"></span>
+        </div>
+        <span class="v muted">📄 {{ t.docs|int }} ฉบับ  👤 {{ t.users|int }} คน</span></div>
+      {% endfor %}
+    </div>
+    <div class="legend"><span><i class="c-p"></i>พัสดุ</span><span><i class="c-f"></i>การเงิน</span><span><i class="c-l"></i>อาหารกลางวัน</span></div>
+  </div>
+
+  <div class="card">
+    <h2>รายโรงเรียน</h2>
+    <p class="note">กด "ดูรายเดือน" เพื่อดูตัวเลขแยกเดือน รหัส S01 S02 คือรหัสที่ใช้ในไฟล์ Excel แบบไม่ระบุชื่อ</p>
+    <div class="wide"><table>
+      <thead><tr><th>โรงเรียน</th><th>วันที่ใช้</th><th>ครู</th><th>ชั่วโมง</th><th>บันทึกหรือแก้</th><th>เอกสาร</th><th>จัดซื้อจ้าง</th><th>รับจ่ายเงิน</th><th>อาหารกลางวัน</th><th></th></tr></thead>
+      <tbody>
+      {% for s in res.schools %}{% set v = s.total %}
+        <tr>
+          <td class="sch"><b>{{ s.code }} {{ s.tenant.name }}</b>{% if s.used %}<span class="chip ok">ใช้งานแล้ว</span>{% else %}<span class="chip no">ยังไม่เริ่มใช้</span>{% endif %}</td>
+          <td>{{ v.days|int }}</td><td>{{ v.users|int }}</td><td>{{ v.hours }}</td><td>{{ '{:,}'.format(v.writes|int) }}</td><td>{{ v.docs|int }}</td>
+          <td>{{ v.procs|int }}</td><td>{{ v.txns|int }}</td><td>{{ v.lunch|int }}</td>
+          <td><button type="button" class="cx-btn" onclick="var r=document.getElementById('m{{ s.tenant.id }}'); r.hidden=!r.hidden; this.textContent=r.hidden?'📅 ดูรายเดือน':'▲ ซ่อน';">📅 ดูรายเดือน</button></td>
+        </tr>
+        <tr id="m{{ s.tenant.id }}" hidden><td colspan="10" style="background:#fff; padding:4px 8px 12px;">
+          <table>
+            <thead><tr><th>เดือน</th><th>วันที่ใช้</th><th>ครู</th><th>ชั่วโมง</th><th>บันทึกหรือแก้</th><th>เอกสาร</th><th>พัสดุ (ครั้ง)</th><th>การเงิน (ครั้ง)</th><th>อาหารกลางวัน (ครั้ง)</th></tr></thead>
+            <tbody>{% for ym in res.months %}{% set m = s.rows[ym] %}
+              <tr class="sub"><td>{{ month_label(ym) }}</td><td>{{ m.days }}</td><td>{{ m.users }}</td><td>{{ m.hours }}</td><td>{{ m.writes }}</td><td>{{ m.docs }}</td>
+                <td>{{ m.mods.procurement }}</td><td>{{ m.mods.finance }}</td><td>{{ m.mods.lunch }}</td></tr>{% endfor %}</tbody>
+          </table></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h2>โรงเรียนนำร่อง ({{ res.schools|length }} จาก 10 แห่ง)</h2>
+    <p class="note">โรงเรียนที่อยู่ในรายการนี้จะเก็บข้อมูลการใช้งาน {{ retention }} วัน โรงเรียนอื่นยังเก็บ 90 วันเหมือนเดิม</p>
+    <div class="pl">
+      {% for s in res.schools %}
+      <span>{{ s.code }} {{ s.tenant.name }}
+        <form method="post" action="/admin-console/tenant/{{ s.tenant.id }}/pilot" onsubmit="return confirm('เอา {{ s.tenant.name }} ออกจากโรงเรียนนำร่อง?\n\nข้อมูลที่เกิน 90 วันของโรงเรียนนี้จะถูกลบในรอบล้างข้อมูลถัดไป');">
+          <input type="hidden" name="on" value="0"><input type="hidden" name="back" value="/admin-console/research"><button title="เอาออก" aria-label="เอาออก">✕</button></form></span>
+      {% else %}<span style="background:#fff7ed; padding:6px 12px;">ยังไม่ได้เลือกโรงเรียนนำร่อง</span>{% endfor %}
+    </div>
+    {% if others %}
+    <form method="post" id="addPilot" class="row" onsubmit="this.action='/admin-console/tenant/'+this.tid.value+'/pilot'; return !!this.tid.value;">
+      <input type="hidden" name="on" value="1"><input type="hidden" name="back" value="/admin-console/research">
+      <select name="tid" aria-label="เลือกโรงเรียน" style="min-width:280px;"><option value="">เลือกโรงเรียนที่จะเพิ่ม</option>
+        {% for t in others %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+      <button class="cx-btn" type="submit">➕ เพิ่มเป็นโรงเรียนนำร่อง</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>
