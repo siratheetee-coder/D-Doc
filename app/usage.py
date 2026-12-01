@@ -88,6 +88,63 @@ EVENT_TYPES = ("fstart", "fsubmit", "fabandon", "invalid", "nosearch")
 _MAX_EVENT_KEYS = 100
 
 
+# หน้าหลักที่เก็บจุดคลิก (ตามที่ตกลงกับเจ้าของ: เฉพาะหน้าหลักประมาณ 10 หน้า)
+HEAT_PAGES = ("/", "/procurement", "/procurement/new", "/procurement/{id}", "/finance", "/finance/cashbook",
+              "/finance/disburse", "/finance/disburse/{id}", "/lunch", "/admin")
+HEAT_COLS = 40          # ความกว้างหน้าแบ่ง 40 ช่อง (ช่องละ 2.5%)
+HEAT_ROW_PX = 40        # ความสูงแถวละ 40 px
+_MAX_HEAT_CELLS = 600
+
+
+def record_clicks(tenant_id, acc, clicks) -> None:
+    """จุดคลิกจากสคริปต์ในหน้าเว็บ เก็บเป็นช่องตาราง + ชื่อปุ่มที่คลิก ไม่เก็บข้อความที่ครูกรอก"""
+    if not tenant_id or not acc or not acc.get("uid") or not isinstance(clicks, list):
+        return
+    key = (int(tenant_id), int(acc["uid"]), date.today().isoformat())
+    now = datetime.now()
+    with _lock:
+        row = _buf.get(key)
+        if row is None:
+            row = _buf[key] = {
+                "username": acc.get("username") or "", "display_name": acc.get("display_name") or "",
+                "hits": 0, "writes": 0, "docs": 0, "modules": {},
+                "first_at": now, "last_at": now, "hours": {}, "active_sec": 0, "pages": {},
+            }
+        box = row.setdefault("clicks", {})
+        for c in clicks[:60]:
+            if not isinstance(c, dict):
+                continue
+            pk = page_key(str(c.get("p") or ""))
+            if pk not in HEAT_PAGES:
+                continue
+            try:
+                x = max(0, min(HEAT_COLS - 1, int(c.get("x"))))
+                y = max(0, min(500, int(c.get("y"))))
+            except (TypeError, ValueError):
+                continue
+            pg = box.setdefault(pk, {"g": {}, "e": {}, "r": {}, "d": {}})
+            cell = f"{x},{y}"
+            if cell in pg["g"] or len(pg["g"]) < _MAX_HEAT_CELLS:
+                pg["g"][cell] = pg["g"].get(cell, 0) + 1
+            lab = str(c.get("l") or "")[:40].strip() or "?"
+            for flag in ("e", "r", "d"):
+                if flag == "e" or c.get(flag):
+                    if lab in pg[flag] or len(pg[flag]) < _MAX_EVENT_KEYS:
+                        pg[flag][lab] = pg[flag].get(lab, 0) + 1
+
+
+def _merge_clicks(dst: dict, src: dict) -> dict:
+    for pk, pg in (src or {}).items():
+        d = dst.setdefault(pk, {"g": {}, "e": {}, "r": {}, "d": {}})
+        for part in ("g", "e", "r", "d"):
+            tgt = d.setdefault(part, {})
+            lim = _MAX_HEAT_CELLS if part == "g" else _MAX_EVENT_KEYS
+            for k, v in (pg.get(part) or {}).items():
+                if k in tgt or len(tgt) < lim:
+                    tgt[k] = tgt.get(k, 0) + int(v or 0)
+    return dst
+
+
 def record_events(tenant_id, acc, events) -> None:
     """เหตุการณ์จุดติดขัดจากสคริปต์ในหน้าเว็บ (โรงเรียนนำร่องวิจัยเท่านั้น) ไม่รับค่าที่ครูกรอก"""
     if not tenant_id or not acc or not acc.get("uid") or not isinstance(events, list):
@@ -224,6 +281,9 @@ def flush() -> int:
                 rec.hours = json.dumps(hs)
             if row.get("active_sec"):
                 rec.active_sec = (rec.active_sec or 0) + row["active_sec"]
+            if row.get("clicks"):
+                rec.clicks = json.dumps(_merge_clicks(_jload(getattr(rec, "clicks", None)), row["clicks"]),
+                                        ensure_ascii=False)
             if row.get("events"):
                 ev = _jload(getattr(rec, "events", None))
                 for t, box in row["events"].items():
@@ -268,6 +328,8 @@ def flush() -> int:
                     pg = cur.setdefault("pages", {}).setdefault(pk, [0, 0])
                     pg[0] += s
                     pg[1] += n
+                if row.get("clicks"):
+                    _merge_clicks(cur.setdefault("clicks", {}), row["clicks"])
                 for t, box in row.get("events", {}).items():
                     cb = cur.setdefault("events", {}).setdefault(t, {})
                     for k, v in box.items():

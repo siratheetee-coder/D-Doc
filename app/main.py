@@ -347,6 +347,9 @@ async def usage_ping(request: Request):
         record_active(sess.get("tid"), acc, str(body.get("p") or "/"), body.get("s"), view=bool(body.get("v")))
         if body.get("e"):
             record_events(sess.get("tid"), acc, body.get("e"))
+        if body.get("c"):
+            from app.usage import record_clicks
+            record_clicks(sess.get("tid"), acc, body.get("c"))
     return _R(status_code=204)
 
 

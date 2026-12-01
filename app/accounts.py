@@ -367,6 +367,7 @@ class UsageDay(AccBase):
     hours = Column(Text, default="{}")       # {"ชั่วโมง 0-23": จำนวนครั้ง} ดูว่าใช้ช่วงไหนของวัน
     active_sec = Column(Integer, default=0)  # วินาทีที่ใช้งานจริง (หน้าเปิดอยู่ด้านหน้า + มีการขยับ) เฉพาะโรงเรียนนำร่อง
     pages = Column(Text, default="{}")       # {"หน้า (ตัดเลขรหัสออก)": [วินาที, ครั้งที่เปิด]} เฉพาะโรงเรียนนำร่อง
+    clicks = Column(Text, default="{}")      # จุดคลิกหน้าหลัก {หน้า: {g: {"x,y": n}, e: {ปุ่ม: n}, r: {...}, d: {...}}} เฉพาะนำร่อง
     events = Column(Text, default="{}")      # จุดติดขัด {ชนิด: {คีย์: จำนวน}} เฉพาะโรงเรียนนำร่อง (ดู usage.EVENT_TYPES)
 
 
@@ -426,6 +427,7 @@ def _ensure_engine():
                     "ALTER TABLE usage_day ADD COLUMN active_sec INTEGER DEFAULT 0",
                     "ALTER TABLE usage_day ADD COLUMN pages TEXT DEFAULT '{}'",
                     "ALTER TABLE usage_day ADD COLUMN events TEXT DEFAULT '{}'",
+                    "ALTER TABLE usage_day ADD COLUMN clicks TEXT DEFAULT '{}'",
                     "ALTER TABLE account ADD COLUMN totp_enabled BOOLEAN DEFAULT 0",
                     "ALTER TABLE account ADD COLUMN totp_last_step INTEGER DEFAULT 0",
                     "ALTER TABLE account ADD COLUMN totp_recovery VARCHAR DEFAULT ''",

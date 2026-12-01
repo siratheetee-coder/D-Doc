@@ -133,3 +133,32 @@ def test_friction_events(env):
         assert fr["invalid"][0]["field"] == "title" and fr["nosearch"][0]["q"] == "ใบส่งของ"
     finally:
         db.close()
+
+
+def test_click_heatmap(env):
+    import app.usage as usage
+    from app.accounts import acc_session, Tenant
+    from app.services.research import collect
+    db = acc_session()
+    try:
+        t = Tenant(name="นำร่องคลิก", slug="pilot-ck", research_pilot=True)
+        db.add(t); db.commit(); tid = t.id
+    finally:
+        db.close()
+    acc = {"uid": 93}
+    usage.record_clicks(tid, acc, [
+        {"p": "/procurement/new", "x": 12, "y": 5, "l": "ปุ่ม ถัดไป"},
+        {"p": "/procurement/new", "x": 12, "y": 5, "l": "ปุ่ม ถัดไป", "r": 1},
+        {"p": "/procurement/new", "x": 30, "y": 9, "l": "ข้อความหรือพื้นที่ว่าง", "d": 1},
+        {"p": "/settings", "x": 1, "y": 1, "l": "ไม่ใช่หน้าหลัก"},
+    ])
+    usage.flush()
+    db = acc_session()
+    try:
+        hm = collect(db, date.today(), date.today(), with_work=False)["heat"]
+        pg = [p for p in hm["pages"] if p["page"] == "/procurement/new"][0]
+        assert pg["total"] == 3 and pg["top"][0] == ("ปุ่ม ถัดไป", 2)
+        assert pg["rage"] == [("ปุ่ม ถัดไป", 1)] and pg["dead"][0][0] == "ข้อความหรือพื้นที่ว่าง"
+        assert not any(p["page"] == "/settings" for p in hm["pages"])
+    finally:
+        db.close()

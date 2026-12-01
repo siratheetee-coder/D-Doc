@@ -84,6 +84,7 @@ def collect(acc_db, start: date, end: date, with_work: bool = True) -> dict:
     pages = {}                               # หน้า -> [วินาที, ครั้งที่เปิด, โรงเรียน]
     ev = {}                                  # ชนิด -> คีย์ -> จำนวน (รวมทุกโรงเรียน)
     pdoc = {t.id: {} for t in ts}            # โรงเรียน -> เรื่องจัดซื้อ -> เวลาออกเอกสารแรก
+    clicks = {}                              # หน้า -> {g, e, r, d} รวมทุกโรงเรียน
     if ids:
         q = (acc_db.query(UsageDay).filter(UsageDay.tenant_id.in_(ids),
                                            UsageDay.day >= start.isoformat(), UsageDay.day <= end.isoformat()))
@@ -119,6 +120,10 @@ def collect(acc_db, start: date, end: date, with_work: bool = True) -> dict:
                 pg[0] += s
                 pg[1] += n
                 pg[2].add(r.tenant_id)
+            c = _jl(getattr(r, "clicks", None))
+            if c:
+                from app.usage import _merge_clicks
+                _merge_clicks(clicks, c)
             for typ, box in _jl(getattr(r, "events", None)).items():
                 if not isinstance(box, dict):
                     continue
@@ -180,7 +185,32 @@ def collect(acc_db, start: date, end: date, with_work: bool = True) -> dict:
         all_lead += _lead_hours(t.id, pdoc.get(t.id) or {}, start, end)
     return {"months": months, "schools": schools, "totals": totals, "grand": grand,
             "week": week, "week_peak": peak, "week_top": _week_top(week), "pages": page_rows,
-            "friction": _friction(ev), "doc_hours": _median(all_lead), "doc_n": len(all_lead)}
+            "friction": _friction(ev), "doc_hours": _median(all_lead), "doc_n": len(all_lead),
+            "heat": _heat(clicks)}
+
+
+def _heat(clicks):
+    """จุดคลิกต่อหน้า: ตารางช่อง (วาดในหน้าเว็บ) + ปุ่มที่คลิกบ่อย + คลิกรัว + คลิกที่กดไม่ได้"""
+    from app.usage import HEAT_PAGES, HEAT_COLS, HEAT_ROW_PX
+    out = []
+    for pk in HEAT_PAGES:
+        pg = clicks.get(pk)
+        if not pg:
+            continue
+        cells = []
+        for k, v in (pg.get("g") or {}).items():
+            try:
+                x, y = (int(n) for n in k.split(","))
+            except ValueError:
+                continue
+            cells.append([x, y, v])
+
+        def top(part, n=12):
+            return sorted((pg.get(part) or {}).items(), key=lambda kv: -kv[1])[:n]
+        out.append({"page": pk, "label": page_label(pk), "cells": cells,
+                    "total": sum(c[2] for c in cells), "rows": max((c[1] for c in cells), default=0) + 1,
+                    "top": top("e"), "rage": top("r", 8), "dead": top("d", 8)})
+    return {"pages": out, "cols": HEAT_COLS, "row_px": HEAT_ROW_PX}
 
 
 def _median(xs):
@@ -347,6 +377,17 @@ def export_xlsx(res: dict, start: date, end: date, anonymous: bool = True) -> st
     sheet(ws7, ["หน้า", "ชื่อช่อง", "จำนวนครั้ง"], [[x["form"], x["field"], x["n"]] for x in fr["invalid"]])
     ws8 = wb.create_sheet("คำค้นที่ไม่พบ")
     sheet(ws8, ["คำค้น", "จำนวนครั้ง"], [[x["q"], x["n"]] for x in fr["nosearch"]])
+    ws9 = wb.create_sheet("จุดคลิก")
+    hrows = []
+    for hp in (res.get("heat") or {}).get("pages", []):
+        rage, dead = dict(hp["rage"]), dict(hp["dead"])
+        for lab, n in hp["top"]:
+            hrows.append([hp["page"], hp["label"], lab, n, rage.get(lab, 0), dead.get(lab, 0)])
+        for lab, n in hp["rage"] + hp["dead"]:
+            if lab not in dict(hp["top"]):
+                hrows.append([hp["page"], hp["label"], lab, 0, rage.get(lab, 0), dead.get(lab, 0)])
+    sheet(ws9, ["หน้า", "งาน", "ปุ่มหรือจุดที่คลิก", "คลิก (ครั้ง)", "คลิกรัว (ครั้ง)", "คลิกแล้วไม่มีอะไรเกิดขึ้น (ครั้ง)"], hrows)
+    ws9.column_dimensions["C"].width = 36
     ws3 = wb.create_sheet("คำอธิบาย")
     for line in [
         f"ช่วงข้อมูล {start.isoformat()} ถึง {end.isoformat()} ส่งออกเมื่อ {datetime.now():%Y-%m-%d %H:%M}",
@@ -359,6 +400,8 @@ def export_xlsx(res: dict, start: date, end: date, anonymous: bool = True) -> st
         "ฟอร์มที่ทำไม่จบ = เริ่มพิมพ์ในฟอร์มแล้วออกจากหน้าโดยไม่กดบันทึก ฟอร์มสร้างเรื่องจัดซื้อบอกขั้นที่ออกด้วย (ขั้น 1 ถึง 5)",
         "ช่องที่กรอกไม่ผ่าน = ช่องที่ระบบเตือนว่ายังไม่กรอกหรือรูปแบบไม่ถูก เก็บแค่ชื่อช่อง ไม่เก็บค่าที่กรอก",
         "คำค้นที่ไม่พบ = คำที่พิมพ์ในช่องค้นหาด้านบนแล้วไม่พบผล นับเมื่อหยุดพิมพ์ 1.5 วินาที",
+        "จุดคลิก = เก็บเฉพาะ 10 หน้าหลักบนจอคอมพิวเตอร์ (กว้าง 1024 px ขึ้นไป) ชื่อปุ่มคือข้อความบนปุ่ม ลิงก์ในตารางรายการเรียกรวมว่า ลิงก์ในตาราง เพื่อไม่เก็บชื่อคนหรือชื่อเรื่อง",
+        "คลิกรัว = คลิกจุดเดิม 3 ครั้งขึ้นไปภายใน 1 วินาที (มักเกิดเมื่อหงุดหงิดหรือระบบตอบช้า) คลิกแล้วไม่มีอะไรเกิดขึ้น = คลิกบนข้อความหรือรูปที่ไม่ใช่ปุ่ม (ผู้ใช้คิดว่ากดได้)",
         "ชั่วโมงจากสร้างเรื่องถึงเอกสารแรก = ค่ามัธยฐานของเรื่องจัดซื้อที่สร้างในช่วงนี้ นับถึงการดาวน์โหลดเอกสารฉบับแรกของเรื่อง",
         "เรื่องจัดซื้อจัดจ้าง นับตามวันที่สร้างเรื่อง รายการรับจ่ายเงินนับตามวันที่รายการ รอบอาหารกลางวันนับตามวันเริ่มรอบ",
         "รหัสโรงเรียน S01 S02 ... ใช้แทนชื่อจริง" if anonymous else "ไฟล์นี้มีชื่อโรงเรียนจริง",

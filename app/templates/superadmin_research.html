@@ -37,6 +37,11 @@
     .heat td { width:26px; height:24px; border-radius:6px; text-align:center; color:#fff; font-size:11px; padding:0; }
     .tops { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
     .tops span { background:linear-gradient(120deg,#f5f3ff,#eef2ff); color:#4c1d95; border-radius:999px; padding:6px 12px; font-size:14px; font-weight:600; }
+    .t-filter { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+    .t-filter button { border:0; font:inherit; font-size:14px; font-weight:600; padding:7px 14px; border-radius:999px; background:#eef1f7; color:#44506b; cursor:pointer; }
+    .t-filter button b { background:rgba(255,255,255,.7); border-radius:999px; padding:0 8px; margin-left:4px; font-size:12.5px; }
+    .t-filter button.on { color:#fff; background:linear-gradient(120deg,#2563eb,#6366f1); }
+    @media (max-width:760px){ .hm-wrap { grid-template-columns:1fr !important; } }
     .chart { display:grid; gap:10px; margin-top:12px; }
     .mrow { display:grid; grid-template-columns:90px 1fr 160px; gap:12px; align-items:center; font-size:14px; }
     .mbar { height:22px; border-radius:8px; background:#f1f5f9; overflow:hidden; display:flex; }
@@ -168,6 +173,49 @@
         {% if fr.nosearch %}<table><tbody>{% for x in fr.nosearch[:10] %}<tr><td>{{ x.q }}</td><td>{{ x.n }}</td></tr>{% endfor %}</tbody></table>
         {% else %}<p class="muted">ยังไม่มีข้อมูล</p>{% endif %}</div>
     </div>
+  </div>
+
+  {% set hm = res.heat %}
+  <div class="card">
+    <h2>จุดคลิกในหน้าหลัก</h2>
+    <p class="note">เก็บเฉพาะ 10 หน้าหลักบนจอคอมพิวเตอร์ ภาพแทนความกว้างหน้าจอทั้งหมด (รวมเมนูซ้าย) สีเข้ม = คลิกบ่อย ความสูงแต่ละแถวเท่ากับ {{ hm.row_px }} px ของหน้าจริง</p>
+    {% if hm.pages %}
+    <div class="t-filter" id="hmTabs">{% for hp in hm.pages %}<button type="button" data-i="{{ loop.index0 }}" class="{{ 'on' if loop.first }}">{{ hp.label }} <small style="font-family:monospace;">{{ hp.page }}</small> <b>{{ hp.total }}</b></button>{% endfor %}</div>
+    <div style="display:grid; grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr); gap:18px; align-items:start;" class="hm-wrap">
+      <div><canvas id="hmCanvas" style="width:100%; border-radius:12px; background:#f8fafc;"></canvas></div>
+      <div id="hmSide"></div>
+    </div>
+    <script>
+    (function(){
+      var H = {{ hm|tojson }}, cv = document.getElementById('hmCanvas'), side = document.getElementById('hmSide');
+      function esc(t){ var d=document.createElement('div'); d.textContent=t; return d.innerHTML; }
+      function list(title, rows, hint){
+        if(!rows.length) return '';
+        return '<h3 style="margin:8px 0 4px;">'+title+'</h3>'+(hint?'<p class="note" style="margin:0 0 4px;">'+hint+'</p>':'')+
+          '<table><tbody>'+rows.map(function(r){ return '<tr><td>'+esc(r[0])+'</td><td style="text-align:right;">'+r[1]+'</td></tr>'; }).join('')+'</tbody></table>';
+      }
+      function draw(i){
+        var p = H.pages[i], W = 640, cw = W / H.cols, rows = Math.max(15, p.rows), ch = 16;
+        cv.width = W; cv.height = rows * ch;
+        var g = cv.getContext('2d'); g.clearRect(0,0,W,cv.height);
+        g.fillStyle = '#eef2f7'; g.fillRect(0, 0, W * 0.17, cv.height);   // แนวเมนูซ้ายโดยประมาณ
+        var peak = Math.max.apply(null, p.cells.map(function(c){ return c[2]; }).concat([1]));
+        p.cells.forEach(function(c){
+          var a = Math.sqrt(c[2] / peak), x = c[0] * cw + cw / 2, y = c[1] * ch + ch / 2, r = 10 + a * 22;
+          var grd = g.createRadialGradient(x, y, 0, x, y, r);
+          grd.addColorStop(0, 'rgba(220,38,38,' + (0.25 + a * 0.6) + ')'); grd.addColorStop(1, 'rgba(250,204,21,0)');
+          g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+        });
+        side.innerHTML = list('คลิกบ่อยที่สุด', p.top) +
+          list('คลิกรัว', p.rage, 'คลิกจุดเดิม 3 ครั้งใน 1 วินาที มักแปลว่าหงุดหงิดหรือระบบตอบช้า') +
+          list('คลิกแล้วไม่มีอะไรเกิดขึ้น', p.dead, 'คลิกบนข้อความหรือรูป ผู้ใช้อาจคิดว่ากดได้');
+      }
+      document.querySelectorAll('#hmTabs button').forEach(function(b){ b.addEventListener('click', function(){
+        document.querySelectorAll('#hmTabs button').forEach(function(x){ x.classList.toggle('on', x === b); }); draw(+b.dataset.i); }); });
+      draw(0);
+    })();
+    </script>
+    {% else %}<p class="muted">ยังไม่มีข้อมูล เริ่มเก็บหลังอัปเดตระบบ</p>{% endif %}
   </div>
 
   <div class="card">
