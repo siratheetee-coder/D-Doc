@@ -811,6 +811,7 @@
   function show(i, noScroll){
     cur = Math.max(0, Math.min(i, panels.length - 1));
     reached = Math.max(reached, cur);
+    form.dataset.step = cur + 1;   // งานวิจัย: นับว่าออกจากฟอร์มที่ขั้นไหน (active-time.js)
     panels.forEach(function(p, k){ p.hidden = k !== cur; });
     steps.forEach(function(li, k){
       li.classList.toggle('current', k === cur);

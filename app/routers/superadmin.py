@@ -931,7 +931,7 @@ def _research_range(start: str, end: str):
 @router.get("/admin-console/research", response_class=HTMLResponse)
 def research_page(request: Request, start: str = "", end: str = ""):
     from app.usage import flush, PILOT_RETENTION_DAYS
-    from app.services.research import collect, month_label
+    from app.services.research import collect, month_label, TH_DOW
     from app.thai_utils import be_date_input
     flush()
     s, e = _research_range(start, end)
@@ -942,7 +942,7 @@ def research_page(request: Request, start: str = "", end: str = ""):
         return templates.TemplateResponse("superadmin_research.html", {
             "request": request, "res": res, "start": s, "end": e, "month_label": month_label,
             "start_in": be_date_input(s), "end_in": be_date_input(e), "others": others,
-            "retention": PILOT_RETENTION_DAYS,
+            "retention": PILOT_RETENTION_DAYS, "dow": TH_DOW,
         })
     finally:
         db.close()

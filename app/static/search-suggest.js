@@ -25,6 +25,10 @@
           + `<a class="ss-all" href="/search?q=${encodeURIComponent(q)}">ดูผลทั้งหมดของ "${esc(q)}" →</a>`
         : `<div class="ss-none">ไม่พบ "${esc(q)}"</div>`;
       box.hidden = false;
+      if (!data.groups.length && window.ddocTrack) {
+        clearTimeout(input._nsT);
+        input._nsT = setTimeout(() => { if (input.value.trim() === q) window.ddocTrack('nosearch', q); }, 1500);
+      }
     } catch {}
   }
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 220); });

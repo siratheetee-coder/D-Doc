@@ -364,6 +364,10 @@ class UsageDay(AccBase):
     modules = Column(Text, default="{}")     # {"งาน": จำนวนครั้ง} เป็น JSON
     first_at = Column(DateTime, nullable=True)
     last_at = Column(DateTime, nullable=True)
+    hours = Column(Text, default="{}")       # {"ชั่วโมง 0-23": จำนวนครั้ง} ดูว่าใช้ช่วงไหนของวัน
+    active_sec = Column(Integer, default=0)  # วินาทีที่ใช้งานจริง (หน้าเปิดอยู่ด้านหน้า + มีการขยับ) เฉพาะโรงเรียนนำร่อง
+    pages = Column(Text, default="{}")       # {"หน้า (ตัดเลขรหัสออก)": [วินาที, ครั้งที่เปิด]} เฉพาะโรงเรียนนำร่อง
+    events = Column(Text, default="{}")      # จุดติดขัด {ชนิด: {คีย์: จำนวน}} เฉพาะโรงเรียนนำร่อง (ดู usage.EVENT_TYPES)
 
 
 # ===================== engine / session =====================
@@ -418,6 +422,10 @@ def _ensure_engine():
                     "ALTER TABLE account ADD COLUMN last_seen_at DATETIME",
                     "ALTER TABLE account ADD COLUMN last_path VARCHAR DEFAULT ''",
                     "ALTER TABLE account ADD COLUMN totp_secret VARCHAR DEFAULT ''",
+                    "ALTER TABLE usage_day ADD COLUMN hours TEXT DEFAULT '{}'",
+                    "ALTER TABLE usage_day ADD COLUMN active_sec INTEGER DEFAULT 0",
+                    "ALTER TABLE usage_day ADD COLUMN pages TEXT DEFAULT '{}'",
+                    "ALTER TABLE usage_day ADD COLUMN events TEXT DEFAULT '{}'",
                     "ALTER TABLE account ADD COLUMN totp_enabled BOOLEAN DEFAULT 0",
                     "ALTER TABLE account ADD COLUMN totp_last_step INTEGER DEFAULT 0",
                     "ALTER TABLE account ADD COLUMN totp_recovery VARCHAR DEFAULT ''",
@@ -749,7 +757,8 @@ def tenant_state(tenant_id) -> dict | None:
             return None
         expired = bool(t.expiry_date and t.expiry_date < date.today())
         return {"name": t.name, "active": bool(t.active), "expired": expired,
-                "expiry_date": t.expiry_date, "plan": t.plan or "member"}
+                "expiry_date": t.expiry_date, "plan": t.plan or "member",
+                "pilot": bool(getattr(t, "research_pilot", False))}
     finally:
         db.close()
 

@@ -31,6 +31,12 @@
     .g4 { background:linear-gradient(135deg,#fef3c7,#fff); } .g4 .n { color:#b45309; }
     .g5 { background:linear-gradient(135deg,#fce7f3,#fff); } .g5 .n { color:#be185d; }
     .g6 { background:linear-gradient(135deg,#e0f2fe,#fff); } .g6 .n { color:#0369a1; }
+    .heat { width:auto !important; border-collapse:separate; border-spacing:3px; font-size:12px; }
+    .heat th { font-weight:600; color:#6b7280; padding:0 2px; text-align:center; }
+    .heat th.d { text-align:left; padding-right:8px; white-space:nowrap; }
+    .heat td { width:26px; height:24px; border-radius:6px; text-align:center; color:#fff; font-size:11px; padding:0; }
+    .tops { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
+    .tops span { background:linear-gradient(120deg,#f5f3ff,#eef2ff); color:#4c1d95; border-radius:999px; padding:6px 12px; font-size:14px; font-weight:600; }
     .chart { display:grid; gap:10px; margin-top:12px; }
     .mrow { display:grid; grid-template-columns:90px 1fr 160px; gap:12px; align-items:center; font-size:14px; }
     .mbar { height:22px; border-radius:8px; background:#f1f5f9; overflow:hidden; display:flex; }
@@ -79,7 +85,7 @@
     <div class="stats">
       <div class="stat g1"><div class="n">{{ used }}<span style="font-size:16px; color:#64748b;"> / {{ res.schools|length }}</span></div><div class="l">โรงเรียนที่ใช้งานแล้ว</div><small>จากโรงเรียนนำร่องทั้งหมด</small></div>
       <div class="stat g2"><div class="n">{{ res.schools|sum(attribute='total.users') }}</div><div class="l">ครูที่เข้าใช้</div><small>นับบัญชีไม่ซ้ำทั้งช่วง</small></div>
-      <div class="stat g3"><div class="n">{{ '{:,.1f}'.format(g.hours or 0) }}</div><div class="l">ชั่วโมงในระบบ</div><small>ประมาณจากเวลาเข้าแรกถึงออกล่าสุดต่อวัน</small></div>
+      <div class="stat g3"><div class="n">{{ '{:,.1f}'.format(g.hours or 0) }}</div><div class="l">ชั่วโมงในระบบ</div><small>ใช้งานจริง {{ '{:,.1f}'.format(g.active_hours or 0) }} ชม. (นับเฉพาะตอนมีการขยับ)</small></div>
       <div class="stat g4"><div class="n">{{ '{:,}'.format(g.docs|int) }}</div><div class="l">เอกสารที่ออก</div><small>Word PDF Excel ที่ระบบสร้างให้</small></div>
       <div class="stat g5"><div class="n">{{ '{:,}'.format(g.procs|int) }}</div><div class="l">เรื่องจัดซื้อจัดจ้าง</div><small>เบิกจ่ายแล้ว {{ g.procs_paid|int }} เรื่อง</small></div>
       <div class="stat g6"><div class="n">{{ '{:,}'.format(g.txns|int) }}</div><div class="l">รายการรับจ่ายเงิน</div><small>รอบอาหารกลางวัน {{ g.lunch|int }} รอบ</small></div>
@@ -106,23 +112,82 @@
   </div>
 
   <div class="card">
+    <h2>ช่วงเวลาที่ใช้งาน</h2>
+    <p class="note">สีเข้ม = เรียกใช้ระบบมาก แยกวันในสัปดาห์และชั่วโมง</p>
+    {% if res.week_peak %}
+    <div class="tops">{% for t in res.week_top %}<span>{{ loop.index }}. {{ t.label }}</span>{% endfor %}</div>
+    <div class="wide"><table class="heat">
+      <thead><tr><th class="d"></th>{% for h in range(6, 23) %}<th>{{ '%02d'|format(h) }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for d in range(7) %}<tr><th class="d">{{ dow[d] }}</th>
+        {% for h in range(6, 23) %}{% set v = res.week[d][h] %}{% set a = (v / res.week_peak) if res.week_peak else 0 %}
+        <td title="{{ dow[d] }} {{ '%02d'|format(h) }}.00 น. {{ v }} ครั้ง" style="background:{% if v %}rgba(109,40,217,{{ (0.15 + a * 0.85)|round(2) }}){% else %}#f3f4f6{% endif %};">{% if a > 0.5 %}{{ v }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="note">แสดงช่วง 06.00 ถึง 22.59 น. ไฟล์ Excel มีครบ 24 ชั่วโมง</p>
+    {% else %}<p class="muted">ยังไม่มีข้อมูล เริ่มเก็บตั้งแต่ 1 ธ.ค. 2569</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>เวลาที่อยู่ในแต่ละหน้า</h2>
+    <p class="note">นับเฉพาะเวลาที่ใช้งานจริง หน้าที่ใช้เวลาเฉลี่ยนานผิดปกติอาจเป็นจุดที่ครูติดขัด เลขรหัสเรื่องแทนด้วย {id}</p>
+    {% if res.pages %}
+    <div class="wide"><table>
+      <thead><tr><th>หน้า</th><th>งาน</th><th>นาทีรวม</th><th>เปิด (ครั้ง)</th><th>เฉลี่ยต่อครั้ง</th><th>โรงเรียน</th></tr></thead>
+      <tbody>{% for p in res.pages[:30] %}
+        <tr><td style="font-family:monospace; font-size:13px;">{{ p.page }}</td><td>{{ p.label }}</td><td>{{ p.minutes }}</td><td>{{ p.views }}</td>
+          <td>{% if p.avg_sec >= 60 %}{{ (p.avg_sec // 60)|int }} นาที {{ (p.avg_sec % 60)|int }} วิ{% else %}{{ p.avg_sec }} วิ{% endif %}</td><td>{{ p.schools }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if res.pages|length > 30 %}<p class="note">แสดง 30 หน้าแรก ทั้งหมด {{ res.pages|length }} หน้าอยู่ในไฟล์ Excel</p>{% endif %}
+    {% else %}<p class="muted">ยังไม่มีข้อมูล เริ่มเก็บตั้งแต่ 1 ธ.ค. 2569</p>{% endif %}
+  </div>
+
+  {% set fr = res.friction %}
+  <div class="card">
+    <h2>จุดที่ครูอาจติดขัด</h2>
+    <p class="note">เก็บเฉพาะชื่อหน้าและชื่อช่อง ไม่เก็บสิ่งที่ครูพิมพ์ในฟอร์ม</p>
+    <div class="stats" style="margin-bottom:14px;">
+      <div class="stat g1"><div class="n">{{ fr.abandon }}</div><div class="l">ออกจากฟอร์มโดยไม่บันทึก</div><small>จากที่เริ่มกรอก {{ fr.starts }} ครั้ง</small></div>
+      <div class="stat g3"><div class="n">{% if res.doc_hours is not none %}{{ res.doc_hours }}{% else %}-{% endif %}</div><div class="l">ชั่วโมงจากสร้างเรื่องถึงเอกสารแรก</div><small>ค่ากลางของ {{ res.doc_n }} เรื่องจัดซื้อ</small></div>
+      <div class="stat g5"><div class="n">{{ fr.invalid|sum(attribute='n') }}</div><div class="l">ครั้งที่กรอกไม่ผ่าน</div><small>ระบบเตือนให้แก้ช่อง</small></div>
+      <div class="stat g6"><div class="n">{{ fr.nosearch|sum(attribute='n') }}</div><div class="l">ค้นหาแล้วไม่พบ</div><small>คำที่ครูหาไม่เจอ</small></div>
+    </div>
+    {% if fr.forms %}
+    <h3 style="margin:6px 0;">ฟอร์มที่ทำไม่จบบ่อย</h3>
+    <div class="wide"><table>
+      <thead><tr><th>หน้า</th><th>งาน</th><th>เริ่มกรอก</th><th>บันทึก</th><th>ไม่บันทึก</th><th>อัตราทำไม่จบ</th><th>ออกที่ขั้น</th></tr></thead>
+      <tbody>{% for f in fr.forms[:15] %}
+        <tr><td style="font-family:monospace; font-size:13px;">{{ f.page }}</td><td>{{ f.label }}</td><td>{{ f.starts }}</td><td>{{ f.saved }}</td><td>{{ f.abandon }}</td>
+          <td>{% if f.starts %}<span class="chip {{ 'no' if f.rate >= 30 else 'ok' }}">{{ f.rate }}%</span>{% else %}-{% endif %}</td>
+          <td>{% for k, v in f.steps %}{{ k }}: {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin-top:12px;">
+      <div><h3 style="margin:6px 0;">ช่องที่กรอกไม่ผ่านบ่อย</h3>
+        {% if fr.invalid %}<table><tbody>{% for x in fr.invalid[:10] %}<tr><td style="font-family:monospace; font-size:13px;">{{ x.form }}</td><td>{{ x.field }}</td><td>{{ x.n }}</td></tr>{% endfor %}</tbody></table>
+        {% else %}<p class="muted">ยังไม่มีข้อมูล</p>{% endif %}</div>
+      <div><h3 style="margin:6px 0;">คำค้นที่ไม่พบ</h3>
+        {% if fr.nosearch %}<table><tbody>{% for x in fr.nosearch[:10] %}<tr><td>{{ x.q }}</td><td>{{ x.n }}</td></tr>{% endfor %}</tbody></table>
+        {% else %}<p class="muted">ยังไม่มีข้อมูล</p>{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="card">
     <h2>รายโรงเรียน</h2>
     <p class="note">กด "ดูรายเดือน" เพื่อดูตัวเลขแยกเดือน รหัส S01 S02 คือรหัสที่ใช้ในไฟล์ Excel แบบไม่ระบุชื่อ</p>
     <div class="wide"><table>
-      <thead><tr><th>โรงเรียน</th><th>วันที่ใช้</th><th>ครู</th><th>ชั่วโมง</th><th>บันทึกหรือแก้</th><th>เอกสาร</th><th>จัดซื้อจ้าง</th><th>รับจ่ายเงิน</th><th>อาหารกลางวัน</th><th></th></tr></thead>
+      <thead><tr><th>โรงเรียน</th><th>วันที่ใช้</th><th>ครู</th><th>ชั่วโมง</th><th>ใช้งานจริง</th><th>บันทึกหรือแก้</th><th>เอกสาร</th><th>จัดซื้อจ้าง</th><th>รับจ่ายเงิน</th><th>อาหารกลางวัน</th><th></th></tr></thead>
       <tbody>
       {% for s in res.schools %}{% set v = s.total %}
         <tr>
           <td class="sch"><b>{{ s.code }} {{ s.tenant.name }}</b>{% if s.used %}<span class="chip ok">ใช้งานแล้ว</span>{% else %}<span class="chip no">ยังไม่เริ่มใช้</span>{% endif %}</td>
-          <td>{{ v.days|int }}</td><td>{{ v.users|int }}</td><td>{{ v.hours }}</td><td>{{ '{:,}'.format(v.writes|int) }}</td><td>{{ v.docs|int }}</td>
+          <td>{{ v.days|int }}</td><td>{{ v.users|int }}</td><td>{{ v.hours }}</td><td>{{ v.active_hours }}</td><td>{{ '{:,}'.format(v.writes|int) }}</td><td>{{ v.docs|int }}</td>
           <td>{{ v.procs|int }}</td><td>{{ v.txns|int }}</td><td>{{ v.lunch|int }}</td>
           <td><button type="button" class="cx-btn" onclick="var r=document.getElementById('m{{ s.tenant.id }}'); r.hidden=!r.hidden; this.textContent=r.hidden?'📅 ดูรายเดือน':'▲ ซ่อน';">📅 ดูรายเดือน</button></td>
         </tr>
-        <tr id="m{{ s.tenant.id }}" hidden><td colspan="10" style="background:#fff; padding:4px 8px 12px;">
+        <tr id="m{{ s.tenant.id }}" hidden><td colspan="11" style="background:#fff; padding:4px 8px 12px;">
           <table>
-            <thead><tr><th>เดือน</th><th>วันที่ใช้</th><th>ครู</th><th>ชั่วโมง</th><th>บันทึกหรือแก้</th><th>เอกสาร</th><th>พัสดุ (ครั้ง)</th><th>การเงิน (ครั้ง)</th><th>อาหารกลางวัน (ครั้ง)</th></tr></thead>
+            <thead><tr><th>เดือน</th><th>วันที่ใช้</th><th>ครู</th><th>ชั่วโมง</th><th>ใช้งานจริง</th><th>บันทึกหรือแก้</th><th>เอกสาร</th><th>พัสดุ (ครั้ง)</th><th>การเงิน (ครั้ง)</th><th>อาหารกลางวัน (ครั้ง)</th></tr></thead>
             <tbody>{% for ym in res.months %}{% set m = s.rows[ym] %}
-              <tr class="sub"><td>{{ month_label(ym) }}</td><td>{{ m.days }}</td><td>{{ m.users }}</td><td>{{ m.hours }}</td><td>{{ m.writes }}</td><td>{{ m.docs }}</td>
+              <tr class="sub"><td>{{ month_label(ym) }}</td><td>{{ m.days }}</td><td>{{ m.users }}</td><td>{{ m.hours }}</td><td>{{ m.active_hours }}</td><td>{{ m.writes }}</td><td>{{ m.docs }}</td>
                 <td>{{ m.mods.procurement }}</td><td>{{ m.mods.finance }}</td><td>{{ m.mods.lunch }}</td></tr>{% endfor %}</tbody>
           </table></td></tr>
       {% endfor %}

@@ -74,6 +74,7 @@ _LEAVE_SANDBOX = {"/register", "/checkout", "/trial", "/login", "/quote", "/veri
 # บัญชี ผอ./รองผอ. (director ที่ไม่ใช่ไอดีหลัก) = อ่านได้ทุกงาน แก้ไขไม่ได้
 # ยกเว้นการกระทำที่เป็นหน้าที่ ผอ. โดยตรง: อนุมัติเอกสาร + งานนิเทศภายใน + เปลี่ยนรหัสตัวเอง
 _DIRECTOR_WRITE_ALLOW = [
+    re.compile(r"^/usage/ping$"),                           # นับเวลาใช้งานจริง (โรงเรียนนำร่องวิจัย)
     re.compile(r"^/academic/lesson-plans/\d+/approve$"),   # อนุมัติแผนการสอน
     re.compile(r"^/hr/leave-requests/\d+/approve$"),        # อนุมัติใบลา
     re.compile(r"^/hr/travel-requests/\d+/approve$"),       # อนุมัติไปราชการ
@@ -222,6 +223,8 @@ async def tenant_auth(request: Request, call_next):
     # ผู้ใช้โรงเรียน: ตรวจสถานะโรงเรียนก่อน
     tid = sess.get("tid")
     st = tenant_state(tid)
+    if st and bool(sess.get("pilot")) != st.get("pilot", False):
+        sess["pilot"] = st.get("pilot", False)   # โรงเรียนนำร่องวิจัย: หน้าเว็บโหลดสคริปต์นับเวลาใช้งานจริง
     if sess.get("sandbox") and (not st or st["expired"]):
         request.session.clear()                    # ระบบตัวอย่างครบ 24 ชม. ถูกลบไปแล้ว
         return RedirectResponse("/landing?sandbox=ended#try", status_code=303)
@@ -301,9 +304,10 @@ async def tenant_auth(request: Request, call_next):
             pass
         # สรุปการใช้งานรายวัน (คอนโซลเจ้าของระบบ) - พักในหน่วยความจำ เขียนเป็นรอบ
         try:
-            if not sess.get("sandbox"):        # ระบบตัวอย่างไม่นับเป็นการใช้งานของโรงเรียน
+            if not sess.get("sandbox") and path != "/usage/ping":   # ระบบตัวอย่างไม่นับ / ping เวลาไม่นับเป็นการเรียกหน้า
                 from app.usage import record
-                record(tid, acc, mod, request.method, resp.headers.get("content-type", ""))
+                record(tid, acc, mod, request.method, resp.headers.get("content-type", ""),
+                       path=path, pilot=bool(sess.get("pilot")))
         except Exception:
             pass
         return resp
@@ -322,6 +326,28 @@ app.add_middleware(
     https_only=(os.environ.get("DDOC_HTTPS") == "1"),
     max_age=SESSION_TTL_REMEMBER,
 )
+
+
+@app.post("/usage/ping")
+async def usage_ping(request: Request):
+    """สคริปต์ active-time.js ส่งเวลาที่ใช้งานจริงมาทุก 1 นาที (เฉพาะโรงเรียนนำร่องวิจัย)
+    รับแค่ path ของหน้า (ตัดเลขรหัสออก) กับจำนวนวินาที ไม่รับข้อมูลที่กรอก"""
+    from fastapi.responses import Response as _R
+    sess = request.session
+    if not sess.get("pilot") or sess.get("sandbox") or not sess.get("tid") or not sess.get("uid"):
+        return _R(status_code=204)
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001
+        return _R(status_code=204)
+    if isinstance(body, dict):
+        from app.usage import record_active, record_events
+        acc = {"uid": sess.get("uid"), "username": sess.get("username") or "",
+               "display_name": sess.get("display_name") or ""}
+        record_active(sess.get("tid"), acc, str(body.get("p") or "/"), body.get("s"), view=bool(body.get("v")))
+        if body.get("e"):
+            record_events(sess.get("tid"), acc, body.get("e"))
+    return _R(status_code=204)
 
 
 @app.on_event("shutdown")

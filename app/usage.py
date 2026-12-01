@@ -41,7 +41,7 @@ def _is_doc(content_type: str) -> bool:
     return any(t in ct for t in _DOC_TYPES)
 
 
-def record(tenant_id, acc, module, method: str, content_type: str = "") -> None:
+def record(tenant_id, acc, module, method: str, content_type: str = "", path: str = "", pilot: bool = False) -> None:
     """นับการใช้งาน 1 ครั้ง (เรียกจาก middleware หลังตอบกลับแล้ว)"""
     if not tenant_id or not acc:
         return
@@ -57,19 +57,109 @@ def record(tenant_id, acc, module, method: str, content_type: str = "") -> None:
                 "username": acc.get("username") or "",
                 "display_name": acc.get("display_name") or "",
                 "hits": 0, "writes": 0, "docs": 0, "modules": {},
-                "first_at": now, "last_at": now,
+                "first_at": now, "last_at": now, "hours": {}, "active_sec": 0, "pages": {},
             }
         row["hits"] += 1
+        h = str(now.hour)
+        row["hours"][h] = row["hours"].get(h, 0) + 1
         row["last_at"] = now
         if method in ("POST", "PUT", "PATCH", "DELETE"):
             row["writes"] += 1
         if _is_doc(content_type):
             row["docs"] += 1
+            m = _PROC_DOC.match(path or "") if pilot else None
+            if m:   # งานวิจัย: เวลาที่ออกเอกสารแรกของเรื่องจัดซื้อ (ไว้คิดเวลาจากสร้างเรื่องถึงได้เอกสาร)
+                pd = row.setdefault("events", {}).setdefault("pdoc", {})
+                pd.setdefault(m.group(1), now.strftime("%Y-%m-%dT%H:%M"))
         if module:
             row["modules"][module] = row["modules"].get(module, 0) + 1
         need = len(_buf) >= _FLUSH_MAX_KEYS or (time.time() - _last_flush) >= _FLUSH_SECONDS
     if need:
         flush()
+
+
+_ID_SEG = __import__("re").compile(r"^(\d+|[0-9a-f]{8,}|[0-9a-f-]{32,})$", __import__("re").I)
+_MAX_PING_SEC = 120     # 1 ครั้งที่ส่งมา นับได้ไม่เกิน 2 นาที (สคริปต์ส่งทุก 1 นาที)
+_MAX_PAGES = 150        # หน้าต่างกันต่อบัญชีต่อวัน กันข้อมูลบวม
+_PROC_DOC = __import__("re").compile(r"^/procurement/(\d+)/")
+# จุดติดขัด: fstart เริ่มกรอกฟอร์ม fsubmit กดบันทึก fabandon กรอกแล้วออกโดยไม่บันทึก
+# invalid ช่องที่กรอกไม่ผ่าน (ชื่อช่องเท่านั้น) nosearch คำค้นที่ไม่พบ pdoc เวลาที่เรื่องจัดซื้อออกเอกสารแรก
+EVENT_TYPES = ("fstart", "fsubmit", "fabandon", "invalid", "nosearch")
+_MAX_EVENT_KEYS = 100
+
+
+def record_events(tenant_id, acc, events) -> None:
+    """เหตุการณ์จุดติดขัดจากสคริปต์ในหน้าเว็บ (โรงเรียนนำร่องวิจัยเท่านั้น) ไม่รับค่าที่ครูกรอก"""
+    if not tenant_id or not acc or not acc.get("uid") or not isinstance(events, list):
+        return
+    key = (int(tenant_id), int(acc["uid"]), date.today().isoformat())
+    now = datetime.now()
+    with _lock:
+        row = _buf.get(key)
+        if row is None:
+            row = _buf[key] = {
+                "username": acc.get("username") or "", "display_name": acc.get("display_name") or "",
+                "hits": 0, "writes": 0, "docs": 0, "modules": {},
+                "first_at": now, "last_at": now, "hours": {}, "active_sec": 0, "pages": {},
+            }
+        ev = row.setdefault("events", {})
+        for e in events[:30]:
+            if not isinstance(e, dict) or e.get("t") not in EVENT_TYPES:
+                continue
+            k = str(e.get("k") or "")[:120].strip()
+            if e["t"] in ("fstart", "fsubmit", "fabandon", "invalid"):
+                # คีย์ฟอร์ม = หน้า|ปลายทางฟอร์ม|ขั้น ตัดเลขรหัสเรื่องออกทุกส่วน
+                k = "|".join(page_key(x) if x.startswith("/") else x[:40] for x in k.split("|"))
+            else:
+                k = k[:40]
+            if not k:
+                continue
+            box = ev.setdefault(e["t"], {})
+            if k in box or len(box) < _MAX_EVENT_KEYS:
+                box[k] = box.get(k, 0) + 1
+
+
+def page_key(path: str) -> str:
+    """ตัดเลขรหัสเรื่องออกจาก path ให้หน้าเดียวกันรวมเป็นแถวเดียว เช่น /procurement/12/docs -> /procurement/{id}/docs"""
+    path = (path or "/").split("?")[0].split("#")[0][:200]
+    segs = [("{id}" if _ID_SEG.match(s) else s) for s in path.split("/")]
+    return "/".join(segs) or "/"
+
+
+def record_active(tenant_id, acc, path: str, seconds, view: bool = False) -> None:
+    """เวลาที่ใช้งานจริงจากสคริปต์ในหน้าเว็บ (เรียกเฉพาะโรงเรียนนำร่องวิจัย)"""
+    if not tenant_id or not acc or not acc.get("uid"):
+        return
+    try:
+        sec = max(0, min(_MAX_PING_SEC, int(seconds or 0)))
+    except (TypeError, ValueError):
+        return
+    if not sec and not view:
+        return
+    key = (int(tenant_id), int(acc["uid"]), date.today().isoformat())
+    now = datetime.now()
+    pk = page_key(path)
+    with _lock:
+        row = _buf.get(key)
+        if row is None:
+            row = _buf[key] = {
+                "username": acc.get("username") or "", "display_name": acc.get("display_name") or "",
+                "hits": 0, "writes": 0, "docs": 0, "modules": {},
+                "first_at": now, "last_at": now, "hours": {}, "active_sec": 0, "pages": {},
+            }
+        row["active_sec"] += sec
+        if pk in row["pages"] or len(row["pages"]) < _MAX_PAGES:
+            pg = row["pages"].setdefault(pk, [0, 0])
+            pg[0] += sec
+            pg[1] += 1 if view else 0
+
+
+def _jload(text):
+    try:
+        v = json.loads(text or "{}")
+        return v if isinstance(v, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def _old_rows(db, today=None):
@@ -125,7 +215,32 @@ def flush() -> int:
             rec.hits = (rec.hits or 0) + row["hits"]
             rec.writes = (rec.writes or 0) + row["writes"]
             rec.docs = (rec.docs or 0) + row["docs"]
-            rec.last_at = row["last_at"]
+            if row["last_at"] and (rec.last_at is None or row["last_at"] > rec.last_at):
+                rec.last_at = row["last_at"]
+            if row.get("hours"):
+                hs = _jload(rec.hours)
+                for k, v in row["hours"].items():
+                    hs[k] = hs.get(k, 0) + v
+                rec.hours = json.dumps(hs)
+            if row.get("active_sec"):
+                rec.active_sec = (rec.active_sec or 0) + row["active_sec"]
+            if row.get("events"):
+                ev = _jload(getattr(rec, "events", None))
+                for t, box in row["events"].items():
+                    cur = ev.setdefault(t, {})
+                    for k, v in box.items():
+                        if t == "pdoc":
+                            cur[k] = min(cur.get(k) or v, v)
+                        elif k in cur or len(cur) < _MAX_EVENT_KEYS:
+                            cur[k] = cur.get(k, 0) + v
+                rec.events = json.dumps(ev, ensure_ascii=False)
+            if row.get("pages"):
+                pg = _jload(rec.pages)
+                for k, (s, n) in row["pages"].items():
+                    old = pg.get(k) or [0, 0]
+                    if k in pg or len(pg) < _MAX_PAGES:
+                        pg[k] = [old[0] + s, old[1] + n]
+                rec.pages = json.dumps(pg, ensure_ascii=False)
             try:
                 mods = json.loads(rec.modules or "{}")
             except Exception:
@@ -145,8 +260,18 @@ def flush() -> int:
                 if cur is None:
                     _buf[key] = row
                     continue
-                for k in ("hits", "writes", "docs"):
-                    cur[k] += row[k]
+                for k in ("hits", "writes", "docs", "active_sec"):
+                    cur[k] = cur.get(k, 0) + row.get(k, 0)
+                for h, v in row.get("hours", {}).items():
+                    cur.setdefault("hours", {})[h] = cur.setdefault("hours", {}).get(h, 0) + v
+                for pk, (s, n) in row.get("pages", {}).items():
+                    pg = cur.setdefault("pages", {}).setdefault(pk, [0, 0])
+                    pg[0] += s
+                    pg[1] += n
+                for t, box in row.get("events", {}).items():
+                    cb = cur.setdefault("events", {}).setdefault(t, {})
+                    for k, v in box.items():
+                        cb[k] = min(cb.get(k) or v, v) if t == "pdoc" else cb.get(k, 0) + v
                 cur["first_at"] = min(cur["first_at"], row["first_at"])
                 for m, v in row["modules"].items():
                     cur["modules"][m] = cur["modules"].get(m, 0) + v

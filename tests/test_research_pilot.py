@@ -65,6 +65,71 @@ def test_research_page_and_export(env):
     from openpyxl import load_workbook
     ws = load_workbook(BytesIO(x.content))["สรุปทั้งช่วง"]
     row = [r for r in ws.iter_rows(min_row=2, values_only=True) if r[0] and str(r[0]).startswith("S")]
-    assert row and "โรงเรียนนำร่องหน้า" not in str(row) and row[0][3] == 1.5 and row[0][6] == 20
+    assert row and "โรงเรียนนำร่องหน้า" not in str(row) and row[0][3] == 1.5 and row[0][8] == 20
     main = c.get("/admin-console").text
     assert "นำร่องวิจัย" in main and "จัดการ ▾" in main
+
+
+def test_active_time_ping_and_week(env):
+    import app.usage as usage
+    from app.accounts import acc_session, Tenant, UsageDay
+    from app.services.research import collect
+    assert usage.page_key("/procurement/12/docs?x=1") == "/procurement/{id}/docs"
+    db = acc_session()
+    try:
+        t = Tenant(name="นำร่องเวลา", slug="pilot-time", research_pilot=True)
+        db.add(t); db.commit(); tid = t.id
+    finally:
+        db.close()
+    acc = {"uid": 91, "username": "u91"}
+    usage.record(tid, acc, "procurement", "GET")
+    usage.record_active(tid, acc, "/procurement/5", 50, view=True)
+    usage.record_active(tid, acc, "/procurement/7", 999)      # เกิน 120 วิ ตัดเหลือ 120
+    usage.flush()
+    db = acc_session()
+    try:
+        r = db.query(UsageDay).filter_by(tenant_id=tid, uid=91).one()
+        assert r.active_sec == 170 and '"/procurement/{id}": [170, 1]' in r.pages
+        res = collect(db, date.today(), date.today(), with_work=False)
+        assert res["week_peak"] >= 1 and res["pages"][0]["page"] == "/procurement/{id}"
+        s = [x for x in res["schools"] if x["tenant"].id == tid][0]
+        assert s["total"]["active_hours"] == round(170 / 3600, 1)
+    finally:
+        db.close()
+
+
+def test_ping_ignored_for_non_pilot(env):
+    c = _boss()
+    assert c.post("/usage/ping", json={"p": "/", "s": 30}, follow_redirects=False).status_code in (204, 303, 401)
+
+
+def test_friction_events(env):
+    import app.usage as usage
+    from app.accounts import acc_session, Tenant
+    from app.services.research import collect
+    db = acc_session()
+    try:
+        t = Tenant(name="นำร่องติดขัด", slug="pilot-fr", research_pilot=True)
+        db.add(t); db.commit(); tid = t.id
+    finally:
+        db.close()
+    acc = {"uid": 92}
+    usage.record_events(tid, acc, [
+        {"t": "fstart", "k": "/procurement/new|/procurement/new"},
+        {"t": "fstart", "k": "/procurement/new|/procurement/new"},
+        {"t": "fsubmit", "k": "/procurement/new|/procurement/new"},
+        {"t": "fabandon", "k": "/procurement/new|/procurement/new|ขั้น 3"},
+        {"t": "invalid", "k": "/procurement/new|/procurement/new|title"},
+        {"t": "nosearch", "k": "ใบส่งของ"},
+        {"t": "hack", "k": "x"},
+    ])
+    usage.record(tid, acc, "procurement", "GET", "application/pdf", path="/procurement/3/doc/x", pilot=True)
+    usage.flush()
+    db = acc_session()
+    try:
+        fr = collect(db, date.today(), date.today(), with_work=False)["friction"]
+        f = fr["forms"][0]
+        assert (f["starts"], f["saved"], f["abandon"], f["rate"]) == (2, 1, 1, 50) and f["steps"] == [("ขั้น 3", 1)]
+        assert fr["invalid"][0]["field"] == "title" and fr["nosearch"][0]["q"] == "ใบส่งของ"
+    finally:
+        db.close()
