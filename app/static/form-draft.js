@@ -68,8 +68,13 @@
         try { b.click(); } catch (e) { return; }
         var grew = miss.filter(function (n, i) { return count(f, n) > before[i]; });
         if (!grew.length) return;       // ปุ่มนี้ไม่ได้เพิ่มแถวของช่องที่ขาด ไปปุ่มถัดไป
-        // หยุดเมื่อช่องใดช่องหนึ่งในแถวนี้ครบตามร่างแล้ว (กันเพิ่มเกิน)
-        if (grew.some(function (n) { return count(f, n) >= d[n].length; })) return;
+        // กดต่อเมื่อ: แถวใหม่ตั้งชื่อช่องตามลำดับ (m3_name, m4_name) และยังมีชื่อที่ไม่มีเลย
+        // หรือช่องส่วนใหญ่ของแถวนี้ยังไม่ครบตามร่าง (กันเพิ่มเกิน)
+        var fresh = grew.some(function (n, i) { return before[miss.indexOf(n)] === 0; });
+        var left = short(f, d);
+        if (fresh && left.some(function (n) { return count(f, n) === 0; })) continue;
+        var still = grew.filter(function (n) { return left.indexOf(n) >= 0; }).length;
+        if (still * 2 <= grew.length) return;
       }
     });
     // ยังขาด: คัดลอกแถวสุดท้ายของช่องนั้น
