@@ -377,7 +377,7 @@ def backup_now():
 @router.post("/admin-console/tenant")
 def create_tenant(name: str = Form(...), admin_user: str = Form(...),
                   admin_pw: str = Form(...), expiry: str = Form(""),
-                  max_users: str = Form("3")):
+                  max_users: str = Form("4")):
     slug = _slugify(name)
     # กันชื่อผู้ใช้ซ้ำ
     db = acc_session()
@@ -412,6 +412,26 @@ def set_expiry(tid: int, expiry: str = Form("")):
     return RedirectResponse("/admin-console?msg=อัปเดตวันหมดอายุแล้ว", status_code=303)
 
 
+@router.post("/admin-console/tenant/{tid}/max-users")
+def set_max_users(tid: int, request: Request, max_users: str = Form("4")):
+    try:
+        mx = max(1, min(50, int(max_users)))
+    except ValueError:
+        return RedirectResponse("/admin-console?msg=จำนวนบัญชีไม่ถูกต้อง", status_code=303)
+    db = acc_session()
+    try:
+        t = db.get(Tenant, tid)
+        if t:
+            t.max_users = mx
+            db.commit()
+            from app.accounts import audit
+            audit("admin.max_users", request=request, tenant_id=None, target=f"#{tid} {t.name}",
+                  detail=f"บัญชีเจ้าหน้าที่สูงสุด {mx}")
+    finally:
+        db.close()
+    return RedirectResponse(f"/admin-console?msg=ตั้งบัญชีเจ้าหน้าที่สูงสุด {mx} บัญชีแล้ว", status_code=303)
+
+
 @router.post("/admin-console/tenant/{tid}/toggle")
 def toggle_active(tid: int):
     db = acc_session()
@@ -433,7 +453,7 @@ def add_user(tid: int, username: str = Form(...), password: str = Form(...)):
         if not t:
             return RedirectResponse("/admin-console?msg=ไม่พบโรงเรียน", status_code=303)
         n = db.query(Account).filter_by(tenant_id=tid).count()
-        if n >= (t.max_users or 3):
+        if n >= (t.max_users or 4):
             return RedirectResponse(f"/admin-console?msg=เกินจำนวนผู้ใช้สูงสุด ({t.max_users})", status_code=303)
         if db.query(Account).filter_by(username=username.strip()).first():
             return RedirectResponse("/admin-console?msg=ชื่อผู้ใช้นี้ถูกใช้แล้ว", status_code=303)

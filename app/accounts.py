@@ -45,7 +45,7 @@ class Tenant(AccBase):
     active = Column(Boolean, default=True)         # ระงับการใช้งานได้
     expiry_date = Column(Date, nullable=True)      # วันหมดอายุ (None = ไม่จำกัด)
     trial_expiry_date = Column(Date, nullable=True)  # วันสิ้นสุดทดลองเดิม ไม่เปลี่ยนเมื่อซื้อ/ต่ออายุ
-    max_users = Column(Integer, default=3)         # จำนวนผู้ใช้สูงสุดต่อโรงเรียน
+    max_users = Column(Integer, default=4)         # จำนวนผู้ใช้สูงสุดต่อโรงเรียน
     plan = Column(String, default="member")        # trial = ทดลองใช้, member = สมาชิก(จ่ายแล้ว)
     docs_used = Column(Integer, default=0)         # จำนวนเอกสารที่ออกไปแล้ว (ใช้กับโควตาทดลอง)
     docs_limit = Column(Integer, default=0)        # โควตาเอกสารทดลองใช้ (0 = ไม่จำกัด/ซื้อครบแล้ว)
@@ -462,6 +462,18 @@ def _ensure_engine():
             try:
                 conn = _engine.raw_connection(); cur = conn.cursor()
                 cur.execute(sql); conn.commit(); conn.close()
+            except Exception:
+                pass
+        # ครั้งเดียว (2026-12-02): โควตาบัญชีเจ้าหน้าที่ 3 -> 4 (ครบ 4 ฝ่ายงาน) โรงเรียนที่ยังเป็น 3 หรือว่าง
+        # ไม่แตะโรงเรียนที่ตั้งไว้มากกว่า และระบบตัวอย่าง ทำเสร็จแล้วจดไฟล์ไว้ กันทับค่าที่แก้ทีหลัง
+        _mark = get_data_dir() / "quota4.done"
+        if not _mark.exists():
+            try:
+                conn = _engine.raw_connection(); cur = conn.cursor()
+                cur.execute("UPDATE tenant SET max_users = 4 WHERE (max_users IS NULL OR max_users = 3) "
+                            "AND COALESCE(plan, '') != 'sandbox'")
+                conn.commit(); conn.close()
+                _mark.write_text("ok", encoding="utf-8")
             except Exception:
                 pass
         _Session = sessionmaker(autocommit=False, autoflush=False, bind=_engine)
@@ -1121,7 +1133,7 @@ def issue_sale_doc(kind: str, lead_id: int, year: int) -> dict:
 
 # ===================== จัดการโรงเรียน/ผู้ใช้ (super-admin) =====================
 def provision_tenant(name: str, slug: str, admin_user: str, admin_pw: str,
-                     expiry_date=None, max_users: int = 3, must_change: bool = True,
+                     expiry_date=None, max_users: int = 4, must_change: bool = True,
                      plan: str = "member", docs_limit: int = 0,
                      modules: str | None = None) -> int:
     """สร้างโรงเรียนใหม่ + ผู้ใช้แรก + สร้างไฟล์ฐานข้อมูลของโรงเรียน คืน tenant_id
@@ -1282,7 +1294,7 @@ def tenant_max_users(tenant_id) -> int:
     db = acc_session()
     try:
         t = db.query(Tenant).filter_by(id=tenant_id).first()
-        return (t.max_users or 3) if t else 3
+        return (t.max_users or 4) if t else 4
     finally:
         db.close()
 
@@ -1648,8 +1660,8 @@ def add_tenant_user(tenant_id, username, password, modules="", display_name="") 
         # บัญชีครู (งานวิชาการ · ผูก Person) ไม่นับในโควตา -> นับเฉพาะไอดีเจ้าหน้าที่
         billable = (db.query(Account)
                     .filter(Account.tenant_id == tenant_id, Account.person_id.is_(None)).count())
-        if billable >= (t.max_users or 3):
-            return {"error": f"เกินจำนวนผู้ใช้สูงสุดของโรงเรียน ({t.max_users or 3} คน)"}
+        if billable >= (t.max_users or 4):
+            return {"error": f"เกินจำนวนผู้ใช้สูงสุดของโรงเรียน ({t.max_users or 4} คน)"}
         if db.query(Account).filter_by(username=username).first():
             return {"error": "ชื่อผู้ใช้นี้ถูกใช้แล้ว เลือกชื่ออื่น"}
         db.add(Account(tenant_id=tenant_id, username=username,
@@ -1887,7 +1899,7 @@ def import_accounts(tenant_id, rows, keep_username: str = "") -> dict:
     db = acc_session()
     try:
         t = db.query(Tenant).filter_by(id=tenant_id).first()
-        quota = (t.max_users if t else 3) or 3
+        quota = (t.max_users if t else 4) or 4
         billable = (db.query(Account)
                     .filter(Account.tenant_id == tenant_id, Account.person_id.is_(None)).count())
         for r in (rows or []):
@@ -2050,7 +2062,7 @@ def register_account(email: str, password: str, school_name: str,
     try:
         tid = provision_tenant(school_name, slug, email, password,
                                expiry_date=date.today() + timedelta(days=TRIAL_DAYS),
-                               max_users=3, must_change=False, plan="trial", docs_limit=0)
+                               max_users=4, must_change=False, plan="trial", docs_limit=0)
     except IntegrityError:
         # Another request may have created the account after our initial check.
         db = acc_session()
@@ -2349,7 +2361,7 @@ def _migrate_legacy_db():
 
     db = acc_session()
     try:
-        t = Tenant(name=name, slug="rongrian-1", max_users=3)
+        t = Tenant(name=name, slug="rongrian-1", max_users=4)
         db.add(t); db.flush()
         db.add(Account(tenant_id=t.id, username="school", password_hash=hash_password("school123"),
                        role="user", display_name=name, must_change_password=True))

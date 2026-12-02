@@ -189,7 +189,7 @@
         </div>
         <div class="row">
           <div><label>วันหมดอายุ (เว้นว่าง = ไม่จำกัด)</label><input name="expiry" type="date"></div>
-          <div><label>จำนวนผู้ใช้สูงสุด</label><input name="max_users" type="number" value="3" min="1"></div>
+          <div><label>จำนวนผู้ใช้สูงสุด</label><input name="max_users" type="number" value="4" min="1"></div>
           <div style="display:flex; align-items:flex-end;"><button class="btn" type="submit">สร้างโรงเรียน</button></div>
         </div>
       </form>
@@ -260,6 +260,11 @@
             {% endif %}
             <form method="post" action="/admin-console/tenant/{{ r.t.id }}/expiry" style="display:flex;gap:4px;margin-top:7px;">
               <input name="expiry" type="date" value="{{ r.t.expiry_date or '' }}" style="width:135px;">
+              <button class="btn sm gray" type="submit">ตั้ง</button>
+            </form>
+            <form method="post" action="/admin-console/tenant/{{ r.t.id }}/max-users" style="display:flex;gap:4px;align-items:center;margin-top:7px;">
+              <span class="muted2">บัญชีเจ้าหน้าที่สูงสุด</span>
+              <input name="max_users" type="number" min="1" max="50" value="{{ r.t.max_users or 4 }}" style="width:64px;">
               <button class="btn sm gray" type="submit">ตั้ง</button>
             </form>
           </div>

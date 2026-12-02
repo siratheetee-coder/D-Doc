@@ -11,7 +11,7 @@ from tests.test_subsidy import env  # noqa: F401
 ALLOWED = {
     "/", "/account/password", "/account/profile", "/ai/status", "/checkout", "/email/stop", "/forgot",
     "/guide", "/healthz", "/home/approvals", "/knowledge", "/landing", "/me/leave", "/me/leave/blank.docx",
-    "/me/letters", "/me/travel", "/me/travel/blank.docx", "/me/leave/count", "/me/leave/draft-preview",
+    "/me/letters", "/me/drafts", "/me/drafts/list", "/me/travel", "/me/travel/blank.docx", "/me/leave/count", "/me/leave/draft-preview",
     "/me/travel/baht-text", "/me/travel/draft-preview", "/me/workload", "/privacy", "/quote", "/reset", "/robots.txt",
     "/sale-thanks", "/search", "/search/suggest", "/sitemap.xml", "/support", "/support/chat/messages",
     "/system-updates", "/verify", "/settings/calendar",   # ดูปฏิทินโรงเรียนได้ บันทึกไม่ได้
