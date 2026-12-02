@@ -435,6 +435,12 @@
   {% else %}
   <a class="btn" href="/procurement/{{ p.id }}/altdoc/{{ case_info.altkind }}"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลดเอกสาร {{ case_info.label }}</a>
   {% endif %}
+  {% if p.budget_memo_on and 'บันทึกขอใช้งบประมาณ' in doc_kinds %}
+  <form method="post" action="/procurement/{{ p.id }}/generate" style="margin-top:10px;">
+    <input type="hidden" name="doc_kind" value="บันทึกขอใช้งบประมาณ">
+    <button class="btn gray sm" type="submit"><svg class="icon"><use href="#ic-download"/></svg> บันทึกขอใช้งบประมาณ</button>
+  </form>
+  {% endif %}
   {% if wht_kind in doc_kinds %}
   <form method="post" action="/procurement/{{ p.id }}/generate" style="margin-top:10px;">
     <input type="hidden" name="doc_kind" value="{{ wht_kind }}">

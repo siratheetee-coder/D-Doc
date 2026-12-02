@@ -91,3 +91,20 @@ def test_lunch_installment_chips():
     assert [c["label"] for c in chips] == ["งวด 1 จ่ายแล้ว", "งวด 2 รอตรวจรับ", "งวด 3 รอจ่ายเงิน", "งวด 4 รอส่งมอบ"]
     assert [c["state"] for c in chips] == ["done", "wait", "wait", "todo"]
     assert chips[1]["href"] == "/lunch/round/9/plan#inst-2"
+
+
+def test_w119_budget_memo_download(env):
+    """ว.119 + ติ๊กออกบันทึกขอใช้งบ -> มีปุ่มดาวน์โหลดบันทึกขอใช้งบในกล่องเอกสาร และออกไฟล์ได้"""
+    from app.models import Procurement, ProcurementItem
+    with _db() as s:
+        pr = Procurement(subject="ทดสอบขอใช้งบ", proc_case="w119t1", fiscal_year=2569, total_amount=900,
+                         proc_type="ซื้อ", memo_no="7/2569", budget_memo_on=True, budget_memo_no="8/2569",
+                         project_name="โครงการทดสอบ")
+        s.add(pr); s.flush()
+        s.add(ProcurementItem(procurement_id=pr.id, name="ของ", quantity=1, unit="ชิ้น", unit_price=900))
+        s.commit()
+        pid = pr.id
+    html = env.get(f"/procurement/{pid}?keep=1").text
+    assert 'value="บันทึกขอใช้งบประมาณ"' in html
+    r = env.post(f"/procurement/{pid}/generate", data={"doc_kind": "บันทึกขอใช้งบประมาณ"})
+    assert r.status_code == 200 and r.content[:2] == b"PK"
