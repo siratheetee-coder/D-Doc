@@ -648,8 +648,23 @@ def trip_detail(tid: int, request: Request, db: Session = Depends(get_db), msg: 
     groups = {}
     for s in students:
         groups.setdefault(f"{s.level}/{s.room}" if s.room else (s.level or "ไม่ระบุชั้น"), []).append(s)
+    from app.services import approval
+    ap_state = None
+    if approval.enabled(db):
+        ap_state = approval.state(db, "field_trip", t.id, t)
+        # ผลจาก ผอ. ปรับสถานะให้เอง (ส่งแล้ว = รออนุญาต, อนุมัติแล้ว = เตรียมเดินทาง)
+        code = ap_state.get("code")
+        new = None
+        if code == "pending" and t.status == "draft":
+            new = "requested"
+        elif code in ("signed", "approved") and t.status in ("draft", "requested"):
+            new = "approved"
+        if new:
+            t.status = new
+            db.commit()
+            ap_state = approval.state(db, "field_trip", t.id, t)
     return templates.TemplateResponse("general_trip.html", {
-        "request": request, "school": school, "t": t, "c": c, "msg": msg,
+        "request": request, "school": school, "t": t, "c": c, "msg": msg, "ap_state": ap_state,
         "total": ft.total_cost(t), "amounts": {x.id: ft.cost_amount(x, c) for x in t.costs},
         "warnings": [(lv, tx, _trip_warn_step(tx)) for lv, tx in ft.warnings(t)], "types": ft.TRIP_TYPES, "status": ft.STATUS,
         "checklist": ft.checklist_items(t), "done": ft.checklist_done(t),

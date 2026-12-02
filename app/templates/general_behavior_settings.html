@@ -21,6 +21,9 @@
     <div><label>ต่ำกว่านี้ ควรเชิญผู้ปกครองพบ</label><input name="warn_parent" value="{{ bst.warn_parent }}" inputmode="numeric"></div>
     <div><label>ต่ำกว่านี้ ควรทำทัณฑ์บน</label><input name="warn_probation" value="{{ bst.warn_probation }}" inputmode="numeric"></div>
   </div>
+  <div class="bt-scale" aria-hidden="true"><i class="z3" id="btZ3"></i><i class="z2" id="btZ2"></i><i class="z1" id="btZ1"></i></div>
+  <div class="bt-legend"><span class="l1">ปกติ</span><span class="l2" id="btL2"></span><span class="l3" id="btL3"></span></div>
+  <p class="bt-bad" id="btBad" hidden>เกณฑ์ทัณฑ์บนต้องน้อยกว่าเกณฑ์เชิญผู้ปกครอง และทั้งคู่ต้องไม่เกินคะแนนเต็ม</p>
   <h2 class="ap-h2" style="margin-top:16px!important">หักอัตโนมัติจากการเข้าแถว</h2>
   <p class="muted" style="font-size:13px;margin:4px 0 8px">ใส่ 0 = ไม่หัก ครูแก้สถานะเข้าแถวทีหลัง รายการหักจะเปลี่ยนตามเอง</p>
   <div class="bt-grid">
@@ -32,6 +35,7 @@
 {% for kind, title in [('minus', 'รายการหักคะแนน'), ('plus', 'รายการเพิ่มคะแนน / ซ่อมความประพฤติ')] %}
 <div class="card">
   <h2 class="ap-h2">{{ title }}</h2>
+  <p class="muted" style="font-size:13px;margin:2px 0 4px">{{ 'ใส่คะแนนเป็นเลขบวก ระบบหักให้เอง' if kind == 'minus' else 'ใส่คะแนนที่จะได้คืน' }}</p>
   {% for r in rules if r.kind == kind and r.active %}
   <div class="bt-row"><input name="n_{{ r.id }}" value="{{ r.name }}"><input name="p_{{ r.id }}" value="{{ r.points }}" inputmode="numeric" class="bt-pts">
     <label class="bt-del"><input type="checkbox" name="del_{{ r.id }}" value="1"> เลิกใช้</label></div>
@@ -51,7 +55,35 @@
 .bt-del{font-size:13px;color:#b91c1c;display:flex;gap:5px;align-items:center;margin:0}
 .bt-del input{width:16px;height:16px}
 .bt-new input{background:#f8fafc}
+.bt-scale{display:flex;height:12px;border-radius:99px;overflow:hidden;margin:14px 0 6px;background:#e2e8f0}
+.bt-scale i{display:block;height:100%}.bt-scale .z1{background:linear-gradient(90deg,#4ade80,#16a34a)}
+.bt-scale .z2{background:linear-gradient(90deg,#fbbf24,#f59e0b)}.bt-scale .z3{background:linear-gradient(90deg,#f87171,#dc2626)}
+.bt-legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.bt-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bt-legend .l1{color:#166534}.bt-legend .l1::before{background:#16a34a}
+.bt-legend .l2{color:#92400e}.bt-legend .l2::before{background:#f59e0b}
+.bt-legend .l3{color:#991b1b}.bt-legend .l3::before{background:#dc2626}
+.bt-bad{color:#b91c1c;font-weight:600;font-size:14px;margin:8px 0 0}.bt-bad[hidden]{display:none}
 .bt-save{position:sticky;bottom:10px;display:flex;justify-content:flex-end;padding:10px 84px 10px 16px;border-radius:16px;background:rgba(255,255,255,.95);box-shadow:0 6px 24px rgba(30,40,90,.14)}
 @media(max-width:640px){.bt-grid{grid-template-columns:1fr}.bt-row{grid-template-columns:1fr 70px 70px}.bt-save{padding-right:70px}}
 </style>
+<script>
+(function(){
+  var f = document.querySelector('[name=full]'), p = document.querySelector('[name=warn_parent]'), q = document.querySelector('[name=warn_probation]');
+  var save = document.querySelector('.bt-save button');
+  function n(el){ return parseFloat(el.value) || 0; }
+  function upd(){
+    var full = Math.max(n(f), 1), par = n(p), pro = n(q);
+    var bad = !(pro < par && par <= full && pro >= 0);
+    document.getElementById('btBad').hidden = !bad; save.disabled = bad;
+    var c = function(x){ return Math.max(0, Math.min(100, x / full * 100)); };
+    document.getElementById('btZ3').style.width = c(pro) + '%';
+    document.getElementById('btZ2').style.width = c(par - pro) + '%';
+    document.getElementById('btZ1').style.width = c(full - par) + '%';
+    document.getElementById('btL2').textContent = 'ต่ำกว่า ' + par + ' เชิญผู้ปกครอง';
+    document.getElementById('btL3').textContent = 'ต่ำกว่า ' + pro + ' ทัณฑ์บน';
+  }
+  [f, p, q].forEach(function(el){ el.addEventListener('input', upd); }); upd();
+})();
+</script>
 {% endblock %}

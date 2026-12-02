@@ -474,3 +474,29 @@ def test_bulk_approve_needs_role_when_name_differs(env):
     assert "err=" in r.headers["location"] and _latest(tid, "proc_request", pid)[1] == "pending"
     c.post("/approvals/docs/decide-many", data={"aid": [aid], "action": "approve", "as_role": "acting"})
     assert _latest(tid, "proc_request", pid)[1] == "approved"
+
+
+def test_field_trip_approval_sets_status(env):
+    """ทัศนศึกษา: ส่ง ผอ. = รออนุญาต, ผอ. อนุมัติ = ได้รับอนุญาต, แก้สถานที่หลังอนุมัติ = ต้องส่งใหม่"""
+    c, tid, ids = env
+    from app.models import FieldTrip
+    from app.tenancy import session_for
+    db = session_for(tid)
+    t = FieldTrip(year=2569, title="ทัศนศึกษา", place="พิพิธภัณฑ์", status="draft")
+    db.add(t); db.commit(); trip = t.id; db.close()
+    assert 'action="/general/approval"' in c.get(f"/general/trips/{trip}").text
+    c.post("/general/approval", data={"kind": "field_trip", "ref_id": trip, "action": "send"})
+    c.get(f"/general/trips/{trip}")
+    db = session_for(tid)
+    assert db.get(FieldTrip, trip).status == "requested"
+    db.close()
+    aid = _latest(tid, "field_trip", trip)[0]
+    assert c.get(f"/approvals/doc/{aid}").status_code == 200
+    assert "พิพิธภัณฑ์" in c.get("/approvals").text
+    c.post(f"/approvals/doc/{aid}/decide", data={"action": "approve"})
+    c.get(f"/general/trips/{trip}")
+    db = session_for(tid)
+    t = db.get(FieldTrip, trip)
+    assert t.status == "approved"
+    t.place = "สวนสัตว์"; db.commit(); db.close()
+    assert "แก้หลังอนุมัติ" in c.get(f"/general/trips/{trip}").text

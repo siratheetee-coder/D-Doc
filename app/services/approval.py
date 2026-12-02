@@ -182,7 +182,21 @@ KINDS["budget_request"] = dict(
     amount=lambda r: sum(ln.amount for ln in r.lines),
     link=lambda rid: f"/budget-requests/{rid}", group="การเงิน")
 
+def _fp_trip(t) -> str:
+    """ลายนิ้วมือทัศนศึกษา: แก้สถานที่ วันเวลา ผู้ควบคุม หรือจำนวนนักเรียน = ต้องขออนุญาตใหม่"""
+    return "|".join([t.title or "", t.place or "", t.province or "", str(t.depart_at or ""), str(t.return_at or ""),
+                     t.ctrl_name or "", str(len(t.students)), str(len(t.staff)), t.trip_type or ""])
+
+
+KINDS["field_trip"] = dict(
+    label="ทัศนศึกษา", step="ขออนุญาตพานักเรียนไปนอกสถานศึกษา", docs=[],
+    get=_get("FieldTrip"), fp=_fp_trip,
+    title=lambda t: ("ขออนุญาตพานักเรียนไป " + (t.place or t.title or "")).strip(),
+    amount=lambda t: 0,
+    link=lambda rid: f"/general/trips/{rid}", group="บริหารทั่วไป")
+
 SEND_PATHS = {"/finance/approval": ("disburse", "loan", "revenue", "budget_request"),
+              "/general/approval": ("field_trip",),
               "/admin/approval": ("memo", "order", "letter"),
               "/projects/approval": ("project", "project_report"),
               "/lunch/approval": ("lunch_round", "lunch_pay", "lunch_inst")}

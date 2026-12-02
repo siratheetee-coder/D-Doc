@@ -202,7 +202,7 @@ def savings_months(request: Request, db: Session = Depends(get_db), msg: str = "
                      "lock": locks.get(m), "end": sv.total_balance(db, upto=m + "-31")})
     return templates.TemplateResponse("general_savings_months.html", {
         "request": request, "school": get_school(db), "rows": rows, "msg": msg,
-        "is_owner": bool(request.session.get("owner")),
+        "is_owner": bool(request.session.get("owner")), "this_month": _today_iso()[:7],
     })
 
 

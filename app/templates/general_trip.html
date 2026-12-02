@@ -325,8 +325,14 @@
       <button class="btn sm gbtn v" type="submit">{{ "ปรับคำสั่งแต่งตั้งตามรายชื่อล่าสุด" if t.order_id else "ออกคำสั่งแต่งตั้งผู้ควบคุม" }}</button></form>
     {% if t.order_id %}<a class="btn sm soft" href="/general/trips/{{ t.id }}/order.docx">ดาวน์โหลดคำสั่ง</a>{% endif %}
   </div>
+  {% if ap_state %}{% from "_approval_box.html" import approval_box, approval_style %}
+  <div id="approval" style="margin-top:14px;">
+    {{ approval_box(ap_state, '/general/approval', '/general/trips/' ~ t.id ~ '#sec-docs', {'ref_id': t.id}) }}{{ approval_style() }}
+    <p class="tp-note" style="margin-top:6px;">ส่งแล้วสถานะเป็น "รออนุญาต" เมื่อ ผอ. อนุมัติ สถานะเปลี่ยนเป็น "ได้รับอนุญาต" ให้เอง แก้สถานที่ วันเวลา ผู้ควบคุม หรือจำนวนคนหลังอนุมัติ ต้องส่งใหม่</p>
+  </div>
+  {% endif %}
   <form method="post" action="/general/trips/{{ t.id }}/status" style="display:flex; gap:8px; align-items:center; margin-top:12px; flex-wrap:wrap;">
-    <label style="margin:0;">สถานะ</label>
+    <label style="margin:0;">{{ 'หรือเปลี่ยนสถานะเอง' if ap_state else 'สถานะ' }}</label>
     <select name="status" style="width:auto;">{% for k, v in status.items() %}<option value="{{ k }}" {{ 'selected' if k == t.status }}>{{ v }}</option>{% endfor %}</select>
     <button class="btn sm" type="submit">เปลี่ยนสถานะ</button>
   </form>

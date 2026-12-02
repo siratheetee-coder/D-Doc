@@ -12,19 +12,26 @@
 </div>
 <div class="as-top"><span class="grow"></span><div class="as-prints"><a class="btn sm soft" href="/general/savings"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับ</a></div></div>
 {% if msg %}<div class="alert">{{ msg }}</div>{% endif %}
+{% set past_open = rows|selectattr('lock', 'none')|selectattr('m', 'lt', this_month)|list %}
+<div class="as-sum c3">
+  <div class="as-card" style="--t:#60a5fa;--b:#2563eb;--sh:rgba(37,99,235,.3)"><i><svg class="icon"><use href="#ic-coins"/></svg></i><div><b>{{ "{:,.2f}".format(rows[0].end if rows else 0) }}</b><span>คงเหลือล่าสุด</span></div></div>
+  <div class="as-card" style="--t:#c4b5fd;--b:#7c3aed;--sh:rgba(124,58,237,.3)"><i><svg class="icon"><use href="#ic-lock"/></svg></i><div><b>{{ rows|rejectattr('lock', 'none')|list|length }}</b><span>เดือนที่ปิดยอดแล้ว</span></div></div>
+  <div class="as-card" style="--t:#fcd34d;--b:#d97706;--sh:rgba(217,119,6,.3)"><i><svg class="icon"><use href="#ic-alert"/></svg></i><div><b>{{ past_open|length }}</b><span>เดือนที่ผ่านมาแล้วยังไม่ปิด</span></div></div>
+</div>
+{% if past_open %}<div class="sm-tip">ควรปิดยอดเดือนที่ผ่านมาแล้ว กันการแก้รายการย้อนหลัง: {{ past_open|map(attribute='label')|join(', ') }}</div>{% endif %}
 <div class="card">
   <table class="sv-tbl stack-sm">
     <thead><tr><th>เดือน</th><th class="r">รับฝาก</th><th class="r">ถอน</th><th class="r">คงเหลือสิ้นเดือน</th><th>สถานะ</th><th></th></tr></thead>
     <tbody>
     {% for r in rows %}
-    <tr>
-      <td data-label="เดือน">{{ r.label }}</td>
+    <tr class="{{ 'sm-due' if not r.lock and r.m < this_month }}">
+      <td data-label="เดือน"><b>{{ r.label }}</b>{% if r.m == this_month %} <small class="muted">เดือนนี้</small>{% elif not r.lock %} <span class="st-due">ควรปิดยอด</span>{% endif %}</td>
       <td data-label="รับฝาก" class="r">{{ "{:,.2f}".format(r.dep) }}</td>
       <td data-label="ถอน" class="r">{{ "{:,.2f}".format(r.wd) }}</td>
       <td data-label="คงเหลือสิ้นเดือน" class="r"><b>{{ "{:,.2f}".format(r.end) }}</b></td>
       <td data-label="สถานะ">{% if r.lock %}<span class="st-lock">ปิดยอดแล้ว</span> <small class="muted">{{ r.lock.by_name }}</small>{% else %}<span class="st-open">เปิดอยู่</span>{% endif %}</td>
       <td>{% if r.lock %}{% if is_owner %}<form method="post" action="/general/savings/months/{{ r.m }}/unlock" onsubmit="return confirm('เปิดยอด{{ r.label }}คืน ให้แก้ไขรายการได้อีก?')"><button class="ap-btn ap-soft" data-no-floating-save>เปิดคืน</button></form>{% endif %}
-        {% else %}<form method="post" action="/general/savings/months/{{ r.m }}/lock" onsubmit="return confirm('ปิดยอด{{ r.label }} หลังปิดแล้วบันทึกหรือยกเลิกรายการในเดือนนี้ไม่ได้')"><button class="ap-btn ap-green" data-no-floating-save>ปิดยอด</button></form>{% endif %}</td>
+        {% else %}<form method="post" action="/general/savings/months/{{ r.m }}/lock" onsubmit="return confirm('ปิดยอด{{ r.label }}\nรับฝาก {{ "{:,.2f}".format(r.dep) }} บาท ถอน {{ "{:,.2f}".format(r.wd) }} บาท คงเหลือสิ้นเดือน {{ "{:,.2f}".format(r.end) }} บาท\n\nหลังปิดแล้วบันทึกหรือยกเลิกรายการในเดือนนี้ไม่ได้')"><button class="ap-btn ap-green" data-no-floating-save>ปิดยอด</button></form>{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>
@@ -37,6 +44,9 @@
 .sv-tbl .r{text-align:right;white-space:nowrap}
 .sv-tbl form{margin:0}
 .st-lock{padding:2px 10px;border-radius:99px;background:#e0e7ff;color:#3730a3;font-weight:600;font-size:13px}
+.st-due{padding:2px 10px;border-radius:99px;background:#fee2e2;color:#b91c1c;font-weight:600;font-size:12.5px}
+.sv-tbl tr.sm-due td{background:#fffbeb}
+.sm-tip{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#92400e;font-weight:600;font-size:14px}
 .st-open{padding:2px 10px;border-radius:99px;background:#fef3c7;color:#92400e;font-weight:600;font-size:13px}
 </style>
 {% endblock %}

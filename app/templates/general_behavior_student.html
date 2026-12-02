@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block title %}ความประพฤติ {{ stu.name }}{% endblock %}
 {% block content %}
+{% from "_avatar.html" import stu_avatar %}
 <link rel="stylesheet" href="/static/acad-page.css?v=1">
 <div class="ap-page">
 {% include "_gen_style.html" %}
 <div class="hero" style="background:linear-gradient(135deg,#0891b2,#4f46e5);">
-  <div style="display:flex;align-items:center;gap:14px;"><img src="/static/images/home3d/t_check.png" alt="" style="width:60px;height:60px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.2);"><div>
+  <div style="display:flex;align-items:center;gap:14px;"><span style="border-radius:50%;box-shadow:0 6px 16px rgba(0,0,0,.2);background:#fff;padding:3px">{{ stu_avatar(stu.sex, stu.name, 58) }}</span><div>
     <span class="hero-title">{{ stu.name }}</span>
     <div class="hero-meta">{{ cls }}{% if stu.student_no %} เลขประจำตัว {{ stu.student_no }}{% endif %} ปีการศึกษา {{ year }}</div>
   </div></div>
@@ -43,10 +44,17 @@
 </div>
 {% endif %}
 
+{% set minus = hist|selectattr('points', 'lt', 0)|list %}{% set plus = hist|selectattr('points', 'gt', 0)|list %}
+<div class="as-sum c3">
+  <div class="as-card" style="--t:#f87171;--b:#dc2626;--sh:rgba(220,38,38,.3)"><i><svg class="icon"><use href="#ic-alert"/></svg></i><div><b>{{ minus|sum(attribute='points') }}</b><span>หักรวม {{ minus|length }} ครั้ง</span></div></div>
+  <div class="as-card" style="--t:#4ade80;--b:#16a34a;--sh:rgba(22,163,74,.3)"><i><svg class="icon"><use href="#ic-plus"/></svg></i><div><b>{{ "+" if plus }}{{ plus|sum(attribute="points") }}</b><span>เพิ่ม/ซ่อม {{ plus|length }} ครั้ง</span></div></div>
+  <div class="as-card" style="--t:#c4b5fd;--b:#7c3aed;--sh:rgba(124,58,237,.3)"><i><svg class="icon"><use href="#ic-file"/></svg></i><div><b>{{ letters|length }}</b><span>หนังสือที่ออกแล้ว</span></div></div>
+</div>
 <div class="card">
-  <h2 class="ap-h2">ประวัติ {{ hist|length }} รายการ</h2>
+  <div class="bs-hh"><h2 class="ap-h2">ประวัติ {{ hist|length }} รายการ</h2>
+    {% if hist %}<div class="bs-chips"><button type="button" class="on" data-f="">ทั้งหมด</button><button type="button" data-f="minus">หัก ({{ minus|length }})</button><button type="button" data-f="plus">เพิ่ม ({{ plus|length }})</button></div>{% endif %}</div>
   {% for r in hist %}
-  <div class="bs-rec">
+  <div class="bs-rec bs-h" data-k="{{ 'plus' if r.points > 0 else 'minus' }}">
     <span class="bh-pts {{ 'plus' if r.points > 0 else 'minus' }}">{{ '+' if r.points > 0 }}{{ r.points }}</span>
     <span class="bs-body"><b>{{ r.label }}</b><small>{{ be(r.date) }} โดย {{ r.by_name or '-' }}{% if r.note %} หมายเหตุ: {{ r.note }}{% endif %}</small></span>
     {% if staff or (pid and r.by_pid == pid) %}
@@ -58,6 +66,12 @@
 </div>
 {% include "_behavior_dialog.html" %}
 <style>
+.bs-hh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.bs-chips{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#f1f5f9}
+.bs-chips button{border:0;background:none;border-radius:9px;padding:6px 12px;font:inherit;font-weight:600;color:#475569;cursor:pointer}
+.bs-chips button.on{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff}
+.bs-h[hidden]{display:none!important}
+.bs-h{box-shadow:inset 4px 0 0 #fca5a5;padding-left:12px}.bs-h[data-k=plus]{box-shadow:inset 4px 0 0 #86efac}
 .bs-top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .bs-score{display:flex;flex-direction:column;align-items:center;min-width:110px;padding:10px 16px;border-radius:16px;background:linear-gradient(135deg,#dcfce7,#bbf7d0);color:#166534}
 .lv-parent .bs-score{background:linear-gradient(135deg,#fef3c7,#fde68a);color:#92400e}
@@ -77,4 +91,10 @@
 .bs-body{flex:1;min-width:0}.bs-body small{display:block;color:#64748b;font-size:12.5px}
 .bs-del{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;width:30px;height:30px;cursor:pointer;font-weight:700}
 </style>
+<script>
+document.querySelectorAll('.bs-chips button').forEach(function(b){ b.addEventListener('click', function(){
+  document.querySelectorAll('.bs-chips button').forEach(function(x){ x.classList.toggle('on', x === b); });
+  document.querySelectorAll('.bs-h').forEach(function(r){ r.hidden = !!b.dataset.f && r.dataset.k !== b.dataset.f; });
+}); });
+</script>
 {% endblock %}

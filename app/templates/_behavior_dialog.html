@@ -87,11 +87,15 @@
     });
   });
   dlg.addEventListener('input', ok);
-  dlg.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', function(){ dlg.close(); }); });
   var names0 = [], scores0 = [], cf = document.getElementById('bhCf'), db = dlg.querySelector('.bh-db');
   function esc(t){ var d = document.createElement('i'); d.textContent = t; return d.innerHTML; }
-  function back(){ cf.hidden = true; db.hidden = false; save.textContent = 'บันทึก'; }
-  dlg.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', back); });
+  function back(){ cf.hidden = true; db.hidden = false; save.textContent = 'บันทึก'; if (cancelBtn) cancelBtn.textContent = 'ยกเลิก'; }
+  var cancelBtn = dlg.querySelector('.bh-df [data-close]');
+  dlg.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', function(){
+    // อยู่ขั้นตรวจก่อนบันทึก: ปุ่มล่างย้อนกลับไปแก้ ปุ่ม ✕ ปิดกล่อง
+    if (!cf.hidden && b === cancelBtn) { back(); return; }
+    back(); dlg.close();
+  }); });
   document.getElementById('bhForm').addEventListener('submit', function(e){
     if (cf.hidden) {
       e.preventDefault();
@@ -104,7 +108,7 @@
         var b = scores0[i], hasB = typeof b === 'number' && !isNaN(b);
         return '<div><span>' + esc(n) + '</span><b>' + (hasB ? b + ' <i>&rarr;</i> <em class="' + (sign > 0 ? 'up' : 'dn') + '">' + (b + sign * pts) + '</em>' : (sign > 0 ? '+' : '-') + pts) + '</b></div>';
       }).join('');
-      db.hidden = true; cf.hidden = false; save.textContent = 'ยืนยันบันทึก ' + names0.length + ' คน';
+      db.hidden = true; cf.hidden = false; save.textContent = 'ยืนยันบันทึก ' + names0.length + ' คน'; cancelBtn.textContent = 'กลับไปแก้';
       return;
     }
     save.disabled = true; save.textContent = 'กำลังบันทึก...';
