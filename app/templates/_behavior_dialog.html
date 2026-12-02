@@ -13,7 +13,7 @@
       </div>
       <input type="hidden" name="kind" id="bhKind" value="minus">
       <div class="bh-rules">
-        {% for r in rules %}<button type="button" class="bh-rule" data-kind="{{ r.kind }}" data-id="{{ r.id }}"{% if r.kind == 'plus' %} hidden{% endif %}>{{ r.name }}<b>{{ '+' if r.kind == 'plus' else '-' }}{{ r.points }}</b></button>{% endfor %}
+        {% for r in rules %}<button type="button" class="bh-rule" data-kind="{{ r.kind }}" data-id="{{ r.id }}" data-pts="{{ r.points }}"{% if r.kind == 'plus' %} hidden{% endif %}>{{ r.name }}<b>{{ '+' if r.kind == 'plus' else '-' }}{{ r.points }}</b></button>{% endfor %}
         <button type="button" class="bh-rule other" data-id="0">อื่น ๆ (พิมพ์เอง)</button>
       </div>
       <div class="bh-other" id="bhOther" hidden>
@@ -24,6 +24,10 @@
         <div><label>วันที่</label><input name="date" data-date="1" value="{{ today_input }}" inputmode="numeric" maxlength="10"></div>
         <div><label>หมายเหตุ (ถ้ามี)</label><input name="note" maxlength="500" placeholder="เช่น สถานที่ หรือรายละเอียด"></div>
       </div>
+    </div>
+    <div class="bh-cf" id="bhCf" hidden>
+      <div class="bh-cft">ตรวจก่อนบันทึก: <b id="bhCfR"></b></div>
+      <div class="bh-cfl" id="bhCfL"></div>
     </div>
     <div class="bh-df"><button type="button" class="ap-btn ap-soft" data-close>ยกเลิก</button><button class="ap-btn ap-main" type="submit" id="bhSave" data-no-floating-save disabled>บันทึก</button></div>
   </form>
@@ -48,6 +52,13 @@
 .bh-other{display:flex;gap:8px;margin-top:8px}
 .bh-row2{display:grid;grid-template-columns:150px 1fr;gap:10px;margin-top:12px}
 .bh-row2 label{font-size:13px;color:#64748b}
+.bh-db[hidden],.bh-cf[hidden]{display:none!important}
+.bh-cf{padding:6px 18px 10px}
+.bh-cft{font-size:14px;color:#475569;margin-bottom:8px}.bh-cft b{color:#1e1b4b}
+.bh-cfl{max-height:46vh;overflow:auto;border-radius:14px;background:#f8fafc;padding:4px 12px}
+.bh-cfl div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eef2f7;font-size:14px}
+.bh-cfl div:last-child{border:0}
+.bh-cfl i{font-style:normal;color:#94a3b8}.bh-cfl em{font-style:normal}.bh-cfl em.dn{color:#dc2626}.bh-cfl em.up{color:#059669}
 .bh-df{display:flex;justify-content:flex-end;gap:8px;padding:10px 18px 16px}
 @media(max-width:520px){.bh-row2{grid-template-columns:1fr}}
 </style>
@@ -77,8 +88,29 @@
   });
   dlg.addEventListener('input', ok);
   dlg.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', function(){ dlg.close(); }); });
-  document.getElementById('bhForm').addEventListener('submit', function(){ save.disabled = true; save.textContent = 'กำลังบันทึก...'; });
-  window.bhOpen = function(ids, names){
+  var names0 = [], scores0 = [], cf = document.getElementById('bhCf'), db = dlg.querySelector('.bh-db');
+  function esc(t){ var d = document.createElement('i'); d.textContent = t; return d.innerHTML; }
+  function back(){ cf.hidden = true; db.hidden = false; save.textContent = 'บันทึก'; }
+  dlg.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', back); });
+  document.getElementById('bhForm').addEventListener('submit', function(e){
+    if (cf.hidden) {
+      e.preventDefault();
+      var r = dlg.querySelector('.bh-rule.on'), other = r.dataset.id === '0';
+      var pts = Math.abs(parseInt(other ? dlg.querySelector('[name=points]').value : r.dataset.pts, 10) || 0);
+      var sign = kind === 'plus' ? 1 : -1;
+      var lbl = other ? dlg.querySelector('[name=label]').value.trim() : r.firstChild.textContent.trim();
+      document.getElementById('bhCfR').textContent = lbl + ' (' + (sign > 0 ? '+' : '-') + pts + ' คะแนน)';
+      document.getElementById('bhCfL').innerHTML = names0.map(function(n, i){
+        var b = scores0[i], hasB = typeof b === 'number' && !isNaN(b);
+        return '<div><span>' + esc(n) + '</span><b>' + (hasB ? b + ' <i>&rarr;</i> <em class="' + (sign > 0 ? 'up' : 'dn') + '">' + (b + sign * pts) + '</em>' : (sign > 0 ? '+' : '-') + pts) + '</b></div>';
+      }).join('');
+      db.hidden = true; cf.hidden = false; save.textContent = 'ยืนยันบันทึก ' + names0.length + ' คน';
+      return;
+    }
+    save.disabled = true; save.textContent = 'กำลังบันทึก...';
+  });
+  window.bhOpen = function(ids, names, scores){
+    names0 = names; scores0 = scores || []; back();
     document.getElementById('bhIds').value = ids.join(',');
     document.getElementById('bhWho').textContent = names.length > 3 ? names.slice(0, 3).join(', ') + ' และอีก ' + (names.length - 3) + ' คน' : names.join(', ');
     setKind('minus'); dlg.showModal();

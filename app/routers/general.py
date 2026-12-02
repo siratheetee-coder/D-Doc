@@ -1088,8 +1088,8 @@ def _bh_rows(db, c, year):
     studs, _ = _class_students(c)
     sc = behavior.scores(db, year, [s.student_id for s in studs])
     st = behavior.setting(db)
-    return [{"sid": s.student_id, "seq": s.seq or "", "name": s.name, "score": sc.get(s.student_id, st.full),
-             "level": behavior.level(sc.get(s.student_id, st.full), st)} for s in studs]
+    return [{"sid": s.student_id, "seq": s.seq or "", "name": s.name, "sex": getattr(s, "sex", "") or "",
+             "score": sc.get(s.student_id, st.full), "level": behavior.level(sc.get(s.student_id, st.full), st)} for s in studs]
 
 
 def _letters_of(db, sid):

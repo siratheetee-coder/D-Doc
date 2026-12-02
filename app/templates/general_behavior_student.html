@@ -21,7 +21,7 @@
     <small class="muted">ต่ำกว่า {{ bst.warn_parent }} ควรเชิญผู้ปกครองพบ ต่ำกว่า {{ bst.warn_probation }} ควรทำทัณฑ์บน</small>
   </div>
   <div class="bs-acts">
-    <button type="button" class="ap-btn ap-main" data-sid="{{ stu.id }}" data-name="{{ stu.name }}" onclick="bhOpen([this.dataset.sid], [this.dataset.name])" data-no-floating-save><svg class="icon"><use href="#ic-plus"/></svg> บันทึกคะแนน</button>
+    <button type="button" class="ap-btn ap-main" data-sid="{{ stu.id }}" data-name="{{ stu.name }}" data-score="{{ score }}" onclick="bhOpen([this.dataset.sid], [this.dataset.name], [+this.dataset.score])" data-no-floating-save><svg class="icon"><use href="#ic-plus"/></svg> บันทึกคะแนน</button>
     <a class="ap-btn ap-blue" target="_blank" href="/general/behavior/s/{{ stu.id }}/letter?kind=parent"><svg class="icon"><use href="#ic-printer"/></svg> หนังสือเชิญผู้ปกครอง</a>
     <a class="ap-btn ap-red" target="_blank" href="/general/behavior/s/{{ stu.id }}/letter?kind=probation"><svg class="icon"><use href="#ic-printer"/></svg> บันทึกทัณฑ์บน</a>
   </div>
