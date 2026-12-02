@@ -31,8 +31,7 @@
       <td data-label="คงเหลือ" class="r">{{ '' if t.void else "{:,.2f}".format(h.bal) }}</td>
       <td data-label="ผู้บันทึก"><small>{{ t.by_name or '-' }}</small></td>
       <td>{% if not t.void and t.date[:7] not in locked and (is_staff or t.by_name == me) %}
-        <form method="post" action="/general/savings/t/{{ t.id }}/void" class="sv-void" onsubmit="var r = prompt('เหตุผลที่ยกเลิกรายการนี้'); if (!r) return false; this.reason.value = r;">
-          <input type="hidden" name="reason"><button class="ap-btn ap-soft" data-no-floating-save>ยกเลิก</button></form>
+        <button type="button" class="ap-btn ap-soft sv-vbtn" data-act="/general/savings/t/{{ t.id }}/void" data-kind="{{ t.kind }}" data-amt="{{ t.amount }}" data-date="{{ be(t.date) }}" data-no-floating-save>ยกเลิก</button>
       {% endif %}</td>
     </tr>
     {% endfor %}
@@ -41,7 +40,47 @@
   {% else %}<p class="muted">ยังไม่มีรายการ</p>{% endif %}
 </div>
 </div>
+<dialog id="vdDlg" class="vd-dlg">
+  <form method="post" id="vdForm">
+    <div class="vd-h"><b>ยกเลิกรายการ</b></div>
+    <div class="vd-b">
+      <div class="vd-it" id="vdIt"></div>
+      <div class="vd-bal"><div><small>คงเหลือตอนนี้</small><b>{{ "{:,.2f}".format(bal) }}</b></div><i>&rarr;</i><div><small>หลังยกเลิก</small><b id="vdAfter"></b></div></div>
+      <p class="vd-warn" id="vdWarn" hidden>ยกเลิกแล้วยอดจะติดลบ ต้องยกเลิกรายการถอนก่อน</p>
+      <label>เหตุผลที่ยกเลิก</label>
+      <input name="reason" id="vdReason" required maxlength="200" placeholder="เช่น กรอกจำนวนผิด">
+    </div>
+    <div class="vd-f"><button type="button" class="ap-btn ap-soft" id="vdNo">ไม่ยกเลิก</button><button class="ap-btn ap-main" id="vdYes" data-no-floating-save>ยืนยันยกเลิกรายการ</button></div>
+  </form>
+</dialog>
+<script>
+(function(){
+  var dlg = document.getElementById('vdDlg'), bal = {{ bal }};
+  function fmt(n){ return n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+  document.querySelectorAll('.sv-vbtn').forEach(function(b){ b.addEventListener('click', function(){
+    var a = Number(b.dataset.amt), dep = b.dataset.kind === 'dep', after = dep ? bal - a : bal + a;
+    document.getElementById('vdForm').action = b.dataset.act;
+    document.getElementById('vdIt').textContent = (dep ? 'ฝาก ' : 'ถอน ') + fmt(a) + ' บาท วันที่ ' + b.dataset.date;
+    document.getElementById('vdAfter').textContent = fmt(after);
+    document.getElementById('vdWarn').hidden = after >= -0.001;
+    document.getElementById('vdYes').disabled = after < -0.001;
+    document.getElementById('vdReason').value = ''; dlg.showModal();
+  }); });
+  document.getElementById('vdNo').addEventListener('click', function(){ dlg.close(); });
+})();
+</script>
 <style>
+.vd-dlg{border:0;border-radius:20px;padding:0;width:min(460px,calc(100vw - 20px));box-shadow:0 24px 70px rgba(30,20,80,.3)}
+.vd-dlg::backdrop{background:rgba(15,10,40,.4)}.vd-dlg form{margin:0}
+.vd-h{padding:16px 18px 6px;font-size:18px}.vd-b{padding:0 18px}
+.vd-it{font-weight:600;color:#9a3412;margin-bottom:10px}
+.vd-bal{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#f8fafc;margin-bottom:10px}
+.vd-bal div{flex:1;text-align:center}.vd-bal small{display:block;color:#64748b;font-size:12.5px}.vd-bal b{font-size:22px;color:#1e1b4b}
+.vd-bal i{font-style:normal;color:#94a3b8;font-size:20px}
+.vd-warn{color:#b91c1c;font-weight:600;font-size:14px;margin:0 0 8px}
+.vd-warn[hidden]{display:none}
+.vd-b label{font-size:13px;color:#64748b}.vd-b input{width:100%}
+.vd-f{display:flex;justify-content:flex-end;gap:8px;padding:14px 18px 16px}
 .sv-stat{display:inline-block;margin-bottom:12px;padding:14px 22px;border-radius:18px;background:linear-gradient(135deg,#ecfdf5,#d1fae5);color:#065f46}
 .sv-stat span{display:block;font-size:13px;color:#047857}.sv-stat b{font-size:28px}
 .sv-tbl{width:100%;border-collapse:collapse}

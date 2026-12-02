@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}ธนาคารโรงเรียน{% endblock %}
 {% block content %}
+{% from "_avatar.html" import stu_avatar %}
 <link rel="stylesheet" href="/static/acad-page.css?v=1">
 {% include "_gen_style.html" %}
 <div class="ap-page">
@@ -55,9 +56,9 @@
     <thead><tr><th>เลขที่</th><th>ชื่อ</th><th class="r">คงเหลือ</th><th class="r">ฝากวันนี้</th><th class="r">ถอนวันนี้</th>{% if not locked %}<th>ฝาก</th><th>ถอน</th>{% endif %}</tr></thead>
     <tbody>
     {% for r in rows %}
-    <tr data-bal="{{ r.bal }}">
+    <tr data-bal="{{ r.bal }}" data-name="{{ r.name }}">
       <td data-label="เลขที่">{{ r.seq }}</td>
-      <td data-label="ชื่อ"><a href="/general/savings/s/{{ r.sid }}">{{ r.name }}</a></td>
+      <td data-label="ชื่อ"><span class="sv-nm">{{ stu_avatar(r.sex, r.name, 30) }}<b>{{ r.name }}</b><a class="sv-his" href="/general/savings/s/{{ r.sid }}"><svg class="icon"><use href="#ic-clock"/></svg> ประวัติ</a></span></td>
       <td data-label="คงเหลือ" class="r sv-bal">{{ "{:,.2f}".format(r.bal) }}</td>
       <td data-label="ฝากวันนี้" class="r sv-dep">{{ "{:,.2f}".format(r.dep) if r.dep else "-" }}</td>
       <td data-label="ถอนวันนี้" class="r sv-wd">{{ "{:,.2f}".format(r.wd) if r.wd else "-" }}</td>
@@ -73,9 +74,18 @@
   {% if not locked %}
   <div class="sv-foot">
     <input name="note" placeholder="หมายเหตุ (ถ้ามี)" aria-label="หมายเหตุ">
-    <span id="svWarn" class="sv-warn" hidden></span>
-    <button class="ap-btn ap-main" id="svSave" data-no-floating-save>บันทึก</button>
   </div>
+  <div class="sv-dock">
+    <span class="sv-dk"><i class="d">ฝาก <b id="dkDepN">0</b> คน <b id="dkDep">0.00</b></i><i class="w">ถอน <b id="dkWdN">0</b> คน <b id="dkWd">0.00</b></i></span>
+    <span id="svWarn" class="sv-warn" hidden></span>
+    <button class="ap-btn ap-main" id="svSave" data-no-floating-save>ตรวจยอดก่อนบันทึก</button>
+  </div>
+  <dialog id="svDlg" class="sv-dlg">
+    <div class="sv-dh"><b>ตรวจยอดก่อนบันทึก</b><small>{{ day_be }}</small></div>
+    <div class="sv-dl" id="svDl"></div>
+    <div class="sv-dt" id="svDt"></div>
+    <div class="sv-df"><button type="button" class="ap-btn ap-soft" id="svBack">กลับไปแก้</button><button type="button" class="ap-btn ap-main" id="svOk">ยืนยันบันทึก</button></div>
+  </dialog>
   <p class="muted sv-tip">บันทึกแล้วแก้ไขไม่ได้ ถ้าผิดให้กดชื่อนักเรียนแล้วยกเลิกรายการ จากนั้นบันทึกใหม่</p>
   {% endif %}
   {% else %}<p class="muted">ห้องนี้ยังไม่มีนักเรียน</p>{% endif %}
@@ -103,6 +113,24 @@
 .sv-foot{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 .sv-foot input{flex:1;min-width:180px;max-width:360px}
 .sv-warn{color:#b91c1c;font-weight:600}
+.sv-nm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sv-nm b{color:#1e293b;white-space:nowrap}
+.sv-his{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:4px 10px;border-radius:9px;font-size:12.5px;font-weight:600!important;color:#4338ca!important;background:linear-gradient(135deg,#eef2ff,#e0e7ff)}
+.sv-his .icon{width:14px;height:14px}
+.sv-tbl tr.sv-chg td{background:#f0fdfa}
+.sv-dock{position:sticky;bottom:10px;z-index:30;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px;padding:10px 84px 10px 16px;border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 6px 24px rgba(30,40,90,.16)}
+.sv-dk{display:flex;gap:14px;flex-wrap:wrap;margin-right:auto;font-size:14px}.sv-dk i{font-style:normal;color:#475569}
+.sv-dk .d b{color:#047857}.sv-dk .w b{color:#c2410c}
+.sv-dlg{border:0;border-radius:20px;padding:0;width:min(640px,calc(100vw - 20px));box-shadow:0 24px 70px rgba(30,20,80,.3)}
+.sv-dlg::backdrop{background:rgba(15,10,40,.4)}
+.sv-dh{display:flex;justify-content:space-between;align-items:baseline;padding:16px 18px 8px;font-size:18px}.sv-dh small{color:#64748b;font-size:13px}
+.sv-dl{max-height:50vh;overflow:auto;margin:0 18px;border-radius:14px;background:#f8fafc;padding:4px 12px}
+.sv-dl div{display:grid;grid-template-columns:1.6fr 1fr 1.2fr 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #eef2f7;font-size:14px}
+.sv-dl div:last-child{border:0}.sv-dl div span:not(:first-child),.sv-dl div b{text-align:right}
+.sv-dl .h{font-size:12.5px;color:#64748b;font-weight:600}
+.sv-dl em{font-style:normal;font-weight:700}.sv-dlg .d{color:#047857}.sv-dlg .w{color:#c2410c}
+.sv-dt{padding:10px 18px 0;font-size:14px;color:#334155}
+.sv-df{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px 16px}
+@media(max-width:640px){.sv-dock{padding-right:70px}.sv-dl div{grid-template-columns:1fr 1fr}.sv-dl .h{display:none!important}}
 .sv-tip{font-size:13px;margin:8px 0 0}
 .sv-tbl tfoot th{border-bottom:0}
 .sv-date{display:flex;align-items:center;gap:6px}
@@ -127,10 +155,12 @@ document.querySelectorAll('.sv-cal').forEach(function(l){
 });
 (function(){
   var f = document.getElementById('svForm'); if (!f) return;
+  var items = [], ok = false, dlg = document.getElementById('svDlg');
+  function esc(t){ var x = document.createElement('i'); x.textContent = t; return x.innerHTML; }
   function num(v){ v = (v || '').replace(/,/g, '').trim(); if (!v) return 0; var n = Number(v); return (isFinite(n) && n >= 0) ? n : NaN; }
   function fmt(n){ return n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
   function calc(){
-    var dep = 0, wd = 0, bad = 0, tot = 0;
+    var dep = 0, wd = 0, bad = 0, tot = 0, dn = 0, wn = 0; items = [];
     f.querySelectorAll('tbody tr').forEach(function(tr){
       var b = Number(tr.dataset.bal) || 0, i = tr.querySelectorAll('.sv-in');
       if (!i.length) { tot += b; return; }
@@ -140,11 +170,15 @@ document.querySelectorAll('.sv-cal').forEach(function(l){
       var nb = b + d - w;
       if (nb < -0.001) { bad++; i[1].classList.add('bad'); }
       tr.querySelector('.sv-bal').textContent = fmt(nb);
-      dep += d; wd += w; tot += nb;
+      dep += d; wd += w; tot += nb; if (d) dn++; if (w) wn++;
+      tr.classList.toggle('sv-chg', !!(d || w));
+      if (d || w) items.push({n: tr.dataset.name, b: b, d: d, w: w, a: nb});
     });
     var a = document.getElementById('svNewDep'); if (a) a.textContent = fmt(dep);
     a = document.getElementById('svNewWd'); if (a) a.textContent = fmt(wd);
     document.getElementById('svTotBal').textContent = fmt(tot);
+    document.getElementById('dkDep').textContent = fmt(dep); document.getElementById('dkWd').textContent = fmt(wd);
+    document.getElementById('dkDepN').textContent = dn; document.getElementById('dkWdN').textContent = wn;
     var warn = document.getElementById('svWarn');
     if (warn) { warn.hidden = !bad; warn.textContent = bad ? 'มี ' + bad + ' ช่องที่ผิด (ตัวเลขไม่ถูกหรือถอนเกินยอด)' : ''; }
     var s = document.getElementById('svSave'); if (s) s.disabled = !!bad;
@@ -154,7 +188,18 @@ document.querySelectorAll('.sv-cal').forEach(function(l){
     calc(); if (document.getElementById('svSave').disabled) { e.preventDefault(); return; }
     var any = [].some.call(f.querySelectorAll('.sv-in'), function(x){ return num(x.value) > 0; });
     if (!any) { e.preventDefault(); alert('ยังไม่ได้กรอกจำนวนเงิน'); return; }
-    if (!confirm('ยืนยันบันทึก ฝากรวม ' + document.getElementById('svNewDep').textContent + ' บาท ถอนรวม ' + document.getElementById('svNewWd').textContent + ' บาท')) e.preventDefault();
+    if (ok) return;
+    e.preventDefault();
+    document.getElementById('svDl').innerHTML = '<div class="h"><span>ชื่อ</span><span>ก่อน</span><span>ฝาก/ถอน</span><span>หลัง</span></div>' + items.map(function(x){
+      return '<div><span>' + esc(x.n) + '</span><span>' + fmt(x.b) + '</span><span>' + (x.d ? '<em class="d">+' + fmt(x.d) + '</em>' : '') + (x.w ? ' <em class="w">-' + fmt(x.w) + '</em>' : '') + '</span><b>' + fmt(x.a) + '</b></div>';
+    }).join('');
+    document.getElementById('svDt').innerHTML = 'รวม ' + items.length + ' คน ฝาก <b class="d">' + document.getElementById('dkDep').textContent + '</b> บาท ถอน <b class="w">' + document.getElementById('dkWd').textContent + '</b> บาท';
+    dlg.showModal();
+  });
+  document.getElementById('svBack').addEventListener('click', function(){ dlg.close(); });
+  document.getElementById('svOk').addEventListener('click', function(){
+    ok = true; this.disabled = true; this.textContent = 'กำลังบันทึก...'; dlg.close();
+    if (f.requestSubmit) f.requestSubmit(); else f.submit();
   });
 })();
 </script>

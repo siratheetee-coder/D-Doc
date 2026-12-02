@@ -49,7 +49,7 @@ def _class_rows(db, c, day):
     ids = [s.student_id for s in studs]
     bal = sv.balances(db, ids)
     today = sv.day_totals(db, day, ids)
-    rows = [{"sid": s.student_id, "seq": s.seq or "", "name": s.name, "bal": bal.get(s.student_id, 0.0),
+    rows = [{"sid": s.student_id, "seq": s.seq or "", "name": s.name, "sex": getattr(s, "sex", "") or "", "bal": bal.get(s.student_id, 0.0),
              "dep": today.get(s.student_id, {}).get("dep", 0.0), "wd": today.get(s.student_id, {}).get("wd", 0.0)}
             for s in studs]
     return rows, missing
