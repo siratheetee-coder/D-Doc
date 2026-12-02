@@ -21,30 +21,58 @@
   <div class="as-card" style="--t:#c4b5fd;--b:#7c3aed;--sh:rgba(124,58,237,.3)"><i><svg class="icon"><use href="#ic-file"/></svg></i><div><b>{{ st|select('equalto','reported')|list|length }}</b><span>รายงานผลแล้ว</span></div></div>
 </div>
 
-<div class="card">
-  {% if rows %}
-  <table class="stack-sm">
-    <thead><tr><th>เรื่อง</th><th>วันเดินทาง</th><th>ประเภท</th><th style="text-align:right;">นักเรียน/ครู</th>
-      <th style="text-align:right;">ค่าใช้จ่าย</th><th>สถานะ</th><th></th></tr></thead>
-    <tbody>
-    {% for r in rows %}{% set t = r.t %}
-      <tr>
-        <td data-label="เรื่อง"><a href="/general/trips/{{ t.id }}"><b>{{ t.title or "-" }}</b></a>
-          {% if t.place %}<div class="muted" style="font-size:13px;">{{ t.place }}{% if t.province %} จ.{{ t.province }}{% endif %}</div>{% endif %}</td>
-        <td data-label="วันเดินทาง">{{ t.depart_at|thaidate if t.depart_at else "-" }}</td>
-        <td data-label="ประเภท">{{ types[t.trip_type].label }}</td>
-        <td data-label="นักเรียน/ครู" style="text-align:right;">{{ r.c.students }} / {{ r.c.staff }}</td>
-        <td data-label="ค่าใช้จ่าย" style="text-align:right;">{{ "{:,.2f}".format(r.total) }}</td>
-        <td data-label="สถานะ">{{ status[t.status] }}
-          {% if r.warn %}<span class="pill" style="background:#fff4e5;color:#b45309;">ต้องแก้ {{ r.warn }}</span>{% endif %}</td>
-        <td><a class="btn sm soft" href="/general/trips/{{ t.id }}">เปิด</a></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p class="muted" style="margin:0;">ยังไม่มีการไปทัศนศึกษา กด "เพิ่มการไปทัศนศึกษา" เพื่อเริ่ม ระบบจะช่วยตรวจตามระเบียบ
-    และออกแบบขออนุญาต หนังสือขออนุญาตผู้ปกครอง แบบรายงานผล และเอกสารโครงการให้</p>
-  {% endif %}
+{% if rows %}
+<div class="tl-chips" role="tablist">
+  <button type="button" class="on" data-f="">ทั้งหมด {{ rows|length }}</button>
+  {% for k, lbl in [('draft','ร่าง'),('requested','รออนุญาต'),('approved','เตรียมเดินทาง'),('done','รอรายงานผล'),('reported','เสร็จสิ้น')] %}
+  {% set n = st|select('equalto', k)|list|length %}{% if n %}<button type="button" data-f="{{ k }}">{{ lbl }} {{ n }}</button>{% endif %}
+  {% endfor %}
 </div>
+<div class="tl-grid">
+  {% for r in rows %}{% set t = r.t %}
+  <a class="tl-card s-{{ t.status }}" href="/general/trips/{{ t.id }}" data-st="{{ t.status }}">
+    <div class="tl-top"><span class="tl-st">{{ status[t.status] }}</span>{% if r.warn %}<span class="tl-warn">ต้องแก้ {{ r.warn }} ข้อ</span>{% endif %}</div>
+    <b class="tl-title">{{ t.title or "-" }}</b>
+    {% if t.place %}<span class="tl-place">{{ t.place }}{% if t.province %} จ.{{ t.province }}{% endif %}</span>{% endif %}
+    <div class="tl-meta">
+      <span><svg class="icon"><use href="#ic-calendar"/></svg> {{ t.depart_at|thaidate if t.depart_at else "ยังไม่กำหนดวัน" }}</span>
+      <span><svg class="icon"><use href="#ic-users"/></svg> นักเรียน {{ r.c.students }} ครู {{ r.c.staff }}</span>
+      <span><svg class="icon"><use href="#ic-coins"/></svg> {{ "{:,.0f}".format(r.total) }} บาท</span>
+    </div>
+    <span class="tl-type">{{ types[t.trip_type].label }}</span>
+    <span class="tl-go">{{ 'ดูรายละเอียด' if t.status == 'reported' else 'ทำต่อ' }} ›</span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><p class="muted" style="margin:0;">ยังไม่มีการไปทัศนศึกษา กด "เพิ่มการไปทัศนศึกษา" เพื่อเริ่ม ระบบจะช่วยตรวจตามระเบียบ
+    และออกแบบขออนุญาต หนังสือขออนุญาตผู้ปกครอง แบบรายงานผล และเอกสารโครงการให้</p></div>
+{% endif %}
+<style>
+.tl-chips{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:#f1f5f9;margin:4px 0 12px}
+.tl-chips button{border:0;background:none;border-radius:9px;padding:6px 12px;font:inherit;font-weight:600;color:#475569;cursor:pointer}
+.tl-chips button.on{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff}
+.tl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.tl-card[hidden]{display:none!important}
+.tl-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 18px 14px;border-radius:18px;background:#fff;box-shadow:0 2px 12px rgba(30,40,90,.08);text-decoration:none;color:#1e293b;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.tl-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c,#6366f1)}
+.tl-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(30,40,90,.14)}
+.s-draft{--c:#94a3b8}.s-requested{--c:#f59e0b}.s-approved{--c:#2563eb}.s-done{--c:#7c3aed}.s-reported{--c:#16a34a}
+.tl-top{display:flex;gap:6px;flex-wrap:wrap}
+.tl-st{padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:700;color:#fff;background:var(--c)}
+.tl-warn{padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:700;background:#fff4e5;color:#b45309}
+.tl-title{font-size:17px;line-height:1.35}
+.tl-place{font-size:13.5px;color:#64748b}
+.tl-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:#475569;margin-top:2px}
+.tl-meta span{display:inline-flex;align-items:center;gap:5px}.tl-meta .icon{width:15px;height:15px;color:#6366f1}
+.tl-type{font-size:12.5px;color:#94a3b8}
+.tl-go{align-self:flex-end;margin-top:-20px;padding:6px 14px;border-radius:10px;font-weight:700;font-size:13.5px;color:#4338ca;background:linear-gradient(135deg,#eef2ff,#e0e7ff)}
+@media(max-width:560px){.tl-grid{grid-template-columns:1fr}.tl-go{margin-top:4px}}
+</style>
+<script>
+document.querySelectorAll('.tl-chips button').forEach(function(b){ b.addEventListener('click', function(){
+  document.querySelectorAll('.tl-chips button').forEach(function(x){ x.classList.toggle('on', x === b); });
+  document.querySelectorAll('.tl-card').forEach(function(c){ c.hidden = !!b.dataset.f && c.dataset.st !== b.dataset.f; });
+}); });
+</script>
 {% endblock %}

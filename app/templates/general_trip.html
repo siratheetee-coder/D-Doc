@@ -67,6 +67,14 @@
   .tp-card > .tp-sub:first-of-type{ border-top:0; padding-top:0; margin-top:10px; }
   .staff-row{ display:grid; grid-template-columns:2fr 1.2fr auto; gap:8px; margin:0 0 6px; }
 
+  .tp-onestep .tp-card[data-step][hidden], .tp-warn[hidden], #tpWarns[hidden]{ display:none !important; }
+  .tp-steps .tp-step{ cursor:pointer; }
+  .tp-stepbar [hidden]{ display:none !important; }
+  .tp-steps .tp-step.cur{ outline:3px solid #6366f1; outline-offset:2px; }
+  .tp-stepbar{ position:sticky; bottom:10px; z-index:40; display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 84px 10px 14px;
+    border-radius:16px; background:rgba(255,255,255,.96); box-shadow:0 6px 24px rgba(30,40,90,.16); margin:0 0 16px; order:99; }
+  .tp-stepbar .grow{ flex:1; }
+  @media (max-width:640px){ .tp-stepbar{ padding-right:70px; } .tp-stepbar .btn{ padding:8px 12px; } }
   .tp-warn{ display:flex; gap:8px; padding:8px 12px; border-radius:10px; margin:6px 0; font-size:14px; }
   .tp-warn.error{ background:#fde8e8; color:#991b1b; } .tp-warn.warn{ background:#fff4e5; color:#92400e; }
   .tp-warn.info{ background:#eef4ff; color:#1e40af; }
@@ -141,6 +149,12 @@
   </div>
 </nav>
 
+<div class="tp-stepbar" id="tpBar">
+  <button type="button" class="btn soft" id="tpPrev">‹ ขั้นก่อนหน้า</button>
+  <span class="grow"></span>
+  <button type="submit" form="tripForm" class="btn soft" id="tpDraft" data-no-floating-save>บันทึกร่าง</button>
+  <button type="submit" form="tripForm" class="btn gbtn" id="tpNext" data-no-floating-save>บันทึกและไปต่อ ›</button>
+</div>
 {% if next %}
 <div class="tp-next">
   <h3>⏭ สิ่งที่ต้องทำต่อ</h3>
@@ -152,10 +166,11 @@
 <div class="tp-warn warn">ค่าใช้จ่ายเกินงบคงเหลือของโครงการ {{ "{:,.2f}".format(total - proj.remaining) }} บาท (งบโครงการ {{ "{:,.2f}".format(proj.budget) }} บาท)
   - ปรับงบได้ที่ <a href="/projects/{{ t.project_id }}">หน้าโครงการ</a></div>
 {% endif %}
-{% if warnings %}<div class="tp-card" style="--g1:#f59e0b; --g2:#ea580c;"><h2><span class="ic">!</span> ตรวจตามระเบียบ</h2>
-  {% for lv, text in warnings %}<div class="tp-warn {{ lv }}">{{ text }}</div>{% endfor %}</div>{% endif %}
+{% if warnings %}<div class="tp-card" id="tpWarns" style="--g1:#f59e0b; --g2:#ea580c;"><h2><span class="ic">!</span> ตรวจตามระเบียบ <small class="muted" style="font-weight:400;font-size:13px">เฉพาะขั้นตอนนี้</small></h2>
+  {% for lv, text, sec in warnings %}<div class="tp-warn {{ lv }}" data-sec="{{ sec }}">{{ text }}</div>{% endfor %}</div>{% endif %}
 
 <form method="post" action="/general/trips/{{ t.id }}/save" id="tripForm">
+<input type="hidden" name="_sec" id="tpSec" value="">
 <div class="tp-card" id="sec-info">
   <h2><span class="ic">1</span> ข้อมูลการไป</h2>
   <p class="tp-note">ข้อมูลส่วนนี้ใช้เติมในแบบขออนุญาต หนังสือผู้ปกครอง แบบรายงาน และเรื่องจัดจ้างทุกฉบับ - กรอกครั้งเดียว</p>
@@ -257,7 +272,7 @@
   <p class="tp-note">ยอดเงินคำนวณทันทีตามจำนวนนักเรียน/ครูที่เลือกอยู่ กด "บันทึก" เพื่อเก็บ</p>
 </div>
 
-<button class="btn gbtn save-fab" type="submit" form="tripForm" id="saveFab">💾 บันทึก</button>
+<button class="btn gbtn save-fab" type="submit" form="tripForm" id="saveFab" hidden>💾 บันทึก</button>
 </form>
 
 <div class="tp-card trip-fields" id="sec-docs" style="--g1:#6366f1; --g2:#7c3aed;">
@@ -483,6 +498,61 @@ function addStaff(){
 }
 // main มี transform ทำให้ position:fixed อิงกับเนื้อหา -> ย้ายปุ่มบันทึกไปเป็นลูกของ body (ผูกฟอร์มด้วย form=)
 document.body.appendChild(document.getElementById('saveFab'));
+(function(){
+  // แสดงทีละขั้นตอน
+  var ids = ['sec-info','sec-people','sec-cost','sec-docs','sec-buy','sec-report'];
+  var secs = ids.map(function(i){ return document.getElementById(i); });
+  if (secs.some(function(x){ return !x; })) return;
+  document.body.classList.add('tp-onestep');
+  secs.forEach(function(x, i){ x.dataset.step = i; });
+  var tiles = [].slice.call(document.querySelectorAll('.tp-steps .tp-step'));
+  var bar = document.getElementById('tpBar'), cur = 0;
+  var FORM_STEPS = [0, 1, 2, 3, 5];   // ขั้นที่มีช่องกรอกบันทึกได้
+  function stepOfHash(h){
+    if (!h) return -1;
+    var el = document.getElementById(h.replace('#', '')); if (!el) return -1;
+    var s = el.closest('[data-step]'); return s ? +s.dataset.step : -1;
+  }
+  function show(i, scroll){
+    cur = i;
+    secs.forEach(function(x, k){ x.hidden = k !== i; });
+    tiles.forEach(function(a, k){ a.classList.toggle('cur', k === i); });
+    var n = 0;
+    document.querySelectorAll('#tpWarns .tp-warn').forEach(function(w){ var on = w.dataset.sec === ids[i]; w.hidden = !on; if (on) n++; });
+    var wb = document.getElementById('tpWarns'); if (wb) wb.hidden = !n;
+    secs[i].parentNode.insertBefore(bar, secs[i].nextSibling);
+    if (secs[i].closest('form') && secs[i].closest('form').id === 'tripForm') { /* อยู่ในฟอร์ม */ }
+    document.getElementById('tpPrev').hidden = i === 0;
+    var canSave = FORM_STEPS.indexOf(i) >= 0;
+    document.getElementById('tpDraft').hidden = !canSave;
+    var nx = document.getElementById('tpNext');
+    nx.textContent = i === ids.length - 1 ? 'บันทึก' : (canSave ? 'บันทึกและไปต่อ ›' : 'ไปขั้นต่อไป ›');
+    nx.type = canSave ? 'submit' : 'button';
+    if (wb) secs[i].parentNode.insertBefore(wb, secs[i]);
+    if (scroll) document.querySelector('.tp-workflow').scrollIntoView({behavior: 'smooth', block: 'start'});
+    try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]msg=[^&]*/, '') + '#' + ids[i]); } catch (e) {}
+  }
+  tiles.forEach(function(a, k){ a.addEventListener('click', function(e){ e.preventDefault(); show(k, false); }); });
+  document.getElementById('tpPrev').addEventListener('click', function(){ if (cur > 0) show(cur - 1, true); });
+  document.getElementById('tpDraft').addEventListener('click', function(){ document.getElementById('tpSec').value = ids[cur]; });
+  document.getElementById('tpNext').addEventListener('click', function(){
+    var to = ids[Math.min(cur + 1, ids.length - 1)];
+    if (this.type === 'submit') document.getElementById('tpSec').value = to;
+    else show(cur + 1, true);
+  });
+  // ลิงก์ภายในหน้า (เช่น สิ่งที่ต้องทำต่อ) เปิดขั้นที่ถูกต้อง
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('a[href^="#"]'); if (!a || a.closest('.tp-steps')) return;
+    var k = stepOfHash(a.getAttribute('href')); if (k < 0) return;
+    if (k !== cur) show(k, false);
+  });
+  var k = stepOfHash(location.hash);
+  if (k < 0) { k = tiles.findIndex(function(a){ return a.classList.contains('doing'); }); }
+  show(k < 0 ? 0 : k, false);
+  if (location.hash && document.getElementById(location.hash.slice(1)) && !/^#sec-/.test(location.hash)) {
+    setTimeout(function(){ var el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView({block: 'start'}); }, 50);
+  }
+})();
 // ---------- คำนวณค่าใช้จ่ายทันที (ไม่ต้องกดบันทึก) ----------
 const fmt = n => n.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const num = v => { const x = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(x) ? x : 0; };

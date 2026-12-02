@@ -612,6 +612,20 @@ def trip_new(db: Session = Depends(get_db)):
     return RedirectResponse(f"/general/trips/{t.id}", status_code=303)
 
 
+_TRIP_SECS = ("sec-info", "sec-people", "sec-cost", "sec-docs", "sec-buy", "sec-report")
+
+
+def _trip_warn_step(text: str) -> str:
+    """ข้อเตือนตามระเบียบ -> ขั้นตอนที่ต้องไปแก้ (แสดงเฉพาะในขั้นนั้น)"""
+    if "ผู้ปกครองไม่อนุญาต" in text or "เตรียมการ" in text:
+        return "sec-docs"
+    if any(k in text for k in ("ผู้ควบคุม", "ผู้ช่วย", "ครูสตรี", "ครูควบคุม", "ปฐมวัย", "ป.1-3")):
+        return "sec-people"
+    if any(k in text for k in ("ค่าใช้จ่าย", "งบ", "อัตรา")):
+        return "sec-cost"
+    return "sec-info"
+
+
 @router.get("/general/trips/{tid}", response_class=HTMLResponse)
 def trip_detail(tid: int, request: Request, db: Session = Depends(get_db), msg: str = ""):
     from app.models import Person, Student, Project
@@ -637,7 +651,7 @@ def trip_detail(tid: int, request: Request, db: Session = Depends(get_db), msg: 
     return templates.TemplateResponse("general_trip.html", {
         "request": request, "school": school, "t": t, "c": c, "msg": msg,
         "total": ft.total_cost(t), "amounts": {x.id: ft.cost_amount(x, c) for x in t.costs},
-        "warnings": ft.warnings(t), "types": ft.TRIP_TYPES, "status": ft.STATUS,
+        "warnings": [(lv, tx, _trip_warn_step(tx)) for lv, tx in ft.warnings(t)], "types": ft.TRIP_TYPES, "status": ft.STATUS,
         "checklist": ft.checklist_items(t), "done": ft.checklist_done(t),
         "basis": ft.COST_BASIS, "persons": persons, "groups": groups,
         "picked": {s.student_id for s in t.students}, "staff_ids": [s.person_id for s in t.staff],
@@ -751,7 +765,9 @@ async def trip_save(tid: int, request: Request, db: Session = Depends(get_db)):
     if g("sch_default"):
         return RedirectResponse(f"/general/trips/{tid}?msg=ใส่กำหนดการตัวอย่างแล้ว แก้ไขได้ตามจริง#sec-sched",
                                 status_code=303)
-    return RedirectResponse(f"/general/trips/{tid}?msg=บันทึกแล้ว", status_code=303)
+    sec = g("_sec")
+    return RedirectResponse(f"/general/trips/{tid}?msg=บันทึกแล้ว" + (f"#{sec}" if sec in _TRIP_SECS else ""),
+                            status_code=303)
 
 
 @router.post("/general/trips/{tid}/consent")
