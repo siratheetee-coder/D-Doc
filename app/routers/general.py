@@ -269,13 +269,18 @@ def arrival_stats(request: Request, db: Session = Depends(get_db),
     frecs = [r for r in recs if (not room or rlabel(r.student_id) == room)]
 
     # รายวัน (ในช่วง/ตามห้องที่กรอง)
-    per_day = defaultdict(lambda: [0, 0])   # date -> [total, late]
-    for r in frecs:
-        per_day[r.date][0] += 1
-        per_day[r.date][1] += (r.status == "late")
-    day_rows = [{"date": k, "be": _be(k), "total": v[0], "late": v[1]}
+    per_day = defaultdict(lambda: [0, 0, 0])   # date -> [มา (รวมสาย), สาย, ขาด+โดดแถว]
+    for r in all_recs:
+        if room and rlabel(r.student_id) != room:
+            continue
+        if r.status in PRESENT:
+            per_day[r.date][0] += 1
+            per_day[r.date][1] += (r.status == "late")
+        else:
+            per_day[r.date][2] += 1
+    day_rows = [{"date": k, "be": _be(k), "total": v[0], "late": v[1], "absent": v[2]}
                 for k, v in sorted(per_day.items())]
-    day_max = max([d["total"] for d in day_rows], default=0)
+    day_max = max([d["total"] + d["absent"] for d in day_rows], default=0)
 
     # รายห้อง (ทุกห้องเสมอ เพื่อเทียบกัน)
     per_room = defaultdict(lambda: [0, 0])
@@ -283,9 +288,28 @@ def arrival_stats(request: Request, db: Session = Depends(get_db),
         rl = rlabel(r.student_id)
         per_room[rl][0] += 1
         per_room[rl][1] += (r.status == "late")
-    room_rows = [{"room": k, "total": v[0], "late": v[1], "ontime": v[0] - v[1],
-                  "pct": round(v[1] / v[0] * 100) if v[0] else 0}
-                 for k, v in sorted(per_room.items())]
+    per_room_bad = defaultdict(lambda: [0, 0])     # ห้อง -> [ขาด, โดดแถว]
+    for r in all_recs:
+        if r.status == "absent":
+            per_room_bad[rlabel(r.student_id)][0] += 1
+        elif r.status == "skip":
+            per_room_bad[rlabel(r.student_id)][1] += 1
+    from app.routers.academic import _class_label as acad_label
+    cls_by_label = {acad_label(c): c for c in _my_homerooms(request, db)}
+    today_ids = {a.student_id for a in db.query(Arrival.student_id).filter(Arrival.date == today.isoformat())}
+    room_rows = []
+    for k in sorted(set(per_room) | set(per_room_bad)):
+        v, b = per_room[k], per_room_bad[k]
+        allr = v[0] + b[0] + b[1]
+        c = cls_by_label.get(k)
+        pending = (sum(1 for x in c.students if x.student_id and x.student_id not in today_ids) if c else None)
+        room_rows.append({"room": k, "total": v[0], "late": v[1], "ontime": v[0] - v[1],
+                          "absent": b[0], "skip": b[1], "all": allr,
+                          "pct_in": round(v[0] / allr * 100) if allr else 0,
+                          "pct": round(v[1] / v[0] * 100) if v[0] else 0,
+                          "cid": c.id if c else 0, "pending": pending})
+    rooms_pending = sum(1 for c in cls_by_label.values()
+                        if any(x.student_id and x.student_id not in today_ids for x in c.students))
     room_late_max = max([r["late"] for r in room_rows], default=0)
 
     # รายชื่อนักเรียนที่มาสาย (ในช่วง/ตามห้องที่กรอง)
@@ -302,6 +326,23 @@ def arrival_stats(request: Request, db: Session = Depends(get_db),
                 "room": rlabel(sid), "late": lt, "total": tot,
                 "pct": round(lt / tot * 100) if tot else 0})
     late_students.sort(key=lambda x: (-x["late"], -x["pct"], x["name"]))
+    # นักเรียนที่ควรติดตาม: สาย 3 ครั้งขึ้นไป หรือขาด/โดดแถว 2 ครั้งขึ้นไป ในช่วงที่เลือก
+    bad = defaultdict(lambda: [0, 0])
+    for r in all_recs:
+        if room and rlabel(r.student_id) != room:
+            continue
+        if r.status == "late":
+            bad[r.student_id][0] += 1
+        elif r.status in ("absent", "skip"):
+            bad[r.student_id][1] += 1
+    follow = []
+    for sid, (lt, ab) in bad.items():
+        if lt >= 3 or ab >= 2:
+            st_ = studs.get(sid)
+            follow.append({"sid": sid, "name": st_.name if st_ else "-", "sex": (st_.sex if st_ else "") or "",
+                           "room": rlabel(sid), "no": (st_.student_no if st_ else "") or "",
+                           "late": lt, "absent": ab})
+    follow.sort(key=lambda x: (-(x["absent"] * 2 + x["late"]), x["name"]))
     late_max = max([x["late"] for x in late_students], default=0)
 
     n_total = len(frecs)
@@ -317,6 +358,8 @@ def arrival_stats(request: Request, db: Session = Depends(get_db),
         "n_total": n_total, "n_late": n_late, "n_ontime": n_total - n_late,
         "pct_late": round(n_late / n_total * 100) if n_total else 0,
         "n_absent": n_absent, "n_skip": n_skip,
+        "follow": follow[:12], "follow_n": len(follow), "rooms_pending": rooms_pending,
+        "pct_in": round(len(recs) / len(all_recs) * 100) if all_recs else 0,
     })
 
 
@@ -364,7 +407,8 @@ def assembly_page(request: Request, db: Session = Depends(get_db), date: str = "
                 missing += 1
                 continue
             r = recs.get(s.student_id)
-            rows.append({"sid": s.student_id, "no": s.seq or i, "name": s.name, "status": r.status if r else ""})
+            rows.append({"sid": s.student_id, "no": s.seq or i, "name": s.name, "sex": s.sex or "",
+                         "status": r.status if r else ""})
     return templates.TemplateResponse("general_assembly.html", {
         "request": request, "school": get_school(db), "day": day, "day_be": _be(day), "day_input": _be_input(day), "today_iso": _today_iso(),
         "classes": [(x.id, acad_label(x)) for x in classes], "c": c, "c_label": acad_label(c) if c else "",

@@ -17,3 +17,12 @@ def test_avatar_kind():
     t = templates.env.from_string('{% from "_avatar.html" import stu_kind %}'
                                   '{{ stu_kind("M","") }} {{ stu_kind("","เด็กหญิงมาลี") }} {{ stu_kind("","สมมุติ") }}')
     assert t.render().split() == ["boy", "girl", "kid"]
+
+
+def test_assembly_and_stats_pages(env):
+    r = env.get("/general/assembly")
+    assert r.status_code == 200
+    s = env.get("/general/arrival/stats")
+    assert s.status_code == 200
+    for t in ("อัตรามาเข้าแถว", "สรุปรายห้อง", "นักเรียนที่ควรติดตาม", "แนวโน้มรายวัน"):
+        assert t in s.text

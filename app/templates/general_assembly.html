@@ -1,74 +1,173 @@
 {% extends "base.html" %}
-{% block title %}บันทึกการเข้าแถว{% endblock %}
+{% from "_avatar.html" import stu_avatar %}
+{% block title %}เข้าแถว{% endblock %}
 {% block content %}
 {% include "_gen_style.html" %}
+<style>
+  .ga-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:14px}
+  .ga-head>img{width:84px;height:84px;flex:none}
+  .ga-head .t{min-width:0}
+  .ga-head .h1{font-size:30px;font-weight:800;color:#1e2a5a;line-height:1.2}
+  .ga-head .sub{color:#64748b;font-size:17px;font-weight:700}
+  .ga-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+  .ga-ctl form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+  .ga-ctl select{width:auto;min-width:140px;border:0;border-radius:12px;padding:10px 34px 10px 14px;font:inherit;font-weight:700;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;-webkit-appearance:none;box-shadow:0 1px 3px rgba(15,23,42,.1);cursor:pointer}
+  .ga-ctl .as-date{gap:6px}
+  .ga-ctl .as-pick{position:relative;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:700;color:#1e1b4b;cursor:pointer;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+  .ga-ctl .as-pick .icon{width:18px;height:18px;color:#4f46e5}
+  .ga-ctl .as-today{background:linear-gradient(135deg,#ecfeff,#e0f2fe);color:#0e7490;font-weight:700;padding:9px 14px;border-radius:12px}
+  .ga-rep{position:relative}
+  .ga-rep summary{list-style:none;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;background:#fff;font-weight:700;color:#334155;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+  .ga-rep summary::-webkit-details-marker{display:none}
+  .ga-rep[open] summary{background:#eef2ff}
+  .ga-rep div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:200px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 12px 30px rgba(15,23,42,.18)}
+  .ga-rep a{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;color:#1e293b;text-decoration:none;font-weight:600}
+  .ga-rep a:hover{background:#f1f5f9}
+  .ga-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(15,23,42,.08);margin-bottom:14px}
+  .ga-sum div{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 8px;font-size:19px;font-weight:800;color:#1e293b}
+  .ga-sum div+div{border-left:1px solid #f1f5f9}
+  .ga-sum i{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;background:var(--c)}
+  .ga-sum i .icon{width:20px;height:20px}
+  .ga-sum b{font-size:30px;color:var(--c)}
+  .ga-sum small{font-size:15px;color:#475569}
+  .ga-card{background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(15,23,42,.08);overflow:hidden}
+  .ga-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 16px}
+  .ga-bar .tt{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;color:#1e2a5a;margin-right:auto}
+  .ga-bar .tt .icon{width:24px;height:24px;color:#4f46e5}
+  .ga-bar .hint{color:#64748b;font-size:14px}
+  .ga-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:0 16px 12px}
+  .ga-search{position:relative;flex:1 1 220px;max-width:360px}
+  .ga-search input{width:100%;border:0;border-radius:12px;padding:11px 14px 11px 40px;font:inherit;background:#f1f5f9}
+  .ga-search .icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:#94a3b8}
+  .ga-chip{border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;background:#f1f5f9;color:#334155}
+  .ga-chip.on{background:linear-gradient(135deg,#0e7490,#0891b2);color:#fff}
+  .ga-all{margin-left:auto;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:800;cursor:pointer;color:#0e7490;background:linear-gradient(135deg,#ecfeff,#cffafe)}
+  .ga-all .icon{width:18px;height:18px}
+  .ga-th{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;padding:10px 16px;background:#f8fafc;color:#475569;font-weight:700;font-size:14px}
+  .as-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 16px;border-top:1px solid #f1f5f9}
+  .as-row[hidden],.ga-empty[hidden]{display:none!important}
+  .as-row[data-v=late]{background:#fffbeb}.as-row[data-v=absent]{background:#fef2f2}.as-row[data-v=skip]{background:#f5f3ff}
+  .as-row .no{color:#64748b;font-weight:700;text-align:center}
+  .as-name{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:600;color:#1e293b;min-width:0}
+  .as-name span{overflow:hidden;text-overflow:ellipsis}
+  .as-st{display:flex;gap:8px}
+  .as-st button{min-width:104px;height:42px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;font-weight:800;background:#fff;color:var(--c);box-shadow:inset 0 0 0 1.5px var(--cl)}
+  .as-st button .icon{width:18px;height:18px}
+  .as-st button[data-v=ontime]{--c:#15803d;--cl:#bbf7d0}.as-st button[data-v=late]{--c:#b45309;--cl:#fde68a}
+  .as-st button[data-v=absent]{--c:#b91c1c;--cl:#fecaca}.as-st button[data-v=skip]{--c:#6d28d9;--cl:#ddd6fe}
+  .as-st button.on{color:#fff}
+  .ga-empty{padding:18px 16px;color:#64748b;margin:0}
+  .ga-save{position:sticky;bottom:10px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px;padding:12px 92px 12px 18px;border-radius:18px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16)}
+  .ga-save .ed{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;color:#1e293b}
+  .ga-save .ed .icon{width:22px;height:22px;color:#64748b}
+  .ga-save .st{font-weight:800;color:#dc2626}
+  .ga-save .st.ok{color:#64748b;font-weight:600}
+  .ga-save button{margin-left:auto;border:0;border-radius:14px;padding:13px 26px;font:inherit;font-size:17px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(135deg,#1d4ed8,#2563eb);box-shadow:0 6px 16px rgba(37,99,235,.3)}
+  @media(max-width:420px){.hide-xs{display:none}}
+  @media(max-width:900px){.as-st button{min-width:0;padding:0 12px}.as-st button span{display:none}}
+  @media(max-width:700px){
+    .ga-head>img{width:56px;height:56px}.ga-head .h1{font-size:24px}.ga-ctl{margin-left:0;width:100%}
+    .ga-sum{grid-template-columns:repeat(5,minmax(0,1fr))}.ga-sum div{flex-direction:column;gap:2px;padding:10px 2px;font-size:13px}
+    .ga-sum i{display:none}.ga-sum b{font-size:22px}.ga-sum small{font-size:12px}
+    .ga-th{display:none}.as-row{grid-template-columns:34px minmax(0,1fr)}.as-st{grid-column:1/-1}.as-st button{flex:1}
+    .as-st button span{display:inline}.as-st button .icon{display:none}
+    .ga-all{margin-left:0}.ga-save{flex-wrap:nowrap;padding:10px 78px 10px 14px;gap:8px}.ga-save .st{display:none}
+    .ga-save .ed{font-size:15px;white-space:nowrap}.ga-save button{padding:11px 14px;font-size:15px;white-space:nowrap}
+    .as-st button{white-space:nowrap;font-size:14px;padding:0 4px}
+    .ga-ctl form{width:100%}.ga-ctl select{flex:1 1 100%}
+  }
+</style>
 
-<div class="hero" style="background:linear-gradient(135deg,#0891b2,#4f46e5);">
-  <div style="display:flex;align-items:center;gap:14px;"><img src="/static/images/home3d/assembly.png" alt="" style="width:60px;height:60px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.2);"><div>
-    <span class="hero-title">บันทึกการเข้าแถว</span>
-    <div class="hero-meta">{% if is_teacher %}เช็คนักเรียนห้องที่ประจำชั้น กด มา สาย ขาด โดดแถว{% else %}เลือกห้อง แล้วกดเช็คนักเรียนทีละคน{% endif %}</div>
-  </div></div>
+<div class="ga-head">
+  <img src="/static/images/home3d/assembly.png" alt="">
+  <div class="t"><div class="h1">เข้าแถว</div>{% if c %}<div class="sub">ห้อง {{ c_label }}</div>{% endif %}</div>
+  {% if c %}
+  <div class="ga-ctl">
+    <form method="get" action="/general/assembly">
+      {% if classes|length > 1 %}<select name="cid" onchange="this.form.submit()" aria-label="ห้อง">{% for id,l in classes %}<option value="{{ id }}" {{ 'selected' if id == c.id }}>ห้อง {{ l }}</option>{% endfor %}</select>{% else %}<input type="hidden" name="cid" value="{{ c.id }}">{% endif %}
+      <div class="as-date">
+        <button type="button" class="as-nav" data-step="-1" aria-label="วันก่อนหน้า">‹</button>
+        <label class="as-pick"><svg class="icon"><use href="#ic-calendar"/></svg><span>{{ day_be }}</span>
+          <input type="date" name="date" value="{{ day }}" aria-label="เลือกวันที่" onchange="if(this.value)this.form.submit()"></label>
+        <button type="button" class="as-nav" data-step="1" aria-label="วันถัดไป">›</button>
+        {% if day != today_iso %}<a class="as-today" href="/general/assembly?cid={{ c.id }}">วันนี้</a>{% endif %}
+      </div>
+    </form>
+    <details class="ga-rep"><summary><svg class="icon"><use href="#ic-chart"/></svg> รายงาน ▾</summary>
+      <div>
+        <a href="/general/assembly/print?cid={{ c.id }}&date={{ day }}" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์รายวัน</a>
+        <a href="/general/assembly/month?cid={{ c.id }}&month={{ month }}" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-calendar"/></svg> พิมพ์รายเดือน</a>
+        <a href="/general/arrival/stats"><svg class="icon"><use href="#ic-chart"/></svg> สถิติการเข้าแถว</a>
+      </div></details>
+  </div>
+  {% endif %}
 </div>
 
-{% if msg %}<div class="alert ok" style="margin-top:14px;">{{ msg }}</div>{% endif %}
+{% if msg %}<div class="alert ok">{{ msg }}</div>{% endif %}
 
 {% if not c %}
-<div class="card" style="margin-top:14px;"><p style="margin:0;">{% if is_teacher %}บัญชีนี้ยังไม่ได้เป็นครูประจำชั้นห้องไหน ให้เจ้าหน้าที่วิชาการกำหนดครูประจำชั้นในหน้าห้องเรียนก่อน{% else %}ยังไม่มีห้องเรียนของปีการศึกษานี้ เพิ่มห้องเรียนในงานวิชาการก่อน{% endif %}</p></div>
+<div class="card"><p style="margin:0;">{% if is_teacher %}บัญชีนี้ยังไม่ได้เป็นครูประจำชั้นห้องไหน ให้เจ้าหน้าที่วิชาการกำหนดครูประจำชั้นในหน้าห้องเรียนก่อน{% else %}ยังไม่มีห้องเรียนของปีการศึกษานี้ เพิ่มห้องเรียนในงานวิชาการก่อน{% endif %}</p></div>
 {% else %}
-<div class="as-top">
-  <form method="get" action="/general/assembly">
-    {% if classes|length > 1 %}<select name="cid" onchange="this.form.submit()" aria-label="ห้อง">{% for id,l in classes %}<option value="{{ id }}" {{ 'selected' if id == c.id }}>ห้อง {{ l }}</option>{% endfor %}</select>{% else %}<input type="hidden" name="cid" value="{{ c.id }}"><b>ห้อง {{ c_label }}</b>{% endif %}
-    {# กดที่วันที่ = เปิดปฏิทินของเครื่องเลือกได้เลย, ‹ › = วันก่อน/วันถัดไป #}
-    <div class="as-date">
-      <button type="button" class="as-nav" data-step="-1" aria-label="วันก่อนหน้า">‹</button>
-      <label class="as-pick"><svg class="icon"><use href="#ic-calendar"/></svg><span>{{ day_be }}</span>
-        <input type="date" name="date" value="{{ day }}" aria-label="เลือกวันที่" onchange="if(this.value)this.form.submit()"></label>
-      <button type="button" class="as-nav" data-step="1" aria-label="วันถัดไป">›</button>
-      {% if day != today_iso %}<a class="as-today" href="/general/assembly?cid={{ c.id }}">วันนี้</a>{% endif %}
-    </div>
-  </form>
-  <span class="grow"></span>
-  <div class="as-prints">
-  <a class="btn sm" href="/general/assembly/print?cid={{ c.id }}&date={{ day }}" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์รายวัน</a>
-  <a class="btn sm soft" href="/general/assembly/month?cid={{ c.id }}&month={{ month }}" target="_blank" rel="noopener"><svg class="icon"><use href="#ic-calendar"/></svg> พิมพ์รายเดือน</a>
-  {% if not is_teacher %}<a class="btn sm gray" href="/general/arrival/stats"><svg class="icon"><use href="#ic-layers"/></svg> สถิติ</a>{% endif %}
-  </div>
-</div>
-
-<div class="as-sum">
-  <div class="as-card" style="--t:#4ade80;--b:#16a34a;--sh:rgba(15,23,42,.18);"><i><svg class="icon"><use href="#ic-check"/></svg></i><div><b id="nOn">0</b><span>มา</span></div></div>
-  <div class="as-card" style="--t:#fcd34d;--b:#f59e0b;--sh:rgba(15,23,42,.18);"><i><svg class="icon"><use href="#ic-clock"/></svg></i><div><b id="nLate">0</b><span>สาย</span></div></div>
-  <div class="as-card" style="--t:#f87171;--b:#dc2626;--sh:rgba(15,23,42,.18);"><i><svg class="icon"><use href="#ic-x"/></svg></i><div><b id="nAbs">0</b><span>ขาด</span></div></div>
-  <div class="as-card" style="--t:#c4b5fd;--b:#7c3aed;--sh:rgba(15,23,42,.18);"><i><svg class="icon"><use href="#ic-alert"/></svg></i><div><b id="nSkip">0</b><span>โดดแถว</span></div></div>
-  <div class="as-card" style="--t:#cbd5e1;--b:#64748b;--sh:rgba(15,23,42,.18);"><i><svg class="icon"><use href="#ic-clipboard"/></svg></i><div><b id="nNone">0</b><span>ยังไม่เช็ค</span></div></div>
+<div class="ga-sum">
+  <div style="--c:#16a34a"><i><svg class="icon"><use href="#ic-check"/></svg></i><small>มา</small><b id="nOn">0</b><small>คน</small></div>
+  <div style="--c:#f59e0b"><i><svg class="icon"><use href="#ic-clock"/></svg></i><small>สาย</small><b id="nLate">0</b><small>คน</small></div>
+  <div style="--c:#dc2626"><i><svg class="icon"><use href="#ic-x"/></svg></i><small>ขาด</small><b id="nAbs">0</b><small>คน</small></div>
+  <div style="--c:#7c3aed"><i><svg class="icon"><use href="#ic-users"/></svg></i><small>โดดแถว</small><b id="nSkip">0</b><small>คน</small></div>
+  <div style="--c:#64748b"><i><svg class="icon"><use href="#ic-info"/></svg></i><small>ยังไม่เช็ก</small><b id="nNone">0</b><small>คน</small></div>
 </div>
 
 <form method="post" action="/general/assembly" id="asForm">
   <input type="hidden" name="cid" value="{{ c.id }}"><input type="hidden" name="date" value="{{ day }}"><input type="hidden" name="marks" id="asMarks">
-  <div class="as-list">
-    <div class="as-head"><b>ห้อง {{ c_label }} นักเรียน {{ rows|length }} คน</b><button type="button" class="btn sm" id="asAll"><svg class="icon"><use href="#ic-check"/></svg> มาทั้งหมด</button></div>
-    {% for r in rows %}
-    <div class="as-row" data-sid="{{ r.sid }}" data-v="{{ r.status }}" data-o="{{ r.status }}">
-      <div class="as-name"><small>{{ r.no }}</small>{{ r.name }}</div>
-      <div class="as-st">{% for k,l in states.items() %}<button type="button" data-v="{{ k }}" class="{{ 'on' if r.status == k }}">{{ l }}</button>{% endfor %}</div>
+  <div class="ga-card">
+    <div class="ga-bar"><span class="tt"><svg class="icon"><use href="#ic-clipboard"/></svg> บันทึกการเข้าแถว</span><span class="hint">กดสถานะเดิมซ้ำเพื่อยกเลิกการเลือก</span></div>
+    {% if rows %}
+    <div class="ga-tools">
+      <label class="ga-search"><svg class="icon"><use href="#ic-search"/></svg><input type="search" id="gaQ" placeholder="ค้นหาชื่อนักเรียน..." aria-label="ค้นหาชื่อนักเรียน" data-nodraft></label>
+      <button type="button" class="ga-chip on" data-f="all">ทั้งหมด (<span id="fAll">0</span>)</button>
+      <button type="button" class="ga-chip" data-f="none">ยังไม่เช็ก (<span id="fNone">0</span>)</button>
+      <button type="button" class="ga-chip" data-f="bad">สายและขาด (<span id="fBad">0</span>)</button>
+      <button type="button" class="ga-all" id="asAll"><svg class="icon"><use href="#ic-check"/></svg> มาทั้งหมด</button>
     </div>
-    {% else %}<p class="muted" style="padding:16px;margin:0;">ห้องนี้ยังไม่มีรายชื่อนักเรียน</p>{% endfor %}
+    <div class="ga-th"><span style="text-align:center">#</span><span>ชื่อนักเรียน</span><span>สถานะการเข้าแถว</span></div>
+    {% endif %}
+    {% set icons = {'ontime': 'ic-check', 'late': 'ic-clock', 'absent': 'ic-x', 'skip': 'ic-users'} %}
+    {% for r in rows %}
+    <div class="as-row" data-sid="{{ r.sid }}" data-v="{{ r.status }}" data-o="{{ r.status }}" data-n="{{ r.name|lower }}">
+      <span class="no">{{ r.no }}</span>
+      <div class="as-name">{{ stu_avatar(r.sex, r.name, 40) }}<span>{{ r.name }}</span></div>
+      <div class="as-st">{% for k,l in states.items() %}<button type="button" data-v="{{ k }}" class="{{ 'on' if r.status == k }}" title="{{ l }}"><svg class="icon"><use href="#{{ icons[k] }}"/></svg><span>{{ l }}</span></button>{% endfor %}</div>
+    </div>
+    {% else %}<p class="ga-empty">ห้องนี้ยังไม่มีรายชื่อนักเรียน</p>{% endfor %}
+    <p class="ga-empty" id="gaNo" hidden>ไม่พบนักเรียนตามที่ค้นหา</p>
   </div>
   {% if missing %}<p class="muted" style="font-size:13px;">มีนักเรียน {{ missing }} คนที่ยังไม่ได้ผูกกับทะเบียนนักเรียน จึงไม่ขึ้นในรายชื่อนี้</p>{% endif %}
-  <div class="as-save"><span id="asStatus" class="muted">ยังไม่มีการแก้ไข</span><button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึก</button></div>
+  <div class="ga-save"><span class="ed"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไข <span id="asN">0</span> คน</span><span id="asStatus" class="st ok">ยังไม่มีการแก้ไข</span>
+    <button type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึก<span class="hide-xs">การเข้าแถว</span></button></div>
 </form>
 <script>
 (function(){
-  var rows=[].slice.call(document.querySelectorAll('.as-row'));
+  var rows=[].slice.call(document.querySelectorAll('.as-row')), filt='all', q=document.getElementById('gaQ');
+  function show(){
+    var term=q?q.value.trim().toLowerCase():'', vis=0;
+    rows.forEach(function(r){
+      var v=r.dataset.v||'', ok=(filt==='all')||(filt==='none'&&!v)||(filt==='bad'&&(v==='late'||v==='absent'||v==='skip'));
+      if(term&&r.dataset.n.indexOf(term)<0)ok=false;
+      r.hidden=!ok; if(ok)vis++;
+    });
+    var no=document.getElementById('gaNo'); if(no)no.hidden=vis>0||!rows.length;
+  }
   function sync(){
     var c={ontime:0,late:0,absent:0,skip:0,'':0},ch=0;
     rows.forEach(function(r){c[r.dataset.v||'']++;if(r.dataset.v!==r.dataset.o)ch++;
       r.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.v===r.dataset.v);});});
     nOn.textContent=c.ontime;nLate.textContent=c.late;nAbs.textContent=c.absent;nSkip.textContent=c.skip;nNone.textContent=c[''];
-    asStatus.textContent=ch?('แก้ไข '+ch+' คน ยังไม่บันทึก'):'ยังไม่มีการแก้ไข';window.asDirty=ch>0;
+    if(window.fAll){fAll.textContent=rows.length;fNone.textContent=c[''];fBad.textContent=c.late+c.absent+c.skip;}
+    asN.textContent=ch;asStatus.textContent=ch?'ยังไม่บันทึก':'ยังไม่มีการแก้ไข';asStatus.classList.toggle('ok',!ch);window.asDirty=ch>0;
   }
   rows.forEach(function(r){r.querySelectorAll('button').forEach(function(b){b.onclick=function(){r.dataset.v=r.dataset.v===b.dataset.v?'':b.dataset.v;sync();};});});
-  asAll.onclick=function(){if(rows.some(function(r){return r.dataset.v&&r.dataset.v!=='ontime';})&&!confirm('เปลี่ยนทุกคนเป็น "มา"?'))return;rows.forEach(function(r){r.dataset.v='ontime';});sync();};
+  document.querySelectorAll('.ga-chip').forEach(function(b){b.onclick=function(){filt=b.dataset.f;document.querySelectorAll('.ga-chip').forEach(function(x){x.classList.toggle('on',x===b);});show();};});
+  if(q)q.addEventListener('input',show);
+  if(window.asAll)asAll.onclick=function(){if(rows.some(function(r){return r.dataset.v&&r.dataset.v!=='ontime';})&&!confirm('เปลี่ยนทุกคนเป็น "มา"?'))return;rows.forEach(function(r){r.dataset.v='ontime';});sync();show();};
   asForm.addEventListener('submit',function(){var m={};rows.forEach(function(r){if(r.dataset.v!==r.dataset.o)m[r.dataset.sid]=r.dataset.v;});asMarks.value=JSON.stringify(m);window.asDirty=false;});
   window.addEventListener('beforeunload',function(e){if(window.asDirty){e.preventDefault();e.returnValue='';}});
   sync();
@@ -86,6 +185,9 @@ document.querySelectorAll('.as-nav').forEach(function(b){
 });
 document.querySelectorAll('.as-pick').forEach(function(l){
   l.addEventListener('click', function(e){ var i = l.querySelector('input'); if (i.showPicker) { try { i.showPicker(); e.preventDefault(); } catch (_) {} } });
+});
+document.querySelectorAll('.ga-rep').forEach(function(d){
+  document.addEventListener('click', function(e){ if (d.open && !d.contains(e.target)) d.open = false; });
 });
 </script>
 {% endblock %}
