@@ -247,7 +247,7 @@
     <p class="muted" style="margin:-6px 0 10px;">เว้นว่างได้ โดยช่องที่ไม่กรอกระบบจะใส่จุดไข่ปลาให้เติมมือในเอกสาร</p>
     <div class="row">
       {% for key, label, typ in case_extra_fields %}
-      <div><label>{{ label }}</label>
+      <div data-cx="{{ key }}"><label>{{ label }}</label>
         {% if typ == 'select' %}
         <select name="{{ key }}">
           <option value="">- เลือก -</option>
@@ -266,6 +266,25 @@
       </div>
       {% endfor %}
     </div>
+    <style>[data-cx][hidden]{display:none!important}</style>
+    <script>
+    (function(){
+      // แสดงเฉพาะช่องที่เกี่ยวกับรายการที่เลือก (ค่าที่กรอกไว้ยังเก็บอยู่ แค่ซ่อน)
+      var EVENT = ['event_place','event_date','event_time','participants'];
+      var SPEAKER = ['speaker_name','speaker_addr','speaker_hours','speaker_rate'];
+      var LOAN = ['advance_payer','borrower','borrower_pos','contract_no','borrow_date','due_date'];
+      function v(n){ var el = document.querySelector('[name="' + n + '"]'); return el ? el.value : null; }
+      function show(keys, on){ keys.forEach(function(k){ var d = document.querySelector('[data-cx="' + k + '"]'); if (d) d.hidden = !on; }); }
+      function upd(){
+        var item = v('t2_item'), pay = v('pay_mode'), bk = v('budget_kind');
+        if (item !== null) { show(EVENT, /อาหาร|วิทยากร|ฝึกอบรม/.test(item)); show(SPEAKER, /วิทยากร|ฝึกอบรม/.test(item)); }
+        if (pay !== null) show(LOAN, pay === 'ยืมเงินไปจ่าย');
+        if (bk !== null) show(['budget_other'], bk === 'อื่นๆ');
+      }
+      ['t2_item','pay_mode','budget_kind'].forEach(function(n){ var el = document.querySelector('[name="' + n + '"]'); if (el) el.addEventListener('change', upd); });
+      upd();
+    })();
+    </script>
     {% endif %}
 
     {% if is_special and not case_extra_fields %}
