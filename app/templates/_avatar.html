@@ -1,0 +1,52 @@
+{# รูปการ์ตูนนักเรียน (ไม่ใช่รูปจริง) เลือกตามเพศในทะเบียน หรือคำนำหน้าชื่อ
+   ใช้: {% from "_avatar.html" import stu_avatar %} {{ stu_avatar(sex, name, 40) }} #}
+{% macro stu_kind(sex, name) -%}
+{%- set s = (sex or '')|trim -%}
+{%- set n = (name or '')|trim -%}
+{%- if s in ('M', 'ช', 'ชาย') or n.startswith('เด็กชาย') or n.startswith('ด.ช.') or n.startswith('นาย') -%}boy
+{%- elif s in ('F', 'ญ', 'หญิง') or n.startswith('เด็กหญิง') or n.startswith('ด.ญ.') or n.startswith('นางสาว') or n.startswith('น.ส.') -%}girl
+{%- else -%}kid{%- endif -%}
+{%- endmacro %}
+
+{% macro stu_avatar(sex, name, size=40) -%}
+{%- set k = stu_kind(sex, name) -%}
+<svg class="stu-av" width="{{ size }}" height="{{ size }}" viewBox="0 0 64 64" aria-hidden="true" style="flex:none;border-radius:50%;display:block">
+  <defs>
+    <linearGradient id="avbg-{{ k }}" x1="0" y1="0" x2="1" y2="1">
+      {%- if k == 'boy' %}<stop offset="0" stop-color="#dbeafe"/><stop offset="1" stop-color="#bfdbfe"/>
+      {%- elif k == 'girl' %}<stop offset="0" stop-color="#fce7f3"/><stop offset="1" stop-color="#fbcfe8"/>
+      {%- else %}<stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#ede9fe"/>{% endif %}
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="url(#avbg-{{ k }})"/>
+  {# เสื้อนักเรียน #}
+  <path d="M10 64c1-12 10-19 22-19s21 7 22 19z" fill="#fff"/>
+  <path d="M26 45l6 8 6-8" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-linejoin="round"/>
+  {%- if k == 'girl' %}<path d="M28 50l4 3 4-3-4 6z" fill="#1e3a8a"/>
+  {%- else %}<path d="M30.5 52h3l1 8h-5z" fill="#1e3a8a"/>{% endif %}
+  <g transform="translate(32 30) scale(1.2) translate(-32 -30)">
+  {# คอ #}
+  <rect x="28" y="38" width="8" height="8" rx="3" fill="#f2c4a0"/>
+  {%- if k == 'girl' %}
+  {# ผมยาวด้านหลัง #}
+  <path d="M15 30c0-12 8-20 17-20s17 8 17 20v14c-3 2-6 2-8 0V30H23v14c-2 2-5 2-8 0z" fill="#3b2314"/>
+  {%- endif %}
+  {# หน้า #}
+  <ellipse cx="32" cy="29" rx="12.5" ry="13.5" fill="#f8d3b5"/>
+  <circle cx="19.5" cy="30" r="2.6" fill="#f2c4a0"/><circle cx="44.5" cy="30" r="2.6" fill="#f2c4a0"/>
+  {%- if k == 'boy' %}
+  <path d="M19 27c-1-10 6-16 13-16 8 0 14 5 13 15-3-4-8-6-12-6-5 0-10 2-14 7z" fill="#2b1b10"/>
+  {%- elif k == 'girl' %}
+  <path d="M19 28c0-10 6-16 13-16s13 6 13 16c-4-5-9-8-15-7-5 1-8 3-11 7z" fill="#3b2314"/>
+  <circle cx="45" cy="21" r="3" fill="#f472b6"/>
+  {%- else %}
+  <path d="M19 27c0-9 6-15 13-15s13 6 13 15c-4-4-8-5-13-5s-9 1-13 5z" fill="#4b3621"/>
+  {%- endif %}
+  {# ตา แก้ม ปาก #}
+  <circle cx="27" cy="30" r="1.8" fill="#1f2937"/><circle cx="37" cy="30" r="1.8" fill="#1f2937"/>
+  <circle cx="27.6" cy="29.4" r=".6" fill="#fff"/><circle cx="37.6" cy="29.4" r=".6" fill="#fff"/>
+  <ellipse cx="24" cy="34.5" rx="2.2" ry="1.3" fill="#fca5a5" opacity=".7"/><ellipse cx="40" cy="34.5" rx="2.2" ry="1.3" fill="#fca5a5" opacity=".7"/>
+  <path d="M28.5 35.5q3.5 3 7 0" fill="none" stroke="#9a3412" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>
+{%- endmacro %}

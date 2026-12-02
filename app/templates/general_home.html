@@ -1,88 +1,126 @@
 {% extends "base.html" %}
-{% block title %}งานบริหารทั่วไป{% endblock %}
+{% block title %}ภาพรวมงานบริหารทั่วไป{% endblock %}
 {% block content %}
-<div class="hero" style="background:linear-gradient(135deg,#0891b2,#4f46e5);">
-  <div style="display:flex;align-items:center;gap:14px;"><img src="/static/images/home3d/mod_general.png" alt="" style="width:60px;height:60px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.2);"><div>
-    <span class="hero-title">งานบริหารทั่วไป</span>
-    <div class="hero-meta">{{ school.name or "" }}</div>
-  </div></div>
+{% set c = d.cnt %}
+<style>
+  .gd-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin-bottom:16px}
+  .gd-head img{width:76px;height:76px;flex:none}
+  .gd-head .t{flex:1 1 260px;min-width:0}
+  .gd-head .h1{margin:0;font-size:28px;color:#1e2a5a;line-height:1.25}
+  .gd-head .sub{color:#64748b;font-size:15px}
+  .gd-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:12px;padding:8px 14px;font-weight:700;color:#334155;box-shadow:0 1px 3px rgba(30,27,75,.08)}
+  .gd-chip .icon{width:18px;height:18px;color:#4f46e5}
+  .gd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .gd-kpi{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:16px;box-shadow:0 1px 3px rgba(30,27,75,.08);text-decoration:none;color:inherit;position:relative;overflow:hidden}
+  .gd-kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--k)}
+  .gd-kpi img{width:56px;height:56px;flex:none}
+  .gd-kpi .l{font-size:15px;color:#475569;font-weight:700}
+  .gd-kpi .v{font-size:30px;font-weight:800;color:var(--k);line-height:1.15}
+  .gd-kpi .v small{font-size:16px;color:#334155;font-weight:700}
+  .gd-row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-bottom:16px}
+  .gd-card{background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 1px 3px rgba(30,27,75,.08)}
+  .gd-card .h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:19px;color:#1e2a5a}
+  .gd-card .h2 .icon{width:22px;height:22px;color:#4f46e5}
+  .gd-card .h2 small{margin-left:auto;font-size:13px;color:#94a3b8;font-weight:400}
+  .gd-task{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#f8fafc;margin-bottom:8px}
+  .gd-task img{width:36px;height:36px;flex:none}
+  .gd-task span{flex:1;min-width:0;font-weight:700;color:#1e293b}
+  .gd-task a{flex:none;border-radius:10px;padding:7px 14px;font-weight:700;text-decoration:none;color:#0e7490;background:linear-gradient(135deg,#ecfeff,#e0f2fe);white-space:nowrap}
+  .gd-ok{display:flex;align-items:center;gap:10px;padding:14px;border-radius:14px;background:linear-gradient(135deg,#ecfdf5,#f0fdf4);color:#166534;font-weight:700}
+  .gd-ass{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .gd-ass div{border-radius:14px;padding:10px 6px;text-align:center}
+  .gd-ass b{display:block;font-size:30px;line-height:1.1}
+  .gd-ass span{font-size:14px;font-weight:700}
+  .gd-trip{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#fff7ed,#fffbeb);text-decoration:none;color:#1e293b}
+  .gd-trip img{width:46px;height:46px;flex:none}
+  .gd-trip span{flex:1;min-width:0;font-weight:700}
+  .gd-trip em{font-style:normal;flex:none;border-radius:10px;padding:6px 12px;background:#e0f2fe;color:#075985;font-weight:700}
+  .gd-go{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .gd-go a{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 1px 3px rgba(30,27,75,.08);text-decoration:none;color:#1e2a5a;font-weight:800;font-size:18px;position:relative;overflow:hidden}
+  .gd-go a::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--k)}
+  .gd-go img{width:54px;height:54px;flex:none}
+  .gd-go a span{flex:1}
+  .gd-go a .icon{color:#64748b}
+  .gd-rec{display:flex;align-items:center;gap:14px;padding:10px 4px;border-top:1px solid #f1f5f9}
+  .gd-rec:first-of-type{border-top:0}
+  .gd-rec time{flex:none;width:150px;color:#475569;font-size:14px}
+  .gd-rec img{width:26px;height:26px}
+  .gd-free{color:#64748b;font-size:14px;margin:4px 0 0}
+  @media (max-width:980px){.gd-kpis,.gd-go{grid-template-columns:repeat(2,minmax(0,1fr))}.gd-row{grid-template-columns:1fr}}
+  @media (max-width:560px){
+    .gd-head img{width:54px;height:54px}.gd-head .h1{font-size:22px}
+    .gd-kpi{padding:12px;gap:8px}.gd-kpi img{width:40px;height:40px}.gd-kpi .v{font-size:24px}.gd-kpi .l{font-size:13px}
+    .gd-go a{font-size:16px;padding:12px}.gd-go img{width:40px;height:40px}
+    .gd-ass b{font-size:24px}.gd-rec time{width:auto}.gd-rec{flex-wrap:wrap;gap:4px 10px}
+    .gd-task{flex-wrap:wrap}.gd-task a{margin-left:48px}
+  }
+</style>
+
+<div class="gd-head">
+  <img src="/static/images/home3d/mod_general.png" alt="">
+  <div class="t"><div class="h1">ภาพรวมงานบริหารทั่วไป</div><div class="sub">{{ school.name or "" }}{% if is_teacher %} (เฉพาะห้องที่คุณเป็นครูประจำชั้น){% endif %}</div></div>
+  <span class="gd-chip"><svg class="icon"><use href="#ic-calendar"/></svg> ปีการศึกษา {{ year }}</span>
+  <span class="gd-chip"><svg class="icon"><use href="#ic-calendar"/></svg> {{ day_be }}</span>
 </div>
 
-<div class="nav-grid">
-  <a class="nav-card" href="/general/assembly">
-    <div class="nc-head">
-      <img src="/static/images/home3d/assembly.png" alt="" style="width:44px;height:44px;border-radius:12px;">
-      <h3>บันทึกการเข้าแถว</h3>
-    </div>
-    <ul class="nc-list">
-      <li>ครูประจำชั้นเห็นรายชื่อห้องตัวเอง เจ้าหน้าที่เลือกได้ทุกห้อง</li>
-      <li>กด มา สาย ขาด โดดแถว ไม่ต้องพิมพ์ชื่อหรือเวลา</li>
-      <li>กด "มาทั้งหมด" แล้วแก้เฉพาะคนที่ไม่มา</li>
-      <li>พิมพ์รายงานรายวันและรายเดือน</li>
-    </ul>
-    <span class="nc-go">เปิดบันทึกการเข้าแถว <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
+<div class="gd-kpis">
+  <a class="gd-kpi" href="/general/assembly" style="--k:#0d9488"><img src="/static/images/home3d/assembly.png" alt="">
+    <div><div class="l">เช็กเข้าแถวแล้ว</div><div class="v">{{ d.rooms_done }} / {{ d.rooms_total }} <small>ห้อง</small></div></div></a>
+  <a class="gd-kpi" href="/general/behavior" style="--k:#2563eb"><img src="/static/images/home3d/t_check.png" alt="">
+    <div><div class="l">นักเรียนที่ต้องติดตาม</div><div class="v">{{ d.follow_n }} <small>คน</small></div></div></a>
+  <a class="gd-kpi" href="/general/savings" style="--k:#0d9488"><img src="/static/images/home3d/f_bank.png" alt="">
+    <div><div class="l">รับฝากวันนี้</div><div class="v">{{ "{:,.0f}".format(d.dep) }} <small>บาท</small></div></div></a>
+  <a class="gd-kpi" href="/general/trips" style="--k:#2563eb"><img src="/static/images/home3d/trip.png" alt="">
+    <div><div class="l">ทัศนศึกษาที่ต้องทำต่อ</div><div class="v">{{ d.trips_n }} <small>เรื่อง</small></div></div></a>
+</div>
 
-  <a class="nav-card" href="/general/behavior">
-    <div class="nc-head">
-      <img src="/static/images/home3d/t_check.png" alt="" style="width:44px;height:44px;border-radius:12px;">
-      <h3>คะแนนความประพฤติ</h3>
+<div class="gd-row">
+  <div class="gd-card">
+    <div class="h2"><svg class="icon"><use href="#ic-clipboard"/></svg> งานที่ต้องจัดการ</div>
+    {% for t in d.tasks %}
+    <div class="gd-task">
+      <img src="/static/images/home3d/{{ {'assembly':'assembly','star':'t_check','bus':'trip','bank':'f_bank'}[t.icon] }}.png" alt="">
+      <span>{{ t.text }}</span><a href="{{ t.href }}">{{ t.btn }}</a>
     </div>
-    <ul class="nc-list">
-      <li>ครูหักหรือเพิ่มคะแนนได้จากมือถือ เลือกหลายคนพร้อมกันได้</li>
-      <li>หักมาสาย/โดดแถวอัตโนมัติจากการเข้าแถว (เปิดได้)</li>
-      <li>พิมพ์หนังสือเชิญผู้ปกครองและบันทึกทัณฑ์บน</li>
-      <li>นักเรียนและผู้ปกครองดูคะแนนได้</li>
-    </ul>
-    <span class="nc-go">เปิดคะแนนความประพฤติ <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-
-  <a class="nav-card" href="/general/savings">
-    <div class="nc-head">
-      <img src="/static/images/home3d/f_bank.png" alt="" style="width:44px;height:44px;border-radius:12px;">
-      <h3>ธนาคารโรงเรียน</h3>
+    {% else %}
+    <div class="gd-ok"><svg class="icon"><use href="#ic-check"/></svg> ไม่มีงานค้างวันนี้</div>
+    {% endfor %}
+  </div>
+  <div>
+    <div class="gd-card">
+      <div class="h2"><svg class="icon"><use href="#ic-users"/></svg> สรุปเข้าแถววันนี้ <small>นับเฉพาะวันนี้</small></div>
+      <div class="gd-ass">
+        <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);color:#047857"><span>มา</span><b>{{ c.ontime }}</b></div>
+        <div style="background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#b45309"><span>สาย</span><b>{{ c.late }}</b></div>
+        <div style="background:linear-gradient(135deg,#fef2f2,#fee2e2);color:#b91c1c"><span>ขาด</span><b>{{ c.absent + c.skip }}</b></div>
+        <div style="background:linear-gradient(135deg,#eff6ff,#dbeafe);color:#1d4ed8"><span>ยังไม่เช็ก</span><b>{{ c.none }}</b></div>
+      </div>
+      {% if c.skip %}<p class="gd-free">ขาดรวมโดดแถว {{ c.skip }} คน</p>{% endif %}
     </div>
-    <ul class="nc-list">
-      <li>ครูประจำชั้นกรอกฝาก/ถอนทั้งห้องในหน้าเดียว</li>
-      <li>ถอนเกินยอดไม่ได้ ยกเลิกรายการต้องใส่เหตุผล</li>
-      <li>พิมพ์สมุดคู่ฝากและสรุปประจำวัน ปิดยอดรายเดือน</li>
-      <li>นักเรียนดูยอดเงินออมของตัวเองได้</li>
-    </ul>
-    <span class="nc-go">เปิดธนาคารโรงเรียน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-
-  <a class="nav-card" href="/general/trips">
-    <div class="nc-head">
-      <img src="/static/images/home3d/trip.png" alt="" style="width:44px;height:44px;border-radius:12px;">
-      <h3>ทัศนศึกษา</h3>
-    </div>
-    <ul class="nc-list">
-      <li>ตรวจตามระเบียบ ศธ. พ.ศ. 2562 (ครู 1:30, ยื่นก่อน 15 วัน)</li>
-      <li>คำนวณค่าใช้จ่าย เทียบงบโครงการในแผน</li>
-      <li>แบบขออนุญาต หนังสือขออนุญาตผู้ปกครองรายคน แบบรายงานผล</li>
-      <li>คำสั่งแต่งตั้งผู้ควบคุม + รายงานโครงการ</li>
-    </ul>
-    <span class="nc-go">เปิดทัศนศึกษา <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
-  </a>
-
-  <div class="nav-card soon" style="cursor:default;">
-    <div class="nc-head">
-      <span class="nc-ic"><svg class="icon"><use href="#ic-clipboard"/></svg></span>
-      <h3>ฟังก์ชันอื่นๆ</h3>
-    </div>
-    <p class="nc-desc" style="flex:1;">กำลังพัฒนาฟังก์ชันอื่นๆ ของงานบริหารทั่วไป เร็วๆ นี้</p>
-    <span class="nc-go" style="color:var(--muted);">กำลังพัฒนา</span>
+    {% if d.upcoming %}
+    <a class="gd-trip" href="/general/trips/{{ d.upcoming.id }}"><img src="/static/images/home3d/trip.png" alt="">
+      <span>ทัศนศึกษาใกล้ถึงวันเดินทาง{% if d.upcoming.title %}<br><small style="color:#64748b;font-weight:400">{{ d.upcoming.title }}</small>{% endif %}</span>
+      <em>{{ d.upcoming.depart_at.day }}/{{ d.upcoming.depart_at.month }}/{{ d.upcoming.depart_at.year + 543 }}</em></a>
+    {% endif %}
   </div>
 </div>
 
-<div class="card" style="border:1px solid #cffafe; background:#f0fdff;">
-  <p class="muted" style="margin:0;"><svg class="icon" style="color:#0891b2;"><use href="#ic-info"/></svg>
-    งานบริหารทั่วไป <b>เปิดให้ใช้ฟรีทุกโรงเรียน</b> ไม่ว่าจะซื้อแพ็กเกจใด ฟังก์ชันอื่นๆ กำลังทยอยพัฒนาเพิ่ม</p>
+<div class="gd-go">
+  <a href="/general/assembly" style="--k:#0d9488"><img src="/static/images/home3d/assembly.png" alt=""><span>เข้าแถว</span><svg class="icon"><use href="#ic-arrow-right"/></svg></a>
+  <a href="/general/behavior" style="--k:#2563eb"><img src="/static/images/home3d/t_check.png" alt=""><span>ความประพฤติ</span><svg class="icon"><use href="#ic-arrow-right"/></svg></a>
+  <a href="/general/savings" style="--k:#0d9488"><img src="/static/images/home3d/f_bank.png" alt=""><span>ธนาคารโรงเรียน</span><svg class="icon"><use href="#ic-arrow-right"/></svg></a>
+  <a href="/general/trips" style="--k:#2563eb"><img src="/static/images/home3d/trip.png" alt=""><span>ทัศนศึกษา</span><svg class="icon"><use href="#ic-arrow-right"/></svg></a>
 </div>
 
-<style>
-  .nav-card.soon{ opacity:.75; }
-  .nav-card.soon:hover{ transform:none; border-color:var(--border); box-shadow:var(--shadow); }
-  .nav-card.soon .nc-ic{ background:#eef1f6; color:#94a3b8; }
-</style>
+{% if d.recent %}
+<div class="gd-card">
+  <div class="h2"><svg class="icon"><use href="#ic-clock"/></svg> กิจกรรมล่าสุด</div>
+  {% for r in d.recent %}
+  <div class="gd-rec"><time>{{ r.at.day }}/{{ r.at.month }}/{{ r.at.year + 543 }} {{ r.at.strftime('%H:%M') }} น.</time>
+    <img src="/static/images/home3d/{{ {'assembly':'assembly','star':'t_check','bus':'trip','bank':'f_bank'}[r.icon] }}.png" alt="">
+    <span>{{ r.text }}</span></div>
+  {% endfor %}
+</div>
+{% endif %}
+<p class="gd-free">งานบริหารทั่วไปเปิดให้ใช้ฟรีทุกโรงเรียน</p>
 {% endblock %}

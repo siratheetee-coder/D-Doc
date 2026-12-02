@@ -120,8 +120,14 @@ def _be(iso: str) -> str:
 
 @router.get("/general", response_class=HTMLResponse)
 def general_home(request: Request, db: Session = Depends(get_db)):
+    from app.routers.academic import _acad_year, _class_label as acad_label
+    from app.services.general_dash import summary
+    day = _today_iso()
+    y = _acad_year(db)
+    dash = summary(db, _my_homerooms(request, db), day, y, acad_label)
     return templates.TemplateResponse("general_home.html", {
-        "request": request, "school": get_school(db),
+        "request": request, "school": get_school(db), "d": dash, "year": y,
+        "day_be": _be(day), "is_teacher": _is_teacher(request),
     })
 
 
