@@ -621,7 +621,7 @@ def _trip_warn_step(text: str) -> str:
         return "sec-docs"
     if any(k in text for k in ("ผู้ควบคุม", "ผู้ช่วย", "ครูสตรี", "ครูควบคุม", "ปฐมวัย", "ป.1-3")):
         return "sec-people"
-    if any(k in text for k in ("ค่าใช้จ่าย", "งบ", "อัตรา")):
+    if text.startswith("ค่า") or any(k in text for k in ("ค่าใช้จ่าย", "งบ", "อัตรา", "ผู้ขาย", "ผู้รับจ้าง")):
         return "sec-cost"
     return "sec-info"
 

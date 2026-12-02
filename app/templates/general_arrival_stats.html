@@ -27,6 +27,7 @@
   .gs-t th{font-size:14px;color:#475569;text-align:left;padding:6px 8px;background:#f8fafc;font-weight:700}
   .gs-t th:first-child{border-radius:10px 0 0 10px}.gs-t th:last-child{border-radius:0 10px 10px 0}
   .gs-t td{padding:6px 6px;font-weight:700}
+  .gs-t i{font-style:normal}
   .gs-p{display:inline-block;border-radius:10px;padding:3px 10px;font-size:14px;white-space:nowrap}
   .p-in{background:#dcfce7;color:#15803d}.p-late{background:#fef3c7;color:#b45309}.p-ab{background:#fee2e2;color:#b91c1c}
   .p-sk{background:#ede9fe;color:#6d28d9}.p-pend{background:#f1f5f9;color:#475569}
@@ -50,6 +51,8 @@
     .gs-kpi{padding:12px;gap:8px}.gs-kpi i{width:40px;height:40px}.gs-kpi .v{font-size:24px}.gs-kpi .l{font-size:14px}
     .gs-f>div{flex:1 1 45%}.gs-f input,.gs-f select{width:100%}
     .gs-t .hide-sm{display:none}
+    .gs-t .u{display:none}
+    .gs-t i{font-style:normal}
   }
 </style>
 
@@ -82,12 +85,12 @@
       <thead><tr><th>ห้องเรียน</th><th>มา</th><th>สาย</th><th>ขาด</th><th class="hide-sm">โดดแถว</th><th class="hide-sm" style="white-space:nowrap">ยังไม่เช็กวันนี้</th><th></th></tr></thead>
       <tbody>{% for r in room_rows %}<tr>
         <td style="font-size:17px">{{ r.room }}</td>
-        <td><span class="gs-p p-in">{{ r.total }} ครั้ง ({{ r.pct_in }}%)</span></td>
-        <td><span class="gs-p p-late">{{ r.late }} ครั้ง</span></td>
-        <td><span class="gs-p p-ab">{{ r.absent }} ครั้ง</span></td>
+        <td><span class="gs-p p-in">{{ r.total }}<i class="u"> ครั้ง ({{ r.pct_in }}%)</i></span></td>
+        <td><span class="gs-p p-late">{{ r.late }}<i class="u"> ครั้ง</i></span></td>
+        <td><span class="gs-p p-ab">{{ r.absent }}<i class="u"> ครั้ง</i></span></td>
         <td class="hide-sm"><span class="gs-p p-sk">{{ r.skip }} ครั้ง</span></td>
         <td class="hide-sm"><span class="gs-p p-pend">{% if r.pending is none %}-{% else %}{{ r.pending }} คน{% endif %}</span></td>
-        <td>{% if r.cid %}<a class="gs-open" href="/general/assembly?cid={{ r.cid }}"><svg class="icon" style="width:14px;height:14px"><use href="#ic-calendar"/></svg> รายวัน</a>{% endif %}</td>
+        <td>{% if r.cid %}<a class="gs-open" href="/general/assembly?cid={{ r.cid }}"><svg class="icon" style="width:14px;height:14px"><use href="#ic-calendar"/></svg><i class="u"> รายวัน</i></a>{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
     {% else %}<p class="gs-note" style="margin:0">ยังไม่มีข้อมูลในช่วงที่เลือก</p>{% endif %}
