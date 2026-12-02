@@ -266,7 +266,10 @@
       </div>
       {% endfor %}
     </div>
-    <style>[data-cx][hidden]{display:none!important}</style>
+    <style>[data-cx][hidden]{display:none!important}
+[data-cx]{display:flex;flex-direction:column;justify-content:flex-end}
+[data-cx] label{line-height:1.35}
+[data-cx] input,[data-cx] select{height:46px;box-sizing:border-box}</style>
     <script>
     (function(){
       // แสดงเฉพาะช่องที่เกี่ยวกับรายการที่เลือก (ค่าที่กรอกไว้ยังเก็บอยู่ แค่ซ่อน)
