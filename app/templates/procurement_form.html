@@ -276,12 +276,13 @@
       function v(n){ var el = document.querySelector('[name="' + n + '"]'); return el ? el.value : null; }
       function show(keys, on){ keys.forEach(function(k){ var d = document.querySelector('[data-cx="' + k + '"]'); if (d) d.hidden = !on; }); }
       function upd(){
-        var item = v('t2_item'), pay = v('pay_mode'), bk = v('budget_kind');
+        var item = v('t2_item'), pay = v('pay_mode'), bk = v('budget_kind'), src = v('pay_source');
+        if (src !== null) show(['loan_no','loan_date'], src === 'เงินยืม');
         if (item !== null) { show(EVENT, /อาหาร|วิทยากร|ฝึกอบรม/.test(item)); show(SPEAKER, /วิทยากร|ฝึกอบรม/.test(item)); }
         if (pay !== null) show(LOAN, pay === 'ยืมเงินไปจ่าย');
         if (bk !== null) show(['budget_other'], bk === 'อื่นๆ');
       }
-      ['t2_item','pay_mode','budget_kind'].forEach(function(n){ var el = document.querySelector('[name="' + n + '"]'); if (el) el.addEventListener('change', upd); });
+      ['t2_item','pay_mode','budget_kind','pay_source'].forEach(function(n){ var el = document.querySelector('[name="' + n + '"]'); if (el) el.addEventListener('change', upd); });
       upd();
     })();
     </script>
