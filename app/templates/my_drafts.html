@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}ร่างของฉัน{% endblock %}
+{% block content %}
+<style>
+  .dr-list{display:grid;gap:10px}
+  .dr-it{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 1px 3px rgba(30,27,75,.08)}
+  .dr-it .dr-t{flex:1 1 260px;min-width:0}
+  .dr-it .dr-t b{display:block;font-size:17px;color:#1e293b;overflow-wrap:anywhere}
+  .dr-it .dr-t small{color:#64748b;font-size:14px}
+  .dr-it form{margin:0}
+  .dr-go{border:0;border-radius:12px;padding:8px 16px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-weight:700;text-decoration:none}
+  .dr-del{border:0;border-radius:12px;padding:8px 14px;background:#f1f5f9;color:#b91c1c;font:inherit;cursor:pointer}
+  .dr-empty{background:linear-gradient(135deg,#eef2ff,#f5f3ff);border-radius:16px;padding:22px;color:#475569}
+</style>
+<div class="hero"><div><span class="hero-title">ร่างของฉัน</span>
+  <div class="hero-meta">ฟอร์มที่กด "บันทึกร่าง" ไว้ เปิดทำต่อได้จากทุกเครื่อง เก็บไว้ {{ keep }} วันนับจากแก้ครั้งล่าสุด</div></div></div>
+{% if msg == 'del' %}<div class="alert">ลบร่างแล้ว</div>{% endif %}
+{% if items %}
+<div class="dr-list">
+  {% for x in items %}
+  <div class="dr-it">
+    <div class="dr-t"><b>{{ x.r.title }}</b><small>{{ x.where }} แก้ล่าสุด {{ x.r.updated_at.strftime('%d/%m/') }}{{ x.r.updated_at.year + 543 }} {{ x.r.updated_at.strftime('%H:%M') }} น.</small></div>
+    <a class="dr-go" href="{{ x.href }}">ทำต่อ</a>
+    <form method="post" action="/me/drafts/{{ x.r.id }}/delete" data-nodraft onsubmit="return confirm('ลบร่างนี้?')"><button class="dr-del" type="submit">ลบ</button></form>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="dr-empty">ยังไม่มีร่างที่บันทึกไว้ ในฟอร์มยาว เช่น สร้างเรื่องจัดซื้อ จะมีปุ่ม "บันทึกร่าง" อยู่ข้างปุ่มบันทึก</div>
+{% endif %}
+{% endblock %}

@@ -3046,3 +3046,17 @@ class AcadScorePublish(Base):
     subject_id = Column(Integer, ForeignKey('acad_subject.id'), nullable=False)
     term = Column(Integer, default=0)
     published_at = Column(DateTime, default=datetime.now)
+
+
+class FormDraft(Base):
+    """ร่างฟอร์มที่ผู้ใช้กด "บันทึกร่าง" (เปิดทำต่อได้จากทุกเครื่อง) ข้อมูลเป็นชื่อช่อง -> รายการค่า"""
+    __tablename__ = "form_draft"
+
+    id = Column(Integer, primary_key=True)
+    uid = Column(Integer, nullable=False, index=True)      # Account.id เจ้าของร่าง
+    page = Column(String, nullable=False)                  # path ของหน้าฟอร์ม (รวม query)
+    action = Column(String, default="")                    # path ที่ฟอร์มส่งไป
+    title = Column(String, default="")
+    data = Column(Text, default="{}")
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, default=datetime.now)

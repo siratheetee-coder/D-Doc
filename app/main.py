@@ -297,6 +297,13 @@ async def tenant_auth(request: Request, call_next):
     mtoken = current_module.set(mod)     # ให้ตอนออกเอกสารรู้ว่าอยู่งานไหน (หักโควตาเฉพาะงานที่ยังไม่ซื้อ)
     try:
         resp = await call_next(request)
+        # ส่งฟอร์มที่ทำต่อจากร่างสำเร็จ (redirect) -> ลบร่างบนเซิร์ฟเวอร์ (?_draft=ID ที่ form-draft.js เติมให้)
+        if request.method == "POST" and resp.status_code in (302, 303) and request.query_params.get("_draft"):
+            try:
+                from app.routers.drafts import drop_after_submit
+                drop_after_submit(sess.get("uid"), request.query_params.get("_draft"))
+            except Exception:
+                pass
         try:
             from app.accounts import touch_last_seen
             touch_last_seen(sess.get("uid"), path, page=is_page and resp.status_code < 400)
@@ -569,6 +576,8 @@ app.include_router(savings.router)
 app.include_router(sales.router)
 from app.routers import knowledge
 app.include_router(knowledge.router)
+from app.routers import drafts as _drafts
+app.include_router(_drafts.router)
 
 
 def _open_browser():

@@ -43,6 +43,8 @@
       if (t === 'checkbox' || t === 'radio') v = el.checked ? 1 : 0;
       else if (el.tagName === 'SELECT' && el.multiple) v = Array.prototype.filter.call(el.options, function (o) { return o.selected; }).map(function (o) { return o.value; });
       else v = el.value;
+      // ค่าที่ระบบเติมให้และผู้ใช้ไม่ได้แก้ (เช่น เลขที่บันทึก วันที่) ไม่เก็บ ตอนกู้คืนจะได้ค่าล่าสุดจากระบบ
+      if (typeof v === 'string' && el.defaultValue && v === el.defaultValue) v = null;
       (d[el.name] = d[el.name] || []).push(v);
       if ((t === 'checkbox' || t === 'radio') ? v !== (el.defaultChecked ? 1 : 0) : (typeof v === 'string' && v !== el.defaultValue && v.trim() !== '')) n++;
     });
@@ -100,7 +102,7 @@
       if (!arr) return;
       var i = seen[el.name] = (seen[el.name] || 0), v = arr[i];
       seen[el.name]++;
-      if (v === undefined) return;
+      if (v === undefined || v === null) return;
       var t = (el.type || '').toLowerCase();
       if (t === 'checkbox' || t === 'radio') el.checked = !!v;
       else if (Array.isArray(v)) Array.prototype.forEach.call(el.options, function (o) { o.selected = v.indexOf(o.value) >= 0; });
@@ -130,11 +132,89 @@
     f.parentNode.insertBefore(b, f);
   }
 
+  // ---------- ร่างบนเซิร์ฟเวอร์ (ปุ่ม "บันทึกร่าง" เปิดทำต่อได้จากทุกเครื่อง)
+  var SRV = me.getAttribute('data-srv') === '1';
+  var DID = parseInt(new URLSearchParams(location.search).get('draft') || '0', 10) || 0;
+  function pageUrl() {
+    var q = new URLSearchParams(location.search); q.delete('draft');
+    var t = q.toString(); return location.pathname + (t ? '?' + t : '');
+  }
+  function api(url, body) {
+    return fetch(url, { method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+  function titleOf(f) {
+    var pick = ['subject', 'title', 'name', 'topic', 'project_name', 'purpose', 'description', 'reason'];
+    for (var i = 0; i < pick.length; i++) {
+      var el = f.elements[pick[i]];
+      if (el && typeof el.value === 'string' && el.value.trim()) return el.value.trim().slice(0, 100);
+    }
+    var h = document.querySelector('.hero-title,h1,h2');
+    return ((h && h.textContent) || document.title || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  }
+  function actPath(f) {
+    try { return new URL(f.getAttribute('action') || location.href, location.href).pathname; } catch (e) { return ''; }
+  }
+  function tagAction(f, id) {   // ให้เซิร์ฟเวอร์ลบร่างเองเมื่อบันทึกจริงสำเร็จ
+    try {
+      var u = new URL(f.getAttribute('action') || (location.pathname + location.search), location.href);
+      u.searchParams.set('_draft', String(id));
+      f.setAttribute('action', u.pathname + u.search);
+    } catch (e) { /* */ }
+  }
+  var pill = null, active = null;
+  function showPill(f, idx) {
+    if (!SRV) return;
+    active = { f: f, idx: idx };
+    if (pill) { pill.style.display = 'flex'; return; }
+    pill = document.createElement('div');
+    pill.className = 'ddraft-pill';
+    pill.setAttribute('style', 'position:fixed;z-index:900;right:96px;bottom:26px;display:flex;align-items:center;gap:8px;' +
+      'background:#fff;border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 6px 20px rgba(30,27,75,.18);font-size:14px;color:#475569;max-width:calc(100vw - 120px)');
+    pill.innerHTML = '<span class="ddraft-st" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ยังไม่ได้บันทึกร่าง</span>' +
+      '<button type="button" style="border:0;border-radius:999px;padding:8px 16px;cursor:pointer;font:inherit;font-weight:700;color:#fff;' +
+      'background:linear-gradient(135deg,#4f46e5,#7c3aed);white-space:nowrap">บันทึกร่าง</button>';
+    document.body.appendChild(pill);
+    pill.querySelector('button').addEventListener('click', function () {
+      var f = active.f, s = snap(f), btn = this, stx = pill.querySelector('.ddraft-st');
+      s.d.__fi = [active.idx];
+      btn.disabled = true; stx.textContent = 'กำลังบันทึก...';
+      api('/me/drafts/save', { id: f._did || 0, page: pageUrl(), title: titleOf(f), d: s.d, action: actPath(f) })
+        .then(function (r) {
+          btn.disabled = false;
+          if (!r.ok) { stx.textContent = r.err || 'บันทึกร่างไม่สำเร็จ'; return; }
+          f._did = r.id; tagAction(f, r.id);
+          try { st.removeItem(key(f, active.idx)); } catch (e) { /* */ }
+          var q = new URLSearchParams(location.search); q.set('draft', String(r.id));
+          try { history.replaceState(null, '', location.pathname + '?' + q.toString()); } catch (e) { /* */ }
+          stx.innerHTML = 'บันทึกร่างแล้ว ' + r.at + ' น. <a href="/me/drafts" style="color:#6d28d9">ร่างของฉัน</a>';
+        }).catch(function () { btn.disabled = false; stx.textContent = 'บันทึกร่างไม่สำเร็จ ลองอีกครั้ง'; });
+    });
+  }
+  function srvBar(f, items) {
+    var b = document.createElement('div');
+    b.className = 'ddraft-bar ddraft-srv';
+    b.setAttribute('style', 'margin:0 0 12px;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#eef2ff,#f5f3ff);color:#3730a3;font-size:15px');
+    var head = document.createElement('div');
+    head.textContent = 'มีร่างที่บันทึกไว้ในหน้านี้ เลือกเพื่อทำต่อ';
+    b.appendChild(head);
+    items.forEach(function (x) {
+      var q = new URLSearchParams(location.search); q.set('draft', String(x.id));
+      var a = document.createElement('a');
+      a.href = location.pathname + '?' + q.toString();
+      a.setAttribute('style', 'display:inline-block;margin:6px 8px 0 0;padding:5px 12px;border-radius:10px;background:#fff;color:#4338ca;text-decoration:none');
+      a.textContent = x.title + ' (' + x.at + ')';
+      b.appendChild(a);
+    });
+    f.parentNode.insertBefore(b, f);
+  }
+
   function init() {
     var forms = Array.prototype.filter.call(document.forms, ok);
     forms.forEach(function (f, idx) {
       var k = key(f, idx), timer = null, sent = false;
-      try {
+      if (!DID) try {
         var o = JSON.parse(st.getItem(k) || 'null');
         if (o && o.d && o.n) bar(f, k, o);
       } catch (e) { /* */ }
@@ -146,7 +226,7 @@
         } catch (e) { /* เต็มหรือถูกปิด */ }
       }
       function later() { clearTimeout(timer); timer = setTimeout(save, 1200); }
-      f.addEventListener('input', later);
+      f.addEventListener('input', function () { later(); if (fields(f).length >= 5) showPill(f, idx); });
       f.addEventListener('change', later);
       f.addEventListener('submit', function () {
         sent = true; clearTimeout(timer);
@@ -154,6 +234,22 @@
       });
       window.addEventListener('pagehide', function () { clearTimeout(timer); save(); });
     });
+    if (!SRV || !forms.length) return;
+    if (DID) {
+      api('/me/drafts/' + DID + '.json').then(function (r) {
+        if (!r.ok) return;
+        var fi = (r.d.__fi && r.d.__fi[0]) || 0, f = forms[fi] || forms[0];
+        delete r.d.__fi;
+        apply(f, r.d);
+        f._did = r.id; tagAction(f, r.id);
+        showPill(f, forms.indexOf(f));
+        pill.querySelector('.ddraft-st').textContent = 'ทำต่อจากร่าง: ' + r.title;
+      }).catch(function () { /* */ });
+    } else if (forms.some(function (f) { return fields(f).length >= 5; })) {
+      api('/me/drafts/list?page=' + encodeURIComponent(pageUrl())).then(function (r) {
+        if (r.items && r.items.length) srvBar(forms[0], r.items);
+      }).catch(function () { /* */ });
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
