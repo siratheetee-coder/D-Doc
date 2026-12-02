@@ -109,21 +109,68 @@
     {% else %}<p class="muted">ยังไม่มีข้อมูล</p>{% endif %}
   </div>
 
+  {% set used = res.schools|selectattr('days')|list %}
+  {% set low = used|selectattr('hours', 'lt', 1)|list %}
   <div class="card">
     <h2>เวลาใช้งานจริงรายโรงเรียน</h2>
-    <p class="note">เรียงจากใช้น้อยไปมาก โรงเรียนด้านบนคือกลุ่มที่ควรติดต่อไปช่วยดูแลก่อน</p>
-    <input id="uxFind" placeholder="🔍 ค้นหาชื่อโรงเรียน" style="margin-bottom:8px; min-width:260px;">
+    <p class="note">เริ่มต้นแสดงเฉพาะโรงเรียนที่เข้าใช้ในช่วงนี้ เรียงจากใช้มากไปน้อย "ใช้น้อย" คือเข้าใช้แต่ใช้งานจริงไม่ถึง 1 ชั่วโมง</p>
+    <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+      <div class="t-filter" id="uxF" style="margin:0;">
+        <button type="button" class="on" data-f="used">ใช้งานอยู่ <b>{{ used|length }}</b></button>
+        <button type="button" data-f="low">ใช้น้อย <b>{{ low|length }}</b></button>
+        <button type="button" data-f="none">ไม่ได้ใช้ในช่วงนี้ <b>{{ res.schools|length - used|length }}</b></button>
+        <button type="button" data-f="all">ทั้งหมด <b>{{ res.schools|length }}</b></button>
+      </div>
+      <div class="row" style="gap:8px;">
+        <input id="uxFind" placeholder="🔍 ค้นหาชื่อโรงเรียน" style="min-width:220px;">
+        <select id="uxSort">
+          <option value="h-desc">ชั่วโมงจริง มากไปน้อย</option>
+          <option value="h-asc">ชั่วโมงจริง น้อยไปมาก</option>
+          <option value="d-desc">วันที่ใช้ มากไปน้อย</option>
+          <option value="l-desc">ใช้ล่าสุด ใหม่ไปเก่า</option>
+          <option value="ab-desc">ฟอร์มไม่จบ มากไปน้อย</option>
+        </select>
+      </div>
+    </div>
+    {% set peak = (used|map(attribute='hours')|max) if used else 0 %}
     <div class="wide"><table id="uxTable">
-      <thead><tr><th>โรงเรียน</th><th>ชั่วโมงจริง</th><th>วันที่ใช้</th><th>บัญชีที่ใช้</th><th>ฟอร์มไม่จบ</th><th>ค้นไม่พบ</th><th>ใช้ล่าสุด</th></tr></thead>
+      <thead><tr><th>โรงเรียน</th><th style="width:28%;">ชั่วโมงจริง</th><th>วันที่ใช้</th><th>บัญชี</th><th>ฟอร์มไม่จบ</th><th>ค้นไม่พบ</th><th>ใช้ล่าสุด</th></tr></thead>
       <tbody>{% for s in res.schools %}
-        <tr data-n="{{ (s.tenant.name or '')|lower }}"><td class="sch"><b>{{ s.tenant.name }}{% if s.pilot %} <span class="chip ok">นำร่อง</span>{% endif %}</b></td>
-          <td>{{ s.hours }}</td><td>{{ s.days }}</td><td>{{ s.users }}</td>
-          <td>{{ s.abandon }}{% if s.starts %} / {{ s.starts }}{% endif %}</td><td>{{ s.nosearch }}</td>
-          <td>{% if s.last %}{{ s.last[8:10] }}/{{ s.last[5:7] }}/{{ s.last[:4]|int + 543 }}{% else %}<span class="chip no">ไม่ได้ใช้ในช่วงนี้</span>{% endif %}</td></tr>{% endfor %}</tbody>
+        <tr data-n="{{ (s.tenant.name or '')|lower }}" data-h="{{ s.hours }}" data-d="{{ s.days }}" data-l="{{ s.last or '' }}" data-ab="{{ s.abandon }}"
+            data-g="{{ 'used' if s.days else 'none' }}{{ ' low' if s.days and s.hours < 1 }}">
+          <td class="sch"><b>{{ s.tenant.name }}{% if s.pilot %} <span class="chip ok">นำร่อง</span>{% endif %}</b></td>
+          <td><div style="display:flex; align-items:center; gap:8px; justify-content:flex-end;">
+            <span style="flex:1; height:8px; border-radius:99px; background:#eef2f7; overflow:hidden; max-width:160px;"><span style="display:block; height:100%; width:{{ ((s.hours / peak * 100) if peak else 0)|round(1) }}%; background:linear-gradient(90deg,#34d399,#059669);"></span></span>
+            <b style="min-width:38px;">{{ s.hours }}</b></div></td>
+          <td>{{ s.days }}</td><td>{{ s.users }}</td>
+          <td>{% if s.abandon %}<span class="chip {{ 'no' if s.starts and s.abandon * 100 / s.starts >= 30 else 'ok' }}">{{ s.abandon }} / {{ s.starts }}</span>{% else %}-{% endif %}</td>
+          <td>{{ s.nosearch or '-' }}</td>
+          <td>{% if s.last %}{{ s.last[8:10] }}/{{ s.last[5:7] }}/{{ s.last[:4]|int + 543 }}{% else %}<span class="chip no">ไม่ได้ใช้</span>{% endif %}</td></tr>{% endfor %}</tbody>
     </table></div>
+    <p class="muted" id="uxEmpty" hidden>ไม่มีโรงเรียนในกลุ่มนี้</p>
     <script>
-      document.getElementById('uxFind').addEventListener('input', function(){ var q=this.value.trim().toLowerCase();
-        document.querySelectorAll('#uxTable tbody tr').forEach(function(r){ r.style.display = !q || r.dataset.n.indexOf(q) >= 0 ? '' : 'none'; }); });
+    (function(){
+      var tb = document.querySelector('#uxTable tbody'), f = 'used';
+      var rows = [].slice.call(tb.rows), find = document.getElementById('uxFind'), sort = document.getElementById('uxSort');
+      function apply(){
+        var q = find.value.trim().toLowerCase(), k = sort.value.split('-'), key = k[0], dir = k[1] === 'asc' ? 1 : -1, shown = 0;
+        rows.sort(function(a, b){
+          var x = a.dataset[key], y = b.dataset[key];
+          if (key !== 'l') { x = +x; y = +y; }
+          return x < y ? -dir : x > y ? dir : 0;
+        }).forEach(function(r){
+          var ok = (f === 'all' || (' ' + r.dataset.g + ' ').indexOf(' ' + f + ' ') >= 0) && (!q || r.dataset.n.indexOf(q) >= 0);
+          r.style.display = ok ? '' : 'none'; if (ok) shown++; tb.appendChild(r);
+        });
+        document.getElementById('uxEmpty').hidden = shown > 0;
+      }
+      document.querySelectorAll('#uxF button').forEach(function(b){ b.addEventListener('click', function(){
+        f = b.dataset.f; document.querySelectorAll('#uxF button').forEach(function(x){ x.classList.toggle('on', x === b); });
+        if (f === 'none') sort.value = 'l-desc';
+        apply(); }); });
+      find.addEventListener('input', apply); sort.addEventListener('change', apply);
+      apply();
+    })();
     </script>
   </div>
 </div>
