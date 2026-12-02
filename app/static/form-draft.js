@@ -48,7 +48,47 @@
     });
     return { d: d, n: n };
   }
+  function count(f, n) { return fields(f).filter(function (el) { return el.name === n; }).length; }
+  function short(f, d) {
+    return Object.keys(d).filter(function (n) { return d[n].length > count(f, n); });
+  }
+  // แถวที่ผู้ใช้กดเพิ่มเอง: หาปุ่ม "เพิ่ม..." ในฟอร์มแล้วกดจนจำนวนช่องเท่ากับในร่าง
+  function grow(f, d) {
+    var miss = short(f, d);
+    if (!miss.length) return;
+    var btns = Array.prototype.filter.call(f.querySelectorAll('button[type=button],a[onclick],input[type=button]'), function (b) {
+      var t = (b.textContent || b.value || '').replace(/\s+/g, ' ').trim();
+      return /^\+?\s*เพิ่ม/.test(t) || /(^|\W)add\w*\(/i.test(b.getAttribute('onclick') || '');
+    });
+    btns.forEach(function (b) {
+      for (var guard = 0; guard < 300; guard++) {
+        miss = short(f, d);
+        if (!miss.length) return;
+        var before = miss.map(function (n) { return count(f, n); });
+        try { b.click(); } catch (e) { return; }
+        var grew = miss.filter(function (n, i) { return count(f, n) > before[i]; });
+        if (!grew.length) return;       // ปุ่มนี้ไม่ได้เพิ่มแถวของช่องที่ขาด ไปปุ่มถัดไป
+        // หยุดเมื่อช่องใดช่องหนึ่งในแถวนี้ครบตามร่างแล้ว (กันเพิ่มเกิน)
+        if (grew.some(function (n) { return count(f, n) >= d[n].length; })) return;
+      }
+    });
+    // ยังขาด: คัดลอกแถวสุดท้ายของช่องนั้น
+    short(f, d).forEach(function (n) {
+      for (var guard = 0; guard < 300 && d[n].length > count(f, n); guard++) {
+        var last = fields(f).filter(function (el) { return el.name === n; }).pop();
+        var row = last && last.closest('tr,li,.row,.item-row');
+        if (!row || !row.parentNode) return;
+        var c = row.cloneNode(true);
+        Array.prototype.forEach.call(c.querySelectorAll('input,select,textarea'), function (el) {
+          if (el.type === 'checkbox' || el.type === 'radio') el.checked = false; else if (el.type !== 'hidden') el.value = '';
+          if (el.id) el.removeAttribute('id');
+        });
+        row.parentNode.insertBefore(c, row.nextSibling);
+      }
+    });
+  }
   function apply(f, d) {
+    grow(f, d);
     var seen = {};
     fields(f).forEach(function (el) {
       var arr = d[el.name];
