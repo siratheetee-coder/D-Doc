@@ -1072,6 +1072,8 @@ def students_page(request: Request, db: Session = Depends(get_db)):
     return templates.TemplateResponse("students.html", {
         "request": request, "school": get_school(db), "rows": rows, "groups": groups,
         "graduated": grad, "today_input": be_date_input(datetime.now()),
+        "no_level": sum(1 for x in rows if not (x.level or "").strip()),
+        "moved_out": sum(1 for x in rows if (x.level or "").strip() == "ย้ายออก"),
     })
 
 
@@ -1270,19 +1272,62 @@ _LEVEL_LADDER = SCHOOL_LEVELS          # ใช้ลิสต์ร่วมจ
 _GRADUATED = GRADUATED
 
 
-@router.post("/students/promote")
-def students_promote(db: Session = Depends(get_db)):
-    """เลื่อนชั้นทุกคนขึ้น 1 ระดับ (ขึ้นปีการศึกษาใหม่) - ชั้นสูงสุดตั้งเป็น 'จบการศึกษา'"""
+MOVED_OUT = "ย้ายออก"
+
+
+def _next_level(level: str) -> str:
     idx = {lv: i for i, lv in enumerate(_LEVEL_LADDER)}
-    n = 0
-    for s in db.query(Student).all():
-        i = idx.get((s.level or "").strip())
-        if i is None:
-            continue
-        s.level = _GRADUATED if i >= len(_LEVEL_LADDER) - 1 else _LEVEL_LADDER[i + 1]
-        n += 1
+    i = idx.get((level or "").strip())
+    if i is None:
+        return ""
+    return _GRADUATED if i >= len(_LEVEL_LADDER) - 1 else _LEVEL_LADDER[i + 1]
+
+
+def _promote_groups(db):
+    """กลุ่มชั้น/ห้องที่เลื่อนชั้นได้ (ข้ามจบการศึกษา/ย้ายออก/ไม่ระบุชั้น) + ชั้นปลายทางที่แนะนำ"""
+    from itertools import groupby
+    rows = [x for x in sorted(db.query(Student).all(), key=_student_sort_key)
+            if (x.level or "").strip() in _LEVEL_LADDER]
+    out = []
+    for (lvl, room), members in groupby(rows, key=lambda x: ((x.level or "").strip(), (x.room or "").strip())):
+        out.append({"level": lvl, "room": room, "target": _next_level(lvl), "students": list(members)})
+    return out
+
+
+@router.get("/students/promote", response_class=HTMLResponse)
+def students_promote_page(request: Request, db: Session = Depends(get_db)):
+    """ขึ้นปีการศึกษาใหม่ 3 ขั้น: เลือกปี > ตรวจชั้นปลายทาง (ซ้ำชั้น/ย้ายออกรายคน) > ยืนยัน"""
+    from app.routers.academic import _acad_year
+    yr = _acad_year(db)
+    return templates.TemplateResponse("students_promote.html", {
+        "request": request, "school": get_school(db), "groups": _promote_groups(db),
+        "year_from": yr, "year_to": yr + 1, "targets": _LEVEL_LADDER[1:] + [_GRADUATED],
+    })
+
+
+@router.post("/students/promote")
+async def students_promote(request: Request, db: Session = Depends(get_db)):
+    """เลื่อนชั้น: ชั้นปลายทางรายกลุ่ม (t_<ชั้น>|<ห้อง>) + รายคน x_<id> = keep (ซ้ำชั้น) / out (ย้ายออก)
+    ไม่ส่งอะไรมาเลย = เลื่อนทุกคนขึ้น 1 ระดับตามเดิม"""
+    form = await request.form()
+    valid = set(_LEVEL_LADDER) | {_GRADUATED}
+    n = kept = out = 0
+    for g in _promote_groups(db):
+        tgt = (form.get(f"t_{g['level']}|{g['room']}") or g["target"]).strip()
+        if tgt not in valid:
+            tgt = g["target"]
+        for st in g["students"]:
+            act = form.get(f"x_{st.id}") or ""
+            if act == "keep":
+                kept += 1
+            elif act == "out":
+                st.level = MOVED_OUT
+                out += 1
+            else:
+                st.level = tgt
+                n += 1
     db.commit()
-    return RedirectResponse(f"/students?promoted={n}", status_code=303)
+    return RedirectResponse(f"/students?promoted={n}&kept={kept}&out={out}", status_code=303)
 
 
 @router.post("/students/remove-graduated")

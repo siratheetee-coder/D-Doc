@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}ขึ้นปีการศึกษาใหม่{% endblock %}
+{% block content %}
+{% include "_gen_style.html" %}
+<a class="btn soft sm pm-back" href="/students"><svg class="icon"><use href="#ic-arrow-left"/></svg> ทะเบียนนักเรียน</a>
+<div class="pm-hero">
+  <img src="/static/images/home3d/calendar.png" alt="">
+  <div><div class="pm-title">ขึ้นปีการศึกษาใหม่</div><p>เลื่อนชั้นนักเรียน กำหนดคนที่ซ้ำชั้นหรือย้ายออก แล้วยืนยันครั้งเดียว</p></div>
+</div>
+<div class="pm-steps">
+  <button type="button" data-go="1" class="on"><i>1</i> เลือกปีการศึกษา</button>
+  <button type="button" data-go="2"><i>2</i> ตรวจชั้นปลายทาง</button>
+  <button type="button" data-go="3"><i>3</i> ยืนยัน</button>
+</div>
+
+{% if not groups %}
+<div class="card"><p class="muted" style="margin:0">ยังไม่มีนักเรียนที่ระบุชั้นเรียนไว้ ไปตั้งชั้นเรียนที่ <a href="/students">ทะเบียนนักเรียน</a> ก่อน</p></div>
+{% else %}
+<form method="post" action="/students/promote" id="pmForm" data-nodraft>
+<section class="card pm-sec" data-step="1">
+  <h2 class="ap-h2">ปีการศึกษา</h2>
+  <div class="pm-yr"><span>ปีการศึกษา</span><b class="pm-y0">{{ year_from }}</b><svg class="icon"><use href="#ic-arrow-right"/></svg><span>ปีการศึกษา</span><b class="pm-y1">{{ year_to }}</b></div>
+  <p class="muted">ระบบเปลี่ยนเฉพาะชั้นเรียนในทะเบียนนักเรียน ผลการเรียนของปี {{ year_from }} ยังอยู่ครบ เพราะผูกกับปีการศึกษา ไม่ได้ผูกกับชั้นปัจจุบัน</p>
+  <div class="pm-nav"><span></span><button type="button" class="btn" data-go="2">ถัดไป <svg class="icon"><use href="#ic-arrow-right"/></svg></button></div>
+</section>
+
+<section class="card pm-sec" data-step="2" hidden>
+  <h2 class="ap-h2">ตรวจและกำหนดชั้นปลายทาง</h2>
+  <p class="muted" style="margin-top:0">ระบบเลือกชั้นถัดไปให้แล้ว แก้ได้ กด "รายชื่อ" เพื่อกำหนดคนที่ซ้ำชั้นหรือย้ายออก</p>
+  {% for g in groups %}
+  {% set key = g.level ~ '|' ~ g.room %}
+  <div class="pm-g" data-n="{{ g.students|length }}">
+    <div class="pm-gh">
+      <span class="pm-from">{{ g.level }}{{ ('/' ~ g.room) if g.room else '' }}</span>
+      <span class="pm-cnt">{{ g.students|length }} คน</span>
+      <svg class="icon pm-arr"><use href="#ic-arrow-right"/></svg>
+      <select name="t_{{ key }}" class="pm-tgt">{% for t in targets %}<option value="{{ t }}" {{ 'selected' if t == g.target }}>{{ t }}{{ ('/' ~ g.room) if g.room and t != 'จบการศึกษา' else '' }}</option>{% endfor %}</select>
+      <span class="pm-flags"></span>
+      <button type="button" class="btn sm soft pm-open"><svg class="icon"><use href="#ic-users"/></svg> รายชื่อ</button>
+    </div>
+    <div class="pm-list" hidden>
+      {% for s in g.students %}
+      <div class="pm-st">
+        <span class="pm-nm">{{ s.student_no ~ ' ' if s.student_no }}{{ s.name }}</span>
+        <div class="pm-seg" role="radiogroup">
+          <label><input type="radio" name="x_{{ s.id }}" value="" checked><span>เลื่อนชั้น</span></label>
+          <label class="k"><input type="radio" name="x_{{ s.id }}" value="keep"><span>ซ้ำชั้น</span></label>
+          <label class="o"><input type="radio" name="x_{{ s.id }}" value="out"><span>ย้ายออก</span></label>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <div class="pm-nav"><button type="button" class="btn gray" data-go="1"><svg class="icon"><use href="#ic-arrow-left"/></svg> ย้อนกลับ</button><button type="button" class="btn" data-go="3">ถัดไป <svg class="icon"><use href="#ic-arrow-right"/></svg></button></div>
+</section>
+
+<section class="card pm-sec" data-step="3" hidden>
+  <h2 class="ap-h2">สรุปก่อนยืนยัน (ปีการศึกษา {{ year_from }} ไป {{ year_to }})</h2>
+  <div class="as-sum c4">
+    <div class="as-card" style="--t:#4ade80;--b:#16a34a;--sh:rgba(22,163,74,.3)"><i><svg class="icon"><use href="#ic-arrow-right"/></svg></i><div><b id="sUp">0</b><span>เลื่อนชั้น</span></div></div>
+    <div class="as-card" style="--t:#c4b5fd;--b:#7c3aed;--sh:rgba(124,58,237,.3)"><i><svg class="icon"><use href="#ic-check"/></svg></i><div><b id="sGrad">0</b><span>จบการศึกษา</span></div></div>
+    <div class="as-card" style="--t:#fcd34d;--b:#d97706;--sh:rgba(217,119,6,.3)"><i><svg class="icon"><use href="#ic-refresh"/></svg></i><div><b id="sKeep">0</b><span>ซ้ำชั้น</span></div></div>
+    <div class="as-card" style="--t:#94a3b8;--b:#475569;--sh:rgba(71,85,105,.3)"><i><svg class="icon"><use href="#ic-x"/></svg></i><div><b id="sOut">0</b><span>ย้ายออก</span></div></div>
+  </div>
+  <div id="sList" class="pm-sum"></div>
+  <label class="pm-ok"><input type="checkbox" id="pmOk"> ตรวจชั้นปลายทางและรายชื่อซ้ำชั้น/ย้ายออกครบถ้วนแล้ว</label>
+  <div class="pm-nav"><button type="button" class="btn gray" data-go="2"><svg class="icon"><use href="#ic-arrow-left"/></svg> ย้อนกลับ</button><button type="submit" class="btn" id="pmGo" disabled data-no-floating-save>ยืนยันเลื่อนชั้น <span id="sTot">0</span> คน</button></div>
+</section>
+</form>
+{% endif %}
+
+<style>
+.pm-back{margin-bottom:10px}
+.pm-hero{display:flex;align-items:center;gap:16px;padding:16px 20px;margin-bottom:12px;border-radius:20px;background:linear-gradient(135deg,#eef2ff,#ecfeff)}
+.pm-hero img{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px rgba(79,70,229,.25)}
+.pm-title{font-size:24px;font-weight:800;color:#1e1b4b}.pm-hero p{margin:4px 0 0;color:#64748b}
+.pm-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.pm-steps button{display:flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:10px 12px;background:#fff;font:inherit;font-weight:600;color:#64748b;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.pm-steps i{font-style:normal;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e2e8f0;color:#475569;flex:none}
+.pm-steps button.on{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff}.pm-steps button.on i{background:#fff;color:#2563eb}
+.pm-steps button.done i{background:#16a34a;color:#fff}
+.pm-sec[hidden]{display:none!important}
+.pm-yr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600;margin:6px 0 12px}
+.pm-yr b{padding:6px 14px;border-radius:10px;font-size:20px}.pm-y0{background:#f1f5f9}.pm-y1{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff}
+.pm-nav{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+.pm-g{border-radius:14px;background:#f8fafc;margin:8px 0;padding:10px 12px}
+.pm-gh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pm-from{font-weight:700;padding:4px 12px;border-radius:10px;background:#e0e7ff;color:#3730a3;min-width:64px;text-align:center}
+.pm-cnt{color:#64748b;font-weight:600;min-width:52px}
+.pm-arr{color:#94a3b8}
+.pm-tgt{width:auto!important;flex:0 0 190px}
+.pm-flags{flex:1;display:flex;gap:6px;flex-wrap:wrap}
+.pm-flags span{padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600}
+.pm-flags .k{background:#fef3c7;color:#92400e}.pm-flags .o{background:#e2e8f0;color:#334155}
+.pm-list{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:6px}
+.pm-list[hidden]{display:none}
+.pm-st{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:#fff}
+.pm-st.k{background:#fffbeb}.pm-st.o{background:#f1f5f9}
+.pm-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:#f1f5f9;flex:none}
+.pm-seg label{margin:0;cursor:pointer}.pm-seg input{display:none}
+.pm-seg span{display:block;padding:4px 9px;border-radius:8px;font-size:13px;font-weight:600;color:#475569}
+.pm-seg input:checked+span{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff}
+.pm-seg .k input:checked+span{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.pm-seg .o input:checked+span{background:linear-gradient(135deg,#64748b,#475569)}
+.pm-sum{margin:12px 0;font-size:14px}.pm-sum p{margin:4px 0}
+.pm-ok{display:flex;align-items:center;gap:8px;font-weight:600;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#92400e}
+.pm-ok input{width:20px;height:20px}
+@media(max-width:700px){
+  .pm-steps button{flex-direction:column;gap:4px;font-size:12.5px;text-align:center}
+  .pm-tgt{flex:1 1 140px!important}.pm-list{grid-template-columns:1fr}
+  .pm-st{flex-direction:column;align-items:stretch}.pm-seg{display:flex}.pm-seg label{flex:1;text-align:center}
+}
+</style>
+<script>
+(function(){
+  var form = document.getElementById('pmForm'); if (!form) return;
+  var secs = document.querySelectorAll('.pm-sec'), steps = document.querySelectorAll('.pm-steps button');
+  function go(n){
+    secs.forEach(function(s){ s.hidden = s.dataset.step !== String(n); });
+    steps.forEach(function(b){ var k = +b.dataset.go; b.classList.toggle('on', k === n); b.classList.toggle('done', k < n); });
+    if (n === 3) summary();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+  document.querySelectorAll('[data-go]').forEach(function(b){ b.addEventListener('click', function(){ go(+b.dataset.go); }); });
+  document.querySelectorAll('.pm-open').forEach(function(b){ b.addEventListener('click', function(){ var l = b.closest('.pm-g').querySelector('.pm-list'); l.hidden = !l.hidden; }); });
+  function flags(g){
+    var k = g.querySelectorAll('input[value=keep]:checked').length, o = g.querySelectorAll('input[value=out]:checked').length;
+    g.querySelector('.pm-flags').innerHTML = (k ? '<span class="k">ซ้ำชั้น ' + k + ' คน</span>' : '') + (o ? '<span class="o">ย้ายออก ' + o + ' คน</span>' : '');
+    g.querySelectorAll('.pm-st').forEach(function(r){ var v = r.querySelector('input:checked').value; r.classList.toggle('k', v === 'keep'); r.classList.toggle('o', v === 'out'); });
+    return [k, o];
+  }
+  form.addEventListener('change', function(e){ var g = e.target.closest('.pm-g'); if (g) flags(g); if (e.target.id === 'pmOk') document.getElementById('pmGo').disabled = !e.target.checked; });
+  function summary(){
+    var up = 0, grad = 0, keep = 0, out = 0, lines = [];
+    document.querySelectorAll('.pm-g').forEach(function(g){
+      var n = +g.dataset.n, ko = flags(g), move = n - ko[0] - ko[1], t = g.querySelector('.pm-tgt');
+      if (t.value === 'จบการศึกษา') grad += move; else up += move;
+      keep += ko[0]; out += ko[1];
+      var extra = (ko[0] ? ', ซ้ำชั้น ' + ko[0] : '') + (ko[1] ? ', ย้ายออก ' + ko[1] : '');
+      lines.push('<p><b>' + g.querySelector('.pm-from').textContent + '</b> ไป ' + t.options[t.selectedIndex].text + ' ' + move + ' คน' + extra + '</p>');
+    });
+    document.getElementById('sUp').textContent = up; document.getElementById('sGrad').textContent = grad;
+    document.getElementById('sKeep').textContent = keep; document.getElementById('sOut').textContent = out;
+    document.getElementById('sTot').textContent = up + grad + keep + out;
+    document.getElementById('sList').innerHTML = lines.join('');
+  }
+  form.addEventListener('submit', function(e){
+    if (!document.getElementById('pmOk').checked) { e.preventDefault(); return; }
+    if (!confirm('ยืนยันเลื่อนชั้นตามที่สรุปไว้?\nทำแล้วย้อนกลับอัตโนมัติไม่ได้ (แก้ชั้นรายคนได้ที่ทะเบียนนักเรียน)')) e.preventDefault();
+  });
+})();
+</script>
+{% endblock %}
