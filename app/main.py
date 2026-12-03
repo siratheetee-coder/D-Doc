@@ -536,6 +536,8 @@ _cleanup_sandboxes()
 
 app.include_router(auth.router)
 app.include_router(account.router)
+from app.routers import users_students as _users_students
+app.include_router(_users_students.router)  # ต้องมาก่อน /users/{uid}
 app.include_router(users.router)
 app.include_router(superadmin.router)
 from app.routers import articles_admin

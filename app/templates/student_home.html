@@ -64,20 +64,20 @@
 </head>
 <body>
 <div class="top"><div class="in">
-  <div class="me"><img src="/static/images/academic3d/students.png" alt="" aria-hidden="true"><div><b style="font-size:18px">{{ name }}</b><br><small>ไอดี {{ uname }} นักเรียนและผู้ปกครองใช้ดูได้</small><br><small>{{ school.name if school else '' }}{% if klass %} ชั้น {{ klass.level }}{{ '/' ~ klass.room if klass.room }} ปีการศึกษา {{ klass.year }}{% endif %}</small></div></div>
+  <div class="me"><img src="/static/images/academic3d/students.png" alt="" aria-hidden="true"><div><b style="font-size:18px">{{ name }}</b><br><small>ไอดี {{ uname }} นักเรียนและผู้ปกครองใช้ดูได้</small><br><small>{{ school.name if school else '' }}{% if klass %} ชั้น {{ klass.level }}{{ '/' ~ klass.room if klass.room }} ปีการศึกษา {{ klass.year }}{% elif st and st.level %} ชั้น {{ st.level }}{{ '/' ~ st.room if st.room }}{% endif %}</small></div></div>
   <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a href="/account/password">เปลี่ยนรหัส</a><a href="/logout">ออกจากระบบ</a></span>
 </div></div>
 <div class="wrap">
 {% if off %}
   <div class="card"><p class="alert" style="margin:0">โรงเรียนปิดการดูข้อมูลนักเรียนอยู่ชั่วคราว</p></div>
-{% elif not row %}
+{% elif acad and not row %}
   <div class="card"><p class="alert" style="margin:0">ยังไม่พบรายชื่อในห้องเรียนของปีการศึกษานี้ ติดต่อครูประจำชั้น</p></div>
 {% else %}
   <div class="tabs">
     <a href="/student" class="{{ 'on' if tab=='home' }}"><img src="/static/images/home3d/academic.png" alt="" aria-hidden="true">ภาพรวม</a>
-    <a href="/student/attendance" class="{{ 'on' if tab=='attendance' }}"><img src="/static/images/home3d/t_check.png" alt="" aria-hidden="true">เวลาเรียน</a>
-    <a href="/student/timetable" class="{{ 'on' if tab=='timetable' }}"><img src="/static/images/home3d/calendar.png" alt="" aria-hidden="true">ตารางเรียน</a>
-    <a href="/student/grades" class="{{ 'on' if tab=='grades' }}"><img src="/static/images/home3d/myplans.png" alt="" aria-hidden="true">ผลการเรียน</a>
+    {% if acad %}<a href="/student/attendance" class="{{ 'on' if tab=='attendance' }}"><img src="/static/images/home3d/t_check.png" alt="" aria-hidden="true">เวลาเรียน</a>{% endif %}
+    {% if acad %}<a href="/student/timetable" class="{{ 'on' if tab=='timetable' }}"><img src="/static/images/home3d/calendar.png" alt="" aria-hidden="true">ตารางเรียน</a>{% endif %}
+    {% if acad %}<a href="/student/grades" class="{{ 'on' if tab=='grades' }}"><img src="/static/images/home3d/myplans.png" alt="" aria-hidden="true">ผลการเรียน</a>{% endif %}
     <a href="/student/savings" class="{{ 'on' if tab=='savings' }}"><img src="/static/images/home3d/f_bank.png" alt="" aria-hidden="true">เงินออม</a>
   </div>
 

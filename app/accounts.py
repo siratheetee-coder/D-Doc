@@ -2438,14 +2438,14 @@ def owner_emails(with_skipped: bool = False):
 # ---------------- บัญชีนักเรียน (ดูข้อมูลตัวเองอย่างเดียว) ----------------
 import re
 def student_portal_allowed(tenant_id) -> bool:
-    """เปิดบัญชีนักเรียนได้เฉพาะโรงเรียนที่จ่ายเงินแล้ว (สมาชิก) และซื้องานวิชาการ"""
+    """เปิดบัญชีนักเรียนได้ทุกโรงเรียนที่จ่ายเงินแล้ว (สมาชิก) ไม่ต้องซื้องานวิชาการ
+    (ไม่มีงานวิชาการ นักเรียนเห็นคะแนนความประพฤติและเงินออม)"""
     if not tenant_id:
         return False
     db = acc_session()
     try:
         t = db.get(Tenant, tenant_id)
-        return bool(t and t.active and (t.plan or "member") == "member"
-                    and "academic" in parse_modules(t.modules))
+        return bool(t and t.active and (t.plan or "member") == "member")
     finally:
         db.close()
 

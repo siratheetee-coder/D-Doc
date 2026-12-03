@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>บัตรล็อกอินนักเรียน {{ label(klass) }}</title>
+<title>บัตรล็อกอินนักเรียน {{ label(klass) if klass else '' }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600&display=swap" rel="stylesheet">
 <style>
   @page{size:A4;margin:10mm}
@@ -29,12 +29,12 @@
   <div class="c">
     {% if c.qr %}<img src="{{ c.qr }}" alt="QR เข้าสู่ระบบ">{% endif %}
     <div>
-      <div class="s">{{ school.name if school else '' }} ชั้น {{ label(klass) }}</div>
+      <div class="s">{{ school.name if school else '' }} ชั้น {{ c.cls if c.cls else (label(klass) if klass else '') }}</div>
       <div class="n">{{ c.name }}</div>
       <div class="k">ชื่อผู้ใช้</div><div class="v">{{ c.username }}</div>
       <div class="k">รหัสผ่าน</div><div class="v">{{ c.password }}</div>
       <div class="s" style="margin-top:1mm">สแกน QR หรือเข้า {{ login_url }}</div>
-      <div class="s"><b>ผู้ปกครองใช้ไอดีนี้ดูเวลาเรียนและผลการเรียนของบุตรได้</b></div>
+      <div class="s"><b>ผู้ปกครองใช้ไอดีนี้ดูข้อมูลของบุตรได้</b></div>
     </div>
   </div>
 {% endfor %}

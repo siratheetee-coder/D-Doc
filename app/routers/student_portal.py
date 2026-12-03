@@ -52,19 +52,28 @@ def _student_page(request, db, tab):
     school, row, klass = _me(request, db)
     if school is None:
         return RedirectResponse("/login", status_code=303)
-    ctx = {"request": request, "school": school, "row": row, "klass": klass, "tab": tab,
-           "name": (sp.student_name(db, row.student_id) if row else "") or request.session.get("name", ""),
+    from app.models import Student
+    sid = int(request.session.get("student_id"))
+    # ไม่มีงานวิชาการ = ไม่มีห้องเรียน/เวลาเรียน/ผลการเรียน เหลือความประพฤติกับเงินออม (อ้าง student_id ตรง)
+    acad = "academic" in acc.tenant_modules(request.session.get("tid"))
+    st = db.get(Student, sid)
+    ctx = {"request": request, "school": school, "row": row, "klass": klass, "tab": tab, "acad": acad,
+           "st": st,
+           "name": (st.name if st else "") or request.session.get("name", ""),
            "uname": request.session.get("username", ""), "off": not getattr(school, "student_portal", False)}
-    if row and not ctx["off"]:
-        if tab in ("home", "attendance"):
+    if not acad and tab in ("attendance", "timetable", "grades"):
+        return RedirectResponse("/student", status_code=303)
+    ok = row if acad else st
+    if ok and not ctx["off"]:
+        if acad and tab in ("home", "attendance"):
             ctx["att"] = sp.attendance(db, row)
-        if tab in ("home", "timetable"):
+        if acad and tab in ("home", "timetable"):
             ctx["tt"] = sp.timetable(db, klass)
-        if tab in ("home", "grades"):
+        if acad and tab in ("home", "grades"):
             ctx["grades"] = sp.grades(db, row)
             ctx["gpa"] = sp.gpa(ctx["grades"])
         if tab == "savings":
-            ctx["sv"] = _savings(db, row.student_id, months=True)
+            ctx["sv"] = _savings(db, sid, months=True)
         if tab == "home":
             # คะแนนความประพฤติ (งานบริหารทั่วไป) ดูอย่างเดียว อ้างจาก student_id ในบัญชีเท่านั้น
             try:
@@ -72,14 +81,14 @@ def _student_page(request, db, tab):
                 from app.services import behavior
                 y = _acad_year(db)
                 st = behavior.setting(db)
-                sc = behavior.scores(db, y, [row.student_id])[row.student_id]
+                sc = behavior.scores(db, y, [sid])[sid]
                 ctx["bh"] = {"score": sc, "full": st.full, "level": behavior.level(sc, st),
                              "label": behavior.LEVEL_LABEL[behavior.level(sc, st)],
-                             "hist": behavior.history(db, y, row.student_id)[:5]}
+                             "hist": behavior.history(db, y, sid)[:5]}
             except Exception:  # noqa: BLE001
                 ctx["bh"] = None
             # เงินออมธนาคารโรงเรียน ดูอย่างเดียว (แสดงเมื่อมีรายการ)
-            ctx["sv"] = _savings(db, row.student_id)
+            ctx["sv"] = _savings(db, sid)
     ctx["mark_label"] = sp.MARK_LABEL
     return templates.TemplateResponse("student_home.html", ctx)
 

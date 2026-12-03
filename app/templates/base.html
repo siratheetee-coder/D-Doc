@@ -275,9 +275,10 @@
         <a href="/students" class="{{ 'active' if path.startswith('/students') and not path.startswith('/students/growth') }}"><svg class="icon"><use href="#ic-users"/></svg> ข้อมูลนักเรียน</a>
         <a href="/students/growth" class="subnav {{ 'active' if path.startswith('/students/growth') }}"><svg class="icon"><use href="#ic-check"/></svg> น้ำหนัก/ส่วนสูง</a>
         <a href="/settings" class="{{ 'active' if path.startswith('/settings') }}"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่าโรงเรียน</a>{% endif %}
-        {% if request.session.get('owner') %}<a href="/users" class="{{ 'active' if path.startswith('/users') and not (request.query_params.get('tab') == 'teacher' or path.startswith('/users/teachers')) }}"><svg class="icon"><use href="#ic-users"/></svg> จัดการผู้ใช้</a>
+        {% if request.session.get('owner') %}<a href="/users" class="{{ 'active' if path.startswith('/users') and not (request.query_params.get('tab') == 'teacher' or path.startswith('/users/teachers') or path.startswith('/users/students')) }}"><svg class="icon"><use href="#ic-users"/></svg> จัดการผู้ใช้</a>
         <a href="/audit" class="subnav {{ 'active' if path.startswith('/audit') }}"><svg class="icon"><use href="#ic-clipboard"/></svg> บันทึกการใช้งาน</a>
-        <a href="/users?tab=teacher" class="subnav {{ 'active' if (path == '/users' and request.query_params.get('tab') == 'teacher') or path.startswith('/users/teachers') }}"><svg class="icon"><use href="#ic-users"/></svg> บัญชีครู</a>{% endif %}
+        <a href="/users?tab=teacher" class="subnav {{ 'active' if (path == '/users' and request.query_params.get('tab') == 'teacher') or path.startswith('/users/teachers') }}"><svg class="icon"><use href="#ic-users"/></svg> บัญชีครู</a>
+        <a href="/users/students" class="subnav {{ 'active' if path.startswith('/users/students') }}"><svg class="icon"><use href="#ic-users"/></svg> ไอดีนักเรียน</a>{% endif %}
         <a href="/guide" class="{{ 'active' if path.startswith('/guide') }}"><svg class="icon"><use href="#ic-info"/></svg> วิธีใช้งาน</a>
         <a href="/support" class="{{ 'active' if path.startswith('/support') }}"><svg class="icon"><use href="#ic-send"/></svg> ติดต่อเจ้าหน้าที่</a>
         {% endif %}

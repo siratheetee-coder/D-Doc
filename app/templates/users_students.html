@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}ไอดีนักเรียน{% endblock %}
+{% block content %}
+{% include "_gen_style.html" %}
+{% include "_pp_style.html" %}
+<div class="pp-hero">
+  <img src="/static/images/home3d/a_setup.png" alt="">
+  <div class="pp-ht">
+    <div class="pp-title">จัดการผู้ใช้</div>
+    <p>ไอดีให้นักเรียนและผู้ปกครองล็อกอินดูข้อมูลของตัวเอง ดูอย่างเดียว แก้ไขไม่ได้</p>
+  </div>
+</div>
+{% if msg %}<div class="alert">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
+
+<div class="pp-tabs" role="tablist">
+  <a href="/users" class="pp-tl">ทั้งหมด</a>
+  <a href="/users?tab=staff" class="pp-tl">เจ้าหน้าที่</a>
+  <a href="/users?tab=teacher" class="pp-tl">ครู</a>
+  <a href="/users?tab=approver" class="pp-tl">ผู้อนุมัติ</a>
+  <a href="/users?tab=code" class="pp-tl">ตั้งค่าไอดีครู</a>
+  <a href="/users/students" class="pp-tl on">ไอดีนักเรียน</a>
+</div>
+
+{% if not allowed %}
+<div class="us-card"><p class="alert warn" style="margin:0">ไอดีนักเรียนใช้ได้เฉพาะโรงเรียนที่เป็นสมาชิกแล้ว</p></div>
+{% else %}
+<div class="us-card us-sw">
+  <div><b>{{ 'เปิดให้นักเรียนเข้าดูอยู่' if on else 'ปิดการเข้าดูอยู่' }}</b>
+    <div class="muted">นักเรียนเห็น{{ ' เวลาเรียน ตารางเรียน ผลการเรียนที่ครูเผยแพร่' if acad }} คะแนนความประพฤติ และเงินออม{% if not on %} ตอนปิด นักเรียนล็อกอินได้แต่ไม่เห็นข้อมูล{% endif %}</div></div>
+  <form method="post" action="/users/students/portal" style="margin:0" data-nodraft><input type="hidden" name="on" value="{{ '0' if on else '1' }}">
+    <button class="btn {{ 'gray' if on }}" data-no-floating-save>{{ 'ปิดการเข้าดู' if on else 'เปิดให้นักเรียนเข้าดู' }}</button></form>
+</div>
+
+<div class="as-sum c4">
+  <div class="as-card" style="--t:#60a5fa;--b:#2563eb;--sh:rgba(37,99,235,.3)"><i><svg class="icon"><use href="#ic-users"/></svg></i><div><b>{{ students|length }}</b><span>นักเรียนในทะเบียน</span></div></div>
+  <div class="as-card" style="--t:#4ade80;--b:#16a34a;--sh:rgba(22,163,74,.3)"><i><svg class="icon"><use href="#ic-check"/></svg></i><div><b>{{ n_has }}</b><span>มีไอดีแล้ว</span></div></div>
+  <div class="as-card" style="--t:#fcd34d;--b:#d97706;--sh:rgba(217,119,6,.3)"><i><svg class="icon"><use href="#ic-plus"/></svg></i><div><b>{{ students|length - n_has }}</b><span>ยังไม่มีไอดี</span></div></div>
+  <div class="as-card" style="--t:#94a3b8;--b:#475569;--sh:rgba(71,85,105,.3)"><i><svg class="icon"><use href="#ic-lock"/></svg></i><div><b>{{ n_off }}</b><span>ปิดบัญชีอยู่</span></div></div>
+</div>
+
+{% if acad %}<p class="muted us-link">ครูประจำชั้นจัดการไอดีรายห้องและเผยแพร่คะแนนได้ที่ <a href="/academic/student-accounts">งานวิชาการ หน้าไอดีนักเรียน</a> ไอดีชุดเดียวกัน</p>{% endif %}
+
+{% if not students %}
+<div class="us-card"><p class="muted" style="margin:0">ยังไม่มีนักเรียนในทะเบียน เพิ่มได้ที่ <a href="/students">ทะเบียนนักเรียน</a></p></div>
+{% else %}
+<div class="pp-bar">
+  <div class="pp-q"><svg class="icon"><use href="#ic-search"/></svg><input id="usQ" type="search" placeholder="ค้นหาชื่อ เลขประจำตัว หรือไอดี" autocomplete="off"></div>
+  <select id="usLv" style="width:auto!important"><option value="">ทุกชั้น</option>{% for l in levels %}<option>{{ l }}</option>{% endfor %}</select>
+  <select id="usSt" style="width:auto!important"><option value="">ทุกสถานะ</option><option value="none">ยังไม่มีไอดี</option><option value="has">มีไอดีแล้ว</option><option value="off">ปิดบัญชีอยู่</option></select>
+</div>
+
+<form method="post" action="/users/students/create" target="_blank" id="usForm" data-nodraft>
+<div class="us-card" style="padding:6px 8px">
+  <div class="table-wrap"><table class="us-t">
+    <thead><tr><th style="width:36px"><input type="checkbox" id="usAll" title="เลือกทุกคนที่ยังไม่มีไอดี (ตามตัวกรอง)"></th><th>ชื่อ-นามสกุล</th><th>ชั้น</th><th>เลขประจำตัว</th><th>ไอดี</th><th>สถานะ</th><th></th></tr></thead>
+    <tbody>
+    {% for s in students %}{% set a = accs.get(s.id) %}
+    <tr data-lv="{{ s.level or '' }}" data-st="{{ ('has' if a.active else 'off') if a else 'none' }}" data-q="{{ (s.name ~ ' ' ~ (s.student_no or '') ~ ' ' ~ (a.username if a else ''))|lower }}">
+      <td>{% if not a %}<input type="checkbox" name="sid" value="{{ s.id }}" class="us-ck">{% endif %}</td>
+      <td><b>{{ s.name }}</b></td>
+      <td>{{ cls(s) }}</td>
+      <td class="muted">{{ s.student_no or '-' }}</td>
+      <td>{% if a %}<code>{{ a.username }}</code>{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td>{% if not a %}<span class="pp-b mu">ยังไม่มี</span>{% elif a.active %}<span class="us-b ok">ใช้งาน</span>{% else %}<span class="us-b off">ปิดอยู่</span>{% endif %}</td>
+      <td class="us-act">{% if a %}
+        <button class="btn sm soft" formaction="/users/students/{{ s.id }}/reset" formtarget="_blank" data-no-floating-save onclick="return confirm('รีเซ็ตรหัสของ {{ s.name }}? รหัสเดิมจะใช้ไม่ได้')">รีเซ็ตรหัส</button>
+        <button class="btn sm gray" formaction="/users/students/{{ s.id }}/active" formtarget="_self" name="on" value="{{ '0' if a.active else '1' }}" data-no-floating-save>{{ 'ปิดบัญชี' if a.active else 'เปิดบัญชี' }}</button>
+      {% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<div class="us-dock" id="usDock" hidden>
+  <span id="usN"></span>
+  <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-plus"/></svg> สร้างไอดีและพิมพ์บัตร</button>
+</div>
+</form>
+{% endif %}
+{% endif %}
+
+<style>
+.us-card{background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06);margin-bottom:14px}
+.us-sw{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(135deg,#eef2ff,#f0f9ff)}
+.us-sw .muted{font-size:13px;margin-top:2px}
+.us-link{margin:0 0 12px;font-size:14px}
+.us-t td{vertical-align:middle}.us-t input[type=checkbox]{width:17px;height:17px}
+.us-act{white-space:nowrap;text-align:right}
+.us-b{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}.us-b.ok{background:#dcfce7;color:#15803d}.us-b.off{background:#e2e8f0;color:#475569}
+.us-t tr[hidden],#usDock[hidden]{display:none}
+.us-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:50;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:16px;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.2)}
+.us-dock #usN{font-weight:700}
+</style>
+<script>
+(function(){
+  var f=document.getElementById('usForm');if(!f)return;
+  var rows=[].slice.call(f.querySelectorAll('tbody tr'));
+  var q=document.getElementById('usQ'),lv=document.getElementById('usLv'),st=document.getElementById('usSt');
+  function count(){var n=f.querySelectorAll('.us-ck:checked').length;document.getElementById('usN').textContent='เลือก '+n+' คน';document.getElementById('usDock').hidden=!n;}
+  function filt(){var t=q.value.trim().toLowerCase();rows.forEach(function(r){
+    r.hidden=(t&&r.dataset.q.indexOf(t)<0)||(lv.value&&r.dataset.lv!==lv.value)||(st.value&&r.dataset.st!==st.value);
+    if(r.hidden){var c=r.querySelector('.us-ck');if(c)c.checked=false;}});document.getElementById('usAll').checked=false;count();}
+  q.addEventListener('input',filt);lv.addEventListener('change',filt);st.addEventListener('change',filt);
+  document.getElementById('usAll').addEventListener('change',function(){var on=this.checked;rows.forEach(function(r){var c=r.querySelector('.us-ck');if(c&&!r.hidden)c.checked=on;});count();});
+  f.addEventListener('change',function(e){if(e.target.classList.contains('us-ck'))count();});
+  f.addEventListener('submit',function(e){if(e.submitter&&e.submitter.getAttribute('formaction'))return;setTimeout(function(){location.reload();},800);});
+})();
+</script>
+{% endblock %}
