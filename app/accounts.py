@@ -1183,10 +1183,10 @@ def _wipe_stale_school(tid):
 
 # ===================== จัดการผู้ใช้ในโรงเรียน (ไอดีหลักทำเอง) =====================
 def list_tenant_users(tenant_id) -> list:
-    """รายชื่อบัญชีของโรงเรียนนี้ (ไอดีหลักก่อน) - ตัด ORM คืน dict"""
+    """รายชื่อบัญชีของโรงเรียนนี้ (ไอดีหลักก่อน) ไม่รวมบัญชีนักเรียน (จัดการที่ทะเบียนนักเรียน)"""
     db = acc_session()
     try:
-        us = (db.query(Account).filter_by(tenant_id=tenant_id)
+        us = (db.query(Account).filter(Account.tenant_id == tenant_id, Account.student_id.is_(None))
               .order_by(Account.is_owner.desc(), Account.id).all())
         return [{"id": u.id, "username": u.username, "display_name": u.display_name or "",
                  "is_owner": bool(u.is_owner), "active": bool(u.active),
@@ -1659,7 +1659,8 @@ def add_tenant_user(tenant_id, username, password, modules="", display_name="") 
             return {"error": "ไม่พบโรงเรียน"}
         # บัญชีครู (งานวิชาการ · ผูก Person) ไม่นับในโควตา -> นับเฉพาะไอดีเจ้าหน้าที่
         billable = (db.query(Account)
-                    .filter(Account.tenant_id == tenant_id, Account.person_id.is_(None)).count())
+                    .filter(Account.tenant_id == tenant_id, Account.person_id.is_(None),
+                            Account.student_id.is_(None)).count())
         if billable >= (t.max_users or 4):
             return {"error": f"เกินจำนวนผู้ใช้สูงสุดของโรงเรียน ({t.max_users or 4} คน)"}
         if db.query(Account).filter_by(username=username).first():
@@ -1901,7 +1902,8 @@ def import_accounts(tenant_id, rows, keep_username: str = "") -> dict:
         t = db.query(Tenant).filter_by(id=tenant_id).first()
         quota = (t.max_users if t else 4) or 4
         billable = (db.query(Account)
-                    .filter(Account.tenant_id == tenant_id, Account.person_id.is_(None)).count())
+                    .filter(Account.tenant_id == tenant_id, Account.person_id.is_(None),
+                            Account.student_id.is_(None)).count())
         for r in (rows or []):
             if not isinstance(r, dict):
                 skipped += 1
