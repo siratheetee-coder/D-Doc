@@ -73,10 +73,10 @@
         <input type="email" name="email_{{ p.id }}" placeholder="อีเมลของ {{ p.name }}" autocomplete="off"></label>
       {% endfor %}
     </div>
-    <a href="/admin/staff-accounts" class="pp-mail-more">ใส่อีเมลทีละหลายคนที่หน้าบัญชีครูและอีเมล ›</a>
+    <a href="/users/emails" class="pp-mail-more">ใส่อีเมลทีละหลายคนที่หน้าอีเมลครู ›</a>
   </div>
   {% set n_none = staff|rejectattr('has_account')|list|length %}
-  {% if n_none %}<p class="muted pp-hint">ยังไม่มีบัญชี {{ n_none }} คน ธุรการต้องบันทึกรับทราบแทน <a href="/admin/staff-accounts">สร้างบัญชีครู</a></p>{% endif %}
+  {% if n_none %}<p class="muted pp-hint">ยังไม่มีบัญชี {{ n_none }} คน ธุรการต้องบันทึกรับทราบแทน <a href="/users/teachers/new">สร้างบัญชีครู</a></p>{% endif %}
 </div>
 {% endmacro %}
 

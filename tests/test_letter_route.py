@@ -145,7 +145,7 @@ def test_staff_accounts_and_letter_email(env, monkeypatch):
     finally:
         db.close()
     assert len(pids) == 2
-    assert "บัญชีครูและอีเมล" in env.get("/admin/staff-accounts").text
+    assert env.get("/admin/staff-accounts", follow_redirects=False).headers["location"] == "/users/emails"
     page = env.post("/admin/staff-accounts/create", data={"pid": pids})
     assert page.status_code == 200 and "สร้างบัญชีแล้ว 2 คน" in page.text
     accs = {a["person_id"]: a["username"] for a in list_teacher_accounts(tid)}

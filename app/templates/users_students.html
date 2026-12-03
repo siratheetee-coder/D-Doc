@@ -20,6 +20,7 @@
   <a href="/users?tab=approver" class="pp-tl">ผู้อนุมัติ</a>
   <a href="/users?tab=code" class="pp-tl">ตั้งค่าไอดีครู</a>
   <a href="/users/students" class="pp-tl on">ไอดีนักเรียน</a>
+  <a href="/users/emails" class="pp-tl">อีเมลครู</a>
 </div>
 
 {% if not allowed %}
@@ -74,7 +75,7 @@
 </div>
 <div class="us-dock" id="usDock" hidden>
   <span id="usN"></span>
-  <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-plus"/></svg> สร้างไอดีและพิมพ์บัตร</button>
+  <button class="btn" type="submit" form="usForm" data-no-floating-save><svg class="icon"><use href="#ic-plus"/></svg> สร้างไอดีและพิมพ์บัตร</button>
 </div>
 </form>
 {% endif %}
@@ -94,7 +95,7 @@
 </style>
 <script>
 (function(){
-  var f=document.getElementById('usForm');if(!f)return;
+  var f=document.getElementById('usForm');if(!f)return;document.body.appendChild(document.getElementById('usDock'));
   var rows=[].slice.call(f.querySelectorAll('tbody tr'));
   var q=document.getElementById('usQ'),lv=document.getElementById('usLv'),st=document.getElementById('usSt');
   function count(){var n=f.querySelectorAll('.us-ck:checked').length;document.getElementById('usN').textContent='เลือก '+n+' คน';document.getElementById('usDock').hidden=!n;}

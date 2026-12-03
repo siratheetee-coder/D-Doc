@@ -145,7 +145,7 @@
   {% if (n_noemail or n_fail) and not director_view %}
   <div class="rc-warn">
     {% if n_noemail %}{{ n_noemail }} คนไม่มีอีเมล ได้รับแจ้งในระบบอย่างเดียว{% endif %}{% if n_noemail and n_fail %} และ {% endif %}{% if n_fail %}{{ n_fail }} คนส่งอีเมลไม่สำเร็จ{% endif %}
-    <a href="/admin/staff-accounts">ใส่หรือแก้อีเมลที่หน้าบัญชีครูและอีเมล ›</a> แล้วกดส่งอีเมลเตือนอีกครั้ง
+    <a href="/users/emails">ใส่หรือแก้อีเมลที่หน้าอีเมลครู ›</a> แล้วกดส่งอีเมลเตือนอีกครั้ง
   </div>
   {% endif %}
   <div class="lw-actions" style="margin-bottom:14px" aria-label="กรองสถานะผู้รับ">

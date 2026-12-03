@@ -111,3 +111,53 @@ def active(sid: int, request: Request, on: str = Form("")):
         return _back()
     acc.set_student_active(request.session.get("tid"), sid, on == "1")
     return _back("เปิดบัญชีแล้ว" if on == "1" else "ปิดบัญชีแล้ว")
+
+
+# ---------------- อีเมลครู/บุคลากร (ย้ายมาจากหน้าบัญชีครูและอีเมลของงานธุรการ) ----------------
+def _email_ok(request: Request) -> bool:
+    """ไอดีหลัก หรือเจ้าหน้าที่ที่มีสิทธิ์งานธุรการ (ใช้ตอนเวียนหนังสือ)"""
+    s = request.session
+    return bool(s.get("owner") or s.get("director") or "admin" in (s.get("mods") or "").split(","))
+
+
+@router.get("/users/emails", response_class=HTMLResponse)
+def emails_page(request: Request, db: Session = Depends(get_db), msg: str = "", err: str = ""):
+    from app.accounts import list_teacher_accounts
+    from app.models import Person
+    if not _email_ok(request):
+        return RedirectResponse("/", status_code=303)
+    tid = request.session.get("tid")
+    linked = {a["person_id"] for a in list_teacher_accounts(tid)} if tid else set()
+    people = db.query(Person).filter(Person.active == True).order_by(Person.id).all()  # noqa: E712
+    return templates.TemplateResponse("users_emails.html", {
+        "request": request, "people": people, "linked": linked, "msg": msg, "err": err,
+        "owner": bool(request.session.get("owner")),
+        "n_email": sum(1 for p in people if (p.email or "").strip()),
+    })
+
+
+@router.post("/users/emails")
+async def emails_save(request: Request, db: Session = Depends(get_db)):
+    from app.models import Person
+    from app.routers.admin import _clean_email
+    if not _email_ok(request):
+        return RedirectResponse("/", status_code=303)
+    form = await request.form()
+    n, bad = 0, []
+    for key in form.keys():
+        if not key.startswith("email_") or not key[6:].isdigit():
+            continue
+        p = db.get(Person, int(key[6:]))
+        if not p:
+            continue
+        v = _clean_email(form.get(key))
+        if v is None:
+            bad.append(p.name)
+        elif v != (p.email or "").strip():
+            p.email = v
+            n += 1
+    db.commit()
+    q = "msg=" + quote(f"บันทึกอีเมล {n} คน")
+    if bad:
+        q += "&err=" + quote("อีเมลไม่ถูกรูปแบบ: " + ", ".join(bad[:5]))
+    return RedirectResponse("/users/emails?" + q, status_code=303)

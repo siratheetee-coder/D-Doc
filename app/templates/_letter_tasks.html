@@ -14,7 +14,7 @@
     <div class="lw-people">
       {% for p in staff %}<label><input type="checkbox" name="task_pid" value="{{ p.id }}" {{ 'checked' if p.id in pids }}> {{ p.name }}{% if not p.has_account %}<small class="muted"> (ยังไม่มีบัญชีครู)</small>{% endif %}</label>{% endfor %}
     </div>
-    <p class="muted">ผู้รับผิดชอบต้องมีบัญชีครูที่ผูกกับรายชื่อบุคลากร จึงจะรายงานผลในระบบได้ <a href="/admin/staff-accounts">จัดการบัญชีครู</a></p>
+    <p class="muted">ผู้รับผิดชอบต้องมีบัญชีครูที่ผูกกับรายชื่อบุคลากร จึงจะรายงานผลในระบบได้ <a href="/users/teachers/new">จัดการบัญชีครู</a></p>
   </fieldset>
 </div>
 {% endmacro %}

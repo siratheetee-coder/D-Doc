@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}อีเมลครู{% endblock %}
+{% block content %}
+{% include "_gen_style.html" %}
+{% include "_pp_style.html" %}
+<div class="pp-hero">
+  <img src="/static/images/home3d/a_setup.png" alt="">
+  <div class="pp-ht">
+    <div class="pp-title">จัดการผู้ใช้</div>
+    <p>อีเมลของครูและบุคลากร ใช้แจ้งเตือนทุกงาน เช่น หนังสือเวียน ใบลา แผนการสอน และงานที่รออนุมัติ</p>
+  </div>
+</div>
+{% if msg %}<div class="alert">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
+
+{% if owner %}
+<div class="pp-tabs" role="tablist">
+  <a href="/users" class="pp-tl">ทั้งหมด</a>
+  <a href="/users?tab=staff" class="pp-tl">เจ้าหน้าที่</a>
+  <a href="/users?tab=teacher" class="pp-tl">ครู</a>
+  <a href="/users?tab=approver" class="pp-tl">ผู้อนุมัติ</a>
+  <a href="/users?tab=code" class="pp-tl">ตั้งค่าไอดีครู</a>
+  <a href="/users/students" class="pp-tl">ไอดีนักเรียน</a>
+  <a href="/users/emails" class="pp-tl on">อีเมลครู</a>
+</div>
+{% endif %}
+
+<div class="as-sum c3">
+  <div class="as-card" style="--t:#60a5fa;--b:#2563eb;--sh:rgba(37,99,235,.3)"><i><svg class="icon"><use href="#ic-users"/></svg></i><div><b>{{ people|length }}</b><span>บุคลากร</span></div></div>
+  <div class="as-card" style="--t:#4ade80;--b:#16a34a;--sh:rgba(22,163,74,.3)"><i><svg class="icon"><use href="#ic-check"/></svg></i><div><b>{{ n_email }}</b><span>ใส่อีเมลแล้ว</span></div></div>
+  <div class="as-card" style="--t:#fcd34d;--b:#d97706;--sh:rgba(217,119,6,.3)"><i><svg class="icon"><use href="#ic-send"/></svg></i><div><b>{{ people|length - n_email }}</b><span>ยังไม่มีอีเมล</span></div></div>
+</div>
+
+{% if not people %}
+<div class="ue-card"><p class="muted" style="margin:0">ยังไม่มีบุคลากร เพิ่มได้ที่ <a href="/masters">บุคลากร/ฝ่าย</a></p></div>
+{% else %}
+<div class="pp-bar">
+  <div class="pp-q"><svg class="icon"><use href="#ic-search"/></svg><input id="ueQ" type="search" placeholder="ค้นหาชื่อหรืออีเมล" autocomplete="off"></div>
+  <select id="ueSt" style="width:auto!important"><option value="">ทุกคน</option><option value="none">ยังไม่มีอีเมล</option><option value="has">มีอีเมลแล้ว</option></select>
+</div>
+<form method="post" action="/users/emails" id="ueForm" data-nodraft>
+<div class="ue-card" style="padding:6px 8px">
+  <div class="table-wrap"><table class="ue-t">
+    <thead><tr><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>บัญชีครู</th><th>อีเมล</th></tr></thead>
+    <tbody>
+    {% for p in people %}
+    <tr data-q="{{ (p.name ~ ' ' ~ (p.email or ''))|lower }}" data-st="{{ 'has' if (p.email or '').strip() else 'none' }}">
+      <td><b>{{ p.name }}</b></td>
+      <td class="muted">{{ p.position or '-' }}</td>
+      <td>{% if p.id in linked %}<span class="ue-b ok">มีบัญชี</span>{% else %}<span class="pp-b mu">ยังไม่มี</span>{% endif %}</td>
+      <td><input type="email" name="email_{{ p.id }}" value="{{ p.email or '' }}" placeholder="ยังไม่มีอีเมล" aria-label="อีเมลของ {{ p.name }}"></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<div class="ue-dock" id="ueDock"><span id="ueN">แก้อีเมลในตาราง แล้วกดบันทึก</span><button class="btn" type="submit" form="ueForm" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึกอีเมล</button></div>
+</form>
+{% endif %}
+
+<style>
+.ue-card{background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06);margin-bottom:80px}
+.ue-t td{vertical-align:middle}.ue-t input[type=email]{min-width:260px;padding:7px 10px}
+.ue-t input.ch{background:#fffbeb;border-color:#f59e0b!important}
+.ue-b{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}.ue-b.ok{background:#dcfce7;color:#15803d}
+.ue-t tr[hidden],#ueDock[hidden]{display:none}
+.ue-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:50;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:16px;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.2)}
+.ue-dock #ueN{font-weight:700}
+</style>
+<script>
+(function(){
+  var f=document.getElementById('ueForm');if(!f)return;document.body.appendChild(document.getElementById('ueDock'));
+  var rows=[].slice.call(f.querySelectorAll('tbody tr')),q=document.getElementById('ueQ'),st=document.getElementById('ueSt');
+  function filt(){var t=q.value.trim().toLowerCase();rows.forEach(function(r){r.hidden=(t&&r.dataset.q.indexOf(t)<0)||(st.value&&r.dataset.st!==st.value);});}
+  q.addEventListener('input',filt);st.addEventListener('change',filt);
+  f.addEventListener('input',function(e){var i=e.target;if(i.type!=='email')return;i.classList.toggle('ch',i.value!==i.defaultValue);
+    var n=f.querySelectorAll('input.ch').length;if(n)document.getElementById('ueN').textContent='แก้ '+n+' คน';});
+})();
+</script>
+{% endblock %}

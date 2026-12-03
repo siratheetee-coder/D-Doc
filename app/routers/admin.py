@@ -780,7 +780,8 @@ def _staff_accounts_ctx(request, db, **extra):
 
 @router.get("/admin/staff-accounts", response_class=HTMLResponse)
 def staff_accounts_page(request: Request, db: Session = Depends(get_db), msg: str = "", err: str = ""):
-    return templates.TemplateResponse("staff_accounts.html", _staff_accounts_ctx(request, db, msg=msg, err=err))
+    # ย้ายไปจัดการผู้ใช้: อีเมล -> /users/emails, สร้างบัญชีครู -> /users/teachers/new
+    return RedirectResponse("/users/emails", status_code=303)
 
 
 @router.post("/admin/staff-accounts/create", response_class=HTMLResponse)

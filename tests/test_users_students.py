@@ -40,3 +40,20 @@ def test_users_students_without_academic(env, monkeypatch):
             for x in s.query(Student).filter(Student.name.like("%ทดสอบไอดี")).all():
                 s.delete(x)
             s.commit()
+
+
+def test_users_emails_page(env):
+    from app.models import Person
+    with _db() as s:
+        p = Person(name="ครูทดสอบอีเมล ใหม่", active=True); s.add(p); s.commit(); pid = p.id
+    try:
+        assert "ครูทดสอบอีเมล ใหม่" in env.get("/users/emails").text
+        r = env.post("/users/emails", data={f"email_{pid}": "kru.test@example.com"}, follow_redirects=False)
+        assert r.status_code == 303
+        r = env.post("/users/emails", data={f"email_{pid}": "ผิดรูปแบบ"}, follow_redirects=False)
+        assert "err=" in r.headers["location"]
+        with _db() as s:
+            assert s.get(Person, pid).email == "kru.test@example.com"
+    finally:
+        with _db() as s:
+            s.delete(s.get(Person, pid)); s.commit()

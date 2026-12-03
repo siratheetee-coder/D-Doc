@@ -39,7 +39,7 @@
   <div class="ap2-sum">
     <span>👥 ผู้รับ <b data-ap2-n>0</b> คน  รายงานผล <b data-ap2-r>0</b> คน</span>
     {% set n_none = staff|rejectattr('has_account')|list|length %}
-    {% if n_none %}<span class="ap2-warn">⚠ {{ n_none }} คนยังไม่มีบัญชีครู <a href="/admin/staff-accounts">จัดการบัญชี</a></span>{% endif %}
+    {% if n_none %}<span class="ap2-warn">⚠ {{ n_none }} คนยังไม่มีบัญชีครู <a href="/users?tab=teacher">จัดการบัญชี</a></span>{% endif %}
   </div>
 </div>
 {% endmacro %}
