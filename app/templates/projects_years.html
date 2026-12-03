@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}จัดการปีของโครงการ{% endblock %}
+{% block content %}
+{% include "_pp_style.html" %}
+<a class="pd-back" href="/projects?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับไปโครงการ</a>
+<div class="pp-hero">
+  <img src="/static/images/home3d/calendar.png" alt="">
+  <div class="pp-ht"><div class="pp-title">จัดการปีของโครงการ</div>
+    <p>ย้ายโครงการที่ลงปีผิดไปปีที่ถูกต้อง ระบบแสดงผลกระทบให้ดูก่อนยืนยัน</p></div>
+  <div class="pp-act">
+    <form method="get" action="/projects/years"><select name="year" class="py-sel" onchange="this.form.submit()">
+      {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>{{ year_label }} {{ y }}</option>{% endfor %}</select></form>
+  </div>
+</div>
+{% if request.query_params.get('moved') %}<div class="alert">ย้าย {{ request.query_params.get('moved') }} โครงการไป{{ year_label }} {{ request.query_params.get('to') }} แล้ว <a href="/projects?year={{ request.query_params.get('to') }}">ดูปีนั้น</a></div>{% endif %}
+
+<form method="post" action="/projects/move-year" id="pyForm" data-nodraft>
+<input type="hidden" name="from_year" value="{{ fiscal_year }}">
+<div class="pj-card">
+  {% if rows %}
+  <label class="py-all"><input type="checkbox" id="pyAll"> เลือกทั้งหมด ({{ rows|length }} โครงการใน{{ year_label }} {{ fiscal_year }})</label>
+  {% for p in rows %}
+  {% set b = proj_budget(p) %}{% set s = proj_spent(p) %}
+  <label class="py-row"><input type="checkbox" name="pid" value="{{ p.id }}" data-b="{{ b }}" data-s="{{ s }}" data-n="{{ p.name }}">
+    <span class="py-nm"><b>{{ p.name }}</b><small>{{ p.responsible or '-' }}</small></span>
+    <span class="py-m">งบ {{ "{:,.2f}".format(b) }}<small>ใช้/กันงบ {{ "{:,.2f}".format(s) }}</small></span></label>
+  {% endfor %}
+  {% else %}<div class="pp-empty">ไม่มีโครงการใน{{ year_label }} {{ fiscal_year }}</div>{% endif %}
+</div>
+
+{% if rows %}
+<div class="py-dock">
+  <span>ย้ายไป</span>
+  <select name="plan_year" id="pyTo" class="py-sel">{% for y in years if y != fiscal_year %}<option value="{{ y }}">{{ year_label }} {{ y }}</option>{% endfor %}</select>
+  <span class="muted" id="pyInfo">ยังไม่ได้เลือก</span>
+  <button type="button" class="btn" id="pyGo" disabled data-no-floating-save>ดูผลก่อนย้าย</button>
+</div>
+{% endif %}
+
+<dialog id="pyDlg" class="pp-dlg">
+  <div class="pp-dh"><b>ตรวจก่อนย้าย</b><button type="button" class="pp-x" data-no-floating-save onclick="this.closest('dialog').close()" aria-label="ปิด">✕</button></div>
+  <div id="pyFx"></div>
+  <div class="pp-sact"><button type="button" class="btn gray" data-no-floating-save onclick="this.closest('dialog').close()">ยกเลิก</button>
+    <button class="btn" type="submit" form="pyForm" data-no-floating-save>ยืนยันย้าย</button></div>
+</dialog>
+</form>
+
+{% if legacy %}
+<div class="pj-card" style="padding:16px">
+  <b>โครงการที่ยังไม่ระบุปี ({{ legacy|length }})</b>
+  <p class="muted">{% for p in legacy[:8] %}{{ p.name }}{{ ', ' if not loop.last }}{% endfor %}{% if legacy|length > 8 %} และอีก {{ legacy|length - 8 }} โครงการ{% endif %}</p>
+  <form method="post" action="/projects/assign-year" class="py-leg" data-nodraft>
+    <input type="hidden" name="only_legacy" value="1">
+    <span>กำหนดปีให้ทั้งหมดเป็น</span>
+    <select name="plan_year" class="py-sel">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>{{ year_label }} {{ y }}</option>{% endfor %}</select>
+    <button class="btn" type="submit" data-no-floating-save>กำหนดปี</button>
+  </form>
+</div>
+{% endif %}
+
+<style>
+.pd-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;color:#4f46e5;font-weight:600;text-decoration:none}
+.pj-card{background:#fff;border-radius:18px;padding:6px 0;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06)}
+.py-sel{width:auto!important;border:0;border-radius:12px;padding:10px 12px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.12);font:inherit;font-weight:700}
+.py-all{display:flex;gap:8px;align-items:center;padding:12px 16px;font-weight:700;cursor:pointer}
+.py-row{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid #f1f5f9;cursor:pointer}
+.py-row:has(input:checked){background:#eef2ff}
+.py-all input,.py-row input{width:18px;height:18px;flex:none}
+.py-nm{flex:1;min-width:0;display:flex;flex-direction:column}.py-nm small,.py-m small{color:#64748b}
+.py-m{text-align:right;display:flex;flex-direction:column;white-space:nowrap}
+.py-dock{position:sticky;bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;padding-right:80px;border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(15,23,42,.14)}
+.py-dock #pyInfo{flex:1}
+.py-leg{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.py-fx{margin:0 0 10px;padding:12px 14px;border-radius:14px;background:#f8fafc}
+.py-fx li{margin:3px 0}
+@media(max-width:760px){.py-row{flex-wrap:wrap}.py-m{flex-basis:100%;text-align:left;padding-left:30px}.py-dock{padding-right:16px}.py-dock .btn{flex-basis:100%;justify-content:center}}
+</style>
+<script>
+(function(){
+  var f=document.getElementById('pyForm');if(!f)return;
+  var cs=f.querySelectorAll('input[name=pid]'),go=document.getElementById('pyGo'),info=document.getElementById('pyInfo'),to=document.getElementById('pyTo');
+  var all=document.getElementById('pyAll'),LBL='{{ year_label }}',FROM='{{ fiscal_year }}';
+  function fmt(n){return n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  function sel(){return [].filter.call(cs,function(c){return c.checked;});}
+  function upd(){var s=sel(),b=0;s.forEach(function(c){b+=+c.dataset.b;});
+    if(!go)return;go.disabled=!s.length||!to;info.textContent=s.length?('เลือก '+s.length+' โครงการ งบรวม '+fmt(b)+' บาท'):'ยังไม่ได้เลือก';}
+  cs.forEach(function(c){c.addEventListener('change',upd);});
+  if(all)all.addEventListener('change',function(){cs.forEach(function(c){c.checked=all.checked;});upd();});
+  if(go)go.addEventListener('click',function(){
+    var s=sel(),b=0,u=0;s.forEach(function(c){b+=+c.dataset.b;u+=+c.dataset.s;});
+    var y=to.value,box=document.getElementById('pyFx');
+    box.innerHTML='';
+    var p=document.createElement('div');p.className='py-fx';
+    p.innerHTML='<b>ย้าย '+s.length+' โครงการ จาก'+LBL+' '+FROM+' ไป'+LBL+' '+y+'</b><ul><li>งบ '+fmt(b)+' บาท ย้ายไปนับใน'+LBL+' '+y+'</li><li>ยอดใช้/กันงบ '+fmt(u)+' บาท และเรื่องพัสดุ บันทึกขอเบิก ที่ผูกกับโครงการ ย้ายตามไปด้วย</li><li>งบรวมของ'+LBL+' '+FROM+' จะลดลง '+fmt(b)+' บาท</li><li>เอกสารที่ออกไปแล้วไม่เปลี่ยน</li></ul>';
+    box.appendChild(p);
+    var ul=document.createElement('ul');s.slice(0,12).forEach(function(c){var li=document.createElement('li');li.textContent=c.dataset.n;ul.appendChild(li);});
+    if(s.length>12){var li=document.createElement('li');li.textContent='และอีก '+(s.length-12)+' โครงการ';ul.appendChild(li);}
+    box.appendChild(ul);
+    document.getElementById('pyDlg').showModal();
+  });
+  upd();
+})();
+</script>
+{% endblock %}

@@ -33,24 +33,46 @@
   <h2>พรีวิว เข้า {{ year_label }} {{ fiscal_year }}</h2>
   {% if rows %}
   <p class="muted" style="margin-top:0;">สร้างใหม่ {{ n_new }} โครงการ{% if n_update %} อัปเดตงบของที่ชื่อซ้ำในปีนี้ {{ n_update }} โครงการ (ไม่สร้างซ้ำ){% endif %}</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>#</th><th>ชื่อโครงการ</th><th>ฝ่าย/ผู้รับผิดชอบ</th><th class="right">งบประมาณ</th><th>สถานะ</th></tr></thead>
+  <p class="muted">แก้ชื่อ งบ หรือฝ่ายได้ในตาราง เอาติ๊กออกเพื่อข้ามแถวนั้น ชื่อที่ซ้ำกับโครงการเดิมเลือกได้ว่าจะอัปเดตงบหรือข้าม</p>
+  <div class="table-wrap"><table class="pi-t">
+    <thead><tr><th><input type="checkbox" id="piAll" checked aria-label="เลือกทั้งหมด"></th><th>ชื่อโครงการ</th><th>ฝ่าย/ผู้รับผิดชอบ</th><th class="right">งบประมาณ</th><th>สถานะ</th></tr></thead>
     <tbody>
       {% for r in rows %}
-      <tr><td>{{ loop.index }}</td><td>{{ r.name }}</td><td>{{ r.responsible or '-' }}</td>
-          <td class="right">{{ "{:,.2f}".format(r.budget) }}</td>
-          <td>{% if r.dup %}<span class="pill" style="background:#fef3c7; color:#92400e;">อัปเดตงบ</span>{% else %}<span class="pill approve">ใหม่</span>{% endif %}</td></tr>
+      <tr class="pi-r">
+        <td><input type="checkbox" class="pi-on" checked></td>
+        <td><input class="pi-n" value="{{ r.name }}"></td>
+        <td><input class="pi-d" value="{{ r.responsible or '' }}"></td>
+        <td class="right"><input class="pi-b" type="number" step="0.01" min="0" value="{{ r.budget }}"></td>
+        <td>{% if r.dup %}<select class="pi-dup"><option value="upd">อัปเดตงบเดิม</option><option value="skip">ข้าม</option></select>{% else %}<span class="pill approve">ใหม่</span>{% endif %}</td></tr>
       {% endfor %}
     </tbody>
-    <tfoot><tr style="background:#f1f5f9; font-weight:700;"><td colspan="3">รวม</td>
-        <td class="right">{{ "{:,.2f}".format(total_budget) }}</td><td></td></tr></tfoot>
+    <tfoot><tr style="background:#f1f5f9; font-weight:700;"><td colspan="3">รวมที่จะนำเข้า <span id="piN"></span></td>
+        <td class="right" id="piSum"></td><td></td></tr></tfoot>
   </table></div>
-  <form method="post" action="/projects/import/confirm" style="margin-top:14px;">
+  <form method="post" action="/projects/import/confirm" style="margin-top:14px;" id="piForm" data-nodraft>
     <input type="hidden" name="plan_year" value="{{ fiscal_year }}">
     <textarea name="payload" style="display:none;">{{ payload }}</textarea>
-    <button class="btn green" type="submit"><svg class="icon"><use href="#ic-check"/></svg> ยืนยัน ({{ n_new }} ใหม่{% if n_update %} + {{ n_update }} อัปเดต{% endif %})</button>
+    <button class="btn green" type="submit" id="piGo" data-no-floating-save><svg class="icon"><use href="#ic-check"/></svg> ยืนยันนำเข้า</button>
     <a class="btn gray" href="/projects/import">ยกเลิก / เลือกไฟล์ใหม่</a>
   </form>
+  <style>.pi-t input:not([type=checkbox]){padding:6px 8px;font-size:14px}.pi-t .pi-b{width:130px;text-align:right}.pi-t tr.off td{opacity:.45}.pi-t select{width:auto!important}.pi-t input[type=checkbox]{width:18px;height:18px}</style>
+  <script>
+  (function(){
+    var rows=document.querySelectorAll('.pi-r'),all=document.getElementById('piAll');
+    function list(){var out=[];rows.forEach(function(r){var on=r.querySelector('.pi-on').checked,d=r.querySelector('.pi-dup');
+      r.classList.toggle('off',!on||(d&&d.value==='skip'));
+      if(!on||(d&&d.value==='skip'))return;var n=r.querySelector('.pi-n').value.trim();if(!n)return;
+      out.push({name:n,budget:+r.querySelector('.pi-b').value||0,responsible:r.querySelector('.pi-d').value.trim()});});return out;}
+    function upd(){var l=list(),t=0;l.forEach(function(x){t+=x.budget;});
+      document.getElementById('piN').textContent=l.length+' โครงการ';
+      document.getElementById('piSum').textContent=t.toLocaleString('th-TH',{minimumFractionDigits:2});
+      document.getElementById('piGo').disabled=!l.length;}
+    document.querySelector('.pi-t').addEventListener('input',upd);document.querySelector('.pi-t').addEventListener('change',upd);
+    all.addEventListener('change',function(){rows.forEach(function(r){r.querySelector('.pi-on').checked=all.checked;});upd();});
+    document.getElementById('piForm').addEventListener('submit',function(){this.payload.value=JSON.stringify(list());});
+    upd();
+  })();
+  </script>
   {% else %}
   <p class="muted">ไม่พบรายการในไฟล์ - ตรวจว่ามีคอลัมน์ "ชื่อโครงการ" และมีข้อมูลอย่างน้อย 1 แถว</p>
   <a class="btn gray" href="/projects/import">เลือกไฟล์ใหม่</a>

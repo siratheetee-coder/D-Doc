@@ -67,6 +67,7 @@ PAGES = [
     ('ปพ.7 ใบรับรองผลการเรียน', '/academic/pp7', 'academic', 'ปพ7'),
     ('แผนการสอน', '/academic/lesson-plans', 'academic', 'แผน'),
     ('นิเทศภายใน', '/academic/supervision', 'academic', 'นิเทศ'),
+    ('จัดการปีของโครงการ', '/projects/years', None, 'ย้ายโครงการ ปีงบ ปีการศึกษา'),
     ('บัญชีครู', '/users?tab=teacher', 'academic', 'ไอดีครู'),
     ('สร้างบัญชีครูหลายคน', '/users/teachers/new', None, 'ไอดีครู บัญชีครู รหัสผ่าน'),
     ('ไอดีนักเรียน', '/academic/student-accounts', 'academic', 'บัญชีนักเรียน ผู้ปกครอง บัตรล็อกอิน รหัสผ่านนักเรียน เผยแพร่คะแนน'),

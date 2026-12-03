@@ -3501,6 +3501,33 @@ async def projects_next_year_save(request: Request, db: Session = Depends(get_db
     return RedirectResponse(f"/projects?year={year + 1}&copied={made}&from={year}", status_code=303)
 
 
+@router.get("/projects/years", response_class=HTMLResponse)
+def projects_years(request: Request, db: Session = Depends(get_db), year: int | None = None):
+    """จัดการปีของโครงการ: เลือกหลายโครงการ ดูผลก่อนย้ายไปปีอื่น"""
+    school = get_school(db)
+    cur = year or current_plan_year(school)
+    rows = db.query(Project).filter(Project.plan_year == cur).order_by(Project.name).all()
+    return templates.TemplateResponse("projects_years.html", {
+        "request": request, "school": school, "rows": rows, "fiscal_year": cur,
+        "year_label": plan_year_label(school, cur), "years": _plan_years(db, cur),
+        "legacy": db.query(Project).filter(Project.plan_year.is_(None)).order_by(Project.name).all(),
+    })
+
+
+@router.post("/projects/move-year")
+async def projects_move_year(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    py = _to_int(form.get("plan_year"), 0)
+    src = _to_int(form.get("from_year"), 0)
+    ids = [_to_int(x, 0) for x in form.getlist("pid")]
+    n = 0
+    if py:
+        for p in db.query(Project).filter(Project.id.in_([i for i in ids if i])).all():
+            p.plan_year = py; n += 1
+        db.commit()
+    return RedirectResponse(f"/projects/years?year={src or py}&moved={n}&to={py}", status_code=303)
+
+
 @router.get("/projects/{pid}", response_class=HTMLResponse)
 def project_detail(pid: int, request: Request, db: Session = Depends(get_db), err: str = ""):
     p = db.get(Project, pid)

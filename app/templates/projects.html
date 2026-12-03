@@ -1,25 +1,61 @@
 {% extends "base.html" %}
 {% block title %}โครงการ/แผนงบ{% endblock %}
 {% block content %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">แผนปฏิบัติการประจำปีและการบริหารงบประมาณโครงการ</div>
-    <span class="hero-title">โครงการ/แผนงบ</span>
-    <div class="hero-meta">{{ year_label }} {{ fiscal_year }} {{ rows|length }} โครงการ งบรวม {{ "{:,.0f}".format(total_budget) }} ใช้/กันงบ {{ "{:,.0f}".format(total_spent) }} บาท</div>
+{% include "_gen_style.html" %}
+{% set ns = namespace(paid=0, wait=0) %}
+{% for p in rows %}{% set m = proj_money(p) %}{% set sp = proj_spent(p) %}{% set pd = m.paid + m.before %}{% set ns.paid = ns.paid + pd %}{% set ns.wait = ns.wait + ([sp - pd, 0]|max) %}{% endfor %}
+<div class="pp-hero">
+  <img src="/static/images/home3d/f_projects.png" alt="">
+  <div class="pp-ht">
+    <div class="pp-title">โครงการ/แผนงบ</div>
+    <p>แผนปฏิบัติการและงบประมาณโครงการ {{ year_label }} {{ fiscal_year }}</p>
   </div>
-  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-    <a class="btn sm gray" href="/projects/import"><svg class="icon"><use href="#ic-download"/></svg> นำเข้าจาก Excel</a>
-    <a class="btn sm pj-start-btn" href="/projects/start?year={{ fiscal_year }}" title="สำหรับโรงเรียนที่เริ่มใช้ระบบกลางปี"><svg class="icon"><use href="#ic-edit"/></svg> ตั้งยอดตั้งต้น</a>
-    <a class="btn sm gray" href="/projects/next-year?year={{ fiscal_year }}" title="ปิดปีแผน: ยกโครงการที่ทำต่อไปปีถัดไป"><svg class="icon"><use href="#ic-arrow-right"/></svg> ยกโครงการไปปีหน้า</a>
-    <a class="btn sm" href="/projects/summary.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-file"/></svg> รายงานสรุปโครงการ (Word)</a>
-    <a class="btn sm green" href="/projects/summary.xlsx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> Excel</a>
-    <form method="get" action="/projects">
-      <select name="year" onchange="submitReplace(this.form)" style="color:var(--text);">
+  <div class="pp-act">
+    <form method="get" action="/projects" class="pj-yr">
+      <select name="year" onchange="submitReplace(this.form)" aria-label="เลือกปี">
         {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>{{ year_label }} {{ y }}</option>{% endfor %}
       </select>
     </form>
+    <button type="button" class="btn" data-no-floating-save onclick="document.getElementById('addDlg').showModal()"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มโครงการ</button>
+    <div class="pj-menu">
+      <button type="button" class="btn soft" data-no-floating-save onclick="this.parentNode.classList.toggle('open')" aria-haspopup="true">จัดการแผน <svg class="icon"><use href="#ic-arrow-right"/></svg></button>
+      <div class="pj-mlist">
+        <a href="/projects/import"><svg class="icon"><use href="#ic-upload"/></svg><span><b>นำเข้าจาก Excel</b><small>ตรวจรายการก่อนบันทึก</small></span></a>
+        <a href="/projects/start?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-edit"/></svg><span><b>ตั้งยอดตั้งต้น</b><small>เริ่มใช้ระบบกลางปี</small></span></a>
+        <a href="/projects/years?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-calendar"/></svg><span><b>จัดการปีของโครงการ</b><small>ย้ายโครงการไปปีอื่น</small></span></a>
+        <a href="/projects/next-year?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-arrow-right"/></svg><span><b>ยกโครงการไปปีหน้า</b><small>ปิดปีแผน</small></span></a>
+        <a href="/projects/summary.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg><span><b>รายงานสรุป (Word)</b></span></a>
+        <a href="/projects/summary.xlsx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg><span><b>รายงานสรุป (Excel)</b></span></a>
+      </div>
+    </div>
   </div>
 </div>
+<div class="as-sum c4">
+  <div class="as-card" style="--t:#60a5fa;--b:#2563eb;--sh:rgba(37,99,235,.3)"><i><svg class="icon"><use href="#ic-chart"/></svg></i><div><b>{{ "{:,.0f}".format(total_budget) }}</b><span>งบรวม {{ rows|length }} โครงการ</span></div></div>
+  <div class="as-card" style="--t:#4ade80;--b:#16a34a;--sh:rgba(22,163,74,.3)"><i><svg class="icon"><use href="#ic-check"/></svg></i><div><b>{{ "{:,.0f}".format(ns.paid) }}</b><span>จ่ายแล้ว</span></div></div>
+  <div class="as-card" style="--t:#fcd34d;--b:#d97706;--sh:rgba(217,119,6,.3)"><i><svg class="icon"><use href="#ic-clock"/></svg></i><div><b>{{ "{:,.0f}".format(ns.wait) }}</b><span>รอจ่าย/กันงบ</span></div></div>
+  <div class="as-card" style="--t:#a5b4fc;--b:#4f46e5;--sh:rgba(79,70,229,.3)"><i><svg class="icon"><use href="#ic-plus"/></svg></i><div><b style="{{ 'color:#dc2626' if total_budget - total_spent < 0 }}">{{ "{:,.0f}".format(total_budget - total_spent) }}</b><span>เหลือทำเรื่องใหม่</span></div></div>
+</div>
+{% include "_pp_style.html" %}
+<style>
+.pj-yr select{width:auto!important;border:0;border-radius:12px;padding:10px 12px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.1);font:inherit;font-weight:700;color:#1e1b4b}
+.pj-menu{position:relative}.pj-menu>.btn .icon{transform:rotate(90deg);transition:.15s}.pj-menu.open>.btn .icon{transform:rotate(-90deg)}
+.pj-mlist{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:270px;padding:6px;border-radius:16px;background:#fff;box-shadow:0 16px 40px rgba(15,23,42,.18)}
+.pj-menu.open .pj-mlist{display:block}
+.pj-mlist a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;color:inherit;text-decoration:none}
+.pj-mlist a:hover{background:#eef2ff}.pj-mlist .icon{color:#4f46e5;flex:none}
+.pj-mlist span{display:flex;flex-direction:column}.pj-mlist small{color:#64748b;font-size:12px}
+.pj-setup{margin:0 0 14px;border-radius:16px;background:linear-gradient(135deg,#eff6ff,#f0fdf4);box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.pj-setup>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;font-weight:700;color:#1e1b4b}
+.pj-setup>summary::-webkit-details-marker{display:none}
+.pj-sbar{flex:1;height:8px;border-radius:6px;background:#e2e8f0;overflow:hidden;max-width:360px}.pj-sbar span{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#22c55e)}
+.pj-setup>summary small{color:#4f46e5;font-weight:600}
+.pj-setup[open]>summary small::after{content:" (ย่อ)"}
+.pj-setup .fs-card{margin:0;box-shadow:none;background:transparent}
+.pj-setup .fs-hide{display:none}
+@media(max-width:760px){.pj-yr{flex-basis:100%}.pj-yr select{width:100%!important}.pj-menu{flex:1 1 45%}.pj-menu>.btn{width:100%;justify-content:center}.pj-mlist{left:0;right:auto;min-width:0;width:calc(100vw - 40px)}}
+</style>
+<script>document.addEventListener('click',function(e){var m=document.querySelector('.pj-menu.open');if(m&&!m.contains(e.target))m.classList.remove('open');});</script>
 <div class="pj-find" id="pjFindBox">
   <svg class="icon"><use href="#ic-search"/></svg>
   <input id="pjFind" type="search" autocomplete="off" placeholder="ค้นหาโครงการ พิมพ์ชื่อโครงการหรือฝ่าย" aria-label="ค้นหาโครงการ">
@@ -88,7 +124,9 @@
    ไม่มีสิทธิ์ = ชุดสั้นเรื่องโครงการล้วน (ชุดเต็มพาไปหน้าที่เข้าไม่ได้) #}
 {% if can_finance %}{% set setup_key = 'fin' %}{% set setup_title = 'เริ่มต้นงานการเงินและโครงการ' %}
 {% else %}{% set setup_key = 'proj' %}{% set setup_title = 'เริ่มต้นวางแผนโครงการ' %}{% endif %}
+{% if not setup.complete %}<details class="pj-setup"><summary>เริ่มต้นใช้งาน {{ setup.done }}/{{ setup.total }} ขั้น <span class="pj-sbar"><span style="width:{{ (setup.done / setup.total * 100)|round(0) }}%"></span></span><small>ดูขั้นตอน</small></summary>
 {% include '_setup_checklist.html' %}
+</details>{% endif %}
 {% if suggest_next %}
 <div class="card" style="background:#fff7ed;">
   <b>{{ 'สิ้น' if suggest_next == 'ended' else 'ใกล้สิ้น' }}{{ year_label }} {{ fiscal_year }} แล้ว</b>
@@ -141,76 +179,81 @@
 {% endif %}
 {% if request.query_params.get('added') or request.query_params.get('updated') %}<div class="alert">✔ นำเข้าโครงการแล้ว: สร้างใหม่ {{ request.query_params.get('added', 0) }} รายการ{% if request.query_params.get('updated') and request.query_params.get('updated')!='0' %} อัปเดตงบ {{ request.query_params.get('updated') }} รายการ{% endif %}</div>{% endif %}
 
-<div data-addbox class="card" id="add-project">
-  <h2><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มโครงการ ({{ year_label }} {{ fiscal_year }})</h2>
-  <p class="muted" style="margin-top:0;">สามารถเพิ่มหรือแก้ไขโครงการได้ระหว่างปีงบประมาณ (เช่น เมื่อมีแผนปฏิบัติการประจำปีการศึกษาใหม่)</p>
-  <form method="post" action="/projects">
-    <div class="row">
-      <div style="flex:2;"><label>ชื่อโครงการ *</label><input name="name" required placeholder="เช่น โครงการวันสำคัญทางวิชาการ"></div>
-      <div><label>งบที่ตั้งไว้ (บาท)</label><input name="budget" type="number" step="0.01" min="0" value="0"></div>
-      <div style="flex:1.5;"><label>ฝ่าย/ผู้รับผิดชอบ</label>
-        <select name="responsible">
-          <option value="">- เลือกฝ่าย -</option>
-          {% for d in departments %}<option value="{{ d.name }}">{{ d.name }}</option>{% endfor %}
-        </select>
-      </div>
-      <div><label>ปี ({{ year_label }})</label>
-        <select name="plan_year">
-          {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>{{ y }}</option>{% endfor %}
-        </select>
-      </div>
-    </div>
-    <p class="muted" style="margin:6px 0 0; font-size:12px;">ยังไม่มีฝ่ายให้เลือก? เพิ่มได้ที่ <a href="/masters">ข้อมูลหลัก › ฝ่าย</a></p>
-    <br><button class="btn sm" type="submit"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มโครงการ</button>
+<dialog id="addDlg" class="pp-dlg">
+  <div class="pp-dh"><b>เพิ่มโครงการ ({{ year_label }} {{ fiscal_year }})</b><button type="button" class="pp-x" data-no-floating-save onclick="this.closest('dialog').close()" aria-label="ปิด">✕</button></div>
+  <form method="post" action="/projects" class="pp-grid">
+    <div class="w2"><label>ชื่อโครงการ</label><input name="name" required placeholder="เช่น โครงการวันสำคัญทางวิชาการ"></div>
+    <div><label>งบที่ตั้งไว้ (บาท)</label><input name="budget" type="number" step="0.01" min="0" value="0"></div>
+    <div><label>ปี ({{ year_label }})</label>
+      <select name="plan_year">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>{{ y }}</option>{% endfor %}</select></div>
+    <div class="w2"><label>ฝ่าย/ผู้รับผิดชอบ</label>
+      <select name="responsible"><option value="">- เลือกฝ่าย -</option>{% for d in departments %}<option value="{{ d.name }}">{{ d.name }}</option>{% endfor %}</select>
+      <small class="muted">ยังไม่มีฝ่ายให้เลือก เพิ่มได้ที่ <a href="/masters?tab=dept">บุคลากร/ฝ่าย</a></small></div>
+    <div class="w2">{% include '_budget_help.html' %}</div>
+    <div class="w2 pp-sact"><span></span><button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มโครงการ</button></div>
   </form>
-  {% include '_budget_help.html' %}
-</div>
+</dialog>
 
-<div class="card" id="project-list">
-  <h2>โครงการ {{ year_label }} {{ fiscal_year }}</h2>
+<script>(function(){function o(){if(location.hash==='#add-project'){var d=document.getElementById('addDlg');if(d&&!d.open)d.showModal();}}
+document.addEventListener('click',function(e){var a=e.target.closest('a[href="#add-project"]');if(a){e.preventDefault();document.getElementById('addDlg').showModal();}});
+window.addEventListener('DOMContentLoaded',o);window.addEventListener('hashchange',o);})();</script>
+<div class="pj-card" id="project-list">
   {% if rows %}
-  <div class="table-wrap"><table>
-    <thead><tr><th>โครงการ</th><th>ฝ่าย/ผู้รับผิดชอบ</th><th class="right">งบปัจจุบัน</th>
-        <th class="right">ใช้/กันงบ</th><th class="right">งบเหลือทำเรื่องใหม่</th><th></th></tr></thead>
+  <div class="table-wrap"><table class="pj-t">
+    <thead><tr><th>โครงการ</th><th>ฝ่าย/ผู้รับผิดชอบ</th><th class="right">งบ</th>
+        <th class="right">จ่ายแล้ว</th><th class="right">รอจ่าย/กันงบ</th><th class="right">เหลือทำเรื่องใหม่</th></tr></thead>
     <tbody>
       {% for p in rows %}
       {% set money = proj_money(p) %}{% set b = proj_budget(p) %}{% set s = proj_spent(p) %}{% set r = b - s %}
+      {% set pd = money.paid + money.before %}{% set wt = [s - pd, 0]|max %}
       <tr id="proj-{{ p.id }}" data-q="{{ p.name }} {{ p.responsible or '' }}">
         <td><a href="/projects/{{ p.id }}"><b>{{ p.name }}</b></a>{% if not p.active %} <span class="pill">ปิด</span>{% endif %}
-            {% if p.revisions %}<br><span class="muted" style="font-size:12px;">ปรับงบ {{ p.revisions|length }} ครั้ง</span>{% endif %}</td>
+          {% if p.revisions %}<span class="muted pj-sm">ปรับงบ {{ p.revisions|length }} ครั้ง</span>{% endif %}
+          <div class="pj-bar" title="จ่ายแล้ว {{ '{:,.2f}'.format(pd) }} รอจ่าย {{ '{:,.2f}'.format(wt) }}">{% if b > 0 %}<span class="pd" style="width:{{ [pd / b * 100, 100]|min }}%"></span><span class="wt" style="width:{{ [wt / b * 100, 100 - [pd / b * 100, 100]|min]|min }}%"></span>{% endif %}</div></td>
         <td>
-          <select onchange="setResp({{ p.id }}, this)" style="width:auto; padding:4px 6px; font-size:13px;">
+          <select class="pj-resp" onchange="setResp({{ p.id }}, this)">
             <option value="" {{ 'selected' if not p.responsible }}>- เลือกฝ่าย -</option>
             {% for d in departments %}<option value="{{ d.name }}" {{ 'selected' if d.name==p.responsible }}>{{ d.name }}</option>{% endfor %}
             {% if p.responsible and p.responsible not in departments|map(attribute='name')|list %}<option value="{{ p.responsible }}" selected>{{ p.responsible }}</option>{% endif %}
           </select>
         </td>
         <td class="right">{{ "{:,.2f}".format(b) }}</td>
-        <td class="right" style="color:#dc2626;">{{ "{:,.2f}".format(s) }}<small style="display:block">จ่ายจริง {{ '{:,.2f}'.format(money.paid) }}<br>รอจ่าย {{ '{:,.2f}'.format(money.waiting) }}<br>ก่อนเริ่มระบบ {{ '{:,.2f}'.format(money.before) }}</small></td>
+        <td class="right pj-pd">{{ "{:,.2f}".format(pd) }}{% if money.before %}<small>ก่อนเริ่มระบบ {{ '{:,.2f}'.format(money.before) }}</small>{% endif %}</td>
+        <td class="right pj-wt">{{ "{:,.2f}".format(wt) }}</td>
         <td class="right"><b style="color:{{ '#dc2626' if r < 0 else '#16a34a' }};">{{ "{:,.2f}".format(r) }}</b></td>
-        <td class="right" style="white-space:nowrap;">
-          <form method="post" action="/projects/{{ p.id }}/set-year" style="display:inline;" data-stay>
-            <input type="hidden" name="back" value="/projects?year={{ fiscal_year }}">
-            <select name="plan_year" onchange="this.form.submit()" title="ย้ายไปปีอื่น" style="width:auto; padding:4px 6px; font-size:13px;">
-              {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==p.plan_year }}>ปี {{ y }}</option>{% endfor %}
-            </select>
-          </form>
-          <a class="btn sm gray" href="/projects/{{ p.id }}"><svg class="icon"><use href="#ic-clipboard"/></svg> รายละเอียด</a>
-        </td>
       </tr>
       {% endfor %}
     </tbody>
     <tfoot>
-      <tr style="background:#f1f5f9; font-weight:700;">
-        <td>รวม</td><td></td>
+      <tr><td>รวม</td><td></td>
         <td class="right">{{ "{:,.2f}".format(total_budget) }}</td>
-        <td class="right">{{ "{:,.2f}".format(total_spent) }}</td>
-        <td class="right">{{ "{:,.2f}".format(total_budget - total_spent) }}</td><td></td>
-      </tr>
+        <td class="right">{{ "{:,.2f}".format(ns.paid) }}</td>
+        <td class="right">{{ "{:,.2f}".format(ns.wait) }}</td>
+        <td class="right">{{ "{:,.2f}".format(total_budget - total_spent) }}</td></tr>
     </tfoot>
   </table></div>
-  {% else %}<p class="muted">ยังไม่มีโครงการในปีนี้ - เพิ่มด้านบน</p>{% endif %}
+  {% else %}<div class="pp-empty">ยังไม่มีโครงการในปีนี้ กด "เพิ่มโครงการ" หรือนำเข้าจาก Excel ในเมนูจัดการแผน</div>{% endif %}
 </div>
+<style>
+.pj-card{background:#fff;border-radius:18px;padding:6px 8px;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06)}
+.pj-t th{white-space:nowrap}.pj-t td{vertical-align:top}
+.pj-t tfoot td{background:#f1f5f9;font-weight:700}
+.pj-sm{display:block;font-size:12px}
+.pj-bar{display:flex;height:6px;border-radius:4px;background:#e2e8f0;overflow:hidden;margin-top:6px;max-width:260px}
+.pj-bar .pd{background:#16a34a}.pj-bar .wt{background:#f59e0b}
+.pj-pd{color:#15803d}.pj-wt{color:#b45309}.pj-pd small{display:block;color:#64748b;font-size:11.5px}
+.pj-resp{width:auto!important;max-width:220px;padding:4px 6px;font-size:13px}
+@media(max-width:760px){
+  .pj-t thead{display:none}.pj-t,.pj-t tbody,.pj-t tr,.pj-t td{display:block;width:100%}
+  .pj-t tr{display:grid!important;grid-template-columns:1fr 1fr;gap:2px 10px;padding:12px 8px;border-bottom:1px solid #f1f5f9}.pj-t td:nth-child(-n+2){grid-column:1/-1}.pj-t tfoot td{background:transparent}
+  .pj-t td{border:0;padding:3px 0;text-align:left!important}
+  .pj-t td:nth-child(3)::before{content:"งบ ";color:#64748b}
+  .pj-t td:nth-child(4)::before{content:"จ่ายแล้ว ";color:#64748b}
+  .pj-t td:nth-child(5)::before{content:"รอจ่าย ";color:#64748b}
+  .pj-t td:nth-child(6)::before{content:"เหลือ ";color:#64748b}
+  .pj-t tfoot td:empty{display:none}.pj-t tfoot td:first-child{font-size:16px}
+}
+</style>
 
 {% if legacy %}
 <div class="card hl warn">
