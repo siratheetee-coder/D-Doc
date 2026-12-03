@@ -18,7 +18,7 @@
     {% if staff|length < max_users %}
     <button type="button" class="btn" data-no-floating-save onclick="document.getElementById('addDlg').showModal()"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มเจ้าหน้าที่</button>
     {% endif %}
-    <a class="btn soft" href="/users/teachers/new"><svg class="icon"><use href="#ic-users"/></svg> สร้างบัญชีครู</a>
+    <a class="btn" href="/users/teachers/new"><svg class="icon"><use href="#ic-users"/></svg> สร้างบัญชีครู</a>
   </div>
 </div>
 {% if msg %}<div class="alert">{{ msg }}</div>{% endif %}
