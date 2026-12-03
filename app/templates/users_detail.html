@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}บัญชี {{ u.username }}{% endblock %}
+{% block content %}
+{% set tid = request.session.get('tid') %}
+{% set kind = 'owner' if u.is_owner else ('teacher' if u.person_id else 'staff') %}
+<a class="pd-back" href="/users{{ '?tab=teacher' if kind == 'teacher' else '' }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับไปจัดการผู้ใช้</a>
+<div class="pd-hero">
+  <span class="pd-av {{ 'tc' if kind == 'teacher' }}">{{ (u.display_name or (person.name if person else '') or u.username)|replace('นางสาว','')|replace('นาย','')|replace('นาง','')|trim|first|upper }}</span>
+  <div class="pd-ht">
+    <div class="pd-title">{{ u.username }}</div>
+    <p>{{ (person.name if person else '') or u.display_name or '-' }}</p>
+    <div class="pd-badges">
+      {% if kind == 'owner' %}<span class="pd-b ok">ไอดีหลัก</span>{% elif kind == 'teacher' %}<span class="pd-b tc">บัญชีครู</span>{% else %}<span class="pd-b mu">บัญชีเจ้าหน้าที่</span>{% endif %}
+      {% if u.is_director %}<span class="pd-b no">ผู้อนุมัติ</span>{% endif %}
+      {% if u.totp %}<span class="pd-b mu">ยืนยัน 2 ชั้น</span>{% endif %}
+      <span class="pd-b {{ 'ok' if u.active else 'off' }}">{{ 'ใช้งานอยู่' if u.active else 'ปิดใช้งาน' }}</span>
+    </div>
+  </div>
+</div>
+{% if msg %}<div class="alert">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
+
+<div class="ud-grid">
+<section class="pd-card">
+  <div class="ap-h">สิทธิ์ใช้งาน</div>
+  {% if kind == 'owner' %}
+  <p class="muted">ไอดีหลักเข้าได้ทุกงาน และจัดการผู้ใช้ได้</p>
+  {% elif kind == 'teacher' %}
+  <p class="muted">บัญชีครูเข้าได้เฉพาะงานของครู เช่น วิชาการ แผนการสอน ใบลา และทำได้เฉพาะวิชา/ห้องที่ตัวเองสอนหรือเป็นครูประจำชั้น</p>
+  {% if person %}<a class="btn soft" href="/masters/person/{{ person.id }}"><svg class="icon"><use href="#ic-users"/></svg> ดูข้อมูลบุคลากร</a>{% endif %}
+  {% else %}
+  <form method="post" action="/users/{{ u.id }}/modules" data-nodraft>
+    <div class="ux-mods">{% for k in module_keys %}{% if can_use(tid, k) %}<label><input type="checkbox" name="modules" value="{{ k }}" {{ 'checked' if k in u.modules.split(',') }}> {{ module_labels[k] }}</label>{% endif %}{% endfor %}</div>
+    <p class="muted" style="font-size:13px">ไม่ติ๊กเลย = ยังเข้างานไหนไม่ได้</p>
+    <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึกสิทธิ์</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="pd-card">
+  <div class="ap-h">บทบาทผู้อนุมัติ</div>
+  <p class="muted">ผู้อนุมัติ (ผอ./รองผอ.) ลงนามขั้นสุดท้ายในแผนการสอน ใบลา ไปราชการ และเรื่องที่ส่งให้ ผอ. ระบบแปะลายเซ็นให้อัตโนมัติ</p>
+  <p>ตอนนี้: <b>{{ 'เป็นผู้อนุมัติ' if u.is_director else 'ไม่ได้เป็นผู้อนุมัติ' }}</b></p>
+  <button type="button" class="btn {{ 'gray' if u.is_director else '' }}" data-no-floating-save onclick="document.getElementById('dirDlg').showModal()">{{ 'ยกเลิกบทบาทผู้อนุมัติ' if u.is_director else 'ตั้งเป็นผู้อนุมัติ' }}</button>
+</section>
+
+{% if kind != 'owner' %}
+<section class="pd-card">
+  <div class="ap-h">ตั้งรหัสผ่านใหม่</div>
+  <p class="muted">ใช้เมื่อเจ้าของบัญชีลืมรหัส ตั้งแล้วแจ้งรหัสใหม่ให้เจ้าตัวโดยตรง</p>
+  <form method="post" action="/users/{{ u.id }}/reset" data-nodraft data-user="{{ u.username }}" onsubmit="return confirm('ตั้งรหัสผ่านใหม่ให้ {{ u.username }}? รหัสเดิมจะใช้ไม่ได้ทันที')">
+    {% set pw_name = 'new_password' %}{% include "_pw_field.html" %}
+    <div style="margin-top:10px"><button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-lock"/></svg> ตั้งรหัสผ่านใหม่</button></div>
+  </form>
+</section>
+{% endif %}
+
+{% if u.totp %}
+<section class="pd-card">
+  <div class="ap-h">ยืนยันตัวตน 2 ชั้น</div>
+  <p class="muted">ปลดล็อกเมื่อเจ้าตัวทำมือถือหายและรหัสสำรองหมด หลังปลดเขาต้องตั้งค่าใหม่เอง</p>
+  <form method="post" action="/users/{{ u.id }}/2fa-reset" data-nodraft onsubmit="return confirm('ปลดล็อกยืนยัน 2 ชั้นของ {{ u.username }}? บัญชีจะเข้าด้วยรหัสผ่านอย่างเดียวจนกว่าเจ้าตัวตั้งค่าใหม่')">
+    <button class="btn gray" type="submit" data-no-floating-save>ปลดล็อกยืนยัน 2 ชั้น</button>
+  </form>
+</section>
+{% endif %}
+</div>
+
+{% if kind != 'owner' and not is_me %}
+<section class="pd-card ud-danger">
+  <div class="ap-h">พื้นที่อันตราย</div>
+  <div class="ud-drow">
+    <div><b>{{ 'ปิดใช้งานบัญชี' if u.active else 'เปิดใช้งานบัญชีอีกครั้ง' }}</b><br><span>{{ 'เข้าระบบไม่ได้จนกว่าจะเปิดอีกครั้ง ข้อมูลที่เคยทำยังอยู่ครบ' if u.active else 'กลับมาเข้าระบบด้วยรหัสเดิมได้' }}</span></div>
+    <form method="post" action="/users/{{ u.id }}/toggle" data-nodraft {% if u.active %}onsubmit="return confirm('ปิดใช้งานบัญชี {{ u.username }}?')"{% endif %}><button class="btn {{ 'red' if u.active else '' }}" type="submit" data-no-floating-save>{{ 'ปิดใช้งาน' if u.active else 'เปิดใช้งาน' }}</button></form>
+  </div>
+  <div class="ud-drow">
+    <div><b>ลบบัญชี</b><br><span>ลบถาวร กู้คืนไม่ได้ ถ้าแค่ไม่ใช้แล้วแนะนำปิดใช้งานแทน</span></div>
+    <form method="post" action="/users/{{ u.id }}/delete" data-nodraft onsubmit="return confirm('ลบบัญชี {{ u.username }} ถาวร? กู้คืนไม่ได้')"><button class="btn red" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-trash"/></svg> ลบบัญชี</button></form>
+  </div>
+</section>
+{% endif %}
+
+<dialog id="dirDlg" class="pp-dlg">
+  <div class="pp-dh"><b>{{ 'ยกเลิกบทบาทผู้อนุมัติ' if u.is_director else 'ตั้งเป็นผู้อนุมัติ' }}</b><button type="button" class="pp-x" data-no-floating-save onclick="this.closest('dialog').close()" aria-label="ปิด">✕</button></div>
+  {% if u.is_director %}
+  <p><b>{{ u.username }}</b> จะไม่เห็นกล่องรออนุมัติอีก และเรื่องที่ส่งมาใหม่จะไม่แจ้งบัญชีนี้</p>
+  {% else %}
+  <p>เมื่อตั้งแล้ว <b>{{ u.username }}</b> จะ</p>
+  <ul>
+    <li>เห็นกล่องรออนุมัติ และลงนามแผนการสอน ใบลา ไปราชการ ได้</li>
+    <li>ได้รับแจ้งเตือนเมื่อมีเรื่องรอลงนาม</li>
+    <li>ระบบแปะลายเซ็นของคนนี้ในเอกสารที่อนุมัติ</li>
+  </ul>
+  {% if not person or not person.signature %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> บัญชีนี้ยังไม่ได้ผูกกับบุคลากรที่มีลายเซ็น เอกสารที่อนุมัติจะยังไม่มีลายเซ็น</div>{% endif %}
+  {% endif %}
+  <form method="post" action="/users/{{ u.id }}/director" class="pp-sact" data-nodraft>
+    <button type="button" class="btn gray" data-no-floating-save onclick="this.closest('dialog').close()">ยกเลิก</button>
+    <button class="btn" type="submit" data-no-floating-save>ยืนยัน</button>
+  </form>
+</dialog>
+
+{% include "_pp_style.html" %}
+<style>
+.btn.soft{background:#fff;color:#3730a3;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.pd-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;color:#4f46e5;font-weight:600;text-decoration:none}
+.pd-hero{display:flex;align-items:center;gap:16px;padding:18px 20px;margin-bottom:14px;border-radius:20px;background:linear-gradient(135deg,#eef2ff,#f5f3ff 60%,#ecfeff)}
+.pd-av{flex:none;width:68px;height:68px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#fff;background:linear-gradient(145deg,#818cf8,#4f46e5);box-shadow:0 8px 20px rgba(79,70,229,.3)}
+.pd-av.tc{background:linear-gradient(145deg,#c4b5fd,#7c3aed)}
+.pd-ht{flex:1;min-width:0}.pd-title{font-size:24px;font-weight:800;color:#1e1b4b;word-break:break-all}.pd-ht p{margin:2px 0 8px;color:#64748b}
+.pd-badges{display:flex;gap:6px;flex-wrap:wrap}
+.pd-b{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.pd-b.ok{background:#dcfce7;color:#15803d}.pd-b.no{background:#fef3c7;color:#b45309}.pd-b.off{background:#fee2e2;color:#b91c1c}
+.pd-b.tc{background:#ede9fe;color:#6d28d9}.pd-b.mu{background:#eef2ff;color:#4338ca}
+.ud-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.pd-card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06)}
+.ap-h{font-size:17px;font-weight:800;color:#1e1b4b;margin-bottom:4px}
+.ux-mods{display:flex;flex-wrap:wrap;gap:8px}
+.ux-mods label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:8px 12px;border-radius:12px;background:#f1f5f9;font-weight:600;cursor:pointer}
+.ux-mods input{width:16px;height:16px}
+.ux-mods label:has(input:checked){background:#e0e7ff;color:#3730a3}
+.ud-danger{background:linear-gradient(135deg,#fff1f2,#fff)}
+.ud-danger .ap-h{color:#9f1239}
+.ud-drow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #ffe4e6}
+.ud-drow:first-of-type{border-top:0}.ud-drow span{font-size:13.5px;color:#64748b}.ud-drow form{margin:0}
+@media(max-width:760px){.ud-grid{grid-template-columns:1fr}.pd-hero{padding:14px}.pd-av{width:52px;height:52px;font-size:24px}.pd-title{font-size:20px}
+  .ud-drow{flex-direction:column;align-items:stretch}.ud-drow .btn{width:100%;justify-content:center}}
+</style>
+{% endblock %}

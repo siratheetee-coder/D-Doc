@@ -28,7 +28,7 @@ def _is_owner(request: Request) -> bool:
 
 
 @router.get("/users", response_class=HTMLResponse)
-def users_page(request: Request, msg: str = "", err: str = ""):
+def users_page(request: Request, db=Depends(get_db), msg: str = "", err: str = "", tab: str = "all"):
     if not _is_owner(request):
         return RedirectResponse("/", status_code=303)
     # เปิดหน้าจัดการผู้ใช้ = ผ่านการต้อนรับแล้ว (ไม่ต้องเด้งการ์ดต้อนรับอีก)
@@ -36,16 +36,28 @@ def users_page(request: Request, msg: str = "", err: str = ""):
     if uid and not request.session.get("welcomed"):
         mark_welcomed(uid); sync_seen_modules(uid); request.session["welcomed"] = True
     tid = request.session.get("tid")
+    from app.accounts import get_teacher_code
+    from app.models import Person
+    users = list_tenant_users(tid)
+    linked = {u["person_id"] for u in users if u["person_id"]}
+    names = {p.id: p.name for p in db.query(Person).all()}
+    for u in users:
+        u["person_name"] = names.get(u["person_id"], "") if u["person_id"] else ""
+    no_acc = [p for p in db.query(Person).filter_by(active=True).order_by(Person.name).all()
+              if p.id not in linked]
+    code, custom = get_teacher_code(tid)
     return templates.TemplateResponse("users.html", {
-        "request": request, "users": list_tenant_users(tid),
+        "request": request, "users": users, "tab": tab, "n_no_acc": len(no_acc),
         "max_users": tenant_max_users(tid), "msg": msg, "err": err,
+        "school_code": code, "code_is_custom": custom,
     })
 
 
-def _back(msg: str = "", err: str = ""):
+def _back(msg: str = "", err: str = "", uid: int | None = None):
     from urllib.parse import urlencode
     q = urlencode({k: v for k, v in (("msg", msg), ("err", err)) if v})
-    return RedirectResponse("/users" + ("?" + q if q else ""), status_code=303)
+    base = f"/users/{uid}" if uid else "/users"
+    return RedirectResponse(base + ("?" + q if q else ""), status_code=303)
 
 
 def _uname(request, uid) -> str:
@@ -67,7 +79,7 @@ def users_add(request: Request, username: str = Form(""), password: str = Form("
     r = add_tenant_user(request.session.get("tid"), username, password,
                         ",".join(modules), display_name)
     if r.get("error"):
-        return _back(err=r["error"])
+        return _back(err=r["error"], uid=None)
     audit("user.add", request=request, target=username.strip(),
           detail="สิทธิ์งาน: " + (",".join(modules) or "(ยังไม่กำหนด)"))
     return _back(msg="เพิ่มผู้ใช้แล้ว")
@@ -80,10 +92,10 @@ def users_modules(request: Request, uid: int, modules: list[str] = Form(default=
     who = _uname(request, uid)
     r = set_user_modules(request.session.get("tid"), uid, ",".join(modules))
     if r.get("error"):
-        return _back(err=r["error"])
+        return _back(err=r["error"], uid=uid)
     audit("user.modules", request=request, target=who,
           detail="สิทธิ์งานใหม่: " + (",".join(modules) or "(ไม่มี)"))
-    return _back(msg="บันทึกสิทธิ์งานแล้ว")
+    return _back(msg="บันทึกสิทธิ์งานแล้ว", uid=uid)
 
 
 @router.post("/users/{uid}/reset")
@@ -93,9 +105,9 @@ def users_reset(request: Request, uid: int, new_password: str = Form("")):
     who = _uname(request, uid)
     r = reset_user_password(request.session.get("tid"), uid, new_password)
     if r.get("error"):
-        return _back(err=r["error"])
+        return _back(err=r["error"], uid=uid)
     audit("user.reset_password", request=request, target=who)   # ไม่บันทึกรหัสผ่าน
-    return _back(msg="ตั้งรหัสผ่านใหม่แล้ว")
+    return _back(msg="ตั้งรหัสผ่านใหม่แล้ว", uid=uid)
 
 
 @router.post("/users/{uid}/toggle")
@@ -105,10 +117,10 @@ def users_toggle(request: Request, uid: int):
     who = _uname(request, uid)
     r = toggle_user_active(request.session.get("tid"), uid)
     if r.get("error"):
-        return _back(err=r["error"])
+        return _back(err=r["error"], uid=uid)
     audit("user.active", request=request, target=who,
           detail="เปิดใช้งาน" if r.get("active") else "ปิดใช้งาน")
-    return _back(msg="เปิดใช้งานผู้ใช้แล้ว" if r.get("active") else "ปิดใช้งานผู้ใช้แล้ว")
+    return _back(msg="เปิดใช้งานผู้ใช้แล้ว" if r.get("active") else "ปิดใช้งานผู้ใช้แล้ว", uid=uid)
 
 
 @router.post("/users/{uid}/director")
@@ -118,10 +130,10 @@ def users_director(request: Request, uid: int):
     who = _uname(request, uid)
     r = toggle_user_director(request.session.get("tid"), uid)
     if r.get("error"):
-        return _back(err=r["error"])
+        return _back(err=r["error"], uid=uid)
     audit("user.director", request=request, target=who,
           detail="ตั้งเป็น ผอ./รองผอ." if r.get("is_director") else "ยกเลิกสิทธิ์ ผอ.")
-    return _back(msg="ตั้งเป็น ผอ./รองผอ. แล้ว" if r.get("is_director") else "ยกเลิกสิทธิ์ ผอ. แล้ว")
+    return _back(msg="ตั้งเป็น ผอ./รองผอ. แล้ว" if r.get("is_director") else "ยกเลิกสิทธิ์ ผอ. แล้ว", uid=uid)
 
 
 @router.post("/users/{uid}/delete")
@@ -156,10 +168,77 @@ def users_2fa_reset(request: Request, uid: int):
     who = _uname(request, uid)
     r = totp_reset_for(uid, tenant_id=request.session.get("tid"))
     if r.get("error"):
-        return _back(err=r["error"])
+        return _back(err=r["error"], uid=uid)
     audit("2fa.reset", request=request, target=who,
           detail="ปลดล็อกให้ตั้งค่าใหม่ได้ (เจ้าตัวควรเปิดใช้ใหม่ทันที)")
-    return _back(msg=f"ปลดล็อกยืนยัน 2 ชั้นของ {who} แล้ว")
+    return _back(msg=f"ปลดล็อกยืนยัน 2 ชั้นของ {who} แล้ว", uid=uid)
+
+
+# ---------------- หน้าจัดการรายบัญชี + สร้างบัญชีครูหลายคน ----------------
+@router.get("/users/teachers/new", response_class=HTMLResponse)
+def teachers_new(request: Request, db=Depends(get_db), pid: int = 0):
+    if not _is_owner(request):
+        return RedirectResponse("/", status_code=303)
+    from app.accounts import list_teacher_accounts, get_teacher_code
+    from app.models import Person
+    tid = request.session.get("tid")
+    linked = {a["person_id"] for a in list_teacher_accounts(tid)}
+    persons = [p for p in db.query(Person).filter_by(active=True).order_by(Person.name).all()
+               if p.id not in linked]
+    code, custom = get_teacher_code(tid)
+    return templates.TemplateResponse("users_teachers_new.html", {
+        "request": request, "persons": persons, "pre": pid, "school_code": code,
+        "code_is_custom": custom, "results": None})
+
+
+@router.post("/users/teachers/new", response_class=HTMLResponse)
+async def teachers_new_post(request: Request, db=Depends(get_db)):
+    if not _is_owner(request):
+        return RedirectResponse("/", status_code=303)
+    from app.accounts import add_teacher_account, get_teacher_code
+    from app.models import Person
+    tid = request.session.get("tid")
+    form = await request.form()
+    results = []
+    for pid in form.getlist("pid"):
+        try:
+            p = db.get(Person, int(pid))
+        except (TypeError, ValueError):
+            p = None
+        if not p:
+            continue
+        user = (form.get(f"u_{p.id}") or "").strip()
+        pw = form.get(f"p_{p.id}") or ""
+        r = add_teacher_account(tid, p.id, user, pw, display_name=p.name)
+        if r.get("error"):
+            results.append({"name": p.name, "pid": p.id, "error": r["error"], "username": user})
+        else:
+            audit("teacher.add", request=request, target=r.get("username", user),
+                  detail=f"ผูกกับบุคลากร: {p.name}")
+            results.append({"name": p.name, "pid": p.id, "username": r.get("username", user),
+                            "password": pw, "position": p.position or ""})
+    code, custom = get_teacher_code(tid)
+    # แสดงรหัสผ่านครั้งเดียวในหน้านี้ (ไม่ส่งผ่าน URL/session)
+    return templates.TemplateResponse("users_teachers_new.html", {
+        "request": request, "persons": [], "pre": 0, "school_code": code,
+        "code_is_custom": custom, "results": results})
+
+
+@router.get("/users/{uid}", response_class=HTMLResponse)
+def user_detail(request: Request, uid: int, db=Depends(get_db), msg: str = "", err: str = ""):
+    if not _is_owner(request):
+        return RedirectResponse("/", status_code=303)
+    tid = request.session.get("tid")
+    u = next((x for x in list_tenant_users(tid) if x["id"] == uid), None)
+    if not u:
+        return _back(err="ไม่พบผู้ใช้")
+    person = None
+    if u["person_id"]:
+        from app.models import Person
+        person = db.get(Person, u["person_id"])
+    return templates.TemplateResponse("users_detail.html", {
+        "request": request, "u": u, "person": person, "msg": msg, "err": err,
+        "is_me": uid == request.session.get("uid")})
 
 
 @router.get("/audit", response_class=HTMLResponse)

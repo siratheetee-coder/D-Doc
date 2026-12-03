@@ -23,8 +23,9 @@ def test_owner_home_keeps_real_counts_progress_and_ten_menus(env):
  assert 'class="seg-btn on" href="/academic?year=2569&term=2"' in res.text
  assert 'id="ah-year" name="year"' in res.text
  assert 'href="/guide#video-academic"' in res.text
- for route in ['classes','subjects','calendar','grades','eval','pp7','timetable','lesson-plans','supervision','teacher-accounts']:
+ for route in ['classes','subjects','calendar','grades','eval','pp7','timetable','lesson-plans','supervision']:
   assert any(h.split('?')[0]=='/academic/'+route for h in links)
+ assert '/users?tab=teacher' in links  # บัญชีครูย้ายไปรวมที่จัดการผู้ใช้
  assert 'id="setup-acad"' in res.text
  Path(os.environ['ACADEMIC_HOME_CAPTURE'],'owner.html').write_text(res.text,encoding='utf-8')
 

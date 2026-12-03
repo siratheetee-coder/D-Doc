@@ -344,12 +344,13 @@ def teacher_accounts_page(request: Request, db: Session = Depends(get_db),
                           msg: str = "", err: str = ""):
     if not request.session.get("owner"):
         return RedirectResponse("/academic", status_code=303)
-    return templates.TemplateResponse(
-        "academic_teachers.html", _teacher_accounts_ctx(request, db, msg=msg, err=err))
+    # รวมเข้าหน้าจัดการผู้ใช้แล้ว (แท็บครู)
+    return RedirectResponse("/users?tab=teacher", status_code=303)
 
 
 @router.post("/academic/teacher-accounts/code")
 def teacher_code_set(request: Request, code: str = Form("")):
+    from urllib.parse import quote
     if not request.session.get("owner"):
         return RedirectResponse("/academic", status_code=303)
     from app.accounts import set_teacher_code
@@ -358,9 +359,9 @@ def teacher_code_set(request: Request, code: str = Form("")):
     if not r.get("error"):
         audit("teacher.code", request=request, target=r.get("code", code))
     if r.get("error"):
-        return RedirectResponse(f"/academic/teacher-accounts?err={r['error']}", status_code=303)
+        return RedirectResponse(f"/users?tab=code&err={quote(r['error'])}", status_code=303)
     return RedirectResponse(
-        f"/academic/teacher-accounts?msg=ตั้งรหัสต่อท้ายไอดีครูเป็น .{r['code']} แล้ว", status_code=303)
+        "/users?tab=code&msg=" + quote(f"ตั้งรหัสต่อท้ายไอดีครูเป็น .{r['code']} แล้ว"), status_code=303)
 
 
 @router.post("/academic/teacher-accounts/add")

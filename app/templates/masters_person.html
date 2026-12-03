@@ -75,7 +75,7 @@
   <p>คนนี้ยังไม่มีบัญชีเข้าระบบ ถ้าสร้างบัญชีครู เขาจะส่งแผนการสอน ใบลา และกรอกคะแนนเองได้</p>
   {% endif %}
   {% if is_owner %}
-  <a class="btn" href="/academic/teacher-accounts"><svg class="icon"><use href="#ic-lock"/></svg> {{ 'จัดการบัญชี' if acct else 'สร้างบัญชีครู' }}</a>
+  <a class="btn" href="{{ ('/users/' ~ acct.id) if acct else ('/users/teachers/new?pid=' ~ p.id) }}"><svg class="icon"><use href="#ic-lock"/></svg> {{ 'จัดการบัญชี' if acct else 'สร้างบัญชีครู' }}</a>
   {% else %}
   <p class="muted">เฉพาะไอดีหลักของโรงเรียนจัดการบัญชีได้</p>
   {% endif %}

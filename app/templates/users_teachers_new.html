@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}สร้างบัญชีครู{% endblock %}
+{% block content %}
+<a class="pd-back no-print" href="/users?tab=teacher"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับไปจัดการผู้ใช้</a>
+{% if results is not none %}
+{% set ok = results|selectattr('password')|list %}
+{% set bad = results|rejectattr('password')|list %}
+<div class="pp-hero no-print">
+  <div class="pp-ht"><div class="pp-title">สร้างบัญชีครูแล้ว {{ ok|length }} คน</div>
+    <p>รหัสผ่านแสดงในหน้านี้ครั้งเดียว พิมพ์ใบแจ้งบัญชีหรือคัดลอกไว้ก่อนออกจากหน้า</p></div>
+  <div class="pp-act">
+    {% if ok %}<button type="button" class="btn" onclick="window.print()" data-no-floating-save><svg class="icon"><use href="#ic-download"/></svg> พิมพ์ใบแจ้งบัญชี</button>
+    <button type="button" class="btn soft" onclick="tnCopyAll(this)" data-no-floating-save>คัดลอกทั้งหมด</button>{% endif %}
+  </div>
+</div>
+{% if bad %}
+<div class="alert warn no-print"><svg class="icon"><use href="#ic-alert"/></svg>
+  <div>สร้างไม่สำเร็จ {{ bad|length }} คน:
+  <ul style="margin:4px 0 0 18px">{% for r in bad %}<li><b>{{ r.name }}</b> ({{ r.username or 'ไม่มีชื่อผู้ใช้' }}) {{ r.error }}</li>{% endfor %}</ul>
+  <a href="/users/teachers/new">ลองสร้างใหม่</a></div></div>
+{% endif %}
+<div class="tn-slips">
+  {% for r in ok %}
+  <div class="tn-slip" data-copy="ครู{{ r.name }}&#10;ไอดี: {{ r.username }}&#10;รหัสผ่าน: {{ r.password }}">
+    <div class="tn-sh">บัญชีเข้าระบบ Easy Ekkasan</div>
+    <div class="tn-nm">{{ r.name }}</div>
+    <div class="tn-kv"><span>ไอดี</span><b>{{ r.username }}</b></div>
+    <div class="tn-kv"><span>รหัสผ่าน</span><b>{{ r.password }}</b></div>
+    <div class="tn-ft">เข้าครั้งแรกแล้วเปลี่ยนรหัสผ่านที่เมนูโปรไฟล์ เก็บใบนี้เป็นความลับ</div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="pp-hero">
+  <img src="/static/images/home3d/mod_hr.png" alt="">
+  <div class="pp-ht"><div class="pp-title">สร้างบัญชีครู</div>
+    <p>สร้างได้ทีละหลายคน ไม่นับในโควตา ไอดีจะต่อท้ายด้วย .{{ school_code }}{% if not code_is_custom %} (<a href="/users?tab=code">ตั้งรหัสโรงเรียน</a>){% endif %}</p></div>
+</div>
+{% if not persons %}
+<div class="pd-card">บุคลากรทุกคนมีบัญชีแล้ว หรือยังไม่มีรายชื่อ <a href="/masters">ไปเพิ่มบุคลากร</a></div>
+{% else %}
+<div class="tn-steps">
+  <button type="button" data-s="1" class="on" data-no-floating-save><i>1</i> เลือกครู</button>
+  <button type="button" data-s="2" data-no-floating-save><i>2</i> ตั้งไอดีและรหัส</button>
+  <button type="button" data-s="3" data-no-floating-save><i>3</i> ตรวจและยืนยัน</button>
+</div>
+<form method="post" action="/users/teachers/new" id="tnForm" data-nodraft>
+<section class="pd-card" data-step="1">
+  <div class="pp-bar" style="margin-bottom:8px">
+    <div class="pp-q"><svg class="icon"><use href="#ic-search"/></svg><input id="tnQ" type="search" placeholder="ค้นหาชื่อ" autocomplete="off"></div>
+    <label class="tn-all"><input type="checkbox" id="tnAll"> เลือกทั้งหมด</label>
+    <span class="muted" id="tnN"></span>
+  </div>
+  <div class="tn-pick">
+    {% for p in persons %}
+    <label class="tn-p" data-q="{{ p.name|lower }}"><input type="checkbox" class="tn-c" value="{{ p.id }}" data-name="{{ p.name }}" {{ 'checked' if p.id == pre }}>
+      <span><b>{{ p.name }}</b><small>{{ p.position or p.person_type or '' }}</small></span></label>
+    {% endfor %}
+  </div>
+  <div class="pp-sact"><span></span><button type="button" class="btn" data-go="2" data-no-floating-save>ถัดไป <svg class="icon"><use href="#ic-arrow-right"/></svg></button></div>
+</section>
+<section class="pd-card" data-step="2" hidden>
+  <p class="muted" style="margin-top:0">ระบบตั้งไอดีและสุ่มรหัสผ่านให้แล้ว แก้ได้ทุกช่อง</p>
+  <div id="tnRows"></div>
+  <div class="pp-sact"><button type="button" class="btn gray" data-go="1" data-no-floating-save>ย้อนกลับ</button>
+    <span><button type="button" class="btn soft" id="tnReroll" data-no-floating-save>สุ่มรหัสใหม่ทั้งหมด</button>
+    <button type="button" class="btn" data-go="3" data-no-floating-save>ถัดไป <svg class="icon"><use href="#ic-arrow-right"/></svg></button></span></div>
+</section>
+<section class="pd-card" data-step="3" hidden>
+  <div class="ap-h" id="tnSum"></div>
+  <ul id="tnList" class="tn-list"></ul>
+  <p class="muted">หลังสร้าง ระบบแสดงรหัสผ่านครั้งเดียว พร้อมใบแจ้งบัญชีสำหรับพิมพ์แจกครู</p>
+  <div class="pp-sact"><button type="button" class="btn gray" data-go="2" data-no-floating-save>ย้อนกลับ</button>
+    <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-check"/></svg> สร้างบัญชี</button></div>
+</section>
+</form>
+{% endif %}
+{% endif %}
+
+{% include "_pp_style.html" %}
+<style>
+.pd-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;color:#4f46e5;font-weight:600;text-decoration:none}
+.pd-card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06)}
+.pd-card[hidden]{display:none}
+.ap-h{font-size:17px;font-weight:800;color:#1e1b4b;margin-bottom:6px}
+.tn-steps{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tn-steps button{display:flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:10px 16px;background:#f1f5f9;font:inherit;font-weight:700;color:#64748b;cursor:pointer}
+.tn-steps i{font-style:normal;width:24px;height:24px;border-radius:50%;background:#cbd5e1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+.tn-steps button.on{background:linear-gradient(135deg,#eef2ff,#e0e7ff);color:#3730a3}.tn-steps button.on i{background:#4f46e5}
+.tn-all{display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}.tn-all input{width:18px;height:18px}
+.tn-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.tn-p{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#f8fafc;cursor:pointer}
+.tn-p input{width:18px;height:18px;flex:none}.tn-p span{display:flex;flex-direction:column;min-width:0}.tn-p small{color:#64748b}
+.tn-p:has(input:checked){background:#e0e7ff}.tn-p[hidden]{display:none}
+.tn-row{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #f1f5f9}
+.tn-row b{min-width:0}.tn-u{display:flex;align-items:center;gap:4px}.tn-u input{min-width:0}.tn-u span{color:#64748b;font-weight:600;white-space:nowrap}
+.tn-row .pwf-b{border:0;border-radius:10px;padding:10px 14px;background:#eef2ff;color:#3730a3;font:inherit;font-weight:700;cursor:pointer}
+.tn-list{columns:2;margin:6px 0 10px;padding-left:20px}
+.tn-err{color:#b91c1c;font-size:12.5px;grid-column:1/-1}
+.tn-slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.tn-slip{border:2px dashed #c7d2fe;border-radius:14px;padding:14px 16px;background:#fff;break-inside:avoid}
+.tn-sh{font-size:12px;color:#6366f1;font-weight:700}.tn-nm{font-size:18px;font-weight:800;margin:4px 0 8px}
+.tn-kv{display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #eef2ff}.tn-kv b{font-family:monospace;font-size:16px}
+.tn-ft{font-size:11.5px;color:#64748b;margin-top:6px}
+@media(max-width:760px){.tn-row{grid-template-columns:1fr}.tn-list{columns:1}.tn-steps button{flex:1;padding:10px 8px;font-size:13px}}
+@media print{body *{visibility:hidden}.tn-slips,.tn-slips *{visibility:visible}.tn-slips{position:absolute;left:0;top:0;width:100%;grid-template-columns:1fr 1fr}.no-print{display:none}}
+</style>
+<script>
+function tnCopyAll(btn){
+  var t=[].map.call(document.querySelectorAll('.tn-slip'),function(s){return s.dataset.copy;}).join('\n\n');
+  var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');btn.textContent='คัดลอกแล้ว';}catch(e){}document.body.removeChild(ta);
+}
+(function(){
+  var f=document.getElementById('tnForm');if(!f)return;
+  var CODE='{{ school_code }}',cs=f.querySelectorAll('.tn-c'),rowsBox=document.getElementById('tnRows');
+  function rnd(){var c='bcdfghjkmnpqrstvwxz',v='aeiou',o='';for(var i=0;i<3;i++)o+=c[Math.floor(Math.random()*c.length)]+v[Math.floor(Math.random()*v.length)];o=o.charAt(0).toUpperCase()+o.slice(1);for(var j=0;j<3;j++)o+=Math.floor(Math.random()*10);return o;}
+  function picked(){return [].filter.call(cs,function(c){return c.checked;});}
+  function count(){document.getElementById('tnN').textContent='เลือกแล้ว '+picked().length+' คน';}
+  cs.forEach(function(c){c.addEventListener('change',count);});count();
+  document.getElementById('tnAll').addEventListener('change',function(){var on=this.checked;cs.forEach(function(c){if(!c.closest('.tn-p').hidden)c.checked=on;});count();});
+  document.getElementById('tnQ').addEventListener('input',function(){var s=this.value.trim().toLowerCase();f.querySelectorAll('.tn-p').forEach(function(l){l.hidden=s&&l.dataset.q.indexOf(s)<0;});});
+  function build(){
+    var keep={};rowsBox.querySelectorAll('.tn-row').forEach(function(r){keep[r.dataset.id]={u:r.querySelector('[name^=u_]').value,p:r.querySelector('[name^=p_]').value};});
+    rowsBox.innerHTML='';
+    picked().forEach(function(c,i){
+      var id=c.value,k=keep[id]||{u:'teacher'+(i+1),p:rnd()};
+      var d=document.createElement('div');d.className='tn-row';d.dataset.id=id;
+      d.innerHTML='<input type="hidden" name="pid" value="'+id+'"><b></b><span class="tn-u"><input name="u_'+id+'" required><span>.'+CODE+'</span></span><input name="p_'+id+'" required><button type="button" class="pwf-b" data-no-floating-save>สุ่ม</button>';
+      d.querySelector('b').textContent=c.dataset.name;
+      d.querySelector('[name=u_'+id+']').value=k.u;d.querySelector('[name=p_'+id+']').value=k.p;
+      d.querySelector('button').onclick=function(){d.querySelector('[name=p_'+id+']').value=rnd();};
+      rowsBox.appendChild(d);
+    });
+  }
+  document.getElementById('tnReroll').onclick=function(){rowsBox.querySelectorAll('[name^=p_]').forEach(function(i){i.value=rnd();});};
+  function check(){
+    var ok=true,seen={};
+    rowsBox.querySelectorAll('.tn-row').forEach(function(r){
+      var e=r.querySelector('.tn-err');if(e)e.remove();
+      var u=r.querySelector('[name^=u_]').value.trim(),p=r.querySelector('[name^=p_]').value,msg=null;
+      if(!u)msg='กรอกไอดี';else if(seen[u.toLowerCase()])msg='ไอดีซ้ำกับคนอื่นในรายการ';else msg=window.pwfProblem?pwfProblem(p,u):(p.length<8?'รหัสผ่านสั้นเกินไป':null);
+      seen[u.toLowerCase()]=1;
+      if(msg){ok=false;var x=document.createElement('div');x.className='tn-err';x.textContent=msg;r.appendChild(x);}
+    });
+    return ok;
+  }
+  function go(n){
+    if(n>=2&&!picked().length){alert('เลือกครูอย่างน้อย 1 คน');return;}
+    if(n===2)build();
+    if(n===3&&!check())return;
+    if(n===3){
+      var rs=rowsBox.querySelectorAll('.tn-row');document.getElementById('tnSum').textContent='จะสร้างบัญชีครู '+rs.length+' คน';
+      var ul=document.getElementById('tnList');ul.innerHTML='';
+      rs.forEach(function(r){var li=document.createElement('li');li.textContent=r.querySelector('b').textContent+' : '+r.querySelector('[name^=u_]').value.trim()+'.'+CODE;ul.appendChild(li);});
+    }
+    f.querySelectorAll('[data-step]').forEach(function(s){s.hidden=+s.dataset.step!==n;});
+    document.querySelectorAll('.tn-steps button').forEach(function(b){b.classList.toggle('on',+b.dataset.s<=n);});
+    window.scrollTo(0,0);
+  }
+  f.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){go(+b.dataset.go);};});
+  document.querySelectorAll('.tn-steps button').forEach(function(b){b.onclick=function(){go(+b.dataset.s);};});
+  f.addEventListener('submit',function(e){if(!check()){e.preventDefault();go(2);}});
+})();
+</script>
+{% endblock %}

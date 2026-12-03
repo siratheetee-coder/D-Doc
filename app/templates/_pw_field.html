@@ -1,0 +1,47 @@
+{# ช่องรหัสผ่าน: สุ่ม + แสดง/ซ่อน + ตรวจเกณฑ์ทันที (เกณฑ์เดียวกับ accounts.password_problem) · ตั้ง pw_name ก่อน include ได้ #}
+<div class="pwf">
+  <input name="{{ pw_name or 'password' }}" type="password" required minlength="8" autocomplete="new-password" class="pwf-in" placeholder="ตั้งรหัสผ่าน">
+  <button type="button" class="pwf-b" data-no-floating-save onclick="pwfToggle(this)">แสดง</button>
+  <button type="button" class="pwf-b" data-no-floating-save onclick="pwfGen(this)">สุ่ม</button>
+</div>
+<div class="pwf-err" hidden></div>
+<style>
+.pwf{display:flex;gap:6px;align-items:stretch}.pwf .pwf-in{flex:1;min-width:0;font-weight:600;letter-spacing:.3px}
+.pwf-b{border:0;border-radius:10px;padding:0 14px;background:#eef2ff;color:#3730a3;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.pwf-err{color:#b91c1c;font-size:12.5px;margin-top:4px}.pwf-err[hidden]{display:none}
+</style>
+<script>
+if(!window.pwfGen){
+  window.PWF_COMMON=['password','passw0rd','12345678','123456789','1234567890','11111111','qwerty','qwertyui','abc','abcd','abcde','abcdef','iloveyou','sunshine','letmein','monkey','dragon','football','baseball','computer','internet','admin','administrator','welcome','login','user','test','changeme','school','teacher','student','kru','kroo','ekkasan','easyekkasan','thailand','bangkok'];
+  window.pwfProblem=function(pw,u){
+    pw=pw||'';
+    if(pw.length<8)return 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร';
+    if(pw.trim()!==pw)return 'ห้ามขึ้นต้นหรือลงท้ายด้วยช่องว่าง';
+    if(!(/[a-zA-Zก-๙]/.test(pw)&&/[0-9]/.test(pw)))return 'ต้องมีทั้งตัวอักษรและตัวเลข';
+    var low=pw.toLowerCase(),base=low.replace(/[0-9]+$/,'');
+    if(PWF_COMMON.indexOf(low)>=0||PWF_COMMON.indexOf(base)>=0)return 'รหัสนี้เดาง่ายเกินไป';
+    if(new Set(pw.split('')).size<=3)return 'ซ้ำตัวเดิมมากเกินไป';
+    var l=(u||'').trim().toLowerCase().split('@')[0];
+    if(l&&l.length>=4&&low.indexOf(l)>=0)return 'ต้องไม่มีชื่อผู้ใช้อยู่ในรหัสผ่าน';
+    return null;
+  };
+  window.pwfRandom=function(){
+    var c='bcdfghjkmnpqrstvwxz',v='aeiou',o='';
+    for(var i=0;i<3;i++)o+=c[Math.floor(Math.random()*c.length)]+v[Math.floor(Math.random()*v.length)];
+    o=o.charAt(0).toUpperCase()+o.slice(1);
+    for(var j=0;j<3;j++)o+=Math.floor(Math.random()*10);
+    return o;
+  };
+  window.pwfGen=function(b){var i=b.parentNode.querySelector('.pwf-in');i.value=pwfRandom();i.type='text';
+    b.parentNode.querySelector('.pwf-b').textContent='ซ่อน';var e=b.parentNode.nextElementSibling;if(e)e.hidden=true;};
+  window.pwfToggle=function(b){var i=b.parentNode.querySelector('.pwf-in');var show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'ซ่อน':'แสดง';};
+  document.addEventListener('submit',function(e){
+    var f=e.target;f.querySelectorAll('.pwf-in').forEach(function(i){
+      var u=(f.querySelector('[name=username]')||{}).value||f.dataset.user||'';
+      var p=pwfProblem(i.value,u),box=i.parentNode.nextElementSibling;
+      if(p){e.preventDefault();if(box){box.textContent=p+' หรือกด "สุ่ม"';box.hidden=false;}i.focus();}
+      else if(box)box.hidden=true;
+    });
+  },true);
+}
+</script>

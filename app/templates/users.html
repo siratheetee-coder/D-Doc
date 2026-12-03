@@ -1,115 +1,136 @@
 {% extends "base.html" %}
 {% block title %}จัดการผู้ใช้{% endblock %}
 {% block content %}
+{% include "_gen_style.html" %}
 {% set tid = request.session.get('tid') %}
-{# บัญชีครู (งานวิชาการ ผูก Person) ไม่นับในโควตา - นับเฉพาะไอดีเจ้าหน้าที่ #}
-{% set billable = users|rejectattr('person_id')|list|length %}
-{% set n_teachers = users|selectattr('person_id')|list|length %}
-<style>
-  /* กันตัวอักษรบีบ/ตัดบรรทัดในตารางบัญชี (หัวตาราง + ป้ายประเภท/สถานะ) */
-  .content table th { white-space:nowrap; }
-  .content table .pill { white-space:nowrap; }
-</style>
-<div class="hero">
-  <div>
-    <div class="hero-sub">จัดการบัญชีผู้ใช้ในโรงเรียน (ไอดีหลักเท่านั้น)</div>
-    <span class="hero-title">จัดการผู้ใช้</span>
-    <div class="hero-meta">ใช้ไปแล้ว {{ billable }} / {{ max_users }} บัญชี{% if n_teachers %} บัญชีครูงานวิชาการ {{ n_teachers }} (ไม่นับในโควตา){% endif %} ไอดีหลักเห็นทุกงาน ไอดีย่อยเลือกสิทธิ์งานได้</div>
+{# บัญชีครู (ผูก Person) ไม่นับในโควตา นับเฉพาะไอดีเจ้าหน้าที่ #}
+{% set staff = users|rejectattr('person_id')|list %}
+{% set teachers = users|selectattr('person_id')|list %}
+{% set approvers = users|selectattr('is_director')|list %}
+{% set n_off = users|rejectattr('active')|list|length %}
+<div class="pp-hero">
+  <img src="/static/images/home3d/a_setup.png" alt="">
+  <div class="pp-ht">
+    <div class="pp-title">จัดการผู้ใช้</div>
+    <p>บัญชีเจ้าหน้าที่และบัญชีครูของโรงเรียน กดที่บัญชีเพื่อตั้งสิทธิ์ รีเซ็ตรหัส หรือปิดใช้งาน</p>
+  </div>
+  <div class="pp-act">
+    {% if staff|length < max_users %}
+    <button type="button" class="btn" data-no-floating-save onclick="document.getElementById('addDlg').showModal()"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มเจ้าหน้าที่</button>
+    {% endif %}
+    <a class="btn soft" href="/users/teachers/new"><svg class="icon"><use href="#ic-users"/></svg> สร้างบัญชีครู</a>
   </div>
 </div>
-{% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
+{% if msg %}<div class="alert">{{ msg }}</div>{% endif %}
 {% if err %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> {{ err }}</div>{% endif %}
 
-<div class="card">
-  <h2>บัญชีทั้งหมด</h2>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>ชื่อผู้ใช้</th><th>ประเภท</th><th>สิทธิ์งาน</th><th>สถานะ</th><th></th></tr></thead>
-    <tbody>
-    {% for u in users %}
-      <tr id="user-{{ u.id }}">
-        <td style="white-space:nowrap;"><b>{{ u.username }}</b>{% if u.display_name %}<br><span class="muted" style="font-size:13px;">{{ u.display_name }}</span>{% endif %}</td>
-        <td>
-          {% if u.is_owner %}<span class="pill" style="background:#e8f0ff; color:#2b58c9;">ไอดีหลัก</span>
-          {% elif u.person_id %}<span class="pill" style="background:#ede9fe; color:#6d28d9;">ครู (งานวิชาการ)</span>
-          {% else %}<span class="pill" style="background:#f1f5f9; color:#5a6a85;">ไอดีย่อย</span>{% endif %}
-          {% if u.is_director %}<br><span class="pill" style="background:#fef3c7; color:#b45309; margin-top:4px; display:inline-block;">ผอ./รองผอ.</span>{% endif %}
-        </td>
-        <td>
-          {% if u.is_owner %}
-            <span class="muted">ทุกงาน</span>
-          {% elif u.person_id %}
-            <span class="muted">งานวิชาการ เฉพาะวิชา/ห้องที่ตัวเองสอน (<a href="/academic/teacher-accounts">จัดการ</a>)</span>
-          {% else %}
-            <form method="post" action="/users/{{ u.id }}/modules" style="margin:0; display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center;">
-              {% for k in module_keys %}{% if can_use(tid, k) %}
-              <label style="display:inline-flex; align-items:center; gap:4px; font-weight:500; font-size:14px; margin:0; white-space:nowrap;">
-                <input type="checkbox" name="modules" value="{{ k }}" style="width:auto;" {{ 'checked' if k in u.modules.split(',') }}> {{ module_labels[k] }}
-              </label>
-              {% endif %}{% endfor %}
-              <button class="btn sm" type="submit" style="margin-left:4px;">บันทึกสิทธิ์</button>
-            </form>
-          {% endif %}
-        </td>
-        <td>{% if u.active %}<span class="pill" style="background:#e9f7ef; color:#0e7a44;">ใช้งาน</span>{% else %}<span class="pill" style="background:#fde8e8; color:#b91c1c;">ปิดอยู่</span>{% endif %}
-          {% if u.totp %}<br><span class="pill" style="background:#eef2ff; color:#4338ca; margin-top:3px; display:inline-block;">🔒 2 ชั้น</span>{% endif %}</td>
-        <td style="white-space:nowrap;">
-          <form method="post" action="/users/{{ u.id }}/director" style="display:inline; margin:0;" title="ให้บัญชีนี้อนุมัติแผนการสอน/ลา/ไปราชการ ขั้นสุดท้าย (ต้องผูกลายเซ็นในทะเบียนบุคลากร)" data-stay><button class="btn sm {{ 'gray' if u.is_director else '' }}" type="submit">{{ 'ยกเลิก ผอ.' if u.is_director else 'ตั้งเป็น ผอ.' }}</button></form>
-          {% if u.totp %}
-          <form method="post" action="/users/{{ u.id }}/2fa-reset" style="display:inline; margin:0;"
-                title="ใช้เมื่อผู้ใช้ทำมือถือหายและรหัสสำรองหมด - ปลดแล้วเขาต้องตั้งค่าใหม่เอง"
-                onsubmit="return confirm('ปลดล็อกยืนยัน 2 ชั้นของ {{ u.username }}?
+<div class="as-sum c4">
+  <div class="as-card" style="--t:#60a5fa;--b:#2563eb;--sh:rgba(37,99,235,.3)"><i><svg class="icon"><use href="#ic-users"/></svg></i><div><b>{{ staff|length }}/{{ max_users }}</b><span>บัญชีเจ้าหน้าที่ (โควตา)</span></div></div>
+  <div class="as-card" style="--t:#c4b5fd;--b:#7c3aed;--sh:rgba(124,58,237,.3)"><i><svg class="icon"><use href="#ic-edit"/></svg></i><div><b>{{ teachers|length }}</b><span>บัญชีครู (ไม่จำกัด)</span></div></div>
+  <div class="as-card" style="--t:#fcd34d;--b:#d97706;--sh:rgba(217,119,6,.3)"><i><svg class="icon"><use href="#ic-check"/></svg></i><div><b>{{ approvers|length }}</b><span>ผู้อนุมัติ (ผอ./รอง)</span></div></div>
+  <div class="as-card" style="--t:#fda4af;--b:#e11d48;--sh:rgba(225,29,72,.3)"><i><svg class="icon"><use href="#ic-alert"/></svg></i><div><b>{{ n_no_acc }}</b><span>บุคลากรที่ยังไม่มีบัญชี</span></div></div>
+</div>
 
-หลังปลดแล้ว บัญชีนี้จะเข้าระบบด้วยรหัสผ่านอย่างเดียว จนกว่าเจ้าตัวจะตั้งค่าใหม่');">
-            <button class="btn sm gray" type="submit" style="color:#b45309;">ปลดล็อก 2FA</button></form>
-          {% endif %}
-          {% if not u.is_owner %}
-          <button class="btn sm gray" type="button" onclick="resetPw({{ u.id }}, '{{ u.username }}')">รีเซ็ตรหัส</button>
-          <form method="post" action="/users/{{ u.id }}/toggle" style="display:inline; margin:0;" data-stay><button class="btn sm gray" type="submit">{{ 'ปิด' if u.active else 'เปิด' }}</button></form>
-          <form method="post" action="/users/{{ u.id }}/delete" style="display:inline; margin:0;" onsubmit="return confirm('ลบผู้ใช้ {{ u.username }} ?');"><button class="btn sm gray" type="submit" style="color:#dc2626;">ลบ</button></form>
-          <form method="post" action="/users/{{ u.id }}/reset" id="rf{{ u.id }}" style="display:none;"><input type="hidden" name="new_password"></form>
-          {% endif %}
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="pp-tabs ux-tabs" role="tablist">
+  <button type="button" data-f="all" class="{{ 'on' if tab not in ('staff','teacher','approver','code') }}" data-no-floating-save>ทั้งหมด <span>{{ users|length }}</span></button>
+  <button type="button" data-f="staff" class="{{ 'on' if tab == 'staff' }}" data-no-floating-save>เจ้าหน้าที่ <span>{{ staff|length }}</span></button>
+  <button type="button" data-f="teacher" class="{{ 'on' if tab == 'teacher' }}" data-no-floating-save>ครู <span>{{ teachers|length }}</span></button>
+  <button type="button" data-f="approver" class="{{ 'on' if tab == 'approver' }}" data-no-floating-save>ผู้อนุมัติ <span>{{ approvers|length }}</span></button>
+  <button type="button" data-f="code" class="{{ 'on' if tab == 'code' }}" data-no-floating-save>ตั้งค่าไอดีครู</button>
+</div>
+
+<section data-pane="list" {{ 'hidden' if tab == 'code' }}>
+  <div class="pp-bar">
+    <div class="pp-q"><svg class="icon"><use href="#ic-search"/></svg><input id="uxQ" type="search" placeholder="ค้นหาชื่อผู้ใช้หรือชื่อคน" autocomplete="off"></div>
+    <select id="uxS"><option value="">ทุกสถานะ</option><option value="on">ใช้งานอยู่</option><option value="off">ปิดใช้งาน{% if n_off %} ({{ n_off }}){% endif %}</option></select>
+    <span class="muted" id="uxShown"></span>
   </div>
-</div>
+  <div class="pp-list">
+    {% for u in users %}
+    {% set kind = 'owner' if u.is_owner else ('teacher' if u.person_id else 'staff') %}
+    <a class="pp-row" href="/users/{{ u.id }}" data-k="{{ 'staff' if kind == 'owner' else kind }}" data-ap="{{ '1' if u.is_director }}" data-s="{{ 'on' if u.active else 'off' }}"
+       data-q="{{ (u.username ~ ' ' ~ u.display_name ~ ' ' ~ u.person_name)|lower }}">
+      <span class="pp-av {{ 'tc' if kind == 'teacher' }}">{{ (u.display_name or u.person_name or u.username)|replace('นางสาว','')|replace('นาย','')|replace('นาง','')|trim|first|upper }}</span>
+      <span class="pp-nm"><b>{{ u.username }}</b><small>{{ u.person_name or u.display_name or '-' }}</small></span>
+      <span class="pp-badges">
+        {% if kind == 'owner' %}<span class="pp-b ok">ไอดีหลัก ทุกงาน</span>
+        {% elif kind == 'teacher' %}<span class="pp-b tc">ครู</span>
+        {% else %}<span class="pp-b mu">เจ้าหน้าที่ {{ u.modules.split(',')|select|list|length }} งาน</span>{% endif %}
+        {% if u.is_director %}<span class="pp-b no">ผู้อนุมัติ</span>{% endif %}
+        {% if u.totp %}<span class="pp-b mu">ยืนยัน 2 ชั้น</span>{% endif %}
+        {% if not u.active %}<span class="pp-b off">ปิดใช้งาน</span>{% endif %}
+      </span>
+      <span class="pp-go"><svg class="icon"><use href="#ic-arrow-right"/></svg></span>
+    </a>
+    {% endfor %}
+    <div class="pp-empty" id="uxNone" hidden>ไม่พบบัญชีที่ตรงกับเงื่อนไข</div>
+  </div>
+  {% if staff|length >= max_users %}
+  <p class="muted" style="margin-top:10px">บัญชีเจ้าหน้าที่ครบ {{ max_users }} บัญชีแล้ว ต้องการเพิ่มโปรดติดต่อผู้ให้บริการ ส่วนบัญชีครูสร้างได้ไม่จำกัด</p>
+  {% endif %}
+</section>
 
-{% if billable < max_users %}
-<div data-addbox class="card">
-  <h2><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มผู้ใช้ใหม่</h2>
-  <form method="post" action="/users/add">
-    <div class="row" style="align-items:flex-end;">
-      <div><label>ชื่อผู้ใช้ (อีเมล/ชื่อ) *</label><input name="username" required placeholder="เช่น finance@school หรือ ครูสมชาย"></div>
-      <div><label>รหัสผ่าน (อย่างน้อย 8 ตัว + ตัวเลข) *</label><input name="password" type="text" required placeholder="ตั้งรหัสให้ผู้ใช้"></div>
-      <div style="flex:1;"><label>ชื่อที่แสดง (ไม่บังคับ)</label><input name="display_name" placeholder="เช่น ครูการเงิน"></div>
-    </div>
-    <label style="margin-top:12px; display:block;">งานที่ให้เข้าได้</label>
-    <div style="display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:4px;">
-      {% for k in module_keys %}{% if can_use(tid, k) %}
-      <label style="display:inline-flex; align-items:center; gap:5px; font-weight:500; margin:0; white-space:nowrap;">
-        <input type="checkbox" name="modules" value="{{ k }}" style="width:auto;"> {{ module_labels[k] }}
-      </label>
-      {% endif %}{% endfor %}
-    </div>
-    <p class="muted" style="font-size:13px; margin:6px 0 0;">ติ๊กได้หลายงาน ไม่ติ๊กเลย = ยังเข้างานไหนไม่ได้ (ค่อยมาเปิดสิทธิ์ทีหลังได้)</p>
-    <br><button class="btn green" type="submit"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มผู้ใช้</button>
+<section data-pane="code" class="pd-card" {{ 'hidden' if tab != 'code' }}>
+  <b style="font-size:17px">รหัสต่อท้ายไอดีครู</b>
+  <p class="muted">ระบบเติมรหัสนี้ต่อท้ายไอดีครูทุกคน กันชื่อซ้ำกับโรงเรียนอื่น เช่น รหัส <code>104</code> ครูล็อกอินด้วย <code>teacher1.104</code> ตั้งครั้งเดียวพอ ไอดีที่สร้างไปแล้วไม่เปลี่ยนตาม</p>
+  <form method="post" action="/academic/teacher-accounts/code" class="ux-code" data-nodraft>
+    <span class="ux-pre">teacher1.</span>
+    <input name="code" value="{{ school_code if code_is_custom else '' }}" placeholder="{{ school_code }}" required maxlength="20">
+    <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึกรหัส</button>
   </form>
-</div>
-{% else %}
-<div class="card"><p class="muted" style="margin:0;">ใช้ครบจำนวนบัญชีเจ้าหน้าที่สูงสุด ({{ max_users }}) แล้ว หากต้องการเพิ่ม โปรดติดต่อผู้ให้บริการเพื่อขยายจำนวนผู้ใช้
-  <b>บัญชีครูงานวิชาการสร้างได้ไม่จำกัด</b> ที่หน้า <a href="/academic/teacher-accounts">บัญชีครู</a></p></div>
-{% endif %}
+  {% if not code_is_custom %}<p class="muted" style="font-size:13px">ตอนนี้ยังใช้ค่าเริ่มต้น .{{ school_code }}</p>{% endif %}
+</section>
 
+<dialog id="addDlg" class="pp-dlg">
+  <div class="pp-dh"><b>เพิ่มบัญชีเจ้าหน้าที่</b><button type="button" class="pp-x" data-no-floating-save onclick="this.closest('dialog').close()" aria-label="ปิด">✕</button></div>
+  <form method="post" action="/users/add" class="pp-grid" data-nodraft>
+    <div><label>ชื่อผู้ใช้</label><input name="username" required placeholder="เช่น finance หรืออีเมล"></div>
+    <div><label>ชื่อที่แสดง</label><input name="display_name" placeholder="เช่น ครูการเงิน"></div>
+    <div class="w2"><label>รหัสผ่าน (8 ตัวขึ้นไป มีตัวอักษรและตัวเลข)</label>
+      {% include "_pw_field.html" %}</div>
+    <div class="w2"><label>งานที่ให้เข้าได้</label>
+      <div class="ux-mods">{% for k in module_keys %}{% if can_use(tid, k) %}<label><input type="checkbox" name="modules" value="{{ k }}"> {{ module_labels[k] }}</label>{% endif %}{% endfor %}</div></div>
+    <div class="w2 pp-sact"><span class="muted">เหลือโควตา {{ max_users - staff|length }} บัญชี</span><button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มบัญชี</button></div>
+  </form>
+</dialog>
+
+{% include "_pp_style.html" %}
+<style>
+.pp-av.tc{background:linear-gradient(145deg,#c4b5fd,#7c3aed)}
+.pp-b.tc{background:#ede9fe;color:#6d28d9}.pp-b.mu{background:#eef2ff;color:#4338ca}
+.ux-tabs{flex-wrap:wrap}
+.pd-card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06)}
+.pd-card[hidden]{display:none}
+.ux-code{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ux-code input{width:160px!important;font-weight:700}
+.ux-pre{font-weight:700;color:#64748b}
+.ux-mods{display:flex;flex-wrap:wrap;gap:8px}
+.ux-mods label{display:inline-flex!important;align-items:center;gap:6px;margin:0!important;padding:8px 12px;border-radius:12px;background:#f1f5f9;font-weight:600;color:#0f172a!important;cursor:pointer}
+.ux-mods input{width:16px;height:16px}
+.ux-mods label:has(input:checked){background:#e0e7ff;color:#3730a3!important}
+@media(max-width:760px){.ux-tabs button{flex:1 1 30%;padding:9px 6px}}
+</style>
 <script>
-  function resetPw(id, name){
-    var p = prompt('ตั้งรหัสผ่านใหม่ให้ "' + name + '" (อย่างน้อย 8 ตัว มีทั้งตัวอักษรและตัวเลข)');
-    if(p === null) return;
-    if(p.length < 8 || !/[^\W\d_]/u.test(p) || !/\d/.test(p)){ alert('รหัสผ่านต้องยาวอย่างน้อย 8 ตัว และมีทั้งตัวอักษรและตัวเลข'); return; }
-    var f = document.getElementById('rf' + id);
-    f.new_password.value = p; f.submit();
+(function(){
+  var tabs=document.querySelectorAll('.ux-tabs button'),cur='{{ tab if tab in ("staff","teacher","approver","code") else "all" }}';
+  var rows=document.querySelectorAll('[data-pane=list] .pp-row'),q=document.getElementById('uxQ'),st=document.getElementById('uxS');
+  function apply(){
+    document.querySelector('[data-pane=list]').hidden=cur==='code';
+    document.querySelector('[data-pane=code]').hidden=cur!=='code';
+    var s=q.value.trim().toLowerCase(),n=0;
+    rows.forEach(function(r){
+      var ok=(cur==='all'||(cur==='approver'?r.dataset.ap==='1':r.dataset.k===cur))&&(!s||r.dataset.q.indexOf(s)>=0)&&(!st.value||r.dataset.s===st.value);
+      r.hidden=!ok;if(ok)n++;
+    });
+    document.getElementById('uxShown').textContent=(s||st.value)?('แสดง '+n+' บัญชี'):'';
+    document.getElementById('uxNone').hidden=n>0;
   }
+  tabs.forEach(function(b){b.addEventListener('click',function(){
+    cur=b.dataset.f;tabs.forEach(function(x){x.classList.toggle('on',x===b);});apply();
+    try{history.replaceState(null,'',cur==='all'?location.pathname:'?tab='+cur);}catch(e){}
+  });});
+  [q,st].forEach(function(e){e.addEventListener('input',apply);});
+  apply();
+})();
 </script>
 {% endblock %}
