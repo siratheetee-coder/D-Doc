@@ -97,7 +97,7 @@
         <td data-label="ห้อง"><input name="room" value="{{ s.room or '' }}" class="w-rm"></td>
         <td class="sr-acts">
           <span class="sr-err" hidden>บันทึกไม่สำเร็จ <button type="button" class="btn sm" data-no-floating-save onclick="retryRow(this)">ลองใหม่</button></span>
-          <a class="btn sm soft" href="/students/{{ s.id }}" title="ข้อมูลส่วนตัว/สมุดรายงาน ปพ.6"><svg class="icon"><use href="#ic-eye"/></svg><span class="hide-md"> ดูข้อมูล</span></a>
+          <a class="btn sm soft" href="/students/{{ s.id }}" title="ข้อมูลส่วนตัว/สมุดรายงาน ปพ.6"><svg class="icon"><use href="#ic-edit"/></svg><span class="hide-md"> ดูข้อมูล</span></a>
         </td>
       </tr>
       {% endfor %}
