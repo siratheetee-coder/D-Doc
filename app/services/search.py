@@ -68,7 +68,7 @@ PAGES = [
     ('แผนการสอน', '/academic/lesson-plans', 'academic', 'แผน'),
     ('นิเทศภายใน', '/academic/supervision', 'academic', 'นิเทศ'),
     ('จัดการปีของโครงการ', '/projects/years', None, 'ย้ายโครงการ ปีงบ ปีการศึกษา'),
-    ('บัญชีครู', '/users?tab=teacher', 'academic', 'ไอดีครู'),
+    ('บัญชีครู', '/users?tab=teacher', None, 'ไอดีครู'),
     ('สร้างบัญชีครูหลายคน', '/users/teachers/new', None, 'ไอดีครู บัญชีครู รหัสผ่าน'),
     ('ไอดีนักเรียน', '/users/students', None, 'บัญชีนักเรียน ไอดีนักเรียน บัตร QR ผู้ปกครอง'),
     ('ไอดีนักเรียน', '/academic/student-accounts', 'academic', 'บัญชีนักเรียน ผู้ปกครอง บัตรล็อกอิน รหัสผ่านนักเรียน เผยแพร่คะแนน'),
