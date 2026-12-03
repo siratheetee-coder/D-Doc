@@ -1,305 +1,216 @@
 {% extends "base.html" %}
 {% block title %}บุคลากร/ฝ่าย{% endblock %}
 {% block content %}
+{% include "_gen_style.html" %}
 <datalist id="positions">{% for ps in positions %}<option value="{{ ps }}">{% endfor %}</datalist>
-<style>
-  .sig-thumb{ max-height:46px; max-width:150px; vertical-align:middle; border:1px solid var(--line);
-    border-radius:8px; padding:3px 6px;
-    background-color:#fff;
-    background-image:linear-gradient(45deg,#eef1f6 25%,transparent 25%,transparent 75%,#eef1f6 75%),
-                     linear-gradient(45deg,#eef1f6 25%,transparent 25%,transparent 75%,#eef1f6 75%);
-    background-size:12px 12px; background-position:0 0,6px 6px; }
-</style>
-
-<div class="hero">
-  <div>
-    <div class="hero-sub">รายชื่อครู/บุคลากรและฝ่าย/งาน (ใช้ซ้ำตอนสร้างเรื่อง/แต่งตั้งกรรมการ)</div>
-    <span class="hero-title">บุคลากร/ฝ่าย</span>
-    <div class="hero-meta">{{ persons|length }} คน {{ departments|length }} ฝ่าย/งาน</div>
+{% set types = ['ครู','ผู้บริหาร','ธุรการ','นักการภารโรง','อื่นๆ'] %}
+{% set n_sig = persons|selectattr('signature')|list|length %}
+{% set n_mail = persons|selectattr('email')|list|length %}
+{% set ns = namespace(acc=0) %}{% for p in persons %}{% if p.id in linked %}{% set ns.acc = ns.acc + 1 %}{% endif %}{% endfor %}
+{% set tab = request.query_params.get('tab', 'people') %}
+<div class="pp-hero">
+  <img src="/static/images/home3d/mod_hr.png" alt="">
+  <div class="pp-ht">
+    <div class="pp-title">บุคลากร/ฝ่าย</div>
+    <p>รายชื่อครู บุคลากร และฝ่าย/งาน ใช้ซ้ำตอนสร้างเรื่อง แต่งตั้งกรรมการ และเป็นผู้ลงนาม</p>
   </div>
-  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-    <a class="btn sm gray" href="/masters/template.xlsx"><svg class="icon"><use href="#ic-download"/></svg> แบบฟอร์ม Excel</a>
-    <form method="post" action="/masters/import" enctype="multipart/form-data" style="display:flex; gap:6px; align-items:center;">
-      <input type="file" name="file" accept=".xlsx" required style="max-width:180px; padding:5px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--text);">
-      <button class="btn sm" type="submit"><svg class="icon"><use href="#ic-upload"/></svg> นำเข้า</button>
+  <div class="pp-act">
+    <button type="button" class="btn" data-no-floating-save onclick="document.getElementById('addDlg').showModal()"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มบุคลากร</button>
+    <button type="button" class="btn soft" data-no-floating-save onclick="document.getElementById('impDlg').showModal()"><svg class="icon"><use href="#ic-upload"/></svg> นำเข้า Excel</button>
+  </div>
+</div>
+{% if request.query_params.get("saved") %}<div class="alert">บันทึกเรียบร้อย</div>{% endif %}
+{% if request.query_params.get("added_p") %}<div class="alert">เพิ่มบุคลากรแล้ว</div>{% endif %}
+
+<div class="pp-tabs" role="tablist">
+  <button type="button" data-tab="people" class="{{ 'on' if tab != 'dept' }}" data-no-floating-save>บุคลากร <span>{{ persons|length }}</span></button>
+  <button type="button" data-tab="dept" class="{{ 'on' if tab == 'dept' }}" data-no-floating-save>ฝ่ายและงาน <span>{{ departments|length }}</span></button>
+</div>
+
+<section data-pane="people" {{ 'hidden' if tab == 'dept' }}>
+  <div class="as-sum c4">
+    <div class="as-card" style="--t:#60a5fa;--b:#2563eb;--sh:rgba(37,99,235,.3)"><i><svg class="icon"><use href="#ic-users"/></svg></i><div><b>{{ persons|length }}</b><span>บุคลากรทั้งหมด</span></div></div>
+    <div class="as-card" style="--t:#4ade80;--b:#16a34a;--sh:rgba(22,163,74,.3)"><i><svg class="icon"><use href="#ic-edit"/></svg></i><div><b>{{ n_sig }}</b><span>มีลายเซ็นแล้ว</span></div></div>
+    <div class="as-card" style="--t:#fcd34d;--b:#d97706;--sh:rgba(217,119,6,.3)"><i><svg class="icon"><use href="#ic-lock"/></svg></i><div><b>{{ persons|length - ns.acc }}</b><span>ยังไม่มีบัญชีเข้าระบบ</span></div></div>
+    <div class="as-card" style="--t:#fda4af;--b:#e11d48;--sh:rgba(225,29,72,.3)"><i><svg class="icon"><use href="#ic-alert"/></svg></i><div><b>{{ persons|length - n_mail }}</b><span>ยังไม่มีอีเมล</span></div></div>
+  </div>
+
+  <div class="pp-bar">
+    <div class="pp-q"><svg class="icon"><use href="#ic-search"/></svg><input id="ppQ" type="search" placeholder="ค้นหาชื่อ ตำแหน่ง หรืออีเมล" autocomplete="off"></div>
+    <select id="ppT"><option value="">ทุกประเภท</option>{% for t in types %}<option>{{ t }}</option>{% endfor %}</select>
+    <select id="ppF"><option value="">ทุกสถานะ</option><option value="nosig">ยังไม่มีลายเซ็น</option><option value="noacc">ยังไม่มีบัญชี</option><option value="nomail">ยังไม่มีอีเมล</option></select>
+    <span class="muted" id="ppShown"></span>
+  </div>
+
+  <div class="pp-list">
+    {% for p in persons %}
+    {% set a = linked.get(p.id) %}
+    <a class="pp-row" href="/masters/person/{{ p.id }}" data-q="{{ (p.name ~ ' ' ~ (p.position or '') ~ ' ' ~ (p.email or ''))|lower }}" data-t="{{ p.person_type or 'ครู' }}" data-f="{{ '' if p.signature else 'nosig ' }}{{ '' if a else 'noacc ' }}{{ '' if p.email else 'nomail' }}">
+      <span class="pp-av">{{ (p.name|replace('นางสาว','')|replace('นาย','')|replace('นาง','')|trim)[:1] }}</span>
+      <span class="pp-nm"><b>{{ p.name }}</b><small>{{ p.position or '-' }}{% if p.rank %} {{ p.rank }}{% endif %}</small></span>
+      <span class="pp-ty">{{ p.person_type or 'ครู' }}</span>
+      <span class="pp-badges">
+        <span class="pp-b {{ 'ok' if p.signature else 'no' }}">{{ 'มีลายเซ็น' if p.signature else 'ไม่มีลายเซ็น' }}</span>
+        <span class="pp-b {{ 'ok' if a else 'no' }}">{{ ('บัญชี ' ~ a.username) if a else 'ไม่มีบัญชี' }}</span>
+        {% if not p.email %}<span class="pp-b no">ไม่มีอีเมล</span>{% endif %}
+        {% if not p.active %}<span class="pp-b off">พักใช้</span>{% endif %}
+      </span>
+      <span class="pp-go"><svg class="icon"><use href="#ic-arrow-right"/></svg></span>
+    </a>
+    {% else %}
+    <div class="pp-empty">ยังไม่มีบุคลากร กด "เพิ่มบุคลากร" หรือนำเข้าจาก Excel</div>
+    {% endfor %}
+    <div class="pp-empty" id="ppNone" hidden>ไม่พบรายชื่อที่ตรงกับการค้นหา</div>
+  </div>
+</section>
+
+<section data-pane="dept" {{ 'hidden' if tab != 'dept' }}>
+  <div class="pp-bar">
+    <span class="muted">ใช้เลือกตอนสร้างเรื่องจัดซื้อจัดจ้างและเอกสารอื่น กดที่รายการเพื่อแก้ไข</span>
+    <span style="flex:1"></span>
+    <button type="button" class="btn" data-no-floating-save onclick="openDept()"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มฝ่าย/งาน</button>
+  </div>
+  <div class="pp-list">
+    {% for d in departments %}
+    <button type="button" class="pp-row" data-no-floating-save onclick="openDept({{ d.id }}, this.dataset.name)" data-name="{{ d.name }}">
+      <span class="pp-av dp"><svg class="icon"><use href="#ic-users"/></svg></span>
+      <span class="pp-nm"><b>{{ d.name }}</b></span>
+      <span class="pp-go"><svg class="icon"><use href="#ic-edit"/></svg></span>
+    </button>
+    {% else %}
+    <div class="pp-empty">ยังไม่มีฝ่าย/งาน</div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="pp-side" id="deptSide" hidden>
+  <div class="pp-sbox">
+    <div class="pp-dh"><b id="dsTitle">เพิ่มฝ่าย/งาน</b><button type="button" class="pp-x" data-no-floating-save onclick="closeDept()" aria-label="ปิด">✕</button></div>
+    <form method="post" id="dsForm" action="/masters/department" data-nodraft>
+      <label>ชื่อฝ่าย/งาน</label>
+      <input name="name" id="dsName" required placeholder="เช่น ฝ่ายบริหารงานวิชาการ">
+      <div class="pp-sact"><span></span><button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึก</button></div>
+    </form>
+    <form method="post" id="dsDel" hidden onsubmit="return confirm('ลบฝ่าย/งานนี้? เรื่องเดิมที่เคยเลือกไว้ยังคงชื่อเดิม')" data-nodraft>
+      <div class="pp-danger"><span>ลบฝ่าย/งานนี้ออกจากรายการ</span><button class="btn red sm" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-trash"/></svg> ลบ</button></div>
     </form>
   </div>
 </div>
-{% if request.query_params.get("saved") %}<div class="alert">✔ บันทึกเรียบร้อย</div>{% endif %}
-{% if request.query_params.get("added") or request.query_params.get("imported") %}<div class="alert">✔ นำเข้าข้อมูลจาก Excel แล้ว</div>{% endif %}
-<div class="card">
-  <p class="muted" style="margin:0;">เพิ่มรายชื่อแค่ครั้งเดียว แล้วเลือกใช้ตอนสร้างเรื่อง พอเลือกชื่อคน ระบบจะเติมตำแหน่งให้อัตโนมัติ - แก้ไขได้โดยพิมพ์ทับแล้วกดบันทึก</p>
-</div>
 
-<!-- บุคลากร: การ์ดเต็มความกว้าง เพื่อให้ชื่อ/ตำแหน่งแสดงเต็ม -->
-<div class="card">
-  <h2><svg class="icon"><use href="#ic-users"/></svg> บุคลากร (ครู/กรรมการ/ผู้ลงนาม)</h2>
-  <p class="muted" style="margin:2px 0 16px; font-size:13px;">
-    <svg class="icon"><use href="#ic-info"/></svg> อัปโหลดลายเซ็นของแต่ละคนได้ ระบบจะ<b>ลบพื้นหลังขาวให้อัตโนมัติ</b> แล้วนำไปวางในเอกสารให้เองเมื่อบุคคลนั้นเป็นผู้ลงนาม</p>
-  <form method="post" action="/masters/person">
-    <div class="row">
-      <div style="flex:2;"><label>ชื่อ-นามสกุล</label><input name="name" required placeholder="เช่น นายสมชาย ใจดี"></div>
-      <div><label>ประเภท</label>
-        <select name="person_type"><option>ครู</option><option>ผู้บริหาร</option><option>ธุรการ</option><option>นักการภารโรง</option><option>อื่นๆ</option></select>
-      </div>
-      <div><label>ตำแหน่ง</label><input name="position" list="positions" value="ครู" placeholder="เลือกหรือพิมพ์"></div>
-      <div><label>วิทยฐานะ/ระดับ</label><input name="rank" placeholder="เช่น ครู คศ.1"></div>
-    </div>
-    <div class="row">
-      <div><label>เลขบัตรประชาชน</label><input name="id_card" inputmode="numeric" maxlength="13"></div>
-      <div><label>วันเกิด</label><input name="birthdate" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-      <div><label>วันบรรจุ</label><input name="start_date" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-      <div><label>เบอร์โทร</label><input name="phone"></div>
-      <div><label>อีเมล</label><input name="email"></div>
-      <div><label>เงินเดือน</label><input name="salary" type="number" step="0.01"></div>
-    </div>
-    <br><button class="btn sm" type="submit"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มบุคลากร</button>
-    <span class="muted" style="font-size:12.5px; margin-left:6px;">ข้อมูลนี้เชื่อมกับ <a href="/hr/staff">งานบุคคล › ทะเบียนบุคลากร</a> แก้ไขข้อมูลเต็ม/วันลาได้ที่นั่น</span>
+<dialog id="addDlg" class="pp-dlg">
+  <div class="pp-dh"><b>เพิ่มบุคลากร</b><button type="button" class="pp-x" data-no-floating-save onclick="this.closest('dialog').close()" aria-label="ปิด">✕</button></div>
+  <form method="post" action="/masters/person" class="pp-grid">
+    <div class="w2"><label>ชื่อ-นามสกุล</label><input name="name" required placeholder="เช่น นายสมชาย ใจดี"></div>
+    <div><label>ประเภท</label><select name="person_type">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select></div>
+    <div><label>ตำแหน่ง</label><input name="position" list="positions" value="ครู" placeholder="เลือกหรือพิมพ์"></div>
+    <div><label>วิทยฐานะ/ระดับ</label><input name="rank" placeholder="เช่น ครู คศ.1"></div>
+    <div><label>อีเมล</label><input name="email" type="email" inputmode="email" placeholder="รับแจ้งเตือนทางอีเมล"></div>
+    <div><label>เบอร์โทร</label><input name="phone" inputmode="tel"></div>
+    <div><label>เลขบัตรประชาชน</label><input name="id_card" inputmode="numeric" maxlength="13"></div>
+    <div><label>วันเกิด</label><input name="birthdate" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+    <div><label>วันบรรจุ</label><input name="start_date" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+    <div><label>เงินเดือน</label><input name="salary" type="number" step="0.01"></div>
+    <div class="w2 pp-sact"><span class="muted">ลายเซ็นและบัญชีเข้าระบบ เพิ่มได้ที่หน้ารายคนหลังบันทึก</span><button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มบุคลากร</button></div>
   </form>
-  <div class="table-wrap"><table>
-    <thead><tr><th style="width:28%;">ชื่อ-นามสกุล</th><th style="width:18%;">ตำแหน่ง</th><th style="width:22%;">อีเมล</th><th style="width:20%;">ลายเซ็น</th><th></th></tr></thead>
-    <tbody>
-      {% for p in persons %}
-      <tr>
-        <td><form id="pf{{ p.id }}" method="post" action="/masters/person/{{ p.id }}/update"><input name="name" value="{{ p.name }}" required></form></td>
-        <td><input name="position" value="{{ p.position }}" list="positions" form="pf{{ p.id }}"></td>
-        <td><input name="email" type="email" value="{{ p.email or '' }}" placeholder="รับแจ้งเตือนทางอีเมล" form="pf{{ p.id }}" inputmode="email"></td>
-        <td>
-          {% if p.signature %}
-            <img class="sig-thumb" src="/signatures/{{ p.signature }}" alt="ลายเซ็น {{ p.name }}">
-          {% else %}
-            <span class="muted" style="font-size:12.5px;">- ยังไม่มี -</span>
-          {% endif %}
-          <div style="margin-top:5px; white-space:nowrap;">
-            <label class="btn sm ghost" style="cursor:pointer;">
-              <svg class="icon"><use href="#ic-upload"/></svg> {{ 'เปลี่ยนรูป' if p.signature else 'อัปโหลด' }}
-              <input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="openSigEditor({{ p.id }}, this)">
-            </label>
-            {% if p.signature %}
-            <button type="button" class="btn sm ghost"
-                    onclick="openSigEditorUrl({{ p.id }}, '/signatures/{{ p.signature }}')">
-              <svg class="icon"><use href="#ic-edit"/></svg> แก้ไข</button>
-            <form method="post" action="/masters/person/{{ p.id }}/signature/delete" style="display:inline"
-                  onsubmit="return confirm('ลบลายเซ็นของ {{ p.name }}?');">
-              <button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button>
-            </form>
-            {% endif %}
-          </div>
-        </td>
-        <td class="right" style="white-space:nowrap;">
-          <button class="btn sm" type="submit" form="pf{{ p.id }}"><svg class="icon"><use href="#ic-save"/></svg> บันทึก</button>
-          <a class="btn sm ghost" href="/hr/staff?edit={{ p.id }}#edit" title="วิทยฐานะ เลขบัตร วันเกิด วันบรรจุ เงินเดือน"><svg class="icon"><use href="#ic-edit"/></svg> ข้อมูลเพิ่มเติม</a>
-          <form method="post" action="/masters/person/{{ p.id }}/delete" style="display:inline"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
-        </td>
-      </tr>
-      {% else %}<tr><td colspan="4" class="muted">ยังไม่มี</td></tr>{% endfor %}
-    </tbody>
-  </table></div>
-</div>
+</dialog>
 
-<div class="card">
-  <h2><svg class="icon"><use href="#ic-building"/></svg> ฝ่าย/งาน</h2>
-  <form method="post" action="/masters/department">
-    <label>ชื่อฝ่าย/งาน</label>
-    <input name="name" required placeholder="เช่น ฝ่ายบริหารงานวิชาการ">
-    <br><br><button class="btn sm" type="submit"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่ม</button>
+<dialog id="impDlg" class="pp-dlg">
+  <div class="pp-dh"><b>นำเข้าบุคลากรจาก Excel</b><button type="button" class="pp-x" data-no-floating-save onclick="this.closest('dialog').close()" aria-label="ปิด">✕</button></div>
+  <ol class="pp-steps">
+    <li>ดาวน์โหลดแบบฟอร์ม แล้วกรอกรายชื่อในแผ่นงานบุคลากร</li>
+    <li>เลือกไฟล์ที่กรอกแล้ว ระบบจะให้ตรวจก่อนบันทึกจริง</li>
+  </ol>
+  <a class="btn soft" href="/masters/template.xlsx"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลดแบบฟอร์ม Excel</a>
+  <form method="post" action="/masters/import" enctype="multipart/form-data" class="pp-imp" data-nodraft>
+    <input type="file" name="file" accept=".xlsx" required>
+    <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-upload"/></svg> ตรวจไฟล์</button>
   </form>
-  <div class="table-wrap"><table>
-    <thead><tr><th style="width:85%;">ชื่อ</th><th></th></tr></thead>
-    <tbody>
-      {% for d in departments %}
-      <tr>
-        <td><form id="df{{ d.id }}" method="post" action="/masters/department/{{ d.id }}/update"><input name="name" value="{{ d.name }}" required></form></td>
-        <td class="right" style="white-space:nowrap;">
-          <button class="btn sm" type="submit" form="df{{ d.id }}"><svg class="icon"><use href="#ic-save"/></svg></button>
-          <form method="post" action="/masters/department/{{ d.id }}/delete" style="display:inline"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
-        </td>
-      </tr>
-      {% else %}<tr><td colspan="2" class="muted">ยังไม่มี</td></tr>{% endfor %}
-    </tbody>
-  </table></div>
-</div>
-
-<!-- ตัวแก้ไขลายเซ็น: ลบพื้นหลัง (toggle) + ยางลบ (toggle) + ย้อนกลับ ก่อนบันทึก -->
-<div id="sigModal" class="sig-overlay" hidden>
-  <div class="sig-box">
-    <h2 style="margin:0 0 4px;">ปรับลายเซ็น</h2>
-    <p class="muted" style="margin:0 0 10px; font-size:12.5px;">เปิด “ลบพื้นหลัง” แล้วเลื่อนความไวจนพื้นหาย เปิด “ยางลบ” ป้ายลบจุดที่ค้าง “ย้อนกลับ” เพื่อเลิกทำ</p>
-    <div class="sig-stage" id="sigStage">
-      <canvas id="sigCanvas"></canvas>
-      <div id="sigCursor" class="sig-cursor" hidden></div>
-    </div>
-    <div class="sig-row">
-      <label class="ios-sw"><input type="checkbox" id="sigBgChk" checked><span class="ios-track"></span><span>ลบพื้นหลัง</span></label>
-      <div id="sigThreshWrap" class="sig-grow">
-        <span class="muted" style="font-size:12.5px;">ความไว</span>
-        <input type="range" id="sigThresh" min="120" max="254" value="238" style="flex:1;">
-      </div>
-    </div>
-    <div class="sig-row">
-      <label class="ios-sw"><input type="checkbox" id="sigEraseChk"><span class="ios-track"></span><span>ยางลบ</span></label>
-      <div id="sigBrushWrap" class="sig-brushwrap" hidden>
-        <span class="muted" style="font-size:12.5px;">ขนาด</span>
-        <input type="range" id="sigBrush" min="6" max="70" value="26" style="width:100px;">
-      </div>
-      <button type="button" class="btn sm gray" id="sigUndo" disabled>↶ ย้อนกลับ</button>
-      <button type="button" class="btn sm gray" id="sigReset">รีเซ็ต</button>
-    </div>
-    <div class="sig-actions">
-      <button type="button" class="btn" id="sigSave"><svg class="icon"><use href="#ic-save"/></svg> บันทึกลายเซ็น</button>
-      <button type="button" class="btn ghost" id="sigCancel">ยกเลิก</button>
-    </div>
-  </div>
-</div>
+</dialog>
 
 <style>
-  .sig-overlay{ position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:1000;
-    display:flex; align-items:center; justify-content:center; padding:16px; }
-  .sig-overlay[hidden]{ display:none; }
-  .sig-box{ background:#fff; border-radius:16px; padding:18px 20px 16px; width:100%; max-width:500px;
-    max-height:92vh; overflow:auto; box-shadow:0 24px 60px rgba(0,0,0,.35); }
-  .sig-stage{ position:relative; border:1px solid var(--line); border-radius:10px; overflow:hidden;
-    background-color:#fff;
-    background-image:linear-gradient(45deg,#e9edf4 25%,transparent 25%,transparent 75%,#e9edf4 75%),
-                     linear-gradient(45deg,#e9edf4 25%,transparent 25%,transparent 75%,#e9edf4 75%);
-    background-size:16px 16px; background-position:0 0,8px 8px; text-align:center; }
-  #sigCanvas{ max-width:100%; max-height:220px; vertical-align:middle; cursor:crosshair; touch-action:none; }
-  #sigCanvas.erasing{ cursor:none; }
-  .sig-cursor{ position:absolute; border:1.5px solid #2563eb; background:rgba(37,99,235,.12);
-    border-radius:50%; pointer-events:none; transform:translate(-50%,-50%); z-index:3; }
-  .sig-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
-  .sig-grow{ flex:1; display:flex; align-items:center; gap:8px; min-width:140px; }
-  .sig-brushwrap{ display:flex; align-items:center; gap:8px; }
-  .sig-brushwrap[hidden]{ display:none; }
-  .sig-row .btn.on{ background:var(--blue); color:#fff; border-color:var(--blue); }
-  .ios-sw{ display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none;
-    font-weight:600; font-size:14px; }
-  .ios-sw input{ position:absolute; opacity:0; width:0; height:0; }
-  .ios-track{ width:44px; height:26px; border-radius:999px; background:#cfd6e0; position:relative;
-    transition:.22s; flex:none; }
-  .ios-track::after{ content:""; position:absolute; top:3px; left:3px; width:20px; height:20px;
-    border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:.22s; }
-  .ios-sw input:checked + .ios-track{ background:#34c759; }
-  .ios-sw input:checked + .ios-track::after{ transform:translateX(18px); }
-  .ios-sw input:focus-visible + .ios-track{ box-shadow:0 0 0 3px rgba(52,199,89,.35); }
-  .sig-actions{ display:flex; gap:10px; margin-top:16px; }
-  .sig-actions .btn{ flex:1; justify-content:center; }
+.pp-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;margin-bottom:14px;border-radius:20px;background:linear-gradient(135deg,#eef2ff,#f5f3ff 60%,#ecfeff)}
+.pp-hero img{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 20px rgba(79,70,229,.25)}
+.pp-ht{flex:1;min-width:220px}.pp-title{font-size:26px;font-weight:800;color:#1e1b4b}.pp-ht p{margin:4px 0 0;color:#64748b}
+.pp-act{display:flex;gap:8px;flex-wrap:wrap}.pp-act .btn{white-space:nowrap}
+.btn.soft{background:#fff;color:#3730a3;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.pp-tabs{display:flex;gap:6px;margin:0 0 14px;padding:5px;border-radius:14px;background:#eef2ff;width:max-content;max-width:100%}
+.pp-tabs button{border:0;background:transparent;padding:9px 18px;border-radius:10px;font:inherit;font-weight:700;color:#4338ca;cursor:pointer}
+.pp-tabs button span{font-size:12px;padding:1px 7px;border-radius:99px;background:#e0e7ff;margin-left:4px}
+.pp-tabs button.on{background:#fff;box-shadow:0 2px 6px rgba(79,70,229,.18);color:#1e1b4b}
+.pp-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.pp-q{position:relative;flex:1;min-width:220px;max-width:420px}
+.pp-q .icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8}
+.pp-q input{width:100%;padding:10px 12px 10px 38px;border:0;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.1);font:inherit}
+.pp-bar select{width:auto!important;min-width:150px;border:0;border-radius:12px;padding:10px 12px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.1);font:inherit;font-weight:600}
+.pp-list{background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06);overflow:hidden}
+.pp-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;border-top:1px solid #f1f5f9;background:#fff;text-align:left;font:inherit;color:inherit;text-decoration:none;cursor:pointer}
+.pp-row:first-child{border-top:0}.pp-row:hover{background:#f8faff}
+.pp-row[hidden]{display:none}
+.pp-av{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:linear-gradient(145deg,#818cf8,#4f46e5)}
+.pp-av.dp{background:linear-gradient(145deg,#5eead4,#0d9488)}
+.pp-nm{flex:1;min-width:0}.pp-nm b{display:block;color:#0f172a}.pp-nm small{color:#64748b}
+.pp-ty{flex:none;width:96px;font-size:13px;color:#475569;font-weight:600}
+.pp-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:360px}
+.pp-b{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.pp-b.ok{background:#dcfce7;color:#15803d}.pp-b.no{background:#fef3c7;color:#b45309}.pp-b.off{background:#e2e8f0;color:#475569}
+.pp-go{flex:none;color:#94a3b8}
+.pp-empty{padding:22px;text-align:center;color:#64748b}
+.pp-dlg{border:0;border-radius:20px;padding:20px;width:min(680px,94vw);box-shadow:0 30px 80px rgba(15,23,42,.35)}
+.pp-dlg::backdrop{background:rgba(15,23,42,.45)}
+.pp-dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:18px}
+.pp-x{border:0;background:#f1f5f9;border-radius:10px;width:34px;height:34px;cursor:pointer}
+.pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.pp-grid .w2{grid-column:1/-1}
+.pp-grid label,.pp-side label{display:block;font-size:13px;font-weight:600;color:#475569;margin-bottom:3px}
+.pp-sact{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.pp-steps{margin:0 0 12px;padding-left:20px;color:#475569}
+.pp-imp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.pp-imp input{flex:1;min-width:200px}
+.pp-side{position:fixed;inset:0;z-index:900;background:rgba(15,23,42,.35);display:flex;justify-content:flex-end}
+.pp-side[hidden]{display:none}
+.pp-sbox{width:min(420px,100vw);height:100%;background:#fff;padding:20px;box-shadow:-20px 0 50px rgba(15,23,42,.25);overflow:auto;animation:ppIn .18s ease-out}
+@keyframes ppIn{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+.pp-danger{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;padding:12px 14px;border-radius:14px;background:#fff1f2;color:#9f1239;font-size:14px}
+@media(max-width:760px){
+  .pp-hero{padding:14px}.pp-hero img{width:56px;height:56px}.pp-title{font-size:22px}.pp-act .btn{flex:1 1 45%;justify-content:center}
+  .pp-tabs{width:100%}.pp-tabs button{flex:1}
+  .pp-q{max-width:none;flex-basis:100%}.pp-bar select{flex:1;min-width:0}
+  .pp-row{flex-wrap:wrap;align-items:flex-start}.pp-ty{display:none}
+  .pp-nm{flex-basis:calc(100% - 90px)}
+  .pp-badges{order:5;flex-basis:100%;justify-content:flex-start;max-width:none;padding-left:52px}
+  .pp-grid{grid-template-columns:1fr}
+}
 </style>
-
 <script>
 (function(){
-  var modal=document.getElementById('sigModal');
-  if(!modal) return;
-  var canvas=document.getElementById('sigCanvas'), ctx=canvas.getContext('2d');
-  var stage=document.getElementById('sigStage'), cursor=document.getElementById('sigCursor');
-  var threshEl=document.getElementById('sigThresh'), threshWrap=document.getElementById('sigThreshWrap');
-  var brushEl=document.getElementById('sigBrush'), brushWrap=document.getElementById('sigBrushWrap');
-  var bgChk=document.getElementById('sigBgChk'), eraseChk=document.getElementById('sigEraseChk');
-  var undoBtn=document.getElementById('sigUndo');
-  var curPid=null, orig=null, W=0, H=0, mask=null;
-  var removeBg=true, erasing=false, painting=false, undoStack=[];
-  var MAXW=900;
-
-  function setBg(on){ removeBg=on; bgChk.checked=on;
-    threshWrap.style.visibility = on ? 'visible' : 'hidden'; render(); }
-  function setErase(on){ erasing=on; eraseChk.checked=on;
-    brushWrap.hidden=!on; canvas.classList.toggle('erasing', on); cursor.hidden=true; }
-
-  function loadImage(src, defRemoveBg){
-    var img=new Image();
-    img.onload=function(){
-      var scale=Math.min(1, MAXW/img.width);
-      W=Math.round(img.width*scale); H=Math.round(img.height*scale);
-      canvas.width=W; canvas.height=H;
-      ctx.clearRect(0,0,W,H); ctx.drawImage(img,0,0,W,H);
-      orig=ctx.getImageData(0,0,W,H);
-      mask=new Uint8Array(W*H); undoStack=[]; updateUndo();
-      threshEl.value=238;
-      setErase(false); setBg(defRemoveBg);
-      modal.hidden=false;
-    };
-    img.onerror=function(){ alert('เปิดรูปไม่ได้ ลองไฟล์อื่น'); };
-    img.src=src;
+  var tabs=document.querySelectorAll('.pp-tabs button');
+  tabs.forEach(function(b){b.addEventListener('click',function(){
+    tabs.forEach(function(x){x.classList.toggle('on',x===b);});
+    document.querySelectorAll('[data-pane]').forEach(function(s){s.hidden=s.dataset.pane!==b.dataset.tab;});
+    try{history.replaceState(null,'',b.dataset.tab==='dept'?'?tab=dept':location.pathname);}catch(e){}
+  });});
+  var q=document.getElementById('ppQ'),t=document.getElementById('ppT'),f=document.getElementById('ppF');
+  var rows=document.querySelectorAll('[data-pane=people] .pp-row'),shown=document.getElementById('ppShown'),none=document.getElementById('ppNone');
+  function apply(){
+    var s=q.value.trim().toLowerCase(),n=0;
+    rows.forEach(function(r){
+      var ok=(!s||r.dataset.q.indexOf(s)>=0)&&(!t.value||r.dataset.t===t.value)&&(!f.value||r.dataset.f.indexOf(f.value)>=0);
+      r.hidden=!ok;if(ok)n++;
+    });
+    var filt=s||t.value||f.value;
+    shown.textContent=filt?('แสดง '+n+' จาก '+rows.length+' คน'):'';
+    none.hidden=!(filt&&n===0);
   }
-  window.openSigEditor=function(pid, input){
-    var f=input.files && input.files[0]; if(!f) return;
-    curPid=pid; loadImage(URL.createObjectURL(f), true); input.value='';
+  [q,t,f].forEach(function(e){e.addEventListener('input',apply);});
+  var side=document.getElementById('deptSide');document.body.appendChild(side);var form=document.getElementById('dsForm'),del=document.getElementById('dsDel');
+  window.openDept=function(id,name){
+    document.getElementById('dsTitle').textContent=id?'แก้ไขฝ่าย/งาน':'เพิ่มฝ่าย/งาน';
+    form.action=id?('/masters/department/'+id+'/update'):'/masters/department';
+    document.getElementById('dsName').value=name||'';
+    del.hidden=!id;if(id)del.action='/masters/department/'+id+'/delete';
+    side.hidden=false;setTimeout(function(){document.getElementById('dsName').focus();},50);
   };
-  window.openSigEditorUrl=function(pid, url){
-    curPid=pid; loadImage(url + (url.indexOf('?')<0?'?':'&') + 't=' + Date.now(), false);
-  };
-
-  function render(){
-    if(!orig) return;
-    var th=+threshEl.value, out=ctx.createImageData(W,H);
-    var s=orig.data, d=out.data;
-    for(var i=0;i<W*H;i++){
-      var p=i*4, r=s[p], g=s[p+1], b=s[p+2];
-      d[p]=r; d[p+1]=g; d[p+2]=b;
-      var a=s[p+3];
-      if(removeBg){
-        var lum=0.299*r+0.587*g+0.114*b;
-        if(lum>=th) a=0;
-        else if(lum>th-28) a=Math.min(a, Math.round((th-lum)/28*255));
-      }
-      if(mask[i]) a=0;
-      d[p+3]=a;
-    }
-    ctx.putImageData(out,0,0);
-  }
-  threshEl.addEventListener('input', render);
-  bgChk.addEventListener('change', function(){ setBg(bgChk.checked); });
-  eraseChk.addEventListener('change', function(){ setErase(eraseChk.checked); });
-  document.getElementById('sigReset').addEventListener('click', function(){
-    if(mask){ pushUndo(); mask.fill(0); } threshEl.value=238; render();
-  });
-
-  function pushUndo(){ if(!mask) return; undoStack.push(mask.slice());
-    if(undoStack.length>25) undoStack.shift(); updateUndo(); }
-  function updateUndo(){ undoBtn.disabled = undoStack.length===0; }
-  undoBtn.addEventListener('click', function(){
-    if(!undoStack.length) return; mask=undoStack.pop(); updateUndo(); render();
-  });
-
-  function paintAt(ev){
-    if(!erasing||!mask) return;
-    var rect=canvas.getBoundingClientRect();
-    var x=Math.round((ev.clientX-rect.left)*W/rect.width);
-    var y=Math.round((ev.clientY-rect.top)*H/rect.height);
-    var rad=Math.max(1, Math.round(+brushEl.value * W/rect.width /2));
-    for(var dy=-rad;dy<=rad;dy++)for(var dx=-rad;dx<=rad;dx++){
-      if(dx*dx+dy*dy>rad*rad) continue;
-      var xx=x+dx, yy=y+dy;
-      if(xx<0||yy<0||xx>=W||yy>=H) continue;
-      mask[yy*W+xx]=1;
-    }
-    render();
-  }
-  function moveCursor(ev){
-    if(!erasing){ cursor.hidden=true; return; }
-    var sr=stage.getBoundingClientRect(), sz=+brushEl.value;
-    cursor.hidden=false;
-    cursor.style.width=sz+'px'; cursor.style.height=sz+'px';
-    cursor.style.left=(ev.clientX-sr.left)+'px';
-    cursor.style.top=(ev.clientY-sr.top)+'px';
-  }
-  canvas.addEventListener('pointerdown', function(e){ if(erasing){ pushUndo(); painting=true; paintAt(e); } });
-  canvas.addEventListener('pointermove', function(e){ moveCursor(e); if(painting) paintAt(e); });
-  canvas.addEventListener('pointerleave', function(){ cursor.hidden=true; });
-  window.addEventListener('pointerup', function(){ painting=false; });
-
-  document.getElementById('sigCancel').addEventListener('click', function(){ modal.hidden=true; });
-  document.getElementById('sigSave').addEventListener('click', function(){
-    if(curPid==null) return;
-    canvas.toBlob(function(blob){
-      var fd=new FormData();
-      fd.append('file', blob, 'signature.png');
-      fd.append('mode','client');
-      fetch('/masters/person/'+curPid+'/signature',{method:'POST',body:fd})
-        .then(function(){ location.href='/masters?sig=ok'; })
-        .catch(function(){ alert('บันทึกไม่สำเร็จ ลองใหม่'); });
-    },'image/png');
-  });
+  window.closeDept=function(){side.hidden=true;};
+  side.addEventListener('click',function(e){if(e.target===side)closeDept();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDept();});
 })();
 </script>
 {% endblock %}

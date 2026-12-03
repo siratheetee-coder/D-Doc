@@ -723,8 +723,10 @@ def masters_page(request: Request, db: Session = Depends(get_db),
                  imported: str | None = None, import_err: str | None = None):
     err_msg = {"type": "ไฟล์ต้องเป็น .xlsx เท่านั้น",
                "read": "อ่านไฟล์ไม่สำเร็จ ตรวจสอบว่าใช้เทมเพลตที่ถูกต้อง"}.get(import_err)
+    from app.accounts import list_teacher_accounts
+    linked = {a["person_id"]: a for a in list_teacher_accounts(request.session.get("tid"))}
     return templates.TemplateResponse("masters.html", {
-        "request": request,
+        "request": request, "linked": linked,
         "persons": db.query(Person).order_by(Person.name).all(),
         "departments": db.query(Department).order_by(Department.name).all(),
         "projects": db.query(Project).order_by(Project.name).all(),
@@ -732,6 +734,43 @@ def masters_page(request: Request, db: Session = Depends(get_db),
         "import_lines": _decode_import_summary(imported),
         "import_err": err_msg,
     })
+
+
+@router.get("/masters/person/{pid}", response_class=HTMLResponse)
+def person_detail(pid: int, request: Request, db: Session = Depends(get_db), tab: str = "info"):
+    from app.accounts import list_teacher_accounts
+    p = db.get(Person, pid)
+    if not p:
+        return RedirectResponse("/masters", status_code=303)
+    acct = next((a for a in list_teacher_accounts(request.session.get("tid"))
+                 if a["person_id"] == pid), None)
+    return templates.TemplateResponse("masters_person.html", {
+        "request": request, "p": p, "acct": acct, "tab": tab,
+        "positions": POSITION_CHOICES, "is_owner": bool(request.session.get("owner")),
+        "bd": be_date_input(p.birthdate) if p.birthdate else "",
+        "sd": be_date_input(p.start_date) if p.start_date else "",
+    })
+
+
+@router.post("/masters/person/{pid}/save")
+def person_save(pid: int, db: Session = Depends(get_db), name: str = Form(...),
+                position: str = Form(""), person_type: str = Form("ครู"), rank: str = Form(""),
+                id_card: str = Form(""), birthdate: str = Form(""), start_date: str = Form(""),
+                phone: str = Form(""), email: str = Form(""), salary: str = Form("0"),
+                active: str = Form("")):
+    p = db.get(Person, pid)
+    if not p:
+        return RedirectResponse("/masters", status_code=303)
+    p.name = name.strip() or p.name
+    p.position = position.strip()
+    p.person_type = (person_type or "ครู").strip()
+    p.rank = rank.strip(); p.id_card = id_card.strip()
+    p.birthdate = parse_be_date(birthdate); p.start_date = parse_be_date(start_date)
+    p.phone = phone.strip(); p.email = email.strip()
+    p.salary = _to_float(salary, 0.0)
+    p.active = bool(active)
+    db.commit()
+    return RedirectResponse(f"/masters/person/{pid}?saved=1", status_code=303)
 
 
 @router.get("/masters/template.xlsx")
@@ -812,13 +851,13 @@ def add_person(db: Session = Depends(get_db), name: str = Form(...), position: s
                   start_date=parse_be_date(start_date), phone=phone.strip(),
                   email=email.strip(), salary=_to_float(salary, 0.0)))
     db.commit()
-    return RedirectResponse("/masters", status_code=303)
+    return RedirectResponse("/masters?added_p=1", status_code=303)
 
 
 @router.post("/masters/department")
 def add_department(db: Session = Depends(get_db), name: str = Form(...)):
-    db.add(Department(name=name)); db.commit()
-    return RedirectResponse("/masters", status_code=303)
+    db.add(Department(name=name.strip())); db.commit()
+    return RedirectResponse("/masters?tab=dept&saved=1", status_code=303)
 
 
 @router.post("/masters/project")
@@ -847,7 +886,7 @@ def update_master(kind: str, item_id: int, db: Session = Depends(get_db),
                 obj.budget = _to_float(budget, 0.0)
                 obj.budget_note = (budget_note or "").strip()
             db.commit()
-    return RedirectResponse("/masters?saved=1", status_code=303)
+    return RedirectResponse("/masters?tab=dept&saved=1" if kind == "department" else "/masters?saved=1", status_code=303)
 
 
 @router.post("/masters/{kind}/{item_id}/delete")
@@ -863,7 +902,7 @@ def delete_master(kind: str, item_id: int, db: Session = Depends(get_db)):
                 from app.services.signature import delete_signature
                 delete_signature(obj.signature)
             db.delete(obj); db.commit()
-    return RedirectResponse("/masters", status_code=303)
+    return RedirectResponse("/masters?tab=dept" if kind == "department" else "/masters", status_code=303)
 
 
 # ---------------- ลายเซ็นบุคลากร ----------------
@@ -885,7 +924,7 @@ async def upload_signature(pid: int, db: Session = Depends(get_db),
         delete_signature(p.signature)
     p.signature = new_name
     db.commit()
-    return RedirectResponse("/masters?sig=ok", status_code=303)
+    return RedirectResponse(f"/masters/person/{pid}?tab=sig&sig=ok", status_code=303)
 
 
 @router.post("/masters/person/{pid}/signature/delete")
@@ -896,7 +935,7 @@ def remove_signature(pid: int, db: Session = Depends(get_db)):
         delete_signature(p.signature)
         p.signature = ""
         db.commit()
-    return RedirectResponse("/masters", status_code=303)
+    return RedirectResponse(f"/masters/person/{pid}?tab=sig", status_code=303)
 
 
 @router.get("/signatures/{name}")

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<datalist id="positions">{% for ps in positions %}<option value="{{ ps }}">{% endfor %}</datalist>
+{% set types = ['ครู','ผู้บริหาร','ธุรการ','นักการภารโรง','อื่นๆ'] %}
+<a class="pd-back" href="/masters"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับไปรายชื่อบุคลากร</a>
+<div class="pd-hero">
+  <span class="pd-av">{{ (p.name|replace('นางสาว','')|replace('นาย','')|replace('นาง','')|trim)[:1] }}</span>
+  <div class="pd-ht">
+    <div class="pd-title">{{ p.name }}</div>
+    <p>{{ p.position or '-' }}{% if p.rank %} {{ p.rank }}{% endif %} ({{ p.person_type or 'ครู' }})</p>
+    <div class="pd-badges">
+      <span class="pd-b {{ 'ok' if p.signature else 'no' }}">{{ 'มีลายเซ็น' if p.signature else 'ยังไม่มีลายเซ็น' }}</span>
+      <span class="pd-b {{ 'ok' if acct else 'no' }}">{{ ('บัญชี ' ~ acct.username) if acct else 'ยังไม่มีบัญชี' }}</span>
+      <span class="pd-b {{ 'ok' if p.email else 'no' }}">{{ p.email or 'ยังไม่มีอีเมล' }}</span>
+      {% if not p.active %}<span class="pd-b off">พักใช้</span>{% endif %}
+    </div>
+  </div>
+</div>
+{% if request.query_params.get('saved') %}<div class="alert">บันทึกข้อมูลแล้ว</div>{% endif %}
+{% if request.query_params.get('sig') == 'ok' %}<div class="alert">บันทึกลายเซ็นแล้ว</div>{% endif %}
+
+<div class="pd-tabs">
+  <button type="button" data-tab="info" class="{{ 'on' if tab not in ('sig','acc') }}" data-no-floating-save>ข้อมูลทั่วไป</button>
+  <button type="button" data-tab="sig" class="{{ 'on' if tab == 'sig' }}" data-no-floating-save>ลายเซ็น</button>
+  <button type="button" data-tab="acc" class="{{ 'on' if tab == 'acc' }}" data-no-floating-save>บัญชีเข้าระบบ</button>
+</div>
+
+<section class="pd-card" data-pane="info" {{ 'hidden' if tab in ('sig','acc') }}>
+  <form method="post" action="/masters/person/{{ p.id }}/save" class="pd-grid">
+    <div class="w2"><label>ชื่อ-นามสกุล</label><input name="name" value="{{ p.name }}" required></div>
+    <div><label>ประเภท</label><select name="person_type">{% for t in types %}<option {{ 'selected' if (p.person_type or 'ครู') == t }}>{{ t }}</option>{% endfor %}</select></div>
+    <div><label>ตำแหน่ง</label><input name="position" list="positions" value="{{ p.position or '' }}"></div>
+    <div><label>วิทยฐานะ/ระดับ</label><input name="rank" value="{{ p.rank or '' }}" placeholder="เช่น ครู คศ.1"></div>
+    <div><label>อีเมล</label><input name="email" type="email" inputmode="email" value="{{ p.email or '' }}" placeholder="รับแจ้งเตือนใบลา หนังสือเวียน ผลอนุมัติ"></div>
+    <div><label>เบอร์โทร</label><input name="phone" inputmode="tel" value="{{ p.phone or '' }}"></div>
+    <div><label>เลขบัตรประชาชน</label><input name="id_card" inputmode="numeric" maxlength="13" value="{{ p.id_card or '' }}"></div>
+    <div><label>วันเกิด</label><input name="birthdate" placeholder="วว/ดด/ปปปป" data-date="1" value="{{ bd }}"></div>
+    <div><label>วันบรรจุ</label><input name="start_date" placeholder="วว/ดด/ปปปป" data-date="1" value="{{ sd }}"></div>
+    <div><label>เงินเดือน</label><input name="salary" type="number" step="0.01" value="{{ p.salary or '' }}"></div>
+    <div class="w2"><label class="pd-chk"><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> ยังปฏิบัติงานอยู่</label></div>
+    <div class="w2 pd-act">
+      <a class="muted" href="/hr/staff?edit={{ p.id }}#edit">วันลา ไปราชการ และประวัติเต็ม ดูที่งานบุคคล</a>
+      <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึกข้อมูล</button>
+    </div>
+  </form>
+  <form method="post" action="/masters/person/{{ p.id }}/delete" data-nodraft onsubmit="return confirm('ลบ {{ p.name }} ออกจากรายชื่อ? เอกสารเดิมยังเก็บชื่อไว้ แต่จะเลือกคนนี้ไม่ได้อีก')">
+    <div class="pd-danger"><span><b>ลบบุคลากร</b><br>ถ้าแค่ย้ายหรือเกษียณ แนะนำเอาติ๊ก "ยังปฏิบัติงานอยู่" ออกแทน</span><button class="btn red sm" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-trash"/></svg> ลบ</button></div>
+  </form>
+</section>
+
+<section class="pd-card" data-pane="sig" {{ 'hidden' if tab != 'sig' }}>
+  <p class="muted" style="margin-top:0">อัปโหลดรูปลายเซ็น ระบบลบพื้นหลังขาวให้ แล้วนำไปวางในเอกสารเมื่อคนนี้เป็นผู้ลงนาม</p>
+  <div class="pd-sig">
+    {% if p.signature %}<img src="/signatures/{{ p.signature }}" alt="ลายเซ็น {{ p.name }}">{% else %}<span class="muted">ยังไม่มีลายเซ็น</span>{% endif %}
+  </div>
+  <div class="pd-act" style="justify-content:flex-start">
+    <label class="btn" style="cursor:pointer"><svg class="icon"><use href="#ic-upload"/></svg> {{ 'เปลี่ยนรูป' if p.signature else 'อัปโหลดลายเซ็น' }}
+      <input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="openSigEditor({{ p.id }}, this)"></label>
+    {% if p.signature %}
+    <button type="button" class="btn soft" data-no-floating-save onclick="openSigEditorUrl({{ p.id }}, '/signatures/{{ p.signature }}')"><svg class="icon"><use href="#ic-edit"/></svg> ปรับลายเซ็นเดิม</button>
+    <form method="post" action="/masters/person/{{ p.id }}/signature/delete" style="margin:0" data-nodraft onsubmit="return confirm('ลบลายเซ็นของ {{ p.name }}?')"><button class="btn red" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-trash"/></svg> ลบลายเซ็น</button></form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="pd-card" data-pane="acc" {{ 'hidden' if tab != 'acc' }}>
+  {% if acct %}
+  <div class="pd-acc">
+    <div><span class="muted">ชื่อผู้ใช้</span><b>{{ acct.username }}</b></div>
+    <div><span class="muted">สถานะ</span><b>{{ 'ใช้งานได้' if acct.active else 'ปิดใช้งาน' }}</b></div>
+  </div>
+  <p class="muted">บัญชีครูเห็นเฉพาะวิชาและห้องที่ตัวเองสอนหรือเป็นครูประจำชั้น</p>
+  {% else %}
+  <p>คนนี้ยังไม่มีบัญชีเข้าระบบ ถ้าสร้างบัญชีครู เขาจะส่งแผนการสอน ใบลา และกรอกคะแนนเองได้</p>
+  {% endif %}
+  {% if is_owner %}
+  <a class="btn" href="/academic/teacher-accounts"><svg class="icon"><use href="#ic-lock"/></svg> {{ 'จัดการบัญชี' if acct else 'สร้างบัญชีครู' }}</a>
+  {% else %}
+  <p class="muted">เฉพาะไอดีหลักของโรงเรียนจัดการบัญชีได้</p>
+  {% endif %}
+</section>
+
+{% include "_sig_editor.html" %}
+
+<style>
+.btn.soft{background:#fff;color:#3730a3;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.pd-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;color:#4f46e5;font-weight:600;text-decoration:none}
+.pd-hero{display:flex;align-items:center;gap:16px;padding:18px 20px;margin-bottom:14px;border-radius:20px;background:linear-gradient(135deg,#eef2ff,#f5f3ff 60%,#ecfeff)}
+.pd-av{flex:none;width:68px;height:68px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#fff;background:linear-gradient(145deg,#818cf8,#4f46e5);box-shadow:0 8px 20px rgba(79,70,229,.3)}
+.pd-ht{flex:1;min-width:0}.pd-title{font-size:24px;font-weight:800;color:#1e1b4b}.pd-ht p{margin:2px 0 8px;color:#64748b}
+.pd-badges{display:flex;gap:6px;flex-wrap:wrap}
+.pd-b{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.pd-b.ok{background:#dcfce7;color:#15803d}.pd-b.no{background:#fef3c7;color:#b45309}.pd-b.off{background:#e2e8f0;color:#475569}
+.pd-tabs{display:flex;gap:6px;margin:0 0 14px;padding:5px;border-radius:14px;background:#eef2ff;width:max-content;max-width:100%}
+.pd-tabs button{border:0;background:transparent;padding:9px 18px;border-radius:10px;font:inherit;font-weight:700;color:#4338ca;cursor:pointer}
+.pd-tabs button.on{background:#fff;box-shadow:0 2px 6px rgba(79,70,229,.18);color:#1e1b4b}
+.pd-card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06)}
+.pd-card[hidden]{display:none}
+.pd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 14px}.pd-grid .w2{grid-column:1/-1}
+.pd-grid label{display:block;font-size:13px;font-weight:600;color:#475569;margin-bottom:3px}
+.pd-grid label.pd-chk{display:flex;align-items:center;gap:8px;font-size:14px;color:#0f172a}.pd-chk input{width:18px;height:18px}
+.pd-act{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.pd-danger{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;padding:12px 14px;border-radius:14px;background:#fff1f2;color:#9f1239;font-size:14px}
+.pd-sig{display:flex;align-items:center;justify-content:center;min-height:130px;margin-bottom:14px;border-radius:14px;
+  background-color:#fff;background-image:linear-gradient(45deg,#eef1f6 25%,transparent 25%,transparent 75%,#eef1f6 75%),linear-gradient(45deg,#eef1f6 25%,transparent 25%,transparent 75%,#eef1f6 75%);
+  background-size:14px 14px;background-position:0 0,7px 7px;box-shadow:inset 0 0 0 1px #e2e8f0}
+.pd-sig img{max-height:110px;max-width:90%}
+.pd-acc{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:6px}.pd-acc div{display:flex;flex-direction:column}.pd-acc b{font-size:18px}
+@media(max-width:760px){
+  .pd-hero{padding:14px;align-items:flex-start}.pd-av{width:52px;height:52px;font-size:24px}.pd-title{font-size:20px}
+  .pd-tabs{width:100%}.pd-tabs button{flex:1;padding:9px 6px}
+  .pd-grid{grid-template-columns:1fr}
+  .pd-act .btn{flex:1;justify-content:center}
+}
+</style>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.pd-tabs button');
+  tabs.forEach(function(b){b.addEventListener('click',function(){
+    tabs.forEach(function(x){x.classList.toggle('on',x===b);});
+    document.querySelectorAll('[data-pane]').forEach(function(s){s.hidden=s.dataset.pane!==b.dataset.tab;});
+    try{history.replaceState(null,'',location.pathname+(b.dataset.tab==='info'?'':'?tab='+b.dataset.tab));}catch(e){}
+  });});
+})();
+</script>
+{% endblock %}
