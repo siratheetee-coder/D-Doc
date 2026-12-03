@@ -134,7 +134,13 @@ def test_template_and_import(env):
                    files={"file": ("up.xlsx", buf.getvalue(),
                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
                    follow_redirects=False)
-        assert r.status_code in (302, 303)
+        # รอบ 5: นำเข้ามีหน้าตรวจก่อน -> หน้าตรวจต้องอ่านคอลัมน์ถูก แล้วกดยืนยัน
+        assert r.status_code == 200 and MARK + "เด็กหญิงบี" in r.text and "prev_school" in r.text
+        assert "หอบหืด" not in r.text and "1100000000001" not in r.text   # คอลัมน์อ่อนไหวไม่ถูกอ่านเข้า
+        import json as _json
+        c.post("/students/import/confirm", data={"payload": _json.dumps([{
+            "name": MARK + "เด็กหญิงบี", "sex": "ญ", "level": "ป.6", "prev_school": "อนุบาลบ้านเก่า"}],
+            ensure_ascii=False)}, follow_redirects=False)
         db.expire_all()
         s = db.query(Student).filter(Student.name == MARK + "เด็กหญิงบี").first()
         assert s is not None, "นำเข้าไม่ได้ (name ถูก ชื่อบิดา แย่ง?)"

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}ตรวจก่อนนำเข้านักเรียน{% endblock %}
+{% block content %}
+{% include "_gen_style.html" %}
+{% include "_pp_style.html" %}
+<a class="pd-back" href="/students"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับทะเบียนนักเรียน</a>
+<div class="pp-hero">
+  <img src="/static/images/home3d/academic.png" alt="">
+  <div class="pp-ht"><div class="pp-title">ตรวจก่อนนำเข้า</div>
+    <p>ไฟล์ {{ filename }} ยังไม่ได้บันทึก แก้ช่องที่ผิดได้ในตาราง แล้วกดนำเข้า</p></div>
+</div>
+<datalist id="lvList">{% for l in levels %}<option value="{{ l }}">{% endfor %}</datalist>
+
+<div class="as-sum c3">
+  <button type="button" class="as-card si-f" data-f="ready" style="--t:#4ade80;--b:#16a34a;--sh:rgba(22,163,74,.3)"><i><svg class="icon"><use href="#ic-check"/></svg></i><div><b id="nReady">0</b><span>พร้อมนำเข้า</span></div></button>
+  <button type="button" class="as-card si-f" data-f="dup" style="--t:#fcd34d;--b:#d97706;--sh:rgba(217,119,6,.3)"><i><svg class="icon"><use href="#ic-users"/></svg></i><div><b id="nDup">0</b><span>ซ้ำกับนักเรียนเดิม</span></div></button>
+  <button type="button" class="as-card si-f" data-f="bad" style="--t:#fda4af;--b:#e11d48;--sh:rgba(225,29,72,.3)"><i><svg class="icon"><use href="#ic-alert"/></svg></i><div><b id="nBad">0</b><span>ต้องแก้ไข</span></div></button>
+</div>
+
+<div class="si-bar">
+  <span class="muted" id="siShow">แสดงทั้งหมด {{ rows|length }} แถว</span>
+  <button type="button" class="btn sm gray" id="siAllBtn" hidden data-no-floating-save>แสดงทั้งหมด</button>
+  <span style="flex:1"></span>
+  <span class="si-dm"><b>รายชื่อที่ซ้ำ:</b>
+    <label><input type="radio" name="dmAll" value="skip" checked> ข้ามทั้งหมด</label>
+    <label><input type="radio" name="dmAll" value="update"> อัปเดตข้อมูลเดิมทั้งหมด</label></span>
+</div>
+
+<div class="si-card">
+  <div class="table-wrap"><table class="si-t">
+    <thead><tr><th>#</th><th>สถานะ</th><th>ชื่อ-นามสกุล</th><th>เพศ</th><th>วันเกิด</th><th>ชั้น</th><th>ห้อง</th><th>เลขประจำตัว</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr class="si-r" data-extra="{{ {'nationality': r.nationality, 'enroll_date': r.enroll_date, 'prev_school': r.prev_school}|tojson|forceescape }}">
+      <td class="muted">{{ loop.index }}</td>
+      <td class="si-st"><span class="si-pill"></span><small class="si-msg"></small>
+        <select class="si-dup" hidden><option value="">ตามที่เลือกด้านบน</option><option value="skip">ข้าม</option><option value="update">อัปเดตข้อมูลเดิม</option></select></td>
+      <td><input data-k="name" value="{{ r.name }}"></td>
+      <td><input data-k="sex" value="{{ r.sex }}" class="w4" placeholder="ช/ญ"></td>
+      <td><input data-k="birthdate" value="{{ r.birthdate }}" class="w8" placeholder="วว/ดด/ปปปป"></td>
+      <td><input data-k="level" value="{{ r.level }}" class="w5" list="lvList"></td>
+      <td><input data-k="room" value="{{ r.room }}" class="w3"></td>
+      <td><input data-k="student_no" value="{{ r.student_no }}" class="w6"></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<form method="post" action="/students/import/confirm" id="siForm" class="si-dock" data-nodraft>
+  <input type="hidden" name="payload"><input type="hidden" name="dup_mode" value="skip">
+  <span id="siSum"></span>
+  <a class="btn gray" href="/students">ยกเลิก</a>
+  <button class="btn" type="submit" id="siGo" data-no-floating-save><svg class="icon"><use href="#ic-upload"/></svg> นำเข้า</button>
+</form>
+
+<style>
+.pd-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;color:#4f46e5;font-weight:600;text-decoration:none}
+.si-f{border:0;font:inherit;text-align:left;cursor:pointer}.si-f.on{outline:3px solid var(--b)}
+.si-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.si-dm{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.si-dm label{display:flex;gap:5px;align-items:center;margin:0;font-weight:600;cursor:pointer}
+.si-dm input{width:16px;height:16px}
+.si-card{background:#fff;border-radius:18px;padding:6px 8px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06);margin-bottom:80px}
+.si-t td{vertical-align:top;padding:6px 5px}.si-t th{white-space:nowrap}
+.si-t input{padding:6px 8px;font-size:14px;min-width:0}.si-t input[data-k=name]{min-width:200px}
+.si-t .w3{width:60px}.si-t .w4{width:60px}.si-t .w5{width:80px}.si-t .w6{width:100px}.si-t .w8{width:120px}
+.si-t input.err{border-color:#f43f5e!important;background:#fff1f2}
+.si-st{min-width:150px}.si-pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.si-r[data-s=ready] .si-pill{background:#dcfce7;color:#15803d}.si-r[data-s=dup] .si-pill{background:#fef3c7;color:#b45309}.si-r[data-s=bad] .si-pill{background:#ffe4e6;color:#be123c}
+.si-r[data-s=bad]{background:#fff7f8}
+.si-msg{display:block;color:#64748b;font-size:12px;margin-top:3px;max-width:220px}
+.si-dup{width:auto!important;margin-top:4px;padding:4px 6px;font-size:12.5px}
+.si-r[hidden],#siAllBtn[hidden]{display:none}
+.si-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:50;display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:16px;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.2);width:min(760px,calc(100vw - 24px))}
+.si-dock #siSum{flex:1;font-weight:600}
+@media(max-width:760px){.si-dock{flex-wrap:wrap}.si-dock #siSum{flex-basis:100%}.si-dock .btn{flex:1;justify-content:center}}
+</style>
+<script>
+(function(){
+  var KNOWN={{ known|safe }},LV={{ levels|tojson }}.concat(['จบการศึกษา','ย้ายออก']);
+  var rows=[].slice.call(document.querySelectorAll('.si-r')),filt='';
+  function okDate(v){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);if(!m)return false;var d=+m[1],mo=+m[2];return d>=1&&d<=31&&mo>=1&&mo<=12;}
+  function val(r,k){return r.querySelector('[data-k='+k+']').value.trim();}
+  function check(){
+    var seen={},n={ready:0,dup:0,bad:0};
+    rows.forEach(function(r){
+      var bad=[],errs={};
+      var name=val(r,'name'),sx=val(r,'sex'),bd=val(r,'birthdate'),lv=val(r,'level'),no=val(r,'student_no');
+      if(!name){bad.push('ไม่มีชื่อ');errs.name=1;}
+      if(sx&&['ช','ชาย','ญ','หญิง','m','M','f','F'].indexOf(sx)<0){bad.push('เพศต้องเป็น ช หรือ ญ');errs.sex=1;}
+      if(bd&&!okDate(bd)){bad.push('วันเกิดอ่านไม่ได้ (วว/ดด/ปปปป)');errs.birthdate=1;}
+      if(lv&&LV.indexOf(lv)<0){bad.push('ไม่รู้จักชั้น '+lv);errs.level=1;}
+      var key=no||name;if(key&&seen[key]){bad.push('ซ้ำกับแถวก่อนหน้าในไฟล์');errs[no?'student_no':'name']=1;}seen[key]=1;
+      var ex=JSON.parse(r.dataset.extra||'{}');if(ex.enroll_date&&!okDate(ex.enroll_date))bad.push('วันเข้าเรียนอ่านไม่ได้');
+      r.querySelectorAll('input[data-k]').forEach(function(i){i.classList.toggle('err',!!errs[i.dataset.k]);});
+      var match=no?KNOWN.no[no]:KNOWN.name[name],st,msg='';
+      if(bad.length){st='bad';msg=bad.join(' ');}
+      else if(match){st='dup';msg=(no&&KNOWN.no[no])?'เลขประจำตัวซ้ำกับนักเรียนเดิม':'ชื่อซ้ำกับนักเรียนเดิม';}
+      else st='ready';
+      r.dataset.s=st;n[st]++;
+      r.querySelector('.si-pill').textContent={ready:'พร้อม',dup:'ซ้ำ',bad:'ต้องแก้'}[st];
+      r.querySelector('.si-msg').textContent=msg;
+      r.querySelector('.si-dup').hidden=st!=='dup';
+      r.hidden=!!filt&&st!==filt;
+    });
+    document.getElementById('nReady').textContent=n.ready;document.getElementById('nDup').textContent=n.dup;document.getElementById('nBad').textContent=n.bad;
+    var dm=document.querySelector('[name=dmAll]:checked').value,up=0;
+    rows.forEach(function(r){if(r.dataset.s==='dup'){var v=r.querySelector('.si-dup').value||dm;if(v==='update')up++;}});
+    var t='จะเพิ่มใหม่ '+n.ready+' คน';if(up)t+=' อัปเดต '+up+' คน';var sk=n.bad+(n.dup-up);if(sk)t+=' ข้าม '+sk+' แถว';
+    document.getElementById('siSum').textContent=t;
+    document.getElementById('siGo').disabled=!(n.ready+up);
+    document.getElementById('siShow').textContent=filt?('แสดงเฉพาะ '+{ready:'พร้อม',dup:'ซ้ำ',bad:'ต้องแก้'}[filt]+' '+n[filt]+' แถว'):('แสดงทั้งหมด '+rows.length+' แถว');
+    document.getElementById('siAllBtn').hidden=!filt;
+  }
+  document.querySelector('.si-t').addEventListener('input',check);
+  document.querySelector('.si-t').addEventListener('change',check);
+  document.querySelectorAll('[name=dmAll]').forEach(function(x){x.addEventListener('change',check);});
+  document.querySelectorAll('.si-f').forEach(function(b){b.addEventListener('click',function(){
+    filt=filt===b.dataset.f?'':b.dataset.f;document.querySelectorAll('.si-f').forEach(function(x){x.classList.toggle('on',x.dataset.f===filt);});check();});});
+  document.getElementById('siAllBtn').onclick=function(){filt='';document.querySelectorAll('.si-f').forEach(function(x){x.classList.remove('on');});check();};
+  document.getElementById('siForm').addEventListener('submit',function(){
+    var dm=document.querySelector('[name=dmAll]:checked').value;this.dup_mode.value=dm;
+    this.payload.value=JSON.stringify(rows.map(function(r){var o=JSON.parse(r.dataset.extra||'{}');
+      r.querySelectorAll('input[data-k]').forEach(function(i){o[i.dataset.k]=i.value.trim();});o.dup=r.querySelector('.si-dup').value;return o;}));
+  });
+  check();
+})();
+</script>
+{% endblock %}

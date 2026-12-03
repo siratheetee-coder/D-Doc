@@ -17,7 +17,7 @@
     <a class="btn soft" href="/students/growth"><svg class="icon"><use href="#ic-chart"/></svg> น้ำหนัก/ส่วนสูง</a>
   </div>
 </div>
-{% if request.query_params.get('added') %}<div class="alert">นำเข้านักเรียนแล้ว {{ request.query_params.get('added') }} คน</div>{% endif %}
+{% if request.query_params.get('added') is not none %}<div class="alert">นำเข้านักเรียนแล้ว เพิ่มใหม่ {{ request.query_params.get('added') }} คน{% if request.query_params.get('updated', '0') != '0' %} อัปเดต {{ request.query_params.get('updated') }} คน{% endif %}{% if request.query_params.get('skipped', '0') != '0' %} ข้าม {{ request.query_params.get('skipped') }} แถว{% endif %}</div>{% endif %}
 {% if request.query_params.get('promoted') %}<div class="alert">เลื่อนชั้นแล้ว {{ request.query_params.get('promoted') }} คน{% if request.query_params.get('kept', '0') != '0' %} ซ้ำชั้น {{ request.query_params.get('kept') }} คน{% endif %}{% if request.query_params.get('out', '0') != '0' %} ย้ายออก {{ request.query_params.get('out') }} คน{% endif %}</div>{% endif %}
 {% if request.query_params.get('removed') %}<div class="alert">ลบนักเรียนแล้ว {{ request.query_params.get('removed') }} คน</div>{% endif %}
 {% if request.query_params.get('deleted') %}<div class="alert">ลบจากทะเบียนนักเรียนกลางแล้ว {{ request.query_params.get('deleted') }} คน</div>{% endif %}
@@ -54,11 +54,11 @@
 </dialog>
 <dialog id="impDlg" class="sr-dlg">
   <div class="sr-dh"><b>นำเข้านักเรียนจาก Excel</b><button type="button" class="sr-x" data-no-floating-save onclick="this.closest('dialog').close()" aria-label="ปิด">✕</button></div>
-  <p class="muted" style="margin:0 0 10px">ดาวน์โหลดแบบฟอร์ม กรอกรายชื่อ แล้วอัปโหลดกลับ</p>
+  <p class="muted" style="margin:0 0 10px">ดาวน์โหลดแบบฟอร์ม กรอกรายชื่อ แล้วอัปโหลดกลับ ระบบให้ตรวจและแก้ก่อนบันทึกจริง</p>
   <a class="btn soft sm" href="/students/template.xlsx"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลดแบบฟอร์ม</a>
   <form method="post" action="/students/import" enctype="multipart/form-data" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <input type="file" name="file" accept=".xlsx" required style="flex:1;min-width:200px">
-    <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-upload"/></svg> นำเข้า</button>
+    <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-upload"/></svg> ตรวจไฟล์</button>
   </form>
 </dialog>
 <datalist id="lvlist">{% for l in ladder %}<option value="{{ l }}">{% endfor %}</datalist>

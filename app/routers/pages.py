@@ -1489,12 +1489,55 @@ def _student_col_map(header_row) -> dict:
     return m if "name" in m else {}
 
 
-@router.post("/students/import")
-async def students_import(db: Session = Depends(get_db), file: UploadFile = File(...)):
+_IMPORT_FIELDS = ["name", "sex", "birthdate", "level", "room", "student_no"] + [f for f, *_ in STUDENT_PERSONAL_FIELDS]
+
+
+def _student_import_check(rows, db):
+    """ตรวจแถวนำเข้า: ใส่ status (ready/dup/bad) + msg + match_id (นักเรียนเดิมที่ซ้ำ)"""
+    olds = db.query(Student).all()
+    by_no = {(x.student_no or "").strip(): x.id for x in olds if (x.student_no or "").strip()}
+    by_name = {}
+    for x in olds:
+        by_name.setdefault((x.name or "").strip(), x.id)
+    seen = set()
+    for r in rows:
+        name = (r.get("name") or "").strip()
+        no = (r.get("student_no") or "").strip()
+        bad = []
+        if not name:
+            bad.append("ไม่มีชื่อ")
+        sx = (r.get("sex") or "").strip()
+        if sx and sx not in _SEX_MAP:
+            bad.append("เพศต้องเป็น ช หรือ ญ")
+        for k, lbl in (("birthdate", "วันเกิด"), ("enroll_date", "วันเข้าเรียน")):
+            v = (r.get(k) or "").strip()
+            if v and not parse_be_date(v):
+                bad.append(lbl + "อ่านไม่ได้ (วว/ดด/ปปปป)")
+        lv = (r.get("level") or "").strip()
+        if lv and lv not in SCHOOL_LEVELS and lv not in (GRADUATED, "ย้ายออก"):
+            bad.append("ไม่รู้จักชั้น " + lv)
+        key = no or name
+        if key and key in seen:
+            bad.append("ซ้ำกับแถวก่อนหน้าในไฟล์")
+        seen.add(key)
+        r["match_id"] = by_no.get(no) if no else by_name.get(name)
+        if bad:
+            r["status"], r["msg"] = "bad", " ".join(bad)
+        elif r["match_id"]:
+            r["status"], r["msg"] = "dup", ("เลขประจำตัวซ้ำกับนักเรียนเดิม" if no and no in by_no else "ชื่อซ้ำกับนักเรียนเดิม")
+        else:
+            r["status"], r["msg"] = "ready", ""
+    return rows
+
+
+@router.post("/students/import", response_class=HTMLResponse)
+async def students_import(request: Request, db: Session = Depends(get_db), file: UploadFile = File(...)):
+    """ขั้นตรวจก่อนนำเข้า: อ่านไฟล์ แสดงพร้อม/ซ้ำ/ผิด ให้แก้ในหน้าเว็บ ยังไม่บันทึก"""
     import io as _io
+    import json
     from openpyxl import load_workbook
     data = await file.read()
-    n = 0
+    rows = []
     try:
         ws = load_workbook(_io.BytesIO(data), data_only=True).active
         header = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), None)
@@ -1504,24 +1547,65 @@ async def students_import(db: Session = Depends(get_db), file: UploadFile = File
 
         def _cell(row, key):
             i = cm.get(key)
-            return str(row[i]).strip() if (i is not None and len(row) > i and row[i] is not None) else ""
+            v = row[i] if (i is not None and len(row) > i) else None
+            if v is None:
+                return ""
+            if hasattr(v, "strftime"):
+                return be_date_input(v)
+            if isinstance(v, float) and v.is_integer():
+                v = int(v)
+            return str(v).strip()
 
         for row in ws.iter_rows(min_row=2, values_only=True):
-            if not row or not _cell(row, "name"):
+            if not row or not any(c not in (None, "") for c in row):
                 continue
-            db.add(Student(
-                name=_cell(row, "name"),
-                sex=_norm_sex(_cell(row, "sex")),
-                birthdate=parse_be_date(_cell(row, "birthdate")) if _cell(row, "birthdate") else None,
-                level=_cell(row, "level"),
-                student_no=_cell(row, "student_no"),
-                room=_cell(row, "room"),
-                **_student_personal_kwargs(lambda k: _cell(row, k))))
-            n += 1
-        db.commit()
+            rows.append({k: _cell(row, k) for k in _IMPORT_FIELDS})
     except Exception:
         return RedirectResponse("/students?err=read", status_code=303)
-    return RedirectResponse(f"/students?added={n}", status_code=303)
+    _student_import_check(rows, db)
+    olds = db.query(Student).all()
+    return templates.TemplateResponse("students_import.html", {
+        "request": request, "rows": rows, "filename": file.filename or "",
+        "levels": SCHOOL_LEVELS, "fields": _IMPORT_FIELDS,
+        "known": json.dumps({"no": {(x.student_no or "").strip(): x.id for x in olds if (x.student_no or "").strip()},
+                             "name": {(x.name or "").strip(): x.id for x in olds}}, ensure_ascii=False),
+    })
+
+
+@router.post("/students/import/confirm")
+def students_import_confirm(db: Session = Depends(get_db), payload: str = Form("[]"), dup_mode: str = Form("skip")):
+    """บันทึกจริง: ตรวจซ้ำอีกรอบฝั่งเซิร์ฟเวอร์ แถวผิดข้าม แถวซ้ำข้ามหรืออัปเดตตามที่เลือก"""
+    import json
+    try:
+        rows = [r for r in json.loads(payload or "[]") if isinstance(r, dict)]
+    except Exception:
+        rows = []
+    rows = [{k: str(r.get(k) or "").strip() for k in _IMPORT_FIELDS} | {"dup": r.get("dup", "")} for r in rows]
+    _student_import_check(rows, db)
+    added = updated = skipped = 0
+    for r in rows:
+        if r["status"] == "bad":
+            skipped += 1
+            continue
+        kw = dict(name=r["name"], sex=_norm_sex(r["sex"]),
+                  birthdate=parse_be_date(r["birthdate"]) if r["birthdate"] else None,
+                  level=r["level"], room=r["room"], student_no=r["student_no"],
+                  **_student_personal_kwargs(lambda k: r.get(k, "")))
+        if r["status"] == "dup":
+            mode = r.get("dup") or dup_mode
+            st = db.get(Student, r["match_id"]) if mode == "update" else None
+            if not st:
+                skipped += 1
+                continue
+            for k, v in kw.items():
+                if v not in ("", None):        # อัปเดตเฉพาะช่องที่ไฟล์มีค่า ไม่ล้างของเดิม
+                    setattr(st, k, v)
+            updated += 1
+        else:
+            db.add(Student(**kw))
+            added += 1
+    db.commit()
+    return RedirectResponse(f"/students?added={added}&updated={updated}&skipped={skipped}", status_code=303)
 
 
 # ---------------- แผนการจัดซื้อจัดจ้างประจำปี ----------------
