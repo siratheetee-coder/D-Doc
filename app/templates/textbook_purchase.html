@@ -19,6 +19,21 @@
 .tb-steps button.on{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff}
 .tb-steps button.on i{background:#fff;color:#1d4ed8}
 .tb-step[hidden]{display:none!important}
+.tb-ctabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.tb-ctabs button{border:0;border-radius:999px;padding:7px 14px;background:#fff;color:#334155;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.tb-ctabs button.on{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff}
+.tb-ctabs b{display:inline-block;min-width:22px;margin-left:6px;padding:0 6px;border-radius:999px;background:#e2e8f0;color:#334155;font-size:12px}
+.tb-ctabs b.miss{background:#fee2e2;color:#b91c1c}
+.tb-ready{background:linear-gradient(135deg,#f0f9ff,#eef2ff)}
+.tb-ready ul{margin:6px 0 0;padding-left:18px}
+.tb-ready .ok{color:#15803d}.tb-ready .no{color:#b91c1c}
+.tb-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
+.tb-doc{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:#f8fafc}
+.tb-doc .btn{align-self:flex-start}
+.tb-badge{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;align-self:flex-start}
+.tb-badge.ok{background:#dcfce7;color:#15803d}.tb-badge.no{background:#fee2e2;color:#b91c1c}
+.tb-review table td.chg{background:#fef9c3}
+.tb-review .add{color:#15803d}.tb-review .del{color:#b91c1c;text-decoration:line-through}
 .tb-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:14px}
 .tb-head-btn{display:flex;gap:8px;flex-wrap:wrap}
 .tb-sel input,.tb-sel select{width:100%}
@@ -195,6 +210,8 @@
   </section>
 
   <section class="tb-step" data-step="3" hidden>
+  <div class="card tb-ready" id="tb-ready"><h2>ความพร้อมของรายชื่อ</h2><ul id="tb-ready-list"></ul></div>
+  <div class="tb-ctabs" id="tb-ctabs" role="tablist" aria-label="ชุดกรรมการ"></div>
   {{ people('m', members, 1, 'ผู้จัดทำร่างขอบเขตของงาน (TOR)', '(เพิ่มรายชื่อได้ตามคำสั่งแต่งตั้ง)') }}
   {{ people('ex', boards.get('exec') or [], 5, 'คณะกรรมการอำนวยการ', '(ผอ. + หัวหน้าฝ่าย)') }}
   {{ people('sel', boards.get('select') or [], 12, 'คณะกรรมการคัดเลือกหนังสือ (รายชั้น)', '(ครูผู้สอนแต่ละชั้น)', True) }}
@@ -247,18 +264,19 @@
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <button class="btn green" type="submit" name="document" value="tor">ออก TOR (Word)</button>
     <button class="btn" type="submit" name="document" value="all">ออกชุดคัดเลือก 6 ฉบับ</button>
-    <button class="btn sm gray" type="submit" name="document" value="memo">1. บันทึกขออนุญาต</button>
-    <button class="btn sm gray" type="submit" name="document" value="estimate">2. ประมาณการค่าหนังสือ</button>
-    <button class="btn sm gray" type="submit" name="document" value="order">3. คำสั่งแต่งตั้ง กก.คัดเลือก</button>
-    <button class="btn sm gray" type="submit" name="document" value="parties">4. ประกาศภาคี 4 ฝ่าย</button>
-    <button class="btn sm gray" type="submit" name="document" value="invite">5. หนังสือเชิญประชุม</button>
-    <button class="btn sm gray" type="submit" name="document" value="survey">6. แบบสำรวจความต้องการ</button>
+  </div>
+  <div class="tb-docs">
+    {% for k, lb in [('tor','TOR ขอบเขตของงาน'),('memo','1. บันทึกขออนุญาต'),('estimate','2. ประมาณการค่าหนังสือ'),('order','3. คำสั่งแต่งตั้ง กก.คัดเลือก'),('parties','4. ประกาศภาคี 4 ฝ่าย'),('invite','5. หนังสือเชิญประชุม'),('survey','6. แบบสำรวจความต้องการ')] %}
+    <div class="tb-doc"><b>{{ lb }}</b><span class="tb-badge" data-doc-badge="{{ k }}"></span>
+      <button class="btn sm gray" type="submit" name="document" value="{{ k }}">ออกเอกสาร</button></div>
+    {% endfor %}
   </div>
 </div>
 
   </section>
 
   <section class="tb-step" data-step="5" hidden>
+<div class="card tb-review" id="tb-review"><h2>ตรวจก่อนส่ง</h2><div id="tb-review-body"></div></div>
 <div class="card">
   <h2><svg class="icon"><use href="#ic-outbox"/></svg> สร้างเรื่องจัดซื้อในงานพัสดุ</h2>
   <p class="muted" style="margin-top:0;">
@@ -473,6 +491,77 @@
   };
   rateTable?.addEventListener('input', sumRates);
   sumRates();
+  // รอบ 2: แท็บกรรมการ ความพร้อม ป้ายเอกสาร และตรวจก่อนส่ง
+  const fmt = n => Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const editors=[...document.querySelectorAll('[data-step="3"] .people-editor')];
+  const ctabs=document.getElementById('tb-ctabs');
+  const short={m:'ผู้จัดทำ TOR',ex:'อำนวยการ',sel:'คัดเลือกหนังสือ',mt:'จัดประชุม',buy:'จัดซื้อ',insp:'ตรวจรับ',party:'ภาคี 4 ฝ่าย'};
+  const need={m:1,sel:1,buy:1,insp:1,party:4};
+  const filled=ed=>[...ed.querySelectorAll('tbody tr')].filter(r=>r.querySelector('[name$="_name"]').value.trim());
+  let ctab=editors[0]?.dataset.prefix;
+  function showC(p){ctab=p;editors.forEach(e=>e.hidden=e.dataset.prefix!==p);[...ctabs.children].forEach(b=>{const on=b.dataset.c===p;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});}
+  editors.forEach(e=>{const b=document.createElement('button');b.type='button';b.dataset.c=e.dataset.prefix;b.setAttribute('role','tab');b.innerHTML=esc(short[e.dataset.prefix]||e.dataset.prefix)+'<b></b>';b.addEventListener('click',()=>showC(e.dataset.prefix));ctabs.appendChild(b);});
+  const partyLabels={{ party_labels|tojson }};
+  function readiness(){
+    const out=[];
+    editors.forEach(e=>{
+      const p=e.dataset.prefix, rows=filled(e), b=ctabs.querySelector(`[data-c="${p}"] b`);
+      let msg='';
+      if(p==='party'){const ks=new Set(rows.map(r=>r.querySelector('select').value));const miss=Object.keys(partyLabels).filter(k=>!ks.has(k)).map(k=>partyLabels[k]);if(miss.length)msg='ยังขาด '+miss.join(' ');}
+      else if(need[p] && rows.length<need[p]) msg='ยังไม่มีรายชื่อ';
+      else if(rows.length>1 && !rows.some(r=>(r.querySelector('[name$="_role"]').value||'').startsWith('ประธาน'))) msg='ยังไม่มีประธาน';
+      if(b){b.textContent=rows.length;b.classList.toggle('miss',!!msg);}
+      out.push(`<li class="${msg?'no':'ok'}">${esc(short[p]||p)} ${rows.length} คน${msg?' : '+esc(msg):''}</li>`);
+    });
+    document.getElementById('tb-ready-list').innerHTML=out.join('');
+  }
+  function docBadges(){
+    const chosen=[...form.querySelectorAll('#selection-rows tr')].filter(r=>r.querySelector('[data-field=title]').value.trim()&&r.querySelector('[data-field=selected]').checked).length;
+    document.querySelectorAll('[data-doc-badge]').forEach(el=>{
+      const k=el.dataset.docBadge, miss=[];
+      for(const n of requirements[k]||[]){const f=form.elements.namedItem(n); if(f && !f.value.trim()) miss.push(labelOf(f));}
+      if(['tor','estimate','survey'].includes(k) && !chosen) miss.unshift('รายการหนังสือ');
+      if(k==='parties'){const pe=editors.find(e=>e.dataset.prefix==='party');const ks=new Set(filled(pe).map(r=>r.querySelector('select').value));if(Object.keys(partyLabels).some(x=>!ks.has(x)))miss.push('ภาคีให้ครบ 4 ฝ่าย');}
+      el.className='tb-badge '+(miss.length?'no':'ok');
+      el.textContent=miss.length?'ขาด: '+miss.join(', '):'พร้อม';
+    });
+  }
+  const oldProc={{ old_proc|tojson }};
+  function review(){
+    const rows=[...form.querySelectorAll('#selection-rows tr')].filter(r=>r.querySelector('[data-field=title]').value.trim()&&r.querySelector('[data-field=selected]').checked).map(r=>{
+      const v=f=>r.querySelector(`[data-field=${f}]`)?.value.trim()||'';
+      let name=v('title'); if(v('publisher')) name+=` (${v('publisher')})`; if(v('level')) name=`ชั้น${v('level')} - ${name}`;
+      return {name,qty:Number(v('qty')||0),price:Number(v('price')||0)};});
+    const total=rows.reduce((s,r)=>s+r.qty*r.price,0);
+    const zero=rows.filter(r=>r.qty<=0||r.price<=0).length;
+    const ppl=p=>{const e=editors.find(x=>x.dataset.prefix===p);return e?filled(e).map(r=>r.querySelector('[name$="_name"]').value.trim()):[];};
+    const vendor=form.elements.namedItem('vendor_name')?.value.trim();
+    let h=`<p>หนังสือ <b>${rows.length}</b> รายการ วงเงินรวม <b>${fmt(total)}</b> บาท</p>
+      <ul><li>ผู้ขาย: ${vendor?esc(vendor):'<span class="no" style="color:#b91c1c">ยังไม่ระบุ</span>'}</li>
+      <li>กรรมการจัดซื้อ: ${ppl('buy').map(esc).join(', ')||'<span style="color:#b91c1c">ยังไม่มีรายชื่อ</span>'}</li>
+      <li>กรรมการตรวจรับ: ${ppl('insp').map(esc).join(', ')||'<span style="color:#b91c1c">ยังไม่มีรายชื่อ</span>'}</li></ul>`;
+    if(zero) h+=`<p style="color:#b91c1c">มี ${zero} รายการที่จำนวนหรือราคาเป็น 0 ต้องแก้ก่อนส่ง</p>`;
+    if(oldProc){
+      const om=new Map(oldProc.items.map(i=>[i.name,i])), nm=new Map(rows.map(i=>[i.name,i]));
+      const names=[...new Set([...om.keys(),...nm.keys()])];
+      let diff=0;
+      const tr=names.map(n=>{const o=om.get(n),c=nm.get(n);
+        if(!c){diff++;return `<tr class="del"><td data-label="รายการ">${esc(n)}</td><td data-label="เดิม">${o.qty} x ${fmt(o.price)}</td><td data-label="ใหม่">ตัดออก</td></tr>`;}
+        if(!o){diff++;return `<tr class="add"><td data-label="รายการ">${esc(n)}</td><td data-label="เดิม">ไม่มี</td><td data-label="ใหม่">${c.qty} x ${fmt(c.price)}</td></tr>`;}
+        const ch=o.qty!==c.qty||o.price!==c.price; if(ch)diff++;
+        return `<tr><td data-label="รายการ">${esc(n)}</td><td data-label="เดิม">${o.qty} x ${fmt(o.price)}</td><td data-label="ใหม่" class="${ch?'chg':''}">${c.qty} x ${fmt(c.price)}</td></tr>`;}).join('');
+      h+=`<h3 style="margin:14px 0 6px">เทียบกับเรื่องจัดซื้อเดิม (${esc(oldProc.status)})</h3>`;
+      if(!diff && Math.abs(oldProc.total-total)<0.005) h+='<p class="muted">รายการและวงเงินเหมือนเดิม</p>';
+      else h+=`<p>วงเงิน ${fmt(oldProc.total)} เป็น <b>${fmt(total)}</b> บาท เปลี่ยน ${diff} รายการ${oldProc.status!=='ร่าง'?' <b style="color:#b91c1c">เรื่องจะกลับเป็นร่างและต้องส่งอนุมัติใหม่</b>':''}</p>
+        <div class="table-wrap"><table class="stack-sm"><thead><tr><th>รายการ</th><th>เดิม (จำนวน x ราคา)</th><th>ใหม่</th></tr></thead><tbody>${tr}</tbody></table></div>`;
+    }
+    document.getElementById('tb-review-body').innerHTML=h;
+  }
+  const refresh2=()=>{readiness();docBadges();review();};
+  form.addEventListener('input',refresh2); form.addEventListener('change',refresh2); form.addEventListener('click',()=>setTimeout(refresh2,0));
+  if(ctab) showC(ctab);
+  refresh2();
   // ขั้นตอน 5 ขั้น: ทุกขั้นอยู่ในฟอร์มเดียว ซ่อนขั้นที่ไม่ได้ดู ข้อมูลยังส่งครบ
   const steps=[...document.querySelectorAll('.tb-step')], tabs=[...document.querySelectorAll('[data-go]')];
   const names=['รายการหนังสือ','งบและประมาณการ','กรรมการและภาคี','เอกสาร','ส่งจัดซื้อ'];
@@ -488,7 +577,7 @@
     try{sessionStorage.setItem(skey,cur);}catch(e){}
     if(scroll) document.querySelector('.tb-steps').scrollIntoView({block:'start',behavior:'smooth'});
   }
-  window.tbShowStepOf=field=>{const s=field.closest('.tb-step'); if(s&&s.hidden) go(Number(s.dataset.step),false);};
+  window.tbShowStepOf=field=>{const s=field.closest('.tb-step'); if(s&&s.hidden) go(Number(s.dataset.step),false); const pe=field.closest('.people-editor'); if(pe&&pe.hidden) showC(pe.dataset.prefix);};
   tabs.forEach(t=>t.addEventListener('click',()=>go(Number(t.dataset.go))));
   document.getElementById('tb-prev').addEventListener('click',()=>go(cur-1));
   document.getElementById('tb-next').addEventListener('click',()=>go(cur+1));

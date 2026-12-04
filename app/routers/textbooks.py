@@ -294,7 +294,15 @@ def book_purchase_page(request: Request, db: Session = Depends(get_db),
     if selection is None:
         selection = _legacy_selection(db, yr)
     from app.routers.pages import POSITION_CHOICES
+    from app.models import Procurement
+    old_proc = None
+    _op = db.get(Procurement, tp.procurement_id) if tp.procurement_id else None
+    if _op is not None:
+        old_proc = {"status": _op.status or "ร่าง", "total": float(_op.total_amount or 0),
+                    "items": [{"name": i.name, "qty": float(i.quantity or 0), "price": float(i.unit_price or 0)}
+                              for i in _op.items]}
     return templates.TemplateResponse("textbook_purchase.html", {
+        "old_proc": old_proc,
         "request": request, "school": get_school(db), "tp": tp, "year": yr,
         "years": _years(db), "groups": groups, "total": total,
         "n_items": sum(len(i) for _, i in groups), "members": members,
