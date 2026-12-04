@@ -60,6 +60,7 @@
   <div><div class="t">ภาพรวมงานบุคคล</div><div class="s">{{ school.name or '' }}</div></div>
   <div class="r">
     <form method="get" style="margin:0;"><select name="year" onchange="submitReplace(this.form)" aria-label="เลือกปี">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==year }}>ปี พ.ศ. {{ y }}</option>{% endfor %}</select></form>
+    <a class="btn ghost" href="/guide#video-hr"><span aria-hidden="true">▶</span> ดูวิดีโอวิธีใช้งาน</a>
     <a class="btn ghost" href="/hr/leave-requests#limit"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่างานบุคคล</a>
   </div>
 </div>
@@ -70,6 +71,7 @@
   <b>ตั้งค่าพร้อมใช้งาน {{ setup.done }}/{{ setup.total }} ขั้นตอน</b>
   <div class="bar"><span style="width:{{ (setup.done / setup.total * 100)|round(0) }}%"></span></div>
   {% if setup.next %}<span class="muted" style="font-size:14px;">ถัดไป: {{ setup.next.title }}</span><a href="{{ setup.next.href }}">ทำต่อ →</a>{% endif %}
+  <a href="/guide#video-hr"><span aria-hidden="true">▶</span> ดูวิดีโอสอนใช้งาน</a>
 </div>
 {% endif %}
 
