@@ -12,6 +12,63 @@
 #purchase-errors { border:1px solid #fca5a5; background:#fff1f2; color:#991b1b; padding:14px; border-radius:12px; margin-bottom:14px; }
 #purchase-errors[hidden] { display:none !important; }
 #purchase-errors button { background:none;border:0;color:#991b1b;text-align:left;cursor:pointer;text-decoration:underline; }
+/* ขั้นตอน 5 ขั้น */
+.tb-steps{display:flex;gap:8px;margin:0 0 16px;overflow-x:auto;padding:2px}
+.tb-steps button{flex:1;min-width:max-content;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:9px 16px 9px 9px;background:#fff;color:#334155;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.tb-steps button i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e2e8f0;font-style:normal}
+.tb-steps button.on{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff}
+.tb-steps button.on i{background:#fff;color:#1d4ed8}
+.tb-step[hidden]{display:none!important}
+.tb-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:14px}
+.tb-head-btn{display:flex;gap:8px;flex-wrap:wrap}
+.tb-sel input,.tb-sel select{width:100%}
+.tb-sel td[data-label="ชื่อหนังสือ"] input{min-width:200px}
+.tb-sel td[data-label="ราคา/เล่ม"] input,.tb-sel td[data-label="จำนวน"] input{width:95px}
+.tb-total{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;padding:14px 18px;border-radius:14px;background:linear-gradient(135deg,#eff6ff,#f0f9ff)}
+.tb-total strong{color:#1d4ed8;font-size:18px}
+.tb-drawer-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:90}
+.tb-drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:#fff;z-index:91;overflow:auto;padding:20px 22px 0;box-shadow:-10px 0 30px rgba(15,23,42,.2);display:flex;flex-direction:column}
+.tb-drawer[hidden],.tb-drawer-bg[hidden]{display:none}
+.tb-drawer-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:12px}
+.tb-drawer .row>div{min-width:150px}
+.tb-drawer #catalog-results{flex:1}
+.tb-drawer-foot{position:sticky;bottom:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0 16px;margin-top:auto;box-shadow:0 -1px 0 #e2e8f0}
+.tb-nav{position:sticky;bottom:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:12px 16px;border-radius:16px 16px 0 0;background:#fff;box-shadow:0 -6px 20px rgba(15,23,42,.1)}
+.tb-nav{flex-direction:row-reverse}
+.tb-nav>span{font-weight:700;margin-right:auto}
+.ddraft-pill{bottom:92px!important}
+.tb-nav div{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:760px){
+  .tb-steps button{padding:7px 12px 7px 7px;font-size:14px}
+  .tb-steps button span{display:none}
+  .tb-steps button.on span{display:inline}
+  .tb-sel{min-width:0!important}
+  .tb-sel thead{display:none}
+  .tb-sel,.tb-sel tbody,.tb-sel tr,.tb-sel td{display:block;width:100%}
+  .tb-sel tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:12px;margin-bottom:10px;border-radius:14px;background:#f8fafc;position:relative}
+  .tb-sel td{padding:0!important;border:0!important}
+  .tb-sel td::before{content:attr(data-label);display:block;font-size:12px;color:#64748b;margin-bottom:2px}
+  .tb-sel td[data-label="ชื่อหนังสือ"]{grid-column:1/-1}
+  .tb-sel td[data-label="ชื่อหนังสือ"] input,.tb-sel td[data-label="ราคา/เล่ม"] input,.tb-sel td[data-label="จำนวน"] input{min-width:0;width:100%}
+  .tb-sel td[data-label="คัดเลือก"]{display:flex;align-items:center;gap:8px}
+  .tb-sel td[data-label="คัดเลือก"]::before{margin:0}
+  .tb-sel td.tb-del{grid-column:1/-1;text-align:right}
+  .people-editor table{min-width:0!important}
+  .people-editor thead{display:none}
+  .people-editor table,.people-editor tbody,.people-editor tr,.people-editor td{display:block;width:100%}
+  .people-editor tr{padding:12px;margin-bottom:10px;border-radius:14px;background:#f8fafc}
+  .people-editor td{padding:3px 0!important;border:0!important}
+  .people-editor td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:#64748b}
+  .people-editor select,.people-editor input{min-width:0!important;width:100%!important}
+  .people-editor td:last-child{text-align:right}
+  .tb-nav{padding:8px 10px;margin:10px -6px 0;padding-right:76px}
+  .tb-nav>span{display:none}
+  .tb-nav{flex-direction:row}
+  .tb-nav div{flex-wrap:nowrap;width:100%}
+  .tb-nav .btn{flex:1;justify-content:center;padding:9px 8px}
+  #tb-prev span{display:none}
+  #tb-prev{flex:0 0 auto}
+}
 </style>
 <div class="hero" style="background:linear-gradient(135deg,#0ea5e9,#2563eb); color:#fff;">
   <div>
@@ -50,12 +107,12 @@
       {% for i in range(1, ([rows|length, 1]|max)+1) %}
       {% set m = rows[i-1] if rows|length >= i else {} %}
       <tr>
-        {% if with_party %}<td><select name="{{ prefix }}{{ i }}_kind" aria-label="ฝ่ายของผู้แทน">{% for key, label in party_labels.items() %}<option value="{{ key }}" {{ 'selected' if m.kind == key }}>{{ label }}</option>{% endfor %}</select></td>{% endif %}
-        {% if with_level %}<td><input name="{{ prefix }}{{ i }}_level" value="{{ m.level or '' }}" placeholder="ป.1" style="width:80px;"></td>{% endif %}
-        <td><input name="{{ prefix }}{{ i }}_name" list="persons" autocomplete="off" value="{{ m.name or '' }}"></td>
-        <td><input name="{{ prefix }}{{ i }}_pos" list="positions" value="{{ m.position or '' }}"></td>
+        {% if with_party %}<td data-label="ฝ่าย"><select name="{{ prefix }}{{ i }}_kind" aria-label="ฝ่ายของผู้แทน">{% for key, label in party_labels.items() %}<option value="{{ key }}" {{ 'selected' if m.kind == key }}>{{ label }}</option>{% endfor %}</select></td>{% endif %}
+        {% if with_level %}<td data-label="ชั้น"><input name="{{ prefix }}{{ i }}_level" value="{{ m.level or '' }}" placeholder="ป.1" style="width:80px;"></td>{% endif %}
+        <td data-label="ชื่อ-นามสกุล"><input name="{{ prefix }}{{ i }}_name" list="persons" autocomplete="off" value="{{ m.name or '' }}"></td>
+        <td data-label="ตำแหน่ง"><input name="{{ prefix }}{{ i }}_pos" list="positions" value="{{ m.position or '' }}"></td>
         {% set role_now = m.role or ('ประธานกรรมการ' if i == 1 else 'กรรมการ') %}
-        <td>{% if free_role %}<input name="{{ prefix }}{{ i }}_role" value="{{ role_now }}">
+        <td data-label="บทบาท">{% if free_role %}<input name="{{ prefix }}{{ i }}_role" value="{{ role_now }}">
           {% else %}<select name="{{ prefix }}{{ i }}_role" aria-label="บทบาทในคณะกรรมการ">
             {% for opt in ROLE_CHOICES %}<option value="{{ opt }}" {{ 'selected' if role_now == opt }}>{{ opt }}</option>{% endfor %}
             {% if role_now not in ROLE_CHOICES %}<option value="{{ role_now }}" selected>{{ role_now }}</option>{% endif %}
@@ -69,10 +126,22 @@
 </div>
 {% endmacro %}
 
+<div id="purchase-errors" role="alert" hidden></div>
+<p id="purchase-status" role="status" aria-live="polite" style="margin:0 0 8px"></p>
+<nav class="tb-steps" aria-label="ขั้นตอนจัดซื้อหนังสือเรียน">
+  {% for n, lb in [(1,'รายการหนังสือ'),(2,'งบและประมาณการ'),(3,'กรรมการและภาคี'),(4,'เอกสาร'),(5,'ส่งจัดซื้อ')] %}
+  <button type="button" data-go="{{ n }}"><i>{{ n }}</i><span>{{ lb }}</span></button>
+  {% endfor %}
+</nav>
+
 <form id="purchase-form" method="post" action="/textbooks/purchase/save">
   <button type="submit" style="display:none" aria-hidden="true" tabindex="-1">บันทึกข้อมูล</button>
   <input type="hidden" name="year" value="{{ year }}">
+  <section class="tb-step" data-step="1">
   {% include "textbook_selection_editor.html" %}
+  </section>
+
+  <section class="tb-step" data-step="2" hidden>
 
   <div class="card">
     <h2>ข้อมูลการจัดซื้อ (ใช้ใน TOR)</h2>
@@ -97,7 +166,47 @@
     </div>
     <p class="muted" style="font-size:13px; margin:6px 0 0;">เว้นวงเงิน/ราคากลางเป็น 0 ระบบจะใช้ยอดรวมของรายการหนังสือให้อัตโนมัติ</p>
   </div>
+  <div class="card">
+    <h2>อัตราค่าหนังสือต่อคน <span class="muted" style="font-size:14px;">(ใช้ในประมาณการค่าหนังสือ)</span></h2>
+    <p class="muted" style="margin-top:0;">ค่าเริ่มต้น = ยอดค่าหนังสือจริงของชั้นนั้นจากทะเบียน แก้เป็นอัตราที่ได้รับจัดสรรได้</p>
+    {% if est_rows %}
+    <div class="table-wrap"><table id="rate-table">
+      <thead><tr><th>ระดับชั้น</th><th class="right">จำนวนนักเรียน</th><th>อัตราค่าหนังสือ/คน (บาท)</th><th class="right">เป็นเงิน</th></tr></thead>
+      <tbody>
+        {% for r in est_rows %}
+        <tr>
+          <td>{{ r.level }}<input type="hidden" name="rate_level" value="{{ r.level }}"></td>
+          <td class="right" data-students="{{ r.students }}">{{ r.students }}</td>
+          <td><input name="rate_value" type="number" step="0.01" min="0" value="{{ '%g'|format(r.rate) }}" style="width:140px;"></td>
+          <td class="right" data-amount>0.00</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr>
+        <th>รวมทั้งสิ้น</th>
+        <th class="right" id="rate-students">0</th>
+        <th></th>
+        <th class="right" id="rate-total">0.00</th>
+      </tr></tfoot>
+    </table></div>
+    {% else %}<p class="muted">ยังไม่มีรายการหนังสือ</p>{% endif %}
+  </div>
 
+  </section>
+
+  <section class="tb-step" data-step="3" hidden>
+  {{ people('m', members, 1, 'ผู้จัดทำร่างขอบเขตของงาน (TOR)', '(เพิ่มรายชื่อได้ตามคำสั่งแต่งตั้ง)') }}
+  {{ people('ex', boards.get('exec') or [], 5, 'คณะกรรมการอำนวยการ', '(ผอ. + หัวหน้าฝ่าย)') }}
+  {{ people('sel', boards.get('select') or [], 12, 'คณะกรรมการคัดเลือกหนังสือ (รายชั้น)', '(ครูผู้สอนแต่ละชั้น)', True) }}
+  {{ people('mt', boards.get('meeting') or [], 6, 'คณะกรรมการดำเนินการจัดประชุม', '') }}
+  {{ people('buy', boards.get('buy') or [], 3, 'คณะกรรมการจัดซื้อโดยวิธีเฉพาะเจาะจง', '(ขั้นจัดซื้อจริง ระเบียบฯ ข้อ 78)') }}
+  {{ people('insp', boards.get('inspect') or [], 3, 'คณะกรรมการตรวจรับพัสดุ', '(ขั้นจัดซื้อจริง ระเบียบฯ ข้อ 175)') }}
+  <input type="hidden" name="parties_editor" value="combined">
+  {{ people('party', party_rows, 1, 'ภาคี 4 ฝ่าย', '(เลือกฝ่ายของผู้แทนแต่ละคนในตารางเดียว)', with_party=True, free_role=True) }}
+
+  </section>
+
+  <section class="tb-step" data-step="4" hidden>
   <div class="card">
     <h2>เลขที่และวันที่ (ชุดคัดเลือกหนังสือ)</h2>
     <div class="row">
@@ -129,53 +238,12 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>อัตราค่าหนังสือต่อคน <span class="muted" style="font-size:14px;">(ใช้ในประมาณการค่าหนังสือ)</span></h2>
-    <p class="muted" style="margin-top:0;">ค่าเริ่มต้น = ยอดค่าหนังสือจริงของชั้นนั้นจากทะเบียน แก้เป็นอัตราที่ได้รับจัดสรรได้</p>
-    {% if est_rows %}
-    <div class="table-wrap"><table id="rate-table">
-      <thead><tr><th>ระดับชั้น</th><th class="right">จำนวนนักเรียน</th><th>อัตราค่าหนังสือ/คน (บาท)</th><th class="right">เป็นเงิน</th></tr></thead>
-      <tbody>
-        {% for r in est_rows %}
-        <tr>
-          <td>{{ r.level }}<input type="hidden" name="rate_level" value="{{ r.level }}"></td>
-          <td class="right" data-students="{{ r.students }}">{{ r.students }}</td>
-          <td><input name="rate_value" type="number" step="0.01" min="0" value="{{ '%g'|format(r.rate) }}" style="width:140px;"></td>
-          <td class="right" data-amount>0.00</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-      <tfoot><tr>
-        <th>รวมทั้งสิ้น</th>
-        <th class="right" id="rate-students">0</th>
-        <th></th>
-        <th class="right" id="rate-total">0.00</th>
-      </tr></tfoot>
-    </table></div>
-    {% else %}<p class="muted">ยังไม่มีรายการหนังสือ</p>{% endif %}
-  </div>
-
-  {{ people('m', members, 1, 'ผู้จัดทำร่างขอบเขตของงาน (TOR)', '(เพิ่มรายชื่อได้ตามคำสั่งแต่งตั้ง)') }}
-  {{ people('ex', boards.get('exec') or [], 5, 'คณะกรรมการอำนวยการ', '(ผอ. + หัวหน้าฝ่าย)') }}
-  {{ people('sel', boards.get('select') or [], 12, 'คณะกรรมการคัดเลือกหนังสือ (รายชั้น)', '(ครูผู้สอนแต่ละชั้น)', True) }}
-  {{ people('mt', boards.get('meeting') or [], 6, 'คณะกรรมการดำเนินการจัดประชุม', '') }}
-  {{ people('buy', boards.get('buy') or [], 3, 'คณะกรรมการจัดซื้อโดยวิธีเฉพาะเจาะจง', '(ขั้นจัดซื้อจริง ระเบียบฯ ข้อ 78)') }}
-  {{ people('insp', boards.get('inspect') or [], 3, 'คณะกรรมการตรวจรับพัสดุ', '(ขั้นจัดซื้อจริง ระเบียบฯ ข้อ 175)') }}
-  <input type="hidden" name="parties_editor" value="combined">
-  {{ people('party', party_rows, 1, 'ภาคี 4 ฝ่าย', '(เลือกฝ่ายของผู้แทนแต่ละคนในตารางเดียว)', with_party=True, free_role=True) }}
-
   <datalist id="persons">{% for ps in persons %}<option value="{{ ps.name }}">{{ ps.position }}</option>{% endfor %}</datalist>
   <datalist id="positions">{% for ps in positions %}<option value="{{ ps }}">{% endfor %}</datalist>
 
 <div class="card">
-  <h2>บันทึกข้อมูลและออกเอกสาร <span class="muted" style="font-size:14px;">(ขั้นก่อนจัดซื้อ ออกทีละฉบับได้)</span></h2>
+  <h2>ออกเอกสาร <span class="muted" style="font-size:14px;">(ขั้นก่อนจัดซื้อ ออกทีละฉบับได้)</span></h2>
   <p class="muted" style="margin-top:0;">ระบบจะตรวจข้อมูลและบันทึกข้อมูลล่าสุดก่อนออกเอกสารทุกครั้ง</p>
-  <div id="purchase-errors" role="alert" hidden></div>
-  <p id="purchase-status" role="status" aria-live="polite"></p>
-  <div style="margin-bottom:16px;">
-    <button class="btn gray" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึกข้อมูล</button>
-    <span class="muted">สำหรับบันทึกไว้ก่อน โดยยังไม่ออกเอกสาร</span>
-  </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <button class="btn green" type="submit" name="document" value="tor">ออก TOR (Word)</button>
     <button class="btn" type="submit" name="document" value="all">ออกชุดคัดเลือก 6 ฉบับ</button>
@@ -188,8 +256,11 @@
   </div>
 </div>
 
+  </section>
+
+  <section class="tb-step" data-step="5" hidden>
 <div class="card">
-  <h2><svg class="icon"><use href="#ic-outbox"/></svg> ขั้นต่อไป: จัดซื้อจริง</h2>
+  <h2><svg class="icon"><use href="#ic-outbox"/></svg> สร้างเรื่องจัดซื้อในงานพัสดุ</h2>
   <p class="muted" style="margin-top:0;">
     เมื่อคัดเลือกหนังสือและประชุมเห็นชอบเรียบร้อยแล้ว กดปุ่มนี้เพื่อส่งรายการที่คัดเลือกไว้เข้า<b>งานพัสดุ</b>
     ระบบจะสร้างเรื่องจัดซื้อพร้อมรายการหนังสือ วงเงิน และ<b>คณะกรรมการจัดซื้อ/ตรวจรับตามที่กรอกไว้ด้านบน</b>ให้อัตโนมัติ
@@ -202,10 +273,25 @@
   {% endif %}
   <button class="btn green" type="submit" name="procure" value="1">
     <svg class="icon"><use href="#ic-outbox"/></svg>
-    {{ 'อัปเดตรายการในเรื่องจัดซื้อ' if tp.procurement_id else 'ส่งเข้างานพัสดุ เพื่อออกเอกสารจัดซื้อ' }}
+    {{ 'อัปเดตรายการในเรื่องจัดซื้อ' if tp.procurement_id else 'สร้างเรื่องจัดซื้อ' }}
   </button>
 </div>
+<div class="card">
+  <h2>เครื่องมือเพิ่มเติม <span class="muted" style="font-size:14px;">(ไม่บังคับ)</span></h2>
+  <p class="muted" style="margin-top:0;">เพิ่มชื่อหนังสือที่คัดเลือกเข้าบัญชีหนังสือเรียนไว้ก่อน ยังไม่ใช่การรับของ จำนวนรับเข้าเริ่มที่ 0</p>
+  <button class="btn gray" type="submit" name="transfer" value="1"><svg class="icon"><use href="#ic-book"/></svg> เพิ่มชื่อเข้าบัญชีหนังสือ</button>
+  <a class="btn soft" href="/textbooks?year={{ year }}">เปิดบัญชีหนังสือเรียน</a>
+</div>
+  </section>
 
+<div class="tb-nav">
+  <span id="tb-nav-label"></span>
+  <div>
+    <button type="button" class="btn gray" id="tb-prev"><svg class="icon"><use href="#ic-arrow-left"/></svg> <span>ย้อนกลับ</span></button>
+    <button type="submit" class="btn soft" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> <span>บันทึก</span></button>
+    <button type="button" class="btn" id="tb-next">ไปต่อ <svg class="icon"><use href="#ic-arrow-right"/></svg></button>
+  </div>
+</div>
 </form>
 
 <!-- เพิ่มผู้ขายพร้อมรายละเอียด (ใช้ modal ชุดเดียวกับหน้าสร้างเรื่องจัดซื้อ) -->
@@ -286,7 +372,7 @@
     const list = document.createElement('ul'); errorBox.appendChild(list);
     issues.forEach((issue, field) => {
       const li=document.createElement('li'), link=document.createElement('button'); link.type='button'; link.textContent=issue.message;
-      link.addEventListener('click',()=>{field.focus();field.scrollIntoView({block:'center',behavior:'smooth'});}); li.appendChild(link);list.appendChild(li);
+      link.addEventListener('click',()=>{window.tbShowStepOf?.(field);field.focus();field.scrollIntoView({block:'center',behavior:'smooth'});}); li.appendChild(link);list.appendChild(li);
     });
   }
   function clearIssue(field) {
@@ -387,6 +473,27 @@
   };
   rateTable?.addEventListener('input', sumRates);
   sumRates();
+  // ขั้นตอน 5 ขั้น: ทุกขั้นอยู่ในฟอร์มเดียว ซ่อนขั้นที่ไม่ได้ดู ข้อมูลยังส่งครบ
+  const steps=[...document.querySelectorAll('.tb-step')], tabs=[...document.querySelectorAll('[data-go]')];
+  const names=['รายการหนังสือ','งบและประมาณการ','กรรมการและภาคี','เอกสาร','ส่งจัดซื้อ'];
+  const skey='tb-step-{{ year }}';
+  let cur=1;
+  function go(n, scroll=true){
+    cur=Math.min(5,Math.max(1,n));
+    steps.forEach(s=>s.hidden=Number(s.dataset.step)!==cur);
+    tabs.forEach(t=>{const on=Number(t.dataset.go)===cur;t.classList.toggle('on',on);t.setAttribute('aria-current',on?'step':'false');});
+    document.getElementById('tb-nav-label').textContent=`ขั้นที่ ${cur}/5 ${names[cur-1]}`;
+    document.getElementById('tb-prev').hidden=cur===1;
+    document.getElementById('tb-next').hidden=cur===5;
+    try{sessionStorage.setItem(skey,cur);}catch(e){}
+    if(scroll) document.querySelector('.tb-steps').scrollIntoView({block:'start',behavior:'smooth'});
+  }
+  window.tbShowStepOf=field=>{const s=field.closest('.tb-step'); if(s&&s.hidden) go(Number(s.dataset.step),false);};
+  tabs.forEach(t=>t.addEventListener('click',()=>go(Number(t.dataset.go))));
+  document.getElementById('tb-prev').addEventListener('click',()=>go(cur-1));
+  document.getElementById('tb-next').addEventListener('click',()=>go(cur+1));
+  let start=1; try{start=Number(sessionStorage.getItem(skey))||1;}catch(e){}
+  go(start,false);
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -422,7 +529,7 @@
       if(!title.value.trim() && [...row.querySelectorAll('[data-field=level],[data-field=subject],[data-field=publisher]')].some(field=>field.value.trim())) flag(title,'กรุณากรอกชื่อหนังสือ');
     });
     refreshErrors();
-    if(issues.size){status.textContent=`ยังดำเนินการไม่ได้ กรุณาตรวจช่องสีแดง ${issues.size} จุด`; const first=issues.keys().next().value;first.focus();first.scrollIntoView({block:'center',behavior:'smooth'});return;}
+    if(issues.size){status.textContent=`ยังดำเนินการไม่ได้ กรุณาตรวจช่องสีแดง ${issues.size} จุด`; const first=issues.keys().next().value;window.tbShowStepOf?.(first);first.focus();first.scrollIntoView({block:'center',behavior:'smooth'});return;}
     const data = new FormData(form);
     const controls = [...form.querySelectorAll('input,select,textarea,button')];
     const disabled = controls.map(el => el.disabled);

@@ -1,36 +1,40 @@
 <div class="card" id="book-selection">
-  <h2>1. รายการคัดเลือกหนังสือเรียน</h2>
-  <p class="muted">เพิ่มหนังสือเพื่อพิจารณา แล้วติ๊ก “คัดเลือก” เฉพาะรายการที่จะจัดซื้อ ระบบใช้รายการที่คัดเลือกใน TOR ส่วนแบบสำรวจจะแสดงทุกรายการ</p>
-  <details open style="margin:16px 0;padding:18px;border:2px solid #4775ff;border-radius:14px;background:#f0f5ff">
-    <summary style="cursor:pointer;font-weight:800;font-size:20px;color:#1749cf">🔎 ค้นหาจากฐานข้อมูลหนังสือเรียน สพฐ.</summary>
-    <p class="muted">ค้นหาหนังสือเรียนและแบบฝึกหัดจากต้นทาง แล้วเพิ่มเข้ารายการได้ทันที</p>
+  <div class="tb-head">
+    <div><h2 style="margin:0">รายการหนังสือที่เลือกจัดซื้อ</h2>
+      <p class="muted" style="margin:4px 0 0">ติ๊ก “คัดเลือก” เฉพาะรายการที่จะจัดซื้อ TOR ใช้รายการที่คัดเลือก ส่วนแบบสำรวจแสดงทุกรายการ</p></div>
+    <div class="tb-head-btn">
+      <button class="btn" type="button" id="open-catalog"><svg class="icon"><use href="#ic-search"/></svg> ค้นหาและเพิ่มหนังสือ</button>
+      <button class="btn soft" type="button" id="add-selection"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มรายการเอง</button>
+    </div>
+  </div>
+  <div class="tb-drawer-bg" id="tb-drawer-bg" hidden></div>
+  <aside class="tb-drawer" id="tb-drawer" hidden aria-label="ค้นหาและเพิ่มหนังสือ">
+    <div class="tb-drawer-top"><div><h2 style="margin:0">ค้นหาและเพิ่มหนังสือ</h2>
+      <p class="muted" style="margin:4px 0 0">ค้นหาจากฐานข้อมูลหนังสือเรียน สพฐ. แล้วเพิ่มเข้ารายการ</p></div>
+      <button type="button" class="btn gray sm" id="close-catalog" aria-label="ปิด"><svg class="icon"><use href="#ic-x"/></svg></button></div>
     <div class="row">
       <div><label for="catalog-query">ชื่อหนังสือ</label><input id="catalog-query" maxlength="100" placeholder="เช่น ภาษาพาที"></div>
       <div><label for="catalog-level">ระดับชั้น</label><select id="catalog-level"><option value="">ทุกชั้นในฐานข้อมูล</option>{% for lv in school_levels if lv.startswith('ป.') or lv.startswith('ม.') %}<option>{{ lv }}</option>{% endfor %}</select></div>
       <div><label for="catalog-subject">กลุ่มสาระ</label><select id="catalog-subject"><option value="">ทุกกลุ่มสาระ</option></select></div>
       <div><label for="catalog-publisher">สำนักพิมพ์</label><select id="catalog-publisher"><option value="">ทุกสำนักพิมพ์</option></select></div>
       <div><label for="catalog-publication">ปี / รอบที่เผยแพร่</label><select id="catalog-publication"><option value="">ทุกปี / ทุกรอบ</option></select></div>
-      <div style="align-self:end"><button class="btn" type="button" id="catalog-search">ค้นหาหนังสือ</button> <button class="btn gray" type="button" id="catalog-refresh">ดึงข้อมูลล่าสุด</button></div>
+      <div style="align-self:end"><button class="btn" type="button" id="catalog-search">ค้นหา</button> <button class="btn gray" type="button" id="catalog-refresh">ดึงข้อมูลล่าสุด</button></div>
     </div>
     <p class="muted">ผลค้นหาปกติอาจเก็บไว้ไม่เกิน 5 นาที กดดึงข้อมูลล่าสุดเพื่ออ่านต้นทางใหม่ รวมปี/รอบใหม่ที่เผยแพร่แล้ว ราคาของรายการที่บันทึกไว้จะไม่เปลี่ยนอัตโนมัติ</p>
     <p id="catalog-status" role="status" aria-live="polite"></p>
     <div id="catalog-results"></div>
     <div style="display:flex;gap:10px;margin-top:12px"><button class="btn sm gray" type="button" id="catalog-prev" hidden>หน้าก่อน</button><button class="btn sm gray" type="button" id="catalog-next" hidden>หน้าถัดไป</button></div>
     <p><a id="catalog-source" href="http://202.29.173.190/textbook/web/index.php" target="_blank" rel="noopener noreferrer">เปิดฐานข้อมูลต้นทาง ↗</a> หากไม่พบหนังสือ สามารถเพิ่มรายการเองด้านล่าง</p>
-  </details>
+    <div class="tb-drawer-foot"><span id="catalog-added">เพิ่มแล้ว 0 รายการ</span><button type="button" class="btn" id="done-catalog">กลับรายการหนังสือ</button></div>
+  </aside>
   <input type="hidden" name="selection_editor" value="1">
-  <div class="table-wrap"><table style="min-width:1050px">
+  <div class="table-wrap"><table class="tb-sel">
     <thead><tr><th>คัดเลือก</th><th>ชั้น</th><th>ชื่อหนังสือ</th><th>กลุ่มสาระ</th><th>สำนักพิมพ์</th><th>ราคา/เล่ม</th><th>จำนวน</th><th></th></tr></thead>
     <tbody id="selection-rows"></tbody>
   </table></div>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:center">
-    <button class="btn sm" type="button" id="add-selection">+ เพิ่มรายการเอง</button>
-    <strong id="selection-total" aria-live="polite"></strong>
-  </div>
-  <p class="muted">จำนวนเป็นจำนวนที่วางแผนซื้อ ยังไม่ใช่จำนวนรับเข้าจริง</p>
+  <div class="tb-total"><b>รวมทั้งสิ้น</b><strong id="selection-total" aria-live="polite"></strong></div>
+  <p class="muted" style="margin-bottom:0">จำนวนเป็นจำนวนที่วางแผนซื้อ ยังไม่ใช่จำนวนรับเข้าจริง</p>
   <p id="selection-status" role="status" aria-live="polite"></p>
-  <button class="btn green" type="submit" name="transfer" value="1">บันทึกและนำหนังสือที่คัดเลือกเข้าทะเบียน</button>
-  <a class="btn gray" href="/textbooks?year={{ year }}">เปิดทะเบียนหนังสือเรียน</a>
 </div>
 <script>
 (() => {
@@ -48,7 +52,7 @@
   function addRow(item={}, notify=true) {
     const row = document.createElement('tr');
     for (const field of ['selected','level','title','subject','publisher','price','qty']) {
-      const cell = row.insertCell();
+      const cell = row.insertCell(); cell.dataset.label = {selected:'คัดเลือก',level:'ชั้น',title:'ชื่อหนังสือ',subject:'กลุ่มสาระ',publisher:'สำนักพิมพ์',price:'ราคา/เล่ม',qty:'จำนวน'}[field];
       const el = document.createElement(field === 'level' ? 'select' : 'input');
       el.dataset.field = field; el.setAttribute('aria-label', field === 'title' ? 'ชื่อหนังสือ' : {selected:'คัดเลือก',level:'ชั้น',subject:'กลุ่มสาระ',publisher:'สำนักพิมพ์',price:'ราคา',qty:'จำนวน'}[field]);
       if (field === 'level') {
@@ -58,7 +62,7 @@
       else {
         el.value=item[field] ?? (field === 'price' ? 0 : field === 'qty' ? (counts[item.level] || 0) : '');
         if (['price','qty'].includes(field)) { el.type='number'; el.min='0'; el.step=field==='qty'?'1':'0.01'; el.style.width='95px'; }
-        else { el.type='text'; el.style.minWidth=field==='title'?'220px':'130px'; }
+        else { el.type='text'; }
       }
       cell.appendChild(el);
       if (field === 'title') {
@@ -66,9 +70,9 @@
         if (item.publication) { const note=document.createElement('small'); note.textContent=item.publication; cell.appendChild(note); }
       }
     }
-    const remove=document.createElement('button'); remove.type='button'; remove.className='btn sm gray'; remove.textContent='ลบ';
+    const remove=document.createElement('button'); remove.type='button'; remove.className='btn sm gray'; remove.textContent='ลบ'; remove.setAttribute('aria-label','ลบรายการนี้');
     remove.addEventListener('click',()=>{row.remove();renumber();totals();form.dispatchEvent(new Event('input',{bubbles:true}));});
-    row.insertCell().appendChild(remove); body.appendChild(row); renumber(); totals();
+    const rc=row.insertCell(); rc.className='tb-del'; rc.appendChild(remove); body.appendChild(row); renumber(); totals();
     row.querySelector('[data-field=level]').addEventListener('change',e=>{ const qty=row.querySelector('[data-field=qty]'); if (!Number(qty.value)) qty.value=counts[e.target.value] || 0; totals(); });
     if (notify) form.dispatchEvent(new Event('input',{bubbles:true}));
   }
@@ -114,7 +118,7 @@
         const add=document.createElement('button'); add.type='button'; add.className='btn sm'; add.textContent='+ เพิ่มเพื่อคัดเลือก';
         add.addEventListener('click',()=>{
           if ([...body.querySelectorAll('[data-field=source_id]')].some(el=>el.value===item.source_id && el.closest('tr').querySelector('[data-field=level]').value===(item.level||document.getElementById('catalog-level').value))) { status.textContent='มีหนังสือรายการนี้ในชั้นที่เลือกแล้ว'; return; }
-          addRow({...item,level:item.level||document.getElementById('catalog-level').value,selected:false}); status.textContent='เพิ่มแล้ว กรุณาตรวจชั้น จำนวน และติ๊กคัดเลือกเมื่อพิจารณาแล้ว';
+          addRow({...item,level:item.level||document.getElementById('catalog-level').value,selected:false}); added++; document.getElementById('catalog-added').textContent=`เพิ่มแล้ว ${added} รายการ`; add.textContent='✓ เพิ่มแล้ว'; add.disabled=true; status.textContent='เพิ่มแล้ว กลับไปตรวจชั้น จำนวน และติ๊กคัดเลือกในรายการหนังสือ';
         }); card.appendChild(add); results.appendChild(card);
       }
     } catch(error) { status.textContent=error.message || 'ค้นหาไม่ได้ กรุณาลองใหม่หรือเพิ่มรายการเอง'; }
@@ -125,6 +129,14 @@
   document.getElementById('catalog-query').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search(1);}});
   document.getElementById('catalog-prev').addEventListener('click',()=>search(page-1));
   document.getElementById('catalog-next').addEventListener('click',()=>search(page+1));
-  search(1);
+  let added=0, loaded=false;
+  const drawer=document.getElementById('tb-drawer'), bg=document.getElementById('tb-drawer-bg');
+  document.body.appendChild(bg); document.body.appendChild(drawer);
+  const openDrawer=()=>{bg.hidden=drawer.hidden=false; document.body.style.overflow='hidden'; added=0; document.getElementById('catalog-added').textContent='เพิ่มแล้ว 0 รายการ'; if(!loaded){loaded=true;search(1);} document.getElementById('catalog-query').focus();};
+  const closeDrawer=()=>{bg.hidden=drawer.hidden=true; document.body.style.overflow='';};
+  document.getElementById('open-catalog').addEventListener('click',openDrawer);
+  ['close-catalog','done-catalog'].forEach(id=>document.getElementById(id).addEventListener('click',closeDrawer));
+  bg.addEventListener('click',closeDrawer);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden)closeDrawer();});
 })();
 </script>
