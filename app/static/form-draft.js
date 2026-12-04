@@ -119,11 +119,16 @@
   function bar(f, k, o) {
     var b = document.createElement('div');
     b.className = 'ddraft-bar';
-    b.setAttribute('style', 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:10px 14px;border-radius:12px;' +
-      'background:linear-gradient(135deg,#fff7e0,#ffeec2);color:#5a4300;font-size:15px');
-    b.innerHTML = '<span style="flex:1 1 220px">มีร่างที่ยังไม่บันทึก (' + when(o.at) + ')</span>' +
-      '<button type="button" data-a="r" style="border:0;border-radius:10px;padding:6px 14px;cursor:pointer;background:linear-gradient(135deg,#2e7d32,#43a047);color:#fff">กู้คืน</button>' +
-      '<button type="button" data-a="x" style="border:0;border-radius:10px;padding:6px 14px;cursor:pointer;background:#eee;color:#444">ทิ้งร่าง</button>';
+    b.setAttribute('style', 'display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:16px;' +
+      'background:linear-gradient(135deg,#fffbeb,#fef3c7);color:#78350f;box-shadow:0 2px 10px rgba(180,83,9,.10)');
+    var bs = 'border:0;border-radius:999px;padding:9px 18px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;white-space:nowrap;';
+    b.innerHTML = '<span style="flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;' +
+      'background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:18px">&#9998;</span>' +
+      '<span style="flex:1 1 200px;line-height:1.35"><b style="display:block;font-size:15px">มีร่างที่ยังไม่บันทึก</b>' +
+      '<span style="font-size:13px;color:#92400e">พิมพ์ค้างไว้เมื่อ ' + when(o.at) + ' กดกู้คืนเพื่อทำต่อ</span></span>' +
+      '<span style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button type="button" data-a="r" style="' + bs + 'color:#fff;background:linear-gradient(135deg,#16a34a,#15803d);box-shadow:0 3px 10px rgba(22,163,74,.25)">กู้คืนร่าง</button>' +
+      '<button type="button" data-a="x" style="' + bs + 'color:#92400e;background:rgba(255,255,255,.75)">ทิ้งร่าง</button></span>';
     b.addEventListener('click', function (e) {
       var a = e.target.getAttribute && e.target.getAttribute('data-a');
       if (a === 'r') { apply(f, o.d); b.remove(); }
