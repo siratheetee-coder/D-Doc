@@ -25,8 +25,17 @@
 .tb-ctabs b{display:inline-block;min-width:22px;margin-left:6px;padding:0 6px;border-radius:999px;background:#e2e8f0;color:#334155;font-size:12px}
 .tb-ctabs b.miss{background:#fee2e2;color:#b91c1c}
 .tb-ready{background:linear-gradient(135deg,#f0f9ff,#eef2ff)}
-.tb-ready ul{margin:6px 0 0;padding-left:18px}
-.tb-ready .ok{color:#15803d}.tb-ready .no{color:#b91c1c}
+.tb-rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
+.tb-rc{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07);font:inherit;text-align:left;cursor:pointer;color:#0f172a}
+.tb-rc:hover{box-shadow:0 4px 14px rgba(29,78,216,.15)}
+.tb-rc .n{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font-weight:800;font-size:17px;color:#fff;background:linear-gradient(135deg,#22c55e,#15803d)}
+.tb-rc.no .n{background:linear-gradient(135deg,#f87171,#dc2626)}
+.tb-rc .t{flex:1;min-width:0;line-height:1.35}
+.tb-rc .t b{display:block}
+.tb-rc .t small{color:#15803d;font-size:13px}
+.tb-rc.no .t small{color:#b91c1c}
+.tb-rc.opt .n{background:linear-gradient(135deg,#cbd5e1,#94a3b8)}.tb-rc.opt .t small{color:#64748b}
+@media (max-width:760px){.tb-rgrid{grid-template-columns:1fr 1fr;gap:8px}.tb-rc{padding:10px;gap:8px}.tb-rc .n{width:34px;height:34px;font-size:15px}.tb-rc .t small{font-size:12px}}
 .tb-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
 .tb-doc{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:#f8fafc}
 .tb-doc .btn{align-self:flex-start}
@@ -210,7 +219,7 @@
   </section>
 
   <section class="tb-step" data-step="3" hidden>
-  <div class="card tb-ready" id="tb-ready"><h2>ความพร้อมของรายชื่อ</h2><ul id="tb-ready-list"></ul></div>
+  <div class="card tb-ready" id="tb-ready"><h2>ความพร้อมของรายชื่อ <span class="muted" style="font-size:14px;">(กดที่การ์ดเพื่อเปิดชุดนั้น)</span></h2><div class="tb-rgrid" id="tb-ready-list"></div></div>
   <div class="tb-ctabs" id="tb-ctabs" role="tablist" aria-label="ชุดกรรมการ"></div>
   {{ people('m', members, 1, 'ผู้จัดทำร่างขอบเขตของงาน (TOR)', '(เพิ่มรายชื่อได้ตามคำสั่งแต่งตั้ง)') }}
   {{ people('ex', boards.get('exec') or [], 5, 'คณะกรรมการอำนวยการ', '(ผอ. + หัวหน้าฝ่าย)') }}
@@ -512,9 +521,10 @@
       else if(need[p] && rows.length<need[p]) msg='ยังไม่มีรายชื่อ';
       else if(rows.length>1 && !rows.some(r=>(r.querySelector('[name$="_role"]').value||'').startsWith('ประธาน'))) msg='ยังไม่มีประธาน';
       if(b){b.textContent=rows.length;b.classList.toggle('miss',!!msg);}
-      out.push(`<li class="${msg?'no':'ok'}">${esc(short[p]||p)} ${rows.length} คน${msg?' : '+esc(msg):''}</li>`);
+      out.push(`<button type="button" class="tb-rc ${msg?'no':(rows.length?'ok':'opt')}" data-rc="${p}"><span class="n">${rows.length}</span><span class="t"><b>${esc(short[p]||p)}</b><small>${msg?esc(msg):(rows.length?'พร้อม':'ไม่บังคับ')}</small></span></button>`);
     });
-    document.getElementById('tb-ready-list').innerHTML=out.join('');
+    const box=document.getElementById('tb-ready-list'), html=out.join('');
+    if(box.innerHTML!==html) box.innerHTML=html;
   }
   function docBadges(){
     const chosen=[...form.querySelectorAll('#selection-rows tr')].filter(r=>r.querySelector('[data-field=title]').value.trim()&&r.querySelector('[data-field=selected]').checked).length;
@@ -558,6 +568,7 @@
     }
     document.getElementById('tb-review-body').innerHTML=h;
   }
+  ['pointerdown','click'].forEach(ev=>document.getElementById('tb-ready-list').addEventListener(ev,e=>{const x=e.target.closest('[data-rc]');if(x){e.preventDefault();showC(x.dataset.rc);ctabs.scrollIntoView({block:'start',behavior:'smooth'});}}));
   const refresh2=()=>{readiness();docBadges();review();};
   form.addEventListener('input',refresh2); form.addEventListener('change',refresh2); form.addEventListener('click',()=>setTimeout(refresh2,0));
   if(ctab) showC(ctab);
