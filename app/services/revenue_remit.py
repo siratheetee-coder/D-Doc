@@ -73,11 +73,11 @@ def summary(db, today=None):
                     r["since"] = None          # นำส่งครบแล้ว นับวันค้างใหม่
         items = []
         for r in rows.values():
-            r["pending"] = round(r["got"] - r["sent"], 2)
+            r["pending"] = round(r["got"] - r["sent"], 2) + 0.0   # + 0.0 กัน -0.00 ตอนนำส่งครบพอดี
             r["days"] = (today - r["since"]).days if r["since"] and r["pending"] > 0 else 0
             if r["got"] or r["sent"]:
                 items.append(r)
-        pending = round(sum(r["pending"] for r in items), 2)
+        pending = round(sum(r["pending"] for r in items), 2) + 0.0
         out.append({"account": a, "items": items, "pending": pending,
                     "urgent": pending > CASH_LIMIT or any(r["days"] > 30 for r in items)})
     return out
