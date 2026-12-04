@@ -91,7 +91,7 @@
       <div style="flex:1.4;"><label>ระยะเวลาดำเนินการ</label><input name="period_text" value="{{ tp.period_text }}" placeholder="เช่น เมษายน - พฤษภาคม 2569"></div>
     </div>
     <div class="row">
-      <div><label>ส่งมอบภายใน (วันทำการ)</label><input name="delivery_days" type="number" min="1" value="{{ tp.delivery_days or 15 }}"></div>
+      <div><label>ส่งมอบภายใน (วัน)</label><input name="delivery_days" type="number" min="1" value="{{ tp.delivery_days or 15 }}"></div>
       <div style="flex:2;"><label>สถานที่ส่งมอบ</label><input name="delivery_place" value="{{ tp.delivery_place }}" placeholder="เว้นว่าง = ชื่อโรงเรียน"></div>
       <div><label>เบอร์โทรติดต่อเรื่อง TOR</label><input name="contact_phone" value="{{ tp.contact_phone or '' }}" type="tel" placeholder="เบอร์โทรโรงเรียนหรือผู้ประสานงาน"></div>
     </div>
@@ -433,20 +433,33 @@
       const result = await response.json();
       if (!response.ok || !result.saved) throw new Error(result.detail || 'บันทึกไม่สำเร็จ');
       const filledRows = [...form.querySelectorAll('#selection-rows tr')].filter(row => row.querySelector('[data-field=title]').value.trim());
-      result.selection.forEach((item,i) => { if (filledRows[i]) filledRows[i].querySelector('[data-field=key]').value = item.key; });
+      const keys = result.keys || {};
+      filledRows.forEach(row => { const m = (row.querySelector('[data-field=title]').name || '').match(/^book(\d+)_title$/); if (m && keys[m[1]]) row.querySelector('[data-field=key]').value = keys[m[1]]; });
       dirty = false;
       status.textContent = kind ? 'บันทึกแล้ว กำลังเปิดเอกสาร…' : 'บันทึกข้อมูลแล้ว';
       if (transfer) {
         const transferData = new FormData(); transferData.set('year', data.get('year'));
-        const response = await fetch('/textbooks/purchase/to-register', {method:'POST',body:transferData,credentials:'same-origin'});
-        const result = await response.json();
+        let response = await fetch('/textbooks/purchase/to-register', {method:'POST',body:transferData,credentials:'same-origin'});
+        let result = await response.json();
+        if (response.ok && result.need_update) {
+          if (!confirm(`มี ${result.need_update} รายการในบัญชีหนังสือที่ชื่อหรือราคาไม่ตรงกับรายการนี้\n${result.titles.join('\n')}\n\nอัปเดตบัญชีหนังสือให้ตรงกันไหม`)) { status.textContent = 'ยกเลิกแล้ว บัญชีหนังสือยังเป็นข้อมูลเดิม'; return; }
+          transferData.set('update','1');
+          response = await fetch('/textbooks/purchase/to-register', {method:'POST',body:transferData,credentials:'same-origin'});
+          result = await response.json();
+        }
         if (!response.ok) throw new Error('บันทึกแล้ว แต่นำเข้าทะเบียนไม่สำเร็จ กรุณาลองใหม่');
-        status.textContent = `นำเข้าทะเบียนแล้ว ${result.added} รายการ มีอยู่แล้ว ${result.skipped} รายการ (จำนวนรับเข้าเริ่มที่ 0)`;
+        status.textContent = `เพิ่มชื่อเข้าบัญชีหนังสือ ${result.added} รายการ อัปเดต ${result.updated || 0} รายการ มีอยู่แล้ว ${result.skipped} รายการ (ยังไม่รับของ จำนวนรับเข้าเริ่มที่ 0)`;
       }
       if (procure) {
         const body = new FormData(); body.set('year', data.get('year'));
-        const res = await fetch('/textbooks/purchase/to-procurement', {method:'POST',body,credentials:'same-origin'});
-        const out = await res.json();
+        let res = await fetch('/textbooks/purchase/to-procurement', {method:'POST',body,credentials:'same-origin'});
+        let out = await res.json();
+        if (res.ok && out.confirm) {
+          if (!confirm(out.confirm)) { status.textContent = 'ยกเลิกแล้ว เรื่องจัดซื้อเดิมไม่เปลี่ยน'; return; }
+          body.set('confirm','1');
+          res = await fetch('/textbooks/purchase/to-procurement', {method:'POST',body,credentials:'same-origin'});
+          out = await res.json();
+        }
         if (!res.ok || out.error) throw new Error(out.error || 'ส่งเข้างานพัสดุไม่สำเร็จ กรุณาลองใหม่');
         status.textContent = `ส่งเข้างานพัสดุแล้ว ${out.items} รายการ กำลังเปิดเรื่องจัดซื้อ…`;
         window.location.assign(out.url);

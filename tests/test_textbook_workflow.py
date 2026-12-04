@@ -89,14 +89,14 @@ class TextbookWorkflowTests(unittest.TestCase):
         again=self.save(fields)
         self.assertEqual(saved['selection'],again['selection'])
         transfer=self.routes['selected_to_register']
-        self.assertEqual(transfer(self.db,2569),{'added':1,'skipped':0})
-        self.assertEqual(transfer(self.db,2569),{'added':0,'skipped':1})
+        self.assertEqual(transfer(self.db,2569),{'added':1,'skipped':0,'updated':0})
+        self.assertEqual(transfer(self.db,2569),{'added':0,'skipped':1,'updated':0})
         book=self.db.query(TextBook).one()
         self.assertEqual(book.qty_received,0)
         book.qty_received=7; self.db.commit()
         transfer(self.db,2569)
         self.assertEqual(book.qty_received,7)
-        self.assertEqual(transfer(self.db,2570),{'added':0,'skipped':0})
+        self.assertEqual(transfer(self.db,2570),{'added':0,'skipped':0,'updated':0})
 
     def test_legacy_register_is_preserved(self):
         book=TextBook(year=2569,title='เดิม',level='ป.1',qty_received=20,unit_price=10)
@@ -104,7 +104,10 @@ class TextbookWorkflowTests(unittest.TestCase):
         previous=self.routes['_legacy_selection'](self.db,2569)
         self.save({'year':'2569','selection_editor':'1','book1_key':previous[0]['key'],
                    'book1_title':'เดิม','book1_level':'ป.1','book1_selected':'1','book1_qty':'20'})
-        self.assertEqual(self.routes['selected_to_register'](self.db,2569)['added'],0)
+        # ราคาในรายการ (0) ไม่ตรงทะเบียน (10): ต้องถามก่อน ไม่แก้ทะเบียนเอง
+        self.assertEqual(self.routes['selected_to_register'](self.db,2569)['need_update'],1)
+        self.assertEqual(book.unit_price,10)
+        self.assertEqual(self.routes['selected_to_register'](self.db,2569,'1')['updated'],1)
         self.assertEqual(self.db.query(TextBook).count(),1)
         self.assertEqual(book.qty_received,20)
 
@@ -147,3 +150,40 @@ class TextbookWorkflowTests(unittest.TestCase):
 
 
 if __name__=='__main__': unittest.main()
+
+
+def test_selection_keys_follow_form_rows_after_level_sort():
+    """เพิ่ม ป.6 ก่อน ป.1: ผลถูกเรียงตามชั้น แต่รหัสที่คืนต้องผูกกับแถวเดิมในฟอร์ม"""
+    from app.services.textbook_selection import parse_selection
+    order = {}
+    rows = parse_selection({"book1_title": "หก", "book1_level": "ป.6", "book1_qty": "1",
+                            "book2_title": "หนึ่ง", "book2_level": "ป.1", "book2_qty": "1"}, (), order)
+    assert [r["title"] for r in rows] == ["หนึ่ง", "หก"]
+    by_key = {r["key"]: r["title"] for r in rows}
+    assert by_key[order["1"]] == "หก" and by_key[order["2"]] == "หนึ่ง"
+
+
+def test_to_procurement_blocks_zero_and_asks_before_changing_approved():
+    from app.routers.textbooks import book_to_procurement
+    from app.models import Procurement
+    engine = create_engine('sqlite://'); Base.metadata.create_all(engine); db = Session(engine)
+    try:
+        db.add(School(name="ทดสอบ"))
+        def setsel(qty, price):
+            tp = db.query(TextbookPurchase).filter_by(year=2569).first() or TextbookPurchase(year=2569, fiscal_year=2569)
+            tp.selection_items = json.dumps([{"key": "k1", "title": "ภาษาไทย", "level": "ป.1", "price": price,
+                                              "qty": qty, "selected": True}], ensure_ascii=False)
+            db.add(tp); db.commit()
+        setsel(0, 50)
+        assert "มากกว่า 0" in book_to_procurement(db, 2569, "")["error"]
+        setsel(10, 39)
+        out = book_to_procurement(db, 2569, "")
+        proc = db.get(Procurement, out["procurement_id"]); proc.status = "อนุมัติ"; db.commit()
+        setsel(10, 44)
+        assert "confirm" in book_to_procurement(db, 2569, "")
+        assert db.get(Procurement, proc.id).total_amount == 390
+        book_to_procurement(db, 2569, "1")
+        p = db.get(Procurement, proc.id)
+        assert p.total_amount == 440 and p.status == "ร่าง"
+    finally:
+        db.close(); engine.dispose()

@@ -14,7 +14,8 @@ def load_selection(raw):
     return rows
 
 
-def parse_selection(form, previous=()):
+def parse_selection(form, previous=(), order=None):
+    """order (dict ถ้าส่งมา) = เลขแถวในฟอร์ม -> key ใช้คืนรหัสให้หน้าจอตามแถวเดิม เพราะผลลัพธ์ถูกเรียงตามชั้นใหม่"""
     rows = []
     valid_keys = {row.get('key') for row in previous}
     used_keys = set()
@@ -39,6 +40,8 @@ def parse_selection(form, previous=()):
         if key not in valid_keys or key in used_keys:
             key = uuid4().hex
         used_keys.add(key)
+        if order is not None:
+            order[str(i)] = key
         rows.append({"key": key, **{field: text(field) for field in (
             "title", "level", "subject", "publisher", "source_id", "publication")},
             "price": price, "qty": qty, "selected": text("selected") == "1"})

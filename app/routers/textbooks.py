@@ -234,10 +234,11 @@ def textbook_cover(filename: str):
 
 
 @router.post("/textbooks/purchase/to-register")
-def selected_to_register(db: Session = Depends(get_db), year: int = Form(...)):
+def selected_to_register(db: Session = Depends(get_db), year: int = Form(...), update: str = Form("")):
     tp = db.query(TextbookPurchase).filter_by(year=year).first()
     rows = load_selection(tp.selection_items) if tp and tp.selection_items is not None else []
-    added = skipped = 0
+    added = skipped = updated = 0
+    changed = []
     for row in rows:
         if not row.get("selected"):
             continue
@@ -246,7 +247,18 @@ def selected_to_register(db: Session = Depends(get_db), year: int = Form(...)):
         if key.startswith("legacy-"):
             existing = db.query(TextBook).filter_by(id=int(key[7:]), year=year).first() or existing
         if existing:
-            skipped += 1
+            new = {"title": row["title"], "level": row["level"], "publisher": row.get("publisher", ""),
+                   "subject": row.get("subject", ""), "unit_price": float(row["price"] or 0)}
+            diff = [k for k, v in new.items()
+                    if (float(getattr(existing, k) or 0) != v if k == "unit_price" else (getattr(existing, k) or "") != v)]
+            if not diff:
+                skipped += 1
+            elif update == "1":
+                for k in diff:
+                    setattr(existing, k, new[k])
+                updated += 1
+            else:
+                changed.append(row["title"])
             continue
         db.add(TextBook(year=year, level=row["level"], title=row["title"],
                         publisher=row.get("publisher", ""), subject=row.get("subject", ""),
@@ -254,8 +266,11 @@ def selected_to_register(db: Session = Depends(get_db), year: int = Form(...)):
                         note=f"จากรายการคัดเลือก จำนวนที่วางแผน {row['qty']} เล่ม"))
         db.flush()
         added += 1
+    if changed:
+        db.rollback()
+        return {"need_update": len(changed), "titles": changed[:10]}
     db.commit()
-    return {"added": added, "skipped": skipped}
+    return {"added": added, "skipped": skipped, "updated": updated}
 
 
 @router.get("/textbooks/purchase", response_class=HTMLResponse)
@@ -299,6 +314,7 @@ def book_purchase_page(request: Request, db: Session = Depends(get_db),
 async def book_purchase_save(request: Request, db: Session = Depends(get_db)):
     import json
     form = await request.form(max_fields=10000)
+    order = {}
     yr = _to_int(form.get("year"), current_academic_year())
     tp = _purchase_for(db, yr)
     tp.fiscal_year = _to_int(form.get("fiscal_year"), yr)
@@ -318,7 +334,7 @@ async def book_purchase_save(request: Request, db: Session = Depends(get_db)):
             previous = load_selection(tp.selection_items)
             if previous is None:
                 previous = _legacy_selection(db, yr)
-            tp.selection_items = json.dumps(parse_selection(form, previous), ensure_ascii=False)
+            tp.selection_items = json.dumps(parse_selection(form, previous, order), ensure_ascii=False)
         except ValueError as error:
             db.rollback()
             raise HTTPException(status_code=400, detail=str(error))
@@ -351,7 +367,7 @@ async def book_purchase_save(request: Request, db: Session = Depends(get_db)):
     tp.rates = json.dumps(rates, ensure_ascii=False)
     db.commit()
     if request.headers.get("X-Requested-With") == "fetch":
-        return {"saved": True, "selection": load_selection(tp.selection_items) or []}
+        return {"saved": True, "selection": load_selection(tp.selection_items) or [], "keys": order}
     return RedirectResponse(f"/textbooks/purchase?year={yr}&saved=1", status_code=303)
 
 
@@ -814,13 +830,40 @@ def _sync_book_procurement(db: Session, tp: TextbookPurchase, groups) -> "Procur
     return proc
 
 
+def _book_proc_changed(proc, groups) -> bool:
+    """รายการหรือวงเงินที่จะส่งต่างจากเรื่องจัดซื้อเดิมไหม"""
+    def fp(rows):
+        return sorted((round(float(q), 2), round(float(p), 2)) for q, p in rows)
+    new = [(it.get("qty") or 0, it.get("price") or 0) for _, items in groups for it in items]
+    cur = [(i.quantity or 0, i.unit_price or 0) for i in proc.items]
+    return fp(new) != fp(cur)
+
+
 @router.post("/textbooks/purchase/to-procurement")
-def book_to_procurement(db: Session = Depends(get_db), year: int = Form(...)):
+def book_to_procurement(db: Session = Depends(get_db), year: int = Form(...), confirm: str = Form("")):
     """ส่งรายการหนังสือที่คัดเลือกแล้วเข้างานพัสดุ -> ได้เอกสารจัดซื้อชุดเต็ม"""
     tp = _purchase_for(db, year)
     groups = _book_groups(db, year)
     if not any(items for _, items in groups):
         return {"error": "ยังไม่มีรายการหนังสือที่คัดเลือก"}
+    zero = [it.get("title") or "" for _, items in groups for it in items
+            if float(it.get("qty") or 0) <= 0 or float(it.get("price") or 0) <= 0]
+    if zero:
+        return {"error": "จำนวนและราคาต้องมากกว่า 0 ก่อนส่งจัดซื้อ: " + ", ".join(zero[:5])}
+    from app.models import Procurement
+    old = db.get(Procurement, tp.procurement_id) if tp.procurement_id else None
+    if old is not None and _book_proc_changed(old, groups):
+        if old.status in ("ตรวจรับแล้ว", "เบิกจ่ายแล้ว"):
+            return {"error": f"เรื่องจัดซื้อเดิม{old.status} แก้รายการหรือวงเงินไม่ได้ ถ้าต้องซื้อเพิ่มให้ทำเรื่องใหม่"}
+        from app.services import approval as appr
+        approved = (old.status or "ร่าง") != "ร่าง" or any(
+            st["code"] in ("approved", "signed", "pending") for st in appr.proc_states(db, old))
+        if approved and confirm != "1":
+            new_total = sum(float(it["price"]) * float(it["qty"]) for _, items in groups for it in items)
+            return {"confirm": f"เรื่องจัดซื้อเดิมอนุมัติแล้ว วงเงินจะเปลี่ยนจาก {float(old.total_amount or 0):,.2f} "
+                               f"เป็น {new_total:,.2f} บาท เรื่องจะกลับเป็นร่างและต้องส่งอนุมัติใหม่ ทำต่อไหม"}
+        if approved:
+            old.status = "ร่าง"
     proc = _sync_book_procurement(db, tp, groups)
     return {"procurement_id": proc.id, "url": f"/procurement/{proc.id}",
             "items": len(proc.items), "amount": proc.total_amount}
