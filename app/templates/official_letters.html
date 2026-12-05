@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}ออกหนังสือราชการ{% endblock %}
-{% block content %}
+{% block content %}<div data-dp-auto style="display:contents">
 {% include "_admin_ui.html" %}
 <style>
   .lw-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -187,4 +187,4 @@
     });
   });
 </script>
-{% endblock %}
+</div>{% endblock %}

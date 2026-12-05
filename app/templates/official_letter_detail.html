@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}หนังสือราชการ {{ lt.doc_no }}{% endblock %}
-{% block content %}
+{% block content %}<div data-dp-auto style="display:contents">
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
     <h1 style="margin:0;">หนังสือราชการ {{ lt.doc_no or "" }}</h1>
@@ -54,4 +54,4 @@
     });
   });
 </script>
-{% endblock %}
+</div>{% endblock %}

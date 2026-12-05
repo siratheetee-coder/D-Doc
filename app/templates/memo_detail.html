@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}บันทึก {{ m.memo_no }}{% endblock %}
-{% block content %}
+{% block content %}<div data-dp-auto style="display:contents">
 <datalist id="persons">{% for p in persons %}<option value="{{ p.name }}">{% endfor %}</datalist>
 <datalist id="departments">{% for d in departments %}<option value="{{ d.name }}">{% endfor %}</datalist>
 
@@ -78,4 +78,4 @@
     });
   });
 </script>
-{% endblock %}
+</div>{% endblock %}

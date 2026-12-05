@@ -133,9 +133,42 @@
     var b = e.target.closest && e.target.closest("[data-dp-open]");
     if (!b) return;
     e.preventDefault();
+    e.stopPropagation();
     openModal(b.getAttribute("data-dp-open"), b.getAttribute("data-dp-title"));
   });
+  /* <div data-dp-auto> ลิงก์ดาวน์โหลด Word (GET) ข้างในได้ปุ่มรูปตาเอง (routers/link_preview.py)
+     ลิงก์ที่ไม่ต้องการ: data-no-preview  ชื่อเอกสาร: data-dp-label หรือข้อความในลิงก์ */
+  var EYE = '<svg class="icon" aria-hidden="true"><use href="#ic-eye"/></svg>';
+  function isDoc(a) {
+    var h = a.getAttribute("href") || "";
+    return h.charAt(0) === "/" && (/\.docx(\?|$)/.test(h) || /\/generate(\?|$)/.test(h));
+  }
+  function labelOf(a) {
+    if (a.dataset.dpLabel) return a.dataset.dpLabel;
+    var c = a.cloneNode(true);
+    c.querySelectorAll("small,svg,.di,.dp-eye-auto").forEach(function (x) { x.remove(); });
+    return (c.textContent || "").replace(/\s+/g, " ").trim() || "ตัวอย่างเอกสาร";
+  }
+  function auto() {
+    document.querySelectorAll("[data-dp-auto] a[href]").forEach(function (a) {
+      if (a.dataset.dpEye || a.hasAttribute("data-no-preview") || !isDoc(a)) return;
+      a.dataset.dpEye = "1";
+      var lb = labelOf(a);
+      var b = document.createElement(a.classList.contains("btn") ? "button" : "span");
+      b.className = "dp-eye-auto" + (a.classList.contains("btn") ? " btn sm gray" : "");
+      if (b.tagName === "BUTTON") b.type = "button";
+      b.title = "ดูตัวอย่าง " + lb;
+      b.setAttribute("aria-label", "ดูตัวอย่าง " + lb);
+      b.setAttribute("role", "button");
+      b.setAttribute("data-dp-open", "/doc-preview/link?u=" + encodeURIComponent(a.getAttribute("href")) + "&label=" + encodeURIComponent(lb));
+      b.setAttribute("data-dp-title", lb);
+      b.innerHTML = EYE + (b.tagName === "BUTTON" ? " ดูตัวอย่าง" : "");
+      if (b.tagName === "BUTTON") a.insertAdjacentElement("afterend", b); else a.appendChild(b);
+    });
+  }
+  window.dpAuto = auto;
   function boot() {
+    auto();
     document.querySelectorAll("[data-dp-inline]").forEach(function (h) {
       if (h.dataset.dpDone) return;
       h.dataset.dpDone = "1";

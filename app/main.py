@@ -550,6 +550,8 @@ from app.routers import plan_budget
 app.include_router(plan_budget.router)
 from app.routers import approval_flow
 app.include_router(approval_flow.router)
+from app.routers import link_preview
+app.include_router(link_preview.router)
 app.include_router(pages.router)
 app.include_router(project_report.router)
 app.include_router(budget_request.router)

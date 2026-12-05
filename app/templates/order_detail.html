@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}คำสั่ง {{ o.order_no }}{% endblock %}
-{% block content %}
+{% block content %}<div data-dp-auto style="display:contents">
 {% set uploaded = o.file_path %}
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -65,4 +65,4 @@
     });
   });
 </script>
-{% endblock %}
+</div>{% endblock %}

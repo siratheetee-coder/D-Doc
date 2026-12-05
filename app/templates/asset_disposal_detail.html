@@ -9,7 +9,7 @@
   {{ cm_rows(key, members.get(key) or [], ['ประธานกรรมการ', 'กรรมการ', 'กรรมการ', 'กรรมการ', 'กรรมการ']) }}
 </div>
 {% endmacro %}
-{% block content %}
+{% block content %}<div data-dp-auto style="display:contents">
 {{ cm_assets() }}
 <style>
   .dp-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 14px; }
@@ -494,4 +494,4 @@
     if (b) { b.setAttribute('form', 'dpForm'); document.body.appendChild(b); }
   })();
 </script>
-{% endblock %}
+</div>{% endblock %}

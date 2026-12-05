@@ -46,3 +46,10 @@ body.dpv-lock { overflow: hidden; }
   .dpv-body .dpv { height: 100%; grid-template-rows: auto auto 1fr; }
   .dpv-body .dpv-pages { overflow-y: auto; }
 }
+
+/* ปุ่มรูปตาอัตโนมัติ (data-dp-auto) */
+span.dp-eye-auto { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-left: 6px; border-radius: 999px;
+  background: #e0e7ff; color: #3730a3; cursor: pointer; vertical-align: middle; flex: none; }
+span.dp-eye-auto:hover { background: #c7d2fe; }
+span.dp-eye-auto .icon { width: 16px; height: 16px; }
+button.dp-eye-auto { margin-left: 6px; }
