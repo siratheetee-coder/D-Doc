@@ -5,7 +5,6 @@ doc-preview.js: ลิงก์ .docx ในกล่อง data-dp-auto ได�
 """
 from urllib.parse import urlsplit
 
-import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -22,6 +21,38 @@ def _safe(u: str) -> str:
     return u
 
 
+async def _asgi_get(request: Request, u: str):
+    """เรียก route ภายในแอปเดียวกันแบบ GET ด้วยคุกกี้ของผู้ใช้ (ไม่พึ่ง httpx)"""
+    s = urlsplit(u)
+    hdrs = [(b"host", (request.headers.get("host") or "internal").encode()),
+            (b"cookie", request.headers.get("cookie", "").encode()),
+            (b"user-agent", b"ddoc-preview")]
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET",
+             "scheme": request.url.scheme, "path": s.path, "raw_path": s.path.encode(),
+             "query_string": s.query.encode(), "root_path": "", "headers": hdrs,
+             "client": request.scope.get("client"), "server": request.scope.get("server")}
+    out = {"status": 500, "headers": [], "body": bytearray()}
+    sent = False
+
+    async def receive():
+        nonlocal sent
+        if not sent:
+            sent = True
+            return {"type": "http.request", "body": b"", "more_body": False}
+        return {"type": "http.disconnect"}
+
+    async def send(msg):
+        if msg["type"] == "http.response.start":
+            out["status"] = msg["status"]
+            out["headers"] = msg.get("headers", [])
+        elif msg["type"] == "http.response.body":
+            out["body"] += msg.get("body", b"")
+
+    await request.app(scope, receive, send)
+    ctype = next((v.decode("latin-1") for k, v in out["headers"] if k.lower() == b"content-type"), "")
+    return out["status"], ctype, bytes(out["body"])
+
+
 @router.get("/doc-preview/link")
 async def link_preview(request: Request, u: str = "", doc: str = "", label: str = ""):
     u = _safe(u)
@@ -35,14 +66,12 @@ async def link_preview(request: Request, u: str = "", doc: str = "", label: str 
         return JSONResponse({"ok": False, "msg": "เซิร์ฟเวอร์ยังไม่พร้อมแสดงตัวอย่าง ดาวน์โหลดไปเปิดแทน"})
     tid = current_school_id.get()
     try:
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=request.app),
-                                     base_url="http://internal", timeout=60) as c:
-            r = await c.get(u, headers={"cookie": request.headers.get("cookie", ""),
-                                        "user-agent": "ddoc-preview"})
-        if r.status_code != 200 or DOCX not in r.headers.get("content-type", ""):
+        status, ctype, body = await _asgi_get(request, u)
+        if status != 200 or DOCX not in ctype:
             detail = ""
             try:
-                detail = str(r.json().get("detail") or "")
+                import json as _json
+                detail = str(_json.loads(body).get("detail") or "")
             except Exception:
                 pass
             if detail:
@@ -52,7 +81,7 @@ async def link_preview(request: Request, u: str = "", doc: str = "", label: str 
         from pathlib import Path
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "preview.docx"
-            p.write_bytes(r.content)
+            p.write_bytes(body)
             m = await run_in_threadpool(dp.build, p, tid)
     except (dp.PreviewBusy, dp.PreviewFailed) as e:
         return JSONResponse({"ok": False, "msg": str(e)})
