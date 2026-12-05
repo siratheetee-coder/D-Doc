@@ -37,10 +37,15 @@
 .tb-rc.opt .n{background:linear-gradient(135deg,#cbd5e1,#94a3b8)}.tb-rc.opt .t small{color:#64748b}
 @media (max-width:760px){.tb-rgrid{grid-template-columns:1fr 1fr;gap:8px}.tb-rc{padding:10px;gap:8px}.tb-rc .n{width:34px;height:34px;font-size:15px}.tb-rc .t small{font-size:12px}}
 .tb-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
-.tb-doc{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:#f8fafc}
-.tb-doc .btn{align-self:flex-start}
-.tb-badge{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;align-self:flex-start}
-.tb-badge.ok{background:#dcfce7;color:#15803d}.tb-badge.no{background:#fee2e2;color:#b91c1c}
+.tb-doc{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
+.tb-doc:hover{box-shadow:0 4px 14px rgba(29,78,216,.15)}
+.tb-doc .n{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(135deg,#22c55e,#15803d)}
+.tb-doc.no .n{background:linear-gradient(135deg,#f87171,#dc2626)}
+.tb-doc .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;line-height:1.35}
+.tb-doc .t .btn{align-self:flex-start;margin-top:4px}
+.tb-badge{font-size:13px;color:#15803d}.tb-doc.no .tb-badge{color:#b91c1c}
+.tb-docs-wrap{background:linear-gradient(135deg,#f0f9ff,#eef2ff)}
+@media (max-width:760px){.tb-docs{grid-template-columns:1fr}}
 .tb-review table td.chg{background:#fef9c3}
 .tb-review .add{color:#15803d}.tb-review .del{color:#b91c1c;text-decoration:line-through}
 .tb-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:14px}
@@ -267,7 +272,7 @@
   <datalist id="persons">{% for ps in persons %}<option value="{{ ps.name }}">{{ ps.position }}</option>{% endfor %}</datalist>
   <datalist id="positions">{% for ps in positions %}<option value="{{ ps }}">{% endfor %}</datalist>
 
-<div class="card">
+<div class="card tb-docs-wrap">
   <h2>ออกเอกสาร <span class="muted" style="font-size:14px;">(ขั้นก่อนจัดซื้อ ออกทีละฉบับได้)</span></h2>
   <p class="muted" style="margin-top:0;">ระบบจะตรวจข้อมูลและบันทึกข้อมูลล่าสุดก่อนออกเอกสารทุกครั้ง</p>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -275,9 +280,9 @@
     <button class="btn" type="submit" name="document" value="all">ออกชุดคัดเลือก 6 ฉบับ</button>
   </div>
   <div class="tb-docs">
-    {% for k, lb in [('tor','TOR ขอบเขตของงาน'),('memo','1. บันทึกขออนุญาต'),('estimate','2. ประมาณการค่าหนังสือ'),('order','3. คำสั่งแต่งตั้ง กก.คัดเลือก'),('parties','4. ประกาศภาคี 4 ฝ่าย'),('invite','5. หนังสือเชิญประชุม'),('survey','6. แบบสำรวจความต้องการ')] %}
-    <div class="tb-doc"><b>{{ lb }}</b><span class="tb-badge" data-doc-badge="{{ k }}"></span>
-      <button class="btn sm gray" type="submit" name="document" value="{{ k }}">ออกเอกสาร</button></div>
+    {% for k, no, lb in [('tor','TOR','ขอบเขตของงาน (TOR)'),('memo','1','บันทึกขออนุญาต'),('estimate','2','ประมาณการค่าหนังสือ'),('order','3','คำสั่งแต่งตั้ง กก.คัดเลือก'),('parties','4','ประกาศภาคี 4 ฝ่าย'),('invite','5','หนังสือเชิญประชุม'),('survey','6','แบบสำรวจความต้องการ')] %}
+    <div class="tb-doc"><span class="n"{% if no == 'TOR' %} style="font-size:12px"{% endif %}>{{ no }}</span><span class="t"><b>{{ lb }}</b><span class="tb-badge" data-doc-badge="{{ k }}"></span>
+      <button class="btn sm soft" type="submit" name="document" value="{{ k }}">ออกเอกสาร</button></span></div>
     {% endfor %}
   </div>
 </div>
@@ -533,7 +538,7 @@
       for(const n of requirements[k]||[]){const f=form.elements.namedItem(n); if(f && !f.value.trim()) miss.push(labelOf(f));}
       if(['tor','estimate','survey'].includes(k) && !chosen) miss.unshift('รายการหนังสือ');
       if(k==='parties'){const pe=editors.find(e=>e.dataset.prefix==='party');const ks=new Set(filled(pe).map(r=>r.querySelector('select').value));if(Object.keys(partyLabels).some(x=>!ks.has(x)))miss.push('ภาคีให้ครบ 4 ฝ่าย');}
-      el.className='tb-badge '+(miss.length?'no':'ok');
+      el.closest('.tb-doc').classList.toggle('no',!!miss.length);
       el.textContent=miss.length?'ขาด: '+miss.join(', '):'พร้อม';
     });
   }
