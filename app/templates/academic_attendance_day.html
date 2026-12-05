@@ -3,10 +3,12 @@
 {% block content %}
 <link rel="stylesheet" href="/static/acad-page.css?v=1">
 <div class="ap-page">
-<div class="ap-head">
+{% if not by_subj %}{% set tab = 'history' %}{% set ar_sub = 'ตารางเวลาเรียนย้อนหลัง รายห้อง' %}{% set ar_month = month %}
+{% include "_att_room_head.html" %}
+{% else %}<div class="ap-head">
   <img class="ap-art" src="/static/images/home3d/clock.png" width="64" height="64" alt="" aria-hidden="true">
   <div class="ap-title"><h1>เช็กชื่อ {{ month_name }}</h1><p>ห้อง {{ class_label(c) }} ปีการศึกษา {{ year }}</p></div>
-</div>
+</div>{% endif %}
 
 {% if request.query_params.get('saved') %}<div class="alert">✔ บันทึกการเช็กชื่อแล้ว</div>{% endif %}
 
@@ -25,11 +27,17 @@
       <button class="ap-btn ap-green" type="button" onclick="allPresent()"><svg class="icon"><use href="#ic-check"/></svg> เติม "มา" เฉพาะช่องว่าง</button>
       <button class="ap-btn ap-red" type="button" onclick="clearAll()">ล้างข้อมูล</button>
       <a class="ap-btn ap-blue" href="/academic/attendance/month.docx?cid={{ c.id }}&month={{ month }}&mode={{ mode }}{% if by_subj and subj %}&sid={{ subj.id }}{% endif %}"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์เวลาเรียนเดือนนี้</a>
-      <a class="ap-btn ap-soft" href="/academic/attendance?cid={{ c.id }}&show=months&mode={{ mode }}{% if by_subj and subj %}&sid={{ subj.id }}{% endif %}">← กลับหน้ารายเดือน</a>
+      {% if by_subj %}<a class="ap-btn ap-soft" href="/academic/attendance?cid={{ c.id }}&show=months&mode={{ mode }}{% if by_subj and subj %}&sid={{ subj.id }}{% endif %}">← กลับหน้ารายเดือน</a>{% endif %}
     </div>
   </div>
+  <div class="hx-tools dm-hide">
+    <div class="hx-seg" role="group" aria-label="มุมมอง"><button type="button" data-view="week" class="on">รายสัปดาห์</button><button type="button" data-view="month">ทั้งเดือน</button></div>
+    <span class="hx-wk"><button type="button" id="wkPrev">‹ สัปดาห์ก่อน</button><b id="wkLbl"></b><button type="button" id="wkNext">สัปดาห์ถัดไป ›</button></span>
+    <label class="hx-q"><svg class="icon"><use href="#ic-search"/></svg><input type="search" id="hxQ" placeholder="ค้นหานักเรียน (ชื่อ, เลขที่)..."></label>
+    <select id="hxF" aria-label="แสดงเฉพาะ"><option value="">แสดงทั้งหมด</option><option value="none">แสดงเฉพาะ: ยังไม่เช็ก</option><option value="miss">แสดงเฉพาะ: ป่วย ลา ขาด</option></select>
+  </div>
   <p class="muted dm-hide" style="font-size:13px; margin:6px 0 8px;">
-    คลิกที่ช่องเพื่อเปลี่ยนสถานะ: <b>ว่าง → มา → ป่วย → ลา → ขาด</b>
+    คลิกที่ช่องแล้วเลือกสถานะ <b>มา ป่วย ลา ขาด</b> ได้ทันที
     คอลัมน์คือเฉพาะวันเปิดเรียนตาม<a href="/academic/calendar?year={{ year }}">ปฏิทินการศึกษา</a>
     ยอด ป่วย/ลา/ขาด ทั้งปีระบบรวมให้เอง</p>
   {% if students %}
@@ -78,7 +86,10 @@
       </tbody>
     </table>
     </div>
-    <button class="btn" type="submit" style="margin-top:10px;"><svg class="icon"><use href="#ic-save"/></svg> บันทึกการเช็กชื่อ</button>
+    <div class="hx-foot"><svg class="icon"><use href="#ic-info"/></svg><span class="msg">หมายเหตุ: เปลี่ยนเดือนหรือออกจากหน้าจะถามเมื่อมีข้อมูลค้าง</span>
+      <b class="hx-ed" id="hxEd" hidden></b>
+      <button type="button" class="hx-undo" id="hxUndo"><svg class="icon"><use href="#ic-x"/></svg> ยกเลิก</button>
+      <button class="hx-save" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึกการแก้ไข</button></div>
   </form>
   {% else %}
   <p class="muted">ห้องนี้ยังไม่มีนักเรียน - <a href="/academic/classes/{{ c.id }}">ไปดึงนักเรียนเข้าห้อง</a></p>
@@ -165,11 +176,8 @@
   document.querySelectorAll('tr[data-row]').forEach(function(tr){
     tr.querySelectorAll('[data-mk]').forEach(function(b){
       setCell(b, b.textContent.trim());
-      b.addEventListener('click', function(){
-        var i = CYCLE.indexOf(b.getAttribute('data-v') || '');
-        setCell(b, CYCLE[(i + 1) % CYCLE.length]);
-        recalcRow(tr);
-      });
+      b.setAttribute('data-orig', b.textContent.trim());
+      b.addEventListener('click', function(e){ e.stopPropagation(); openPick(b, tr); });
     });
     recalcRow(tr);
   });
@@ -313,4 +321,116 @@ document.addEventListener('DOMContentLoaded',function(){var t=document.querySele
   .dm-row .bt button{width:36px;height:38px;font-size:12px;border-radius:9px}
 }
 </style>
+<div class="hx-pick" id="hxPick" hidden role="menu">
+  <button type="button" data-v="/">มา</button><button type="button" data-v="ป">ป่วย</button><button type="button" data-v="ล">ลา</button><button type="button" data-v="ข">ขาด</button><button type="button" data-v="" class="clr">ยังไม่เช็ก</button>
+</div>
+<style>
+.hx-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0 4px}
+.hx-seg{display:inline-flex;padding:3px;border-radius:12px;background:#f1f5f9}
+.hx-seg button{border:0;background:none;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700;color:#334155;cursor:pointer}
+.hx-seg button.on{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff}
+.hx-wk{display:inline-flex;gap:8px;align-items:center}
+.hx-wk button{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:600;color:#6d28d9;background:#f5f3ff;cursor:pointer}
+.hx-wk b{padding:8px 14px;border-radius:10px;background:linear-gradient(135deg,#ede9fe,#e0e7ff);color:#1e1b4b}
+.hx-wk[hidden]{display:none}
+.hx-q{flex:1;min-width:200px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:12px;background:#f8fafc;box-shadow:inset 0 0 0 1px #e2e8f0}
+.hx-q .icon{width:17px;height:17px;color:#64748b}.hx-q input{flex:1;border:0!important;background:transparent!important;box-shadow:none!important;padding:9px 0;font:inherit}
+#hxF{width:auto!important;flex:none;border-radius:12px;padding:9px 12px;font:inherit}
+.wk-hide{display:none}
+.mk{position:relative;font-size:0!important}
+.mk::before{font-size:14px;font-weight:700}
+.mk[data-v="/"]::before{content:"มา"}.mk[data-v="ป"]::before{content:"ป่วย"}.mk[data-v="ล"]::before{content:"ลา"}.mk[data-v="ข"]::before{content:"ขาด"}
+.mk[data-v=""]::before{content:"–";font-size:16px}
+#dayTable .mk{min-width:52px}
+.mk::after{content:"▾";position:absolute;right:3px;bottom:1px;font-size:9px;opacity:.6}
+.mk[data-v=""]::after{content:""}
+.hx-pick{position:absolute;z-index:50;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:12px;background:#fff;box-shadow:0 10px 30px rgba(30,40,90,.22)}
+.hx-pick[hidden]{display:none}
+.hx-pick button{border:0;border-radius:9px;padding:8px 18px;font:inherit;font-weight:700;cursor:pointer;text-align:left}
+.hx-pick [data-v="/"]{background:#dcfce7;color:#15803d}.hx-pick [data-v="ป"]{background:#fef3c7;color:#b45309}
+.hx-pick [data-v="ล"]{background:#ede9fe;color:#6d28d9}.hx-pick [data-v="ข"]{background:#ffe4e6;color:#e11d48}
+.hx-pick .clr{background:#f1f5f9;color:#475569}
+.hx-foot{position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:16px;background:linear-gradient(135deg,#faf5ff,#f5f3ff);box-shadow:0 6px 24px rgba(30,40,90,.12)}
+.hx-foot > .icon{width:22px;height:22px;color:#7c3aed}
+.hx-foot .msg{flex:1;min-width:200px;color:#334155;font-size:14px}
+.hx-ed{padding:9px 14px;border-radius:12px;background:#fff;color:#6d28d9;box-shadow:inset 0 0 0 1.5px #ddd6fe}
+.hx-undo,.hx-save{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.hx-undo{background:#fff;color:#334155;box-shadow:inset 0 0 0 1.5px #e2e8f0}
+.hx-save{color:#fff;background:linear-gradient(135deg,#7c3aed,#6d28d9);box-shadow:0 4px 12px rgba(109,40,217,.3)}
+.hx-undo .icon,.hx-save .icon{width:17px;height:17px}
+@media (max-width:640px){.hx-foot .msg,.hx-foot > .icon{display:none}.hx-save{flex:1;justify-content:center}}
+</style>
+<script>
+(function(){
+  var tbl = document.getElementById('dayTable'); if (!tbl) return;
+  var CE = {{ year - 543 + (1 if month <= 4 else 0) }}, M = {{ month }};
+  var pick = document.getElementById('hxPick'), curB = null, curTr = null;
+  window.openPick = function(b, tr){
+    curB = b; curTr = tr;
+    var r = b.getBoundingClientRect();
+    pick.hidden = false;
+    pick.style.left = (r.left + scrollX) + 'px';
+    pick.style.top = (r.bottom + scrollY + 4) + 'px';
+    var pr = pick.getBoundingClientRect();
+    if (pr.right > innerWidth - 8) pick.style.left = (innerWidth - pr.width - 8 + scrollX) + 'px';
+    if (pr.bottom > innerHeight - 8) pick.style.top = (r.top + scrollY - pr.height - 4) + 'px';
+  };
+  pick.addEventListener('click', function(e){
+    var x = e.target.closest('button'); if (!x || !curB) return;
+    setCell(curB, x.dataset.v); recalcRow(curTr); pick.hidden = true; upd();
+  });
+  document.addEventListener('click', function(e){ if (!pick.contains(e.target)) pick.hidden = true; });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') pick.hidden = true; });
+  // แก้ไขกี่ช่อง
+  var ed = document.getElementById('hxEd');
+  function upd(){
+    var n = 0; tbl.querySelectorAll('[data-mk]').forEach(function(b){ if ((b.getAttribute('data-v') || '') !== (b.getAttribute('data-orig') || '')) n++; });
+    ed.hidden = !n; ed.textContent = 'แก้ไข ' + n + ' ช่อง ยังไม่บันทึก';
+  }
+  var _set = window.setCell; window.setCell = function(b, v){ _set(b, v); setTimeout(upd); };
+  document.getElementById('hxUndo').addEventListener('click', function(){
+    tbl.querySelectorAll('tr[data-row]').forEach(function(tr){ tr.querySelectorAll('[data-mk]').forEach(function(b){ _set(b, b.getAttribute('data-orig') || ''); }); recalcRow(tr); });
+    DIRTY = false; upd(); applyFilter();
+  });
+  // รายสัปดาห์ / ทั้งเดือน
+  var days = [].slice.call(tbl.querySelectorAll('thead .colmk')).map(function(b){ return +b.getAttribute('onclick').match(/\d+/)[0]; });
+  function wkKey(d){ var dt = new Date(CE, M - 1, d), wd = (dt.getDay() + 6) % 7; return d - wd; }
+  var weeks = []; days.forEach(function(d){ var k = wkKey(d); if (weeks.indexOf(k) < 0) weeks.push(k); });
+  var until = {{ until_day|default(31) }}, wi = 0;
+  weeks.forEach(function(k, i){ if (k <= until) wi = i; });
+  var view = 'week', TH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][M - 1];
+  function applyView(){
+    var k = weeks[wi];
+    var inW = function(d){ return view === 'month' || wkKey(d) === k; };
+    var shown = days.filter(inW);
+    tbl.querySelectorAll('tr').forEach(function(tr){
+      var cells = tr.children;
+      days.forEach(function(d, i){ var c = cells[2 + i]; if (c) c.classList.toggle('wk-hide', !inW(d)); });
+    });
+    document.querySelector('.hx-wk').hidden = view === 'month';
+    document.getElementById('wkLbl').textContent = shown.length ? (shown[0] + (shown.length > 1 ? ' – ' + shown[shown.length - 1] : '') + ' ' + TH + ' {{ year if month >= 5 else year + 1 }}') : '';
+    document.getElementById('wkPrev').disabled = wi <= 0; document.getElementById('wkNext').disabled = wi >= weeks.length - 1;
+  }
+  document.querySelectorAll('.hx-seg button').forEach(function(b){ b.addEventListener('click', function(){
+    view = b.dataset.view; document.querySelectorAll('.hx-seg button').forEach(function(x){ x.classList.toggle('on', x === b); }); applyView(); }); });
+  document.getElementById('wkPrev').addEventListener('click', function(){ if (wi > 0) { wi--; applyView(); applyFilter(); } });
+  document.getElementById('wkNext').addEventListener('click', function(){ if (wi < weeks.length - 1) { wi++; applyView(); applyFilter(); } });
+  // ค้นหา + ตัวกรอง (ดูเฉพาะวันที่แสดงอยู่)
+  function applyFilter(){
+    var q = document.getElementById('hxQ').value.trim(), f = document.getElementById('hxF').value;
+    tbl.querySelectorAll('tr[data-row]').forEach(function(tr){
+      var nm = tr.children[0].textContent + ' ' + tr.children[1].textContent, ok = !q || nm.indexOf(q) >= 0;
+      if (ok && f) {
+        var vs = [].slice.call(tr.querySelectorAll('td:not(.wk-hide) [data-mk]')).filter(function(b){ return +b.dataset.day <= until; }).map(function(b){ return b.getAttribute('data-v') || ''; });
+        ok = f === 'none' ? vs.indexOf('') >= 0 : vs.some(function(v){ return v && v !== '/'; });
+      }
+      tr.style.display = ok ? '' : 'none';
+    });
+  }
+  document.getElementById('hxQ').addEventListener('input', applyFilter);
+  document.getElementById('hxF').addEventListener('change', applyFilter);
+  if (weeks.length) applyView();
+  upd();
+})();
+</script>
 {% endblock %}

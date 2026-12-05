@@ -3373,7 +3373,7 @@ def _att_home_data(db, sc, y) -> dict:
         done = sum(1 for r in rows if today.day in parse_marks(r.marks))
         tasks.append({"kind": "class", "name": cname(c), "sub": "เช็กชื่อประจำวัน", "done": done, "total": len(sts),
                       "closed": not is_open,
-                      "url": f"/academic/attendance?mode=overall&cid={c.id}&month={today.month}"})
+                      "url": f"/academic/attendance?mode=overall&cid={c.id}&tab=today"})
     # วิชาที่สอนวันนี้ตามตารางเรียน
     dow = today.isoweekday()
     pairs = sc.teach_pairs if sc.is_teacher else None
@@ -3442,11 +3442,155 @@ def _att_home_data(db, sc, y) -> dict:
             "today_label": thai_date(today)}
 
 
+def _ay_date(y, month, day):
+    """ปีการศึกษา (พ.ศ.) + เดือน + วัน -> date (พ.ค.-ธ.ค. ปีแรก, ม.ค.-เม.ย. ปีถัดไป)"""
+    from datetime import date as _d
+    return _d(y - 543 + (1 if month <= 4 else 0), month, day)
+
+
+def _att_open_dates(y, cal):
+    """วันเปิดเรียนทั้งปีการศึกษาตามปฏิทิน เรียงตามเวลา"""
+    out = []
+    for m, _ in TH_MONTHS:
+        for dd in cal.get(m, []):
+            try:
+                out.append(_ay_date(y, m, dd))
+            except ValueError:
+                pass
+    return sorted(out)
+
+
+def _att_sum_data(y, students, rows, cal, term, month):
+    """สรุปรายห้องจากการเช็กชื่อรายวัน: ความครบของการเช็ก + ร้อยละมาเรียนจากวันที่เช็กแล้ว
+    วันที่ยังไม่เช็กไม่นับเป็นขาด"""
+    from app.thai_utils import thai_today
+    today = thai_today()
+    if month in dict(TH_MONTHS):
+        months = [month]
+    elif term in (1, 2):
+        months = list(TERM_MONTHS[term])
+    else:
+        months = [m for m, _ in TH_MONTHS]
+    mk = {}
+    for a in rows:
+        if a.month in months:
+            mk[(a.acad_student_id, a.month)] = parse_marks(a.marks)
+    days = []
+    for m in months:
+        for dd in cal.get(m, []):
+            try:
+                dt = _ay_date(y, m, dd)
+            except ValueError:
+                continue
+            if dt <= today:
+                days.append((m, dd))
+    full = sum(1 for (m, dd) in days if students and all(dd in mk.get((s.id, m), {}) for s in students))
+    per, tot_p, tot_n = [], 0, 0
+    for s in students:
+        c = {"/": 0, "ป": 0, "ล": 0, "ข": 0}
+        for (m, dd) in days:
+            v = mk.get((s.id, m), {}).get(dd)
+            if v in c:
+                c[v] += 1
+        n = sum(c.values())
+        tot_p += c["/"]
+        tot_n += n
+        per.append({"s": s, "p": c["/"], "sick": c["ป"], "leave": c["ล"], "abs": c["ข"],
+                    "none": len(days) - n, "n": n, "pct": (c["/"] * 100 / n) if n else None})
+    return {"sum_days": len(days), "sum_full": full,
+            "sum_cpct": (full * 100 / len(days)) if days else None,
+            "sum_apct": (tot_p * 100 / tot_n) if tot_n else None,
+            "sum_avg_n": round(tot_n / len(students)) if students else 0,
+            "sum_rows": per, "sum_term": term if term in (1, 2) else 0,
+            "sum_month": month if month in dict(TH_MONTHS) else 0}
+
+
+def _att_today_page(request, db, school, c, y, students, rows, cal, d, classes, years):
+    from datetime import date as _d
+    from app.thai_utils import thai_today, thai_date
+    today = thai_today()
+    opens = _att_open_dates(y, cal)
+    try:
+        cur = _d.fromisoformat(d) if d else None
+    except ValueError:
+        cur = None
+    if cur is None:
+        past = [x for x in opens if x <= today]
+        cur = past[-1] if past else (opens[0] if opens else today)
+    is_open = cur in opens
+    prev_d = next((x for x in reversed(opens) if x < cur), None)
+    next_d = next((x for x in opens if x > cur and x <= today), None)
+    marks = {}
+    for a in rows:
+        if a.month == cur.month:
+            v = parse_marks(a.marks).get(cur.day)
+            if v:
+                marks[a.acad_student_id] = v
+    return templates.TemplateResponse("academic_attendance_today.html", {
+        "request": request, "school": school, "year": y, "years": years, "c": c, "classes": classes,
+        "class_label": _class_label, "students": students, "marks": marks,
+        "cur": cur, "cur_label": thai_date(cur), "is_open": is_open, "future": cur > today,
+        "prev_d": prev_d, "next_d": next_d, "has_cal": bool(cal), "tab": "today",
+        "states": MARK_STATES,
+    })
+
+
+@router.post("/academic/attendance/today-save")
+async def attendance_today_save(request: Request, db: Session = Depends(get_db),
+                                cid: str = Form(""), d: str = Form("")):
+    """บันทึกเช็กชื่อประจำวันของห้อง 1 วัน: แก้เฉพาะวันนั้น วันอื่นในเดือนคงเดิม"""
+    from datetime import date as _d
+    from app.thai_utils import thai_today
+    if not _att_ok(_scope(request, db), _to_int(cid, 0), "overall", 0):
+        return _deny()
+    c = db.get(AcadClass, _to_int(cid, 0))
+    try:
+        day = _d.fromisoformat(d)
+    except ValueError:
+        day = None
+    if not c or day is None:
+        return RedirectResponse("/academic/attendance", status_code=303)
+    cal = db.query(AcadCalendar).filter_by(year=c.year, month=day.month).first()
+    open_days = parse_days_csv(cal.days_csv if cal else "")
+    if day.day not in open_days or day > thai_today():
+        raise HTTPException(400, "วันนี้ไม่ใช่วันเปิดเรียนตามปฏิทิน หรือยังไม่ถึงวัน จึงเช็กชื่อไม่ได้")
+    form = await request.form()
+    sids = [s.id for s in c.students]
+    cur = {a.acad_student_id: a for a in db.query(AcadAttendance)
+           .filter(AcadAttendance.acad_student_id.in_(sids or [0]),
+                   AcadAttendance.month == day.month, AcadAttendance.subject_id.is_(None)).all()}
+    for s in c.students:
+        ch = (form.get(f"s_{s.id}", "") or "").strip()
+        row = cur.get(s.id)
+        if not row:
+            if ch not in MARK_CHARS:
+                continue
+            row = AcadAttendance(acad_student_id=s.id, month=day.month, subject_id=None)
+            db.add(row)
+        mk = parse_marks(row.marks)
+        if ch in MARK_CHARS:
+            mk[day.day] = ch
+        else:
+            mk.pop(day.day, None)
+        row.marks = build_marks(mk)
+        row.present = count_marks(row.marks)["/"]
+    cm = db.query(AcadClassMonth).filter_by(class_id=c.id, month=day.month).first()
+    if not cm:
+        cm = AcadClassMonth(class_id=c.id, month=day.month)
+        db.add(cm)
+    if not cm.days_open_manual:
+        cm.days_open = len(open_days) or None
+    db.commit()
+    return RedirectResponse(f"/academic/attendance?mode=overall&cid={c.id}&tab=today&d={day.isoformat()}&saved=1",
+                            status_code=303)
+
+
 @router.get("/academic/attendance", response_class=HTMLResponse)
 def attendance_page(request: Request, db: Session = Depends(get_db),
                     cid: int | None = None, year: int | None = None,
                     month: int | None = None, sid: int | None = None,
-                    mode: str | None = None, legacy: int = 0, term: int = 0):
+                    mode: str | None = None, legacy: int = 0, term: int = 0,
+                    tab: str = "", d: str = ""):
     y = year or _acad_year(db)
     school = get_school(db)
     sc = _scope(request, db)
@@ -3471,7 +3615,7 @@ def attendance_page(request: Request, db: Session = Depends(get_db),
                 status_code=303)
         if (not by_subj) and len(sc.homeroom_ids) == 1:
             return RedirectResponse(
-                f"/academic/attendance?mode=overall&cid={next(iter(sc.homeroom_ids))}&month={cm}",
+                f"/academic/attendance?mode=overall&cid={next(iter(sc.homeroom_ids))}&tab=today",
                 status_code=303)
     classes = _sorted_classes(db.query(AcadClass).filter_by(year=y).all())
     if sc.is_teacher:
@@ -3516,6 +3660,12 @@ def attendance_page(request: Request, db: Session = Depends(get_db),
         rows = (db.query(AcadAttendance)
                 .filter(AcadAttendance.acad_student_id.in_([s.id for s in students]), subj_cond).all())
 
+    # ---- รายห้อง: แท็บ "เช็กชื่อวันนี้" เปิดมาเจอก่อน (ไม่ระบุเดือน/แท็บ) ----
+    if (c and not by_subj and month not in dict(TH_MONTHS)
+            and (tab == "today" or (not tab and not request.query_params.get("show")))):
+        return _att_today_page(request, db, school, c, y, students, rows, cal, d,
+                               classes, _years(db, y))
+
     # ---- โหมดเช็กชื่อรายวัน ----
     if c and month in dict(TH_MONTHS) and picked:
         open_days = cal.get(month, [])
@@ -3531,6 +3681,7 @@ def attendance_page(request: Request, db: Session = Depends(get_db),
             "until_day": _mark_until(y, month),
             # ปุ่มเดือนก่อน/ถัดไป ตามลำดับปีการศึกษา (พ.ค. -> เม.ย.)
             "mnav": _month_nav(month),
+            "classes": classes, "years": _years(db, y),
         })
 
     # ---- โหมดสรุปรายเดือน ----
@@ -3547,7 +3698,14 @@ def attendance_page(request: Request, db: Session = Depends(get_db),
                 marked.add((a.acad_student_id, a.month))
                 # "มาแล้วกี่ % ของวันที่เช็กแล้ว" นับเฉพาะวันที่เช็กชื่อไปแล้ว ไม่รวมวันที่ยังไม่ถึง
                 sofar[(a.acad_student_id, a.month)] = (sum(1 for v in mk.values() if v == "/"), len(mk))
+    sumd = {}
+    if c and not by_subj:
+        st = request.query_params.get("st")
+        sumd = _att_sum_data(y, students, rows, cal,
+                             _to_int(st, current_term()) if st is not None else current_term(),
+                             _to_int(request.query_params.get("sm"), 0))
     return templates.TemplateResponse("academic_attendance.html", {
+        **sumd, "tab": "sum", "cur_month": _today_month(),
         "request": request, "school": school, "year": y, "years": _years(db, y),
         # ปุ่มสลับโหมด: ครูเห็นเฉพาะโหมดที่ตัวเองใช้ได้ (ไม่มีห้องประจำชั้น = ไม่มีโหมดรายห้อง)
         "can_overall": (not sc.is_teacher) or bool(sc.homeroom_ids),
@@ -3705,7 +3863,7 @@ async def attendance_save(request: Request, db: Session = Depends(get_db),
             e.days_present = _to_int(form.get(f"dpres_{s.id}", ""), None)
     db.commit()
     sq = f"&mode={mode}" + (f"&sid={_to_int(sid, 0)}" if by_subj else "")
-    return RedirectResponse(f"/academic/attendance?cid={c.id}{sq}&saved=1", status_code=303)
+    return RedirectResponse(f"/academic/attendance?cid={c.id}{sq}&saved=1" + ("" if by_subj else "&tab=sum&show=months"), status_code=303)
 
 
 @router.post("/academic/attendance/fill-year")
@@ -3787,7 +3945,7 @@ async def attendance_fill_year(request: Request, db: Session = Depends(get_db),
         e.days_sick, e.days_leave, e.days_absent = tally["ป"], tally["ล"], tally["ข"]
     db.commit()
     sq = f"&mode={mode}" + (f"&sid={_to_int(sid, 0)}" if by_subj else "")
-    return RedirectResponse(f"/academic/attendance?cid={c.id}{sq}&saved=1", status_code=303)
+    return RedirectResponse(f"/academic/attendance?cid={c.id}{sq}&saved=1" + ("" if by_subj else "&tab=sum&show=months"), status_code=303)
 
 
 # ---------------- ตารางเรียน (ตั้งคาบ + กรอกเอง + ดูรายห้อง/รายครู + พิมพ์) ----------------

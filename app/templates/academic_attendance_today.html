@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}เช็กชื่อวันนี้ ห้อง {{ class_label(c) }}{% endblock %}
+{% block content %}
+{% set tab = 'today' %}{% set ar_sub = 'เช็กชื่อประจำวันของห้อง' %}{% set ar_month = cur.month %}
+{% set base = '/academic/attendance?mode=overall&cid=' ~ c.id ~ '&year=' ~ year ~ '&tab=today' %}
+{% set ar_extra %}
+  <a class="ar-nav{{ ' off' if not prev_d }}" href="{{ base }}&d={{ prev_d.isoformat() if prev_d }}" title="วันเปิดเรียนก่อนหน้า" aria-label="วันก่อนหน้า">‹</a>
+  <label class="ar-sel ar-date"><svg class="icon"><use href="#ic-calendar"/></svg><span>{{ cur_label }}</span>
+    <input type="date" onclick="try{this.showPicker()}catch(e){}" value="{{ cur.isoformat() }}" aria-label="วันที่เช็กชื่อ" onchange="if(!this.value)return;if(window.AT_DIRTY&&!confirm('มีการเช็กชื่อที่ยังไม่บันทึก เปลี่ยนวันเลยหรือไม่?')){this.value='{{ cur.isoformat() }}';return;}window.AT_DIRTY=false;location.href='{{ base }}&d='+this.value"></label>
+  <a class="ar-nav{{ ' off' if not next_d }}" href="{{ base }}&d={{ next_d.isoformat() if next_d }}" title="วันเปิดเรียนถัดไป" aria-label="วันถัดไป">›</a>
+{% endset %}
+<div class="ap-page at-page">
+{% include "_att_room_head.html" %}
+
+{% if request.query_params.get('saved') %}<div class="alert">✔ บันทึกการเช็กชื่อวันที่ {{ cur_label }} แล้ว</div>{% endif %}
+
+{% if not has_cal %}
+<div class="card"><div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg>
+  <span>ยังไม่ได้ตั้งปฏิทินการศึกษาปี {{ year }} <a class="btn sm" href="/academic/calendar?year={{ year }}">ไปตั้งปฏิทิน</a></span></div></div>
+{% elif not students %}
+<div class="card"><p class="muted">ห้องนี้ยังไม่มีนักเรียน <a href="/academic/classes/{{ c.id }}">ไปดึงนักเรียนเข้าห้อง</a></p></div>
+{% else %}
+{% if future %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> วันที่ {{ cur_label }} ยังไม่ถึง เช็กชื่อล่วงหน้าไม่ได้</div>
+{% elif not is_open %}<div class="alert warn"><svg class="icon"><use href="#ic-alert"/></svg> วันที่ {{ cur_label }} ไม่ใช่วันเปิดเรียนตามปฏิทิน (วันหยุด) จึงไม่ต้องเช็กชื่อ</div>{% endif %}
+
+<div class="at-stats">
+  <div class="st s-all"><svg class="icon"><use href="#ic-users"/></svg><span>นักเรียน<b><i id="nAll">{{ students|length }}</i> คน</b></span></div>
+  <div class="st s-p"><svg class="icon"><use href="#ic-check"/></svg><span>มา<b><i data-cnt="/">0</i> คน</b></span></div>
+  <div class="st s-s"><svg class="icon"><use href="#ic-heart"/></svg><span>ป่วย<b><i data-cnt="ป">0</i> คน</b></span></div>
+  <div class="st s-l"><svg class="icon"><use href="#ic-file"/></svg><span>ลา<b><i data-cnt="ล">0</i> คน</b></span></div>
+  <div class="st s-a"><svg class="icon"><use href="#ic-x"/></svg><span>ขาด<b><i data-cnt="ข">0</i> คน</b></span></div>
+  <div class="st s-n"><svg class="icon"><use href="#ic-clock"/></svg><span>ยังไม่เช็ก<b><i data-cnt="">0</i> คน</b></span></div>
+</div>
+<div class="at-prog"><span>เช็กชื่อแล้ว <b id="pDone">0</b>/{{ students|length }} คน</span><div class="bar"><i id="pBar"></i></div></div>
+
+<form method="post" action="/academic/attendance/today-save" id="atForm">
+<input type="hidden" name="cid" value="{{ c.id }}"><input type="hidden" name="d" value="{{ cur.isoformat() }}">
+<div class="card at-card">
+  <div class="at-tools">
+    <label class="at-search"><svg class="icon"><use href="#ic-search"/></svg><input type="search" id="q" placeholder="ค้นหานักเรียน (ชื่อ - สกุล หรือเลขที่)..."></label>
+    <div class="at-chips" role="group" aria-label="ตัวกรอง">
+      <button type="button" class="on" data-f="all">ทั้งหมด</button>
+      <button type="button" data-f="none">ยังไม่เช็ก <em data-cnt="">0</em></button>
+      <button type="button" data-f="miss">ไม่มา <em id="nMiss">0</em></button>
+    </div>
+    {% if is_open and not future %}<button type="button" class="at-fill" id="fill"><svg class="icon"><use href="#ic-users"/></svg> เติมมาเฉพาะคนที่ยังไม่เช็ก</button>{% endif %}
+  </div>
+  <div class="at-list">
+    <div class="at-row at-th"><span class="no">เลขที่</span><span class="nm">ชื่อ - สกุล</span><span class="bt">สถานะการมาเรียน (ประจำวัน)</span></div>
+    {% for s in students %}{% set v = marks.get(s.id, '') %}
+    <div class="at-row" data-row data-name="{{ s.seq or '' }} {{ s.name }}">
+      <span class="no">{{ s.seq or '' }}</span><span class="nm">{{ s.name | notitle }}</span>
+      <input type="hidden" name="s_{{ s.id }}" value="{{ v }}" data-orig="{{ v }}">
+      <span class="bt">{% for k, lb in states %}<button type="button" data-v="{{ k }}" class="{{ 'on' if v == k }}"{{ ' disabled' if not is_open or future }}><svg class="icon"><use href="#ic-{{ {'/':'check','ป':'heart','ล':'file','ข':'x'}[k] }}"/></svg>{{ lb }}</button>{% endfor %}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<div class="at-foot">
+  <svg class="icon"><use href="#ic-info"/></svg>
+  <div class="msg"><b id="nEdit">ยังไม่มีการแก้ไข</b><span id="unsaved" hidden> | ยังไม่บันทึก</span><small>ข้อมูลประจำวันของห้อง แยกจากรายคาบ</small></div>
+  <button type="button" class="at-undo" id="undo"><svg class="icon"><use href="#ic-undo"/></svg> ยกเลิกการแก้ไข</button>
+  <button type="submit" data-no-floating-save class="at-save"{{ ' disabled' if not is_open or future }}><svg class="icon"><use href="#ic-save"/></svg> บันทึกเช็กชื่อวันนี้</button>
+</div>
+</form>
+{% endif %}
+</div>
+
+<style>
+.at-page .alert{margin-bottom:12px}
+.ar-date{white-space:nowrap;position:relative;cursor:pointer;padding:9px 14px!important;font-weight:600;color:#1e1b4b}
+.ar-date input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.at-stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
+.at-stats .st{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:#fff;box-shadow:0 2px 10px rgba(30,40,90,.05)}
+.at-stats .st > .icon{width:42px;height:42px;padding:9px;border-radius:50%;flex:none}
+.at-stats span{color:#334155;font-size:14px;line-height:1.2}
+.at-stats b{display:block;font-size:15px;color:#0f172a}.at-stats b i{font-style:normal;font-size:26px;font-weight:800}
+.s-all{background:linear-gradient(135deg,#eff6ff,#e0f2fe)!important}.s-all .icon{color:#2563eb;background:#dbeafe}
+.s-p{background:linear-gradient(135deg,#f0fdf4,#dcfce7)!important}.s-p .icon{color:#fff;background:#22c55e}
+.s-s{background:linear-gradient(135deg,#fffbeb,#fef3c7)!important}.s-s .icon{color:#d97706;background:#fde68a}
+.s-l{background:linear-gradient(135deg,#f5f3ff,#ede9fe)!important}.s-l .icon{color:#6d28d9;background:#ddd6fe}
+.s-a{background:linear-gradient(135deg,#fff1f2,#ffe4e6)!important}.s-a .icon{color:#e11d48;background:#fecdd3}
+.s-n{background:linear-gradient(135deg,#f8fafc,#f1f5f9)!important}.s-n .icon{color:#475569;background:#e2e8f0}
+.at-prog{display:none}
+.at-card{padding:16px!important}
+.at-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.at-search{flex:1;min-width:220px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:12px;background:#f8fafc;box-shadow:inset 0 0 0 1px #e2e8f0}
+.at-search .icon{width:18px;height:18px;color:#64748b}
+.at-search input{flex:1;border:0!important;background:transparent!important;box-shadow:none!important;padding:11px 0;font:inherit}
+.at-chips{display:flex;gap:8px}
+.at-chips button{border:0;border-radius:12px;padding:9px 16px;font:inherit;font-weight:700;color:#334155;background:#f1f5f9;cursor:pointer}
+.at-chips button em{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:#ddd6fe;color:#5b21b6;font-size:13px;margin-left:4px}
+.at-chips button.on{background:linear-gradient(135deg,#ede9fe,#ddd6fe);color:#5b21b6}
+.at-fill{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#6d28d9);box-shadow:0 4px 12px rgba(109,40,217,.3)}
+.at-fill .icon{width:18px;height:18px}
+.at-list{border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #eef0f6}
+.at-row{display:grid;grid-template-columns:70px 1fr minmax(560px,auto);align-items:center;gap:10px;padding:8px 14px;border-top:1px solid #f1f5f9}
+.at-row[hidden]{display:none}
+.at-th{background:#f5f3ff;font-weight:700;color:#1e1b4b;border-top:0}
+.at-th .bt{justify-content:center}
+.at-row .no{text-align:center;color:#334155}
+.at-row .nm{font-size:16px;color:#0f172a}
+.at-row.r-ป{background:#fffbeb}.at-row.r-ล{background:#f5f3ff}.at-row.r-ข{background:#fff1f2}
+.at-row .bt{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.at-row .bt button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:8px 6px;font:inherit;font-weight:700;cursor:pointer;background:#fff;transition:transform .08s}
+.at-row .bt button:active{transform:scale(.95)}
+.at-row .bt button:disabled{opacity:.45;cursor:not-allowed}
+.at-row .bt .icon{width:17px;height:17px}
+.bt button[data-v="/"]{color:#15803d;box-shadow:inset 0 0 0 1.5px #bbf7d0}
+.bt button[data-v="ป"]{color:#d97706;box-shadow:inset 0 0 0 1.5px #fde68a}
+.bt button[data-v="ล"]{color:#6d28d9;box-shadow:inset 0 0 0 1.5px #ddd6fe}
+.bt button[data-v="ข"]{color:#e11d48;box-shadow:inset 0 0 0 1.5px #fecdd3}
+.bt button.on[data-v="/"]{color:#fff;background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 2px 6px rgba(21,128,61,.3)}
+.bt button.on[data-v="ป"]{color:#fff;background:linear-gradient(135deg,#fbbf24,#f59e0b);box-shadow:0 2px 6px rgba(217,119,6,.3)}
+.bt button.on[data-v="ล"]{color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 2px 6px rgba(109,40,217,.3)}
+.bt button.on[data-v="ข"]{color:#fff;background:linear-gradient(135deg,#fb7185,#e11d48);box-shadow:0 2px 6px rgba(225,29,72,.3)}
+.at-foot{position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 6px 24px rgba(30,40,90,.14)}
+.at-foot > .icon{width:26px;height:26px;color:#8b5cf6;flex:none}
+.at-foot .msg{flex:1;min-width:160px;line-height:1.3}
+.at-foot .msg b{color:#6d28d9;font-size:17px}.at-foot .msg span{color:#475569}
+.at-foot .msg small{display:block;color:#64748b}
+.at-undo,.at-save{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer}
+.at-undo{background:#fff;color:#334155;box-shadow:inset 0 0 0 1.5px #e2e8f0}
+.at-save{color:#fff;background:linear-gradient(135deg,#7c3aed,#6d28d9);box-shadow:0 4px 12px rgba(109,40,217,.3)}
+.at-save:disabled{opacity:.5;cursor:not-allowed}
+.at-undo .icon,.at-save .icon{width:18px;height:18px}
+@media (max-width:1100px){.at-stats{grid-template-columns:repeat(3,1fr)}.at-row{grid-template-columns:50px 1fr}.at-row .bt{grid-column:1/-1}.at-th .bt{display:none}}
+@media (max-width:640px){
+  .at-stats{display:none}
+  .at-prog{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:10px;border-radius:14px;background:#fff;box-shadow:0 2px 10px rgba(30,40,90,.06);font-size:15px}
+  .at-prog .bar{flex:1;height:10px;border-radius:5px;background:#e2e8f0;overflow:hidden}.at-prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#6366f1)}
+  .at-card{padding:10px!important;margin-left:-7px;margin-right:-7px}
+  .at-tools{gap:8px}.at-search{min-width:100%}.at-chips{width:100%}.at-chips button{flex:1;padding:8px 6px;font-size:13.5px}
+  .at-fill{width:100%;justify-content:center;margin:0}
+  .at-th{display:none}.at-row{grid-template-columns:1fr;padding:10px 8px;gap:6px}.at-row .no{display:none}.at-row .nm{font-size:15px}.at-row .nm::before{content:attr(data-no)}
+  .at-row .bt{gap:6px}.at-row .bt button{padding:9px 2px;font-size:14px}.at-row .bt .icon{display:none}
+  .at-foot{bottom:4px;padding:8px 10px;gap:8px;flex-wrap:nowrap}.at-foot .msg{min-width:0;font-size:13px}.at-foot .msg b{font-size:14px}.at-foot .msg span{display:none}.at-foot > .icon,.at-foot .msg small{display:none}.at-undo{display:none}.at-save{flex:none;padding:11px 14px}
+}
+</style>
+<script>
+(function(){
+  var form = document.getElementById('atForm'); if (!form) return;
+  var rows = [].slice.call(form.querySelectorAll('[data-row]')), DIRTY = false, F = 'all';
+  rows.forEach(function(r){ var n = r.querySelector('.nm'); var no = r.querySelector('.no').textContent.trim(); if (no) n.setAttribute('data-no', no + '. '); });
+  function val(r){ return r.querySelector('input').value; }
+  function set(r, v){
+    r.querySelector('input').value = v;
+    r.querySelectorAll('.bt button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); });
+    r.className = 'at-row' + (v && v !== '/' ? ' r-' + v : '');
+  }
+  function draw(){
+    var c = {'/':0,'ป':0,'ล':0,'ข':0,'':0}, ed = 0, q = (document.getElementById('q').value || '').trim();
+    rows.forEach(function(r){
+      var v = val(r); c[v]++;
+      if (v !== r.querySelector('input').dataset.orig) ed++;
+      var show = (!q || r.dataset.name.indexOf(q) >= 0) && (F === 'all' || (F === 'none' && !v) || (F === 'miss' && v && v !== '/'));
+      r.hidden = !show;
+    });
+    document.querySelectorAll('[data-cnt]').forEach(function(e){ e.textContent = c[e.dataset.cnt]; });
+    document.getElementById('nMiss').textContent = c['ป'] + c['ล'] + c['ข'];
+    var done = rows.length - c[''];
+    document.getElementById('pDone').textContent = done;
+    document.getElementById('pBar').style.width = (rows.length ? done * 100 / rows.length : 0) + '%';
+    DIRTY = window.AT_DIRTY = ed > 0;
+    document.getElementById('nEdit').textContent = ed ? 'แก้ไขแล้ว ' + ed + ' คน' : 'ยังไม่มีการแก้ไข';
+    document.getElementById('unsaved').hidden = !ed;
+  }
+  rows.forEach(function(r){ set(r, val(r)); });
+  form.addEventListener('click', function(e){
+    var b = e.target.closest('.bt button'); if (!b || b.disabled) return;
+    var r = b.closest('[data-row]'); set(r, val(r) === b.dataset.v ? '' : b.dataset.v); draw();
+  });
+  var fill = document.getElementById('fill');
+  if (fill) fill.addEventListener('click', function(){
+    var n = 0; rows.forEach(function(r){ if (!val(r)) { set(r, '/'); n++; } });
+    if (!n) alert('ทุกคนเช็กแล้ว คนที่เช็กไว้ (ป่วย ลา ขาด) ไม่ถูกเปลี่ยน');
+    draw();
+  });
+  document.getElementById('undo').addEventListener('click', function(){
+    if (DIRTY && !confirm('ยกเลิกการแก้ไขทั้งหมดที่ยังไม่บันทึก?')) return;
+    rows.forEach(function(r){ set(r, r.querySelector('input').dataset.orig); }); draw();
+  });
+  document.querySelectorAll('.at-chips button').forEach(function(b){ b.addEventListener('click', function(){
+    document.querySelectorAll('.at-chips button').forEach(function(x){ x.classList.toggle('on', x === b); }); F = b.dataset.f; draw(); }); });
+  document.getElementById('q').addEventListener('input', draw);
+  form.addEventListener('submit', function(){ DIRTY = window.AT_DIRTY = false; });
+  window.addEventListener('beforeunload', function(e){ if (window.AT_DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a[href]'); if (!window.AT_DIRTY || !a || a.target === '_blank') return;
+    if (!confirm('มีการเช็กชื่อที่ยังไม่บันทึก ออกจากหน้านี้เลยหรือไม่?')) { e.preventDefault(); e.stopPropagation(); } else DIRTY = window.AT_DIRTY = false;
+  }, true);
+  draw();
+})();
+</script>
+{% endblock %}

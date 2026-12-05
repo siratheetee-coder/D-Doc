@@ -1,0 +1,45 @@
+{# หัวหน้า + แท็บ ของหน้าเวลาเรียนรายห้อง (เช็กชื่อวันนี้ | ตารางย้อนหลัง | สรุปและพิมพ์) #}
+{% set base = '/academic/attendance?mode=overall&cid=' ~ c.id ~ '&year=' ~ year %}
+<div class="ar-head">
+  <img src="/static/images/home3d/clock.png" alt="" aria-hidden="true">
+  <div class="tt">
+    <h1>เวลาเรียน ปีการศึกษา {{ year }}</h1>
+    <p>{{ ar_sub }}</p>
+    <form class="ar-meta" method="get" action="/academic/attendance">
+      <input type="hidden" name="mode" value="overall"><input type="hidden" name="tab" value="{{ tab }}">
+      <label class="ar-sel"><svg class="icon"><use href="#ic-users"/></svg>
+        <select name="cid" onchange="submitReplace(this.form)" aria-label="ห้องเรียน">
+          {% for k in classes %}<option value="{{ k.id }}" {{ 'selected' if k.id==c.id }}>ห้อง {{ class_label(k) }}</option>{% endfor %}
+        </select></label>
+      <label class="ar-sel"><svg class="icon"><use href="#ic-calendar"/></svg>
+        <select name="year" onchange="this.form.cid.disabled=true; submitReplace(this.form)" aria-label="ปีการศึกษา">
+          {% for yy in years %}<option value="{{ yy }}" {{ 'selected' if yy==year }}>ปีการศึกษา {{ yy }}</option>{% endfor %}
+        </select></label>
+      {{ ar_extra|default('') }}
+    </form>
+  </div>
+</div>
+<nav class="ar-tabs" aria-label="เวลาเรียนรายห้อง">
+  <a class="{{ 'on' if tab=='today' }}" href="{{ base }}&tab=today"><svg class="icon"><use href="#ic-check"/></svg> เช็กชื่อวันนี้</a>
+  <a class="{{ 'on' if tab=='history' }}" href="{{ base }}&month={{ ar_month|default(cur_month|default(5)) }}"><svg class="icon"><use href="#ic-calendar"/></svg> ตารางย้อนหลัง</a>
+  <a class="{{ 'on' if tab=='sum' }}" href="{{ base }}&tab=sum"><svg class="icon"><use href="#ic-file"/></svg> สรุปและพิมพ์</a>
+</nav>
+<style>
+.ar-head{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:16px 22px;border-radius:22px 22px 0 0;background:linear-gradient(135deg,#ffffff,#f5f3ff)}
+.ar-head img{width:92px;height:92px;object-fit:contain;flex:none;clip-path:inset(4% round 22%)}
+.ar-head .tt{flex:1;min-width:240px;padding-left:18px;border-left:2px solid #e0e7ff}
+.ar-head h1{margin:0;font-size:30px;color:#1e1b4b;background:none!important;padding:0!important;border:0!important;box-shadow:none!important}
+.ar-head h1::before,.ar-head h1::after{display:none!important}
+.ar-head p{margin:2px 0 10px;color:#475569;font-size:16px}
+.ar-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0}
+.ar-sel{display:inline-flex;align-items:center;gap:8px;padding:0 12px;border-radius:12px;background:#fff;box-shadow:0 1px 4px rgba(30,40,90,.1)}
+.ar-sel .icon{width:18px;height:18px;color:#6d28d9;flex:none}
+.ar-sel select,.ar-sel input{border:0!important;background:transparent!important;font:inherit;font-weight:600;color:#1e1b4b;padding:9px 2px;box-shadow:none!important;min-width:0}
+.ar-nav{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#fff;color:#4338ca;text-decoration:none;font-size:20px;font-weight:700;box-shadow:0 1px 4px rgba(30,40,90,.1)}
+.ar-nav.off{opacity:.35;pointer-events:none}
+.ar-tabs{display:flex;gap:4px;padding:0 22px;background:linear-gradient(135deg,#ffffff,#f5f3ff);border-bottom:2px solid #ddd6fe;margin-bottom:14px;border-radius:0 0 4px 4px;overflow-x:auto;scrollbar-width:none}
+.ar-tabs a{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:14px 14px 0 0;font-weight:700;font-size:16px;color:#334155;text-decoration:none;background:#f1f5f9;white-space:nowrap}
+.ar-tabs a .icon{width:19px;height:19px}
+.ar-tabs a.on{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff}
+@media (max-width:640px){.ar-head{padding:12px 14px;gap:10px}.ar-head img{width:54px;height:54px}.ar-head .tt{padding-left:10px;min-width:0}.ar-head h1{font-size:20px}.ar-head p{font-size:13px;margin-bottom:8px}.ar-meta{gap:6px}.ar-sel{padding:0 8px;font-size:14px}.ar-sel select{padding:7px 0}.ar-nav{width:34px;height:34px}.ar-date{padding:7px 10px!important}.ar-tabs{padding:0 8px}.ar-tabs a{padding:9px 12px;font-size:14px}}
+</style>
