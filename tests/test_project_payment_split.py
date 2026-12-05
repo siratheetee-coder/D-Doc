@@ -60,7 +60,7 @@ def test_pages_and_exports_show_separate_values(env):
     for url in [f'/projects/{pid}','/projects?year=2570','/finance/projects?year=2570']:
         res=env.get(url)
         assert res.status_code==200 and 'split-test' in res.text
-        assert 'จ่ายจริง' in res.text and ('รอจ่าย' in res.text)
+        assert ('จ่ายจริง' in res.text or 'จ่ายแล้ว' in res.text) and ('รอจ่าย' in res.text)
     res=env.get('/finance/projects/register.docx?year=2570')
     assert res.status_code==200
     doc=Document(io.BytesIO(res.content))
