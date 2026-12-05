@@ -150,9 +150,23 @@
     c.querySelectorAll("small,svg,.di,.dp-eye-auto").forEach(function (x) { x.remove(); });
     return (c.textContent || "").replace(/\s+/g, " ").trim() || "ตัวอย่างเอกสาร";
   }
+  function openUrl(a, lb) {
+    return "/doc-preview/link?u=" + encodeURIComponent(a.getAttribute("href")) + "&label=" + encodeURIComponent(lb);
+  }
+  /* ลิงก์ที่ JS เปลี่ยน href หรือซ่อน/แสดง (เช่น ปุ่มพิมพ์ตามภาคเรียน) ปุ่มรูปตาตามให้ */
+  function sync(a) {
+    var b = a._dpEye; if (!b) return;
+    var lb = b.getAttribute("data-dp-title");
+    var u = openUrl(a, lb);
+    if (b.getAttribute("data-dp-open") !== u) b.setAttribute("data-dp-open", u);
+    var hide = !isDoc(a) || a.hidden || a.style.display === "none";
+    if (b.tagName === "BUTTON") { if (b.style.display !== (hide ? "none" : "")) b.style.display = hide ? "none" : ""; }
+    else if (b.hidden !== hide) b.hidden = hide;
+  }
   function auto() {
     document.querySelectorAll("[data-dp-auto] a[href]").forEach(function (a) {
-      if (a.dataset.dpEye || a.hasAttribute("data-no-preview") || !isDoc(a)) return;
+      if (a.dataset.dpEye) { sync(a); return; }
+      if (a.hasAttribute("data-no-preview") || !isDoc(a)) return;
       a.dataset.dpEye = "1";
       var lb = labelOf(a);
       var b = document.createElement(a.classList.contains("btn") ? "button" : "span");
@@ -161,10 +175,12 @@
       b.title = "ดูตัวอย่าง " + lb;
       b.setAttribute("aria-label", "ดูตัวอย่าง " + lb);
       b.setAttribute("role", "button");
-      b.setAttribute("data-dp-open", "/doc-preview/link?u=" + encodeURIComponent(a.getAttribute("href")) + "&label=" + encodeURIComponent(lb));
+      b.setAttribute("data-dp-open", openUrl(a, lb));
+      a._dpEye = b;
       b.setAttribute("data-dp-title", lb);
       b.innerHTML = EYE + (b.tagName === "BUTTON" ? " ดูตัวอย่าง" : "");
       if (b.tagName === "BUTTON") a.insertAdjacentElement("afterend", b); else a.appendChild(b);
+      sync(a);
     });
   }
   window.dpAuto = auto;
@@ -173,7 +189,7 @@
     var t = null, root = document.querySelector("[data-dp-auto]");
     if (root && window.MutationObserver) new MutationObserver(function () {
       clearTimeout(t); t = setTimeout(auto, 200);
-    }).observe(root, { childList: true, subtree: true });
+    }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["href", "style", "hidden"] });
     document.querySelectorAll("[data-dp-inline]").forEach(function (h) {
       if (h.dataset.dpDone) return;
       h.dataset.dpDone = "1";
