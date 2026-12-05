@@ -558,8 +558,8 @@
       +card(rows.length&&!zero,rows.length,'รายการหนังสือ',!rows.length?'ยังไม่ได้ติ๊กเลือก':zero?`มี ${zero} รายการที่จำนวนหรือราคาเป็น 0`:'พร้อม')
       +card(total>0,'฿','วงเงินรวม',fmt(total)+' บาท')
       +card(!!vendor,vendor?'✓':'!','ผู้ขาย',vendor?esc(vendor):'ยังไม่ระบุ')
-      +card(buy.length,buy.length,'กรรมการจัดซื้อ',buy.length?buy.map(esc).join(', '):'ยังไม่มีรายชื่อ')
-      +card(insp.length,insp.length,'กรรมการตรวจรับ',insp.length?insp.map(esc).join(', '):'ยังไม่มีรายชื่อ')
+      +card(buy.length,buy.length,'กก.จัดซื้อ',buy.length?buy.map(esc).join(', '):'ยังไม่มีรายชื่อ')
+      +card(insp.length,insp.length,'กก.ตรวจรับ',insp.length?insp.map(esc).join(', '):'ยังไม่มีรายชื่อ')
       +'</div>';
     if(oldProc){
       const om=new Map(oldProc.items.map(i=>[i.name,i])), nm=new Map(rows.map(i=>[i.name,i]));
