@@ -290,7 +290,7 @@
   </section>
 
   <section class="tb-step" data-step="5" hidden>
-<div class="card tb-review" id="tb-review"><h2>ตรวจก่อนส่ง</h2><div id="tb-review-body"></div></div>
+<div class="card tb-review tb-ready" id="tb-review"><h2>ตรวจก่อนส่ง</h2><div id="tb-review-body"></div></div>
 <div class="card">
   <h2><svg class="icon"><use href="#ic-outbox"/></svg> สร้างเรื่องจัดซื้อในงานพัสดุ</h2>
   <p class="muted" style="margin-top:0;">
@@ -552,11 +552,15 @@
     const zero=rows.filter(r=>r.qty<=0||r.price<=0).length;
     const ppl=p=>{const e=editors.find(x=>x.dataset.prefix===p);return e?filled(e).map(r=>r.querySelector('[name$="_name"]').value.trim()):[];};
     const vendor=form.elements.namedItem('vendor_name')?.value.trim();
-    let h=`<p>หนังสือ <b>${rows.length}</b> รายการ วงเงินรวม <b>${fmt(total)}</b> บาท</p>
-      <ul><li>ผู้ขาย: ${vendor?esc(vendor):'<span class="no" style="color:#b91c1c">ยังไม่ระบุ</span>'}</li>
-      <li>กรรมการจัดซื้อ: ${ppl('buy').map(esc).join(', ')||'<span style="color:#b91c1c">ยังไม่มีรายชื่อ</span>'}</li>
-      <li>กรรมการตรวจรับ: ${ppl('insp').map(esc).join(', ')||'<span style="color:#b91c1c">ยังไม่มีรายชื่อ</span>'}</li></ul>`;
-    if(zero) h+=`<p style="color:#b91c1c">มี ${zero} รายการที่จำนวนหรือราคาเป็น 0 ต้องแก้ก่อนส่ง</p>`;
+    const card=(ok,n,title,sub)=>`<div class="tb-rc ${ok?'ok':'no'}" style="cursor:default"><span class="n" style="${String(n).length>3?'font-size:12px':''}">${n}</span><span class="t"><b>${title}</b><small>${sub}</small></span></div>`;
+    const buy=ppl('buy'), insp=ppl('insp');
+    let h='<div class="tb-rgrid">'
+      +card(rows.length&&!zero,rows.length,'รายการหนังสือ',!rows.length?'ยังไม่ได้ติ๊กเลือก':zero?`มี ${zero} รายการที่จำนวนหรือราคาเป็น 0`:'พร้อม')
+      +card(total>0,'฿','วงเงินรวม',fmt(total)+' บาท')
+      +card(!!vendor,vendor?'✓':'!','ผู้ขาย',vendor?esc(vendor):'ยังไม่ระบุ')
+      +card(buy.length,buy.length,'กรรมการจัดซื้อ',buy.length?buy.map(esc).join(', '):'ยังไม่มีรายชื่อ')
+      +card(insp.length,insp.length,'กรรมการตรวจรับ',insp.length?insp.map(esc).join(', '):'ยังไม่มีรายชื่อ')
+      +'</div>';
     if(oldProc){
       const om=new Map(oldProc.items.map(i=>[i.name,i])), nm=new Map(rows.map(i=>[i.name,i]));
       const names=[...new Set([...om.keys(),...nm.keys()])];
@@ -566,7 +570,7 @@
         if(!o){diff++;return `<tr class="add"><td data-label="รายการ">${esc(n)}</td><td data-label="เดิม">ไม่มี</td><td data-label="ใหม่">${c.qty} x ${fmt(c.price)}</td></tr>`;}
         const ch=o.qty!==c.qty||o.price!==c.price; if(ch)diff++;
         return `<tr><td data-label="รายการ">${esc(n)}</td><td data-label="เดิม">${o.qty} x ${fmt(o.price)}</td><td data-label="ใหม่" class="${ch?'chg':''}">${c.qty} x ${fmt(c.price)}</td></tr>`;}).join('');
-      h+=`<h3 style="margin:14px 0 6px">เทียบกับเรื่องจัดซื้อเดิม (${esc(oldProc.status)})</h3>`;
+      h+=`<h3 style="margin:18px 0 6px">เทียบกับเรื่องจัดซื้อเดิม (${esc(oldProc.status)})</h3>`;
       if(!diff && Math.abs(oldProc.total-total)<0.005) h+='<p class="muted">รายการและวงเงินเหมือนเดิม</p>';
       else h+=`<p>วงเงิน ${fmt(oldProc.total)} เป็น <b>${fmt(total)}</b> บาท เปลี่ยน ${diff} รายการ${oldProc.status!=='ร่าง'?' <b style="color:#b91c1c">เรื่องจะกลับเป็นร่างและต้องส่งอนุมัติใหม่</b>':''}</p>
         <div class="table-wrap"><table class="stack-sm"><thead><tr><th>รายการ</th><th>เดิม (จำนวน x ราคา)</th><th>ใหม่</th></tr></thead><tbody>${tr}</tbody></table></div>`;
