@@ -260,6 +260,42 @@ def proc_preview(pid: int, db: Session = Depends(get_db), kind: str = "", doc: s
     return _preview_json(db, kind, pid, doc)
 
 
+@router.get("/procurement/{pid}/doc-preview")
+def proc_doc_preview(pid: int, db: Session = Depends(get_db), doc: str = "", start: str = ""):
+    """ดูตัวอย่างเอกสารทุกฉบับของเรื่อง (หน้าเรื่องจัดซื้อ) ไม่บันทึกประวัติการออกเอกสาร"""
+    from app.models import Procurement, School
+    from app.services import doc_preview as dp
+    from app.services import staff
+    from app.services.render import doc_label, kinds_for, render_document
+    from app.tenancy import current_school_id
+    proc = db.get(Procurement, pid)
+    if not proc:
+        return JSONResponse({"ok": False, "msg": "ไม่พบเรื่องนี้", "docs": []})
+    alt = (proc.proc_case or "") in ap.ALT_CASES
+    if alt:
+        docs = _docs_for(db, "proc_alt", pid)
+    else:
+        docs = [(d, doc_label(d, proc.proc_type)) for d in kinds_for(proc)]
+    if not doc:
+        return JSONResponse({"docs": [{"key": k, "label": lb, "file": None, "first": k == start} for k, lb in docs]})
+    if doc not in dict(docs):
+        return JSONResponse({"ok": False, "msg": "ไม่พบเอกสารนี้"})
+    if not dp.available():
+        return JSONResponse({"ok": False, "msg": "เซิร์ฟเวอร์ยังไม่พร้อมแสดงตัวอย่าง ดาวน์โหลดไปเปิดแทน"})
+    try:
+        if alt:
+            path = _render(db, "proc_alt", pid, doc)
+        else:
+            path = render_document(doc, proc, db.query(School).first())
+        m = dp.build(path, current_school_id.get())
+    except (dp.PreviewBusy, dp.PreviewFailed) as e:
+        return JSONResponse({"ok": False, "msg": str(e)})
+    except Exception:
+        return JSONResponse({"ok": False, "msg": "สร้างตัวอย่างไม่สำเร็จ ดาวน์โหลดไปเปิดแทน"})
+    return JSONResponse({"ok": True, "total": m["total"], "cut": m["cut"],
+                         "pages": [f"/approvals/preview/{m['key']}/{i}.png" for i in range(1, m["pages"] + 1)]})
+
+
 def _generic_preview(path):
     def handler(db: Session = Depends(get_db), kind: str = "", ref_id: int = 0, doc: str = ""):
         if kind not in ap.SEND_PATHS[path]:
