@@ -18,7 +18,8 @@
 .dpv-in .dpv-pages { max-height: 78vh; overflow-y: auto; }
 .dpv-page { margin: 0 auto 16px; width: calc(100% * var(--dpz)); max-width: calc(820px * var(--dpz)); }
 .dpv-page img { display: block; width: 100%; height: auto; background: #fff; border-radius: 2px;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, .22); aspect-ratio: 210 / 297; }
+  box-shadow: 0 6px 18px rgba(15, 23, 42, .22); aspect-ratio: auto 210 / 297; }
+.dpv-page.dpv-land { max-width: calc(1160px * var(--dpz)); }
 .dpv-page figcaption { text-align: center; font-size: 13px; color: #475569; margin-top: 6px; }
 .dpv-msg { padding: 40px 16px; text-align: center; color: #334155; }
 .dpv-spin { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; border-radius: 50%;

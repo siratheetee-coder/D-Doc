@@ -81,6 +81,7 @@
         r.pages.forEach(function (src, i) {
           var f = el("figure", "dpv-page"); f.dataset.n = i + 1;
           var img = el("img"); img.src = src; img.alt = "หน้า " + (i + 1); img.loading = i < 2 ? "eager" : "lazy";
+          img.addEventListener("load", function () { if (img.naturalWidth > img.naturalHeight) f.classList.add("dpv-land"); });
           f.appendChild(img);
           f.appendChild(el("figcaption", "", "หน้า " + (i + 1) + " / " + r.total));
           pages.appendChild(f); figs.push(f);
