@@ -405,6 +405,50 @@ def book_select_doc(kind: str, db: Session = Depends(get_db), year: int | None =
                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
 
+_DOC_LABELS = [("tor", "ร่างขอบเขตงาน (TOR)"), ("memo", "1 บันทึกขออนุญาต"), ("estimate", "2 ประมาณการค่าหนังสือ"),
+               ("order", "3 คำสั่งแต่งตั้งกรรมการคัดเลือก"), ("parties", "4 ประกาศภาคี 4 ฝ่าย"),
+               ("invite", "5 หนังสือเชิญประชุม"), ("survey", "6 แบบสำรวจความต้องการ")]
+
+
+@router.get("/textbooks/purchase/preview")
+def book_doc_preview(db: Session = Depends(get_db), year: int | None = None, doc: str = "", start: str = ""):
+    """ดูตัวอย่างเอกสารบนหน้าเว็บ (doc-preview.js) doc ว่าง = รายชื่อเอกสาร"""
+    from fastapi.responses import JSONResponse
+    from app.services import doc_preview as dp
+    from app.services import book_select_doc as bs
+    from app.services.book_tor_doc import render_book_tor
+    from app.tenancy import current_school_id
+    yr = year or current_academic_year()
+    if not doc:
+        return JSONResponse({"docs": [{"key": k, "label": lb, "file": f"/textbooks/purchase/doc/{k}?year={yr}"
+                                       if k != "tor" else f"/textbooks/purchase/tor.docx?year={yr}", "first": k == start}
+                                      for k, lb in _DOC_LABELS]})
+    if doc not in dict(_DOC_LABELS):
+        return JSONResponse({"ok": False, "msg": "ไม่พบเอกสารนี้"})
+    if not dp.available():
+        return JSONResponse({"ok": False, "msg": "เซิร์ฟเวอร์ยังไม่พร้อมแสดงตัวอย่าง ดาวน์โหลดไปเปิดแทน"})
+    tp = _purchase_for(db, yr)
+    school = get_school(db)
+    groups = _book_groups(db, yr)
+    try:
+        if doc == "tor":
+            path = render_book_tor(school, tp, groups)
+        elif doc == "estimate":
+            path = bs.render_estimate(school, tp, _estimate_rows(db, tp, groups))
+        elif doc == "survey":
+            path = bs.render_survey(school, tp, _survey_groups(db, yr))
+        else:
+            path = {"memo": bs.render_select_memo, "order": bs.render_select_order,
+                    "parties": bs.render_parties_announce, "invite": bs.render_invite}[doc](school, tp)
+        m = dp.build(path, current_school_id.get())
+    except (dp.PreviewBusy, dp.PreviewFailed) as e:
+        return JSONResponse({"ok": False, "msg": str(e)})
+    except Exception:
+        return JSONResponse({"ok": False, "msg": "สร้างตัวอย่างไม่สำเร็จ ดาวน์โหลดไปเปิดแทน"})
+    return JSONResponse({"ok": True, "total": m["total"], "cut": m["cut"],
+                         "pages": [f"/approvals/preview/{m['key']}/{i}.png" for i in range(1, m["pages"] + 1)]})
+
+
 @router.get("/textbooks/purchase/tor.docx")
 def book_purchase_tor(db: Session = Depends(get_db), year: int | None = None):
     from app.services.book_tor_doc import render_book_tor

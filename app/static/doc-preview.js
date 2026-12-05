@@ -97,11 +97,13 @@
     getJSON(url).then(function (r) {
       var docs = r.docs || [];
       if (!docs.length) { msg(r.msg || "เรื่องนี้ยังไม่มีเอกสารของขั้นนี้"); return; }
+      var st = 0;
+      docs.forEach(function (d, i) { if (d.first) st = i; });
       docs.forEach(function (d, i) {
         var b = el("button", "", ""); b.type = "button"; b.textContent = d.label;
         b.addEventListener("click", function () { show(d, b); });
         tabs.appendChild(b);
-        if (i === 0) show(d, b);
+        if (i === st) show(d, b);
       });
       if (docs.length < 2) tabs.classList.add("dpv-one");
     }).catch(function () { msg("โหลดรายชื่อเอกสารไม่สำเร็จ"); });

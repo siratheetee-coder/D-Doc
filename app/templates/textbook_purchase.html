@@ -145,6 +145,7 @@
 .tb-doc>.icon{width:22px;height:22px;color:var(--blue)}
 .tb-doc .nm b{display:block;font-weight:600}
 .tb-doc .nm small{display:block;color:#b45309;font-size:12px}
+.tb-dbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .tb-doc .btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:6px 12px!important;font-size:14px}
 .tbx-w{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;background:#2b579a;color:#fff;font-size:12px;font-weight:800;font-style:normal}
 .tbx-dlbtns{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin:16px 0 12px}
@@ -250,7 +251,8 @@
   .tbx-actions,.tbx-dlbtns{grid-template-columns:1fr}
   .tb-doc{grid-template-columns:22px minmax(0,1fr) auto}
   .tb-doc .tbx-b{grid-column:2;justify-self:start}
-  .tb-doc .btn{grid-column:3;grid-row:1/3}
+  .tb-doc .tb-dbtn{grid-column:1/-1;justify-content:stretch}
+  .tb-doc .tb-dbtn .btn{flex:1;justify-content:center}
   .tbx-hit{grid-template-columns:70px minmax(0,1fr)}
   .tbx-hit .cv{width:70px;height:90px}
   .tbx-hit .pr{grid-column:1/-1;flex-direction:row;border-left:0;padding:0;justify-content:space-between}
@@ -493,19 +495,19 @@
     <h2><svg class="icon"><use href="#ic-file"/></svg>เอกสารที่ออกได้</h2>
     <p class="sub">ป้ายบอกว่าเอกสารฉบับไหนกรอกข้อมูลครบแล้ว</p>
       <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>ร่างขอบเขตงาน (TOR)</b><small data-doc-miss="tor"></small></span><span class="tbx-b" data-doc-badge="tor"></span>
-        <button class="btn btn-o" type="submit" name="document" value="tor"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+        <span class="tb-dbtn"><button class="btn btn-ob" type="submit" data-preview="tor"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่าง</button><button class="btn btn-o" type="submit" name="document" value="tor"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></span></div>
       <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>1 บันทึกขออนุญาต</b><small data-doc-miss="memo"></small></span><span class="tbx-b" data-doc-badge="memo"></span>
-        <button class="btn btn-o" type="submit" name="document" value="memo"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+        <span class="tb-dbtn"><button class="btn btn-ob" type="submit" data-preview="memo"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่าง</button><button class="btn btn-o" type="submit" name="document" value="memo"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></span></div>
       <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>2 ประมาณการค่าหนังสือ</b><small data-doc-miss="estimate"></small></span><span class="tbx-b" data-doc-badge="estimate"></span>
-        <button class="btn btn-o" type="submit" name="document" value="estimate"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+        <span class="tb-dbtn"><button class="btn btn-ob" type="submit" data-preview="estimate"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่าง</button><button class="btn btn-o" type="submit" name="document" value="estimate"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></span></div>
       <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>3 คำสั่งแต่งตั้งกรรมการคัดเลือก</b><small data-doc-miss="order"></small></span><span class="tbx-b" data-doc-badge="order"></span>
-        <button class="btn btn-o" type="submit" name="document" value="order"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+        <span class="tb-dbtn"><button class="btn btn-ob" type="submit" data-preview="order"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่าง</button><button class="btn btn-o" type="submit" name="document" value="order"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></span></div>
       <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>4 ประกาศภาคี 4 ฝ่าย</b><small data-doc-miss="parties"></small></span><span class="tbx-b" data-doc-badge="parties"></span>
-        <button class="btn btn-o" type="submit" name="document" value="parties"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+        <span class="tb-dbtn"><button class="btn btn-ob" type="submit" data-preview="parties"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่าง</button><button class="btn btn-o" type="submit" name="document" value="parties"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></span></div>
       <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>5 หนังสือเชิญประชุม</b><small data-doc-miss="invite"></small></span><span class="tbx-b" data-doc-badge="invite"></span>
-        <button class="btn btn-o" type="submit" name="document" value="invite"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+        <span class="tb-dbtn"><button class="btn btn-ob" type="submit" data-preview="invite"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่าง</button><button class="btn btn-o" type="submit" name="document" value="invite"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></span></div>
       <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>6 แบบสำรวจความต้องการ</b><small data-doc-miss="survey"></small></span><span class="tbx-b" data-doc-badge="survey"></span>
-        <button class="btn btn-o" type="submit" name="document" value="survey"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+        <span class="tb-dbtn"><button class="btn btn-ob" type="submit" data-preview="survey"><svg class="icon"><use href="#ic-eye"/></svg> ดูตัวอย่าง</button><button class="btn btn-o" type="submit" name="document" value="survey"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></span></div>
     <div class="tbx-dlbtns">
       <button class="btn btn-p" type="submit" name="document" value="all"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลดชุดคัดเลือก 6 ฉบับ</button>
       <button class="btn btn-ob" type="submit" name="document" value="tor"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลด TOR</button>
@@ -911,6 +913,13 @@
     }
     if(el.innerHTML!==h) el.innerHTML=h;
   }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-preview]'); if(!b) return;
+    const k=b.dataset.preview, lb=b.closest('.tb-doc')?.querySelector('.nm b')?.textContent||'ดูตัวอย่างเอกสาร';
+    window.tbAfterSave=()=>{const t=document.createElement('button');t.type='button';t.hidden=true;
+      t.dataset.dpOpen='/textbooks/purchase/preview?year={{ year }}&start='+encodeURIComponent(k);t.dataset.dpTitle=lb;
+      document.body.appendChild(t);t.click();t.remove();};
+  },true);
   const markChair=()=>{};
   const refresh2=()=>{readiness();docBadges();sideSummaries();review();};
   form.addEventListener('input',refresh2); form.addEventListener('change',refresh2); form.addEventListener('click',()=>setTimeout(refresh2,0));
