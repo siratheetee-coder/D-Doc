@@ -3,11 +3,11 @@
 {% block content %}
 {% set tab = 'today' %}{% set ar_sub = 'เช็กชื่อประจำวันของห้อง' %}{% set ar_month = cur.month %}
 {% set base = '/academic/attendance?mode=overall&cid=' ~ c.id ~ '&year=' ~ year ~ '&tab=today' %}
-{% set ar_extra %}
+{% set ar_extra %}<span class="ar-dn">
   <a class="ar-nav{{ ' off' if not prev_d }}" href="{{ base }}&d={{ prev_d.isoformat() if prev_d }}" title="วันเปิดเรียนก่อนหน้า" aria-label="วันก่อนหน้า">‹</a>
   <label class="ar-sel ar-date"><svg class="icon"><use href="#ic-calendar"/></svg><span>{{ cur_label }}</span>
     <input type="date" onclick="try{this.showPicker()}catch(e){}" value="{{ cur.isoformat() }}" aria-label="วันที่เช็กชื่อ" onchange="if(!this.value)return;if(window.AT_DIRTY&&!confirm('มีการเช็กชื่อที่ยังไม่บันทึก เปลี่ยนวันเลยหรือไม่?')){this.value='{{ cur.isoformat() }}';return;}window.AT_DIRTY=false;location.href='{{ base }}&d='+this.value"></label>
-  <a class="ar-nav{{ ' off' if not next_d }}" href="{{ base }}&d={{ next_d.isoformat() if next_d }}" title="วันเปิดเรียนถัดไป" aria-label="วันถัดไป">›</a>
+  <a class="ar-nav{{ ' off' if not next_d }}" href="{{ base }}&d={{ next_d.isoformat() if next_d }}" title="วันเปิดเรียนถัดไป" aria-label="วันถัดไป">›</a></span>
 {% endset %}
 <div class="ap-page at-page">
 {% include "_att_room_head.html" %}
@@ -31,7 +31,8 @@
   <div class="st s-a"><svg class="icon"><use href="#ic-x"/></svg><span>ขาด<b><i data-cnt="ข">0</i> คน</b></span></div>
   <div class="st s-n"><svg class="icon"><use href="#ic-clock"/></svg><span>ยังไม่เช็ก<b><i data-cnt="">0</i> คน</b></span></div>
 </div>
-<div class="at-prog"><span>เช็กชื่อแล้ว <b id="pDone">0</b>/{{ students|length }} คน</span><div class="bar"><i id="pBar"></i></div></div>
+<div class="at-prog"><div class="pl"><span>เช็กชื่อแล้ว <b id="pDone">0</b>/{{ students|length }} คน</span><div class="bar"><i id="pBar"></i></div></div>
+  <div class="mc"><span class="m-p">มา <b data-cnt="/">0</b></span><span class="m-s">ป่วย <b data-cnt="ป">0</b></span><span class="m-l">ลา <b data-cnt="ล">0</b></span><span class="m-a">ขาด <b data-cnt="ข">0</b></span><span class="m-n">ยังไม่เช็ก <b data-cnt="">0</b></span></div></div>
 
 <form method="post" action="/academic/attendance/today-save" id="atForm">
 <input type="hidden" name="cid" value="{{ c.id }}"><input type="hidden" name="d" value="{{ cur.isoformat() }}">
@@ -127,14 +128,24 @@
 @media (max-width:1100px){.at-stats{grid-template-columns:repeat(3,1fr)}.at-row{grid-template-columns:50px 1fr}.at-row .bt{grid-column:1/-1}.at-th .bt{display:none}}
 @media (max-width:640px){
   .at-stats{display:none}
-  .at-prog{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:10px;border-radius:14px;background:#fff;box-shadow:0 2px 10px rgba(30,40,90,.06);font-size:15px}
-  .at-prog .bar{flex:1;height:10px;border-radius:5px;background:#e2e8f0;overflow:hidden}.at-prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#6366f1)}
-  .at-card{padding:10px!important;margin-left:-7px;margin-right:-7px}
-  .at-tools{gap:8px}.at-search{min-width:100%}.at-chips{width:100%}.at-chips button{flex:1;padding:8px 6px;font-size:13.5px}
-  .at-fill{width:100%;justify-content:center;margin:0}
-  .at-th{display:none}.at-row{grid-template-columns:1fr;padding:10px 8px;gap:6px}.at-row .no{display:none}.at-row .nm{font-size:15px}.at-row .nm::before{content:attr(data-no)}
-  .at-row .bt{gap:6px}.at-row .bt button{padding:9px 2px;font-size:14px}.at-row .bt .icon{display:none}
-  .at-foot{bottom:4px;padding:8px 10px;gap:8px;flex-wrap:nowrap}.at-foot .msg{min-width:0;font-size:13px}.at-foot .msg b{font-size:14px}.at-foot .msg span{display:none}.at-foot > .icon,.at-foot .msg small{display:none}.at-undo{display:none}.at-save{flex:none;padding:11px 14px}
+  .at-prog{display:block;padding:10px 12px;margin:0 0 8px;border-radius:14px;background:#fff;box-shadow:0 2px 10px rgba(30,40,90,.06)}
+  .at-prog .pl{display:flex;align-items:center;gap:10px;font-size:14.5px}
+  .at-prog .bar{flex:1;height:9px;border-radius:5px;background:#e2e8f0;overflow:hidden}.at-prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#6366f1)}
+  .at-prog .mc{display:flex;gap:5px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+  .at-prog .mc span{flex:none;padding:5px 9px;border-radius:10px;font-size:13px;font-weight:600}
+  .m-p{background:#dcfce7;color:#15803d}.m-s{background:#fef3c7;color:#b45309}.m-l{background:#ede9fe;color:#6d28d9}.m-a{background:#ffe4e6;color:#e11d48}.m-n{background:#f1f5f9;color:#475569}
+  .at-page > .alert{margin-bottom:8px;padding:8px 10px;font-size:13px}
+  .at-card{padding:8px!important;margin:0 -7px!important;border-radius:14px!important}
+  .at-tools{gap:6px;margin-bottom:6px;flex-wrap:wrap}
+  .at-search{flex:1 1 100%;min-width:0;padding:0 10px}.at-search input{padding:8px 0;font-size:14px}
+  .at-chips{flex:1 1 100%;gap:5px}.at-chips button{flex:1;padding:6px 4px;font-size:12.5px;border-radius:10px}.at-chips button em{min-width:18px;height:18px;font-size:11px}
+  .at-fill{flex:1 1 100%;justify-content:center;margin:0;padding:9px 10px;font-size:14px}
+  .at-th{display:none}
+  .at-row{grid-template-columns:1fr;padding:7px 4px;gap:5px}.at-row .no{display:none}.at-row .nm{font-size:14.5px}.at-row .nm::before{content:attr(data-no);color:#64748b}
+  .at-row .bt{gap:5px}.at-row .bt button{padding:7px 2px;font-size:14px;border-radius:9px}.at-row .bt .icon{display:none}
+  .at-foot{bottom:4px;padding:8px 10px;gap:8px;flex-wrap:nowrap;border-radius:14px}.at-foot > .icon,.at-foot .msg small,.at-undo{display:none}
+  .at-foot .msg{min-width:0;font-size:13px}.at-foot .msg b{font-size:14px}.at-foot .msg span{color:#e11d48;font-weight:700}
+  .at-save{flex:none;padding:11px 14px}
 }
 </style>
 <script>

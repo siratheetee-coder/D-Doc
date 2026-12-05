@@ -18,11 +18,11 @@
   </div>
   <div class="lc-count">
     <div class="pg"><b>เช็กแล้ว <i id="lcDone">0</i>/{{ students|length }} คน</b><div class="bw"><div class="bar"><i id="lcBar"></i></div><em id="lcPct">0%</em></div></div>
-    <div class="ct c-p"><span><svg class="icon"><use href="#ic-users"/></svg> มา</span><b><i data-cnt="/">0</i> คน</b></div>
-    <div class="ct c-s"><span><svg class="icon"><use href="#ic-heart"/></svg> ป่วย</span><b><i data-cnt="ป">0</i> คน</b></div>
-    <div class="ct c-l"><span><svg class="icon"><use href="#ic-calendar"/></svg> ลา</span><b><i data-cnt="ล">0</i> คน</b></div>
-    <div class="ct c-a"><span><svg class="icon"><use href="#ic-x"/></svg> ขาด</span><b><i data-cnt="ข">0</i> คน</b></div>
-    <div class="ct c-n"><span><svg class="icon"><use href="#ic-clock"/></svg> ยังไม่เช็ก</span><b><i data-cnt="">0</i> คน</b></div>
+    <div class="ct c-p"><span><svg class="icon"><use href="#ic-users"/></svg> มา</span><b><i data-cnt="/">0</i><u> คน</u></b></div>
+    <div class="ct c-s"><span><svg class="icon"><use href="#ic-heart"/></svg> ป่วย</span><b><i data-cnt="ป">0</i><u> คน</u></b></div>
+    <div class="ct c-l"><span><svg class="icon"><use href="#ic-calendar"/></svg> ลา</span><b><i data-cnt="ล">0</i><u> คน</u></b></div>
+    <div class="ct c-a"><span><svg class="icon"><use href="#ic-x"/></svg> ขาด</span><b><i data-cnt="ข">0</i><u> คน</u></b></div>
+    <div class="ct c-n"><span><svg class="icon"><use href="#ic-clock"/></svg> ยังไม่เช็ก</span><b><i data-cnt="">0</i><u> คน</u></b></div>
   </div>
   <form method="post" action="/academic/lessons/marks" id="lcForm" class="lc-card">
     {{ keys() }}<input type="hidden" name="lesson_id" value="{{ cur.id }}">
@@ -78,7 +78,7 @@
 .lc-count .pg .bw{display:flex;align-items:center;gap:8px}.lc-count .pg .bw .bar{flex:1}.lc-count .pg em{font-style:normal;font-weight:700;color:#6d28d9}
 .lc-count .ct{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;border-radius:12px;font-weight:600}
 .lc-count .ct span{display:inline-flex;align-items:center;gap:5px;font-size:14px}.lc-count .ct .icon{width:16px;height:16px}
-.lc-count .ct b{font-size:16px;color:#0f172a}.lc-count .ct b i{font-style:normal;font-size:22px}
+.lc-count .ct b{font-size:16px;color:#0f172a}.lc-count .ct b i{font-style:normal;font-size:22px}.lc-count .ct u{text-decoration:none}
 .c-p{background:#f0fdf4;color:#15803d}.c-s{background:#fffbeb;color:#b45309}.c-l{background:#eff6ff;color:#1d4ed8}.c-a{background:#fff1f2;color:#e11d48}.c-n{background:#f8fafc;color:#475569}
 .lc-card{padding:14px;border-radius:16px;background:#fff;box-shadow:0 2px 10px rgba(30,40,90,.05)}
 .lc-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
@@ -121,14 +121,27 @@
 .lc-box .kv{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #f1f5f9}.lc-box .kv b{font-size:22px;color:#4f46e5}
 @media (max-width:1180px){.lc-wrap{grid-template-columns:1fr}.lc-side{flex-direction:row;flex-wrap:wrap}.lc-box{flex:1;min-width:220px}.lc-count{grid-template-columns:repeat(5,1fr)}.lc-count .pg{grid-column:1/-1;border:0;padding:0}.lc-row{grid-template-columns:50px 1fr auto}.lc-row .sno{display:none}}
 @media (max-width:700px){
-  .lc-nav{gap:6px;padding:8px}.lc-pn{padding:8px 10px;font-size:13px}.lc-sel{min-width:100%;order:-1}
-  .lc-count .pg em{display:none}.lc-count{grid-template-columns:repeat(5,1fr);gap:5px;padding:10px}.lc-count .ct{padding:6px 2px}.lc-count .ct span{font-size:12px}.lc-count .ct .icon{display:none}.lc-count .ct b{font-size:12px}.lc-count .ct b i{font-size:18px}
-  .lc-card{padding:10px;margin:0 -7px}.lc-q{min-width:100%}.lc-fill{flex:1;justify-content:center}
-  .lc-th{display:none}.lc-row{grid-template-columns:1fr;padding:10px 6px;gap:6px}.lc-row .no{display:none}.lc-row .nm::before{content:attr(data-no)}
-  .lc-row .bt{display:grid;grid-template-columns:repeat(4,1fr)}.lc-row .bt button{justify-content:center;padding:9px 2px}.lc-row .bt .icon{display:none}
-  .lc-foot{bottom:4px;padding:8px 10px;gap:8px;flex-wrap:nowrap}.lc-foot > .icon,.lc-undo,.lc-foot .tag{display:none}.lc-foot b{font-size:14px;flex:1}.lc-save{flex:none;padding:10px 14px}
+  .lc-side{display:none}
+  .lc-nav{display:grid;grid-template-columns:auto 1fr auto;gap:6px;padding:8px;margin-bottom:8px;border-radius:14px}
+  .lc-nav .lc-sel:not(.lc-slot){grid-column:1/-1;order:-1;min-width:0}
+  .lc-sel{min-width:0;padding:0 8px}.lc-sel select{padding:7px 0;font-size:13.5px}.lc-sel .icon{width:15px;height:15px}
+  .lc-pn{padding:7px 9px;font-size:0;gap:0}.lc-pn .icon{width:18px;height:18px}
+  .lc-count{display:flex;flex-wrap:wrap;gap:5px;padding:10px;margin-bottom:8px;border-radius:14px}
+  .lc-count .pg{flex:1 1 100%;flex-direction:row;align-items:center;gap:10px;border:0;padding:0}.lc-count .pg b{font-size:14.5px;white-space:nowrap}.lc-count .pg .bw{flex:1}
+  .lc-count .ct{flex:none;flex-direction:row;gap:4px;padding:5px 9px;border-radius:10px}.lc-count .ct span{font-size:13px}.lc-count .ct .icon{display:none}
+  .lc-count .ct b{font-size:13px}.lc-count .ct b i{font-size:13px}.lc-count .ct b{font-weight:700}.lc-count .ct u{display:none}.lc-count .ct{padding:5px 8px}
+  .lc-card{padding:8px;margin:0 -7px;border-radius:14px}
+  .lc-tools{gap:6px;margin-bottom:6px}.lc-q{flex:1 1 55%;min-width:0;padding:0 10px}.lc-q input{padding:8px 0;font-size:14px}
+  .lc-f{font-size:0;gap:0}.lc-f select{font-size:13.5px;padding:7px 8px}
+  .lc-fill{flex:1 1 100%;justify-content:center;padding:9px 10px;font-size:14px}.lc-copy{flex:1 1 100%}.lc-copy > button{width:100%;justify-content:center;padding:8px}
+  .lc-menu{left:0;right:0;width:auto}
+  .lc-th{display:none}.lc-row{grid-template-columns:1fr;padding:7px 4px;gap:5px}.lc-row .no,.lc-row .sno{display:none}
+  .lc-row .nm{font-size:14.5px}.lc-row .nm::before{content:attr(data-no);color:#64748b}
+  .lc-row .bt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.lc-row .bt button{justify-content:center;padding:8px 2px;font-size:14px;border-radius:9px}.lc-row .bt .icon{display:none}
+  .lc-foot{bottom:4px;padding:8px 10px;gap:8px;flex-wrap:nowrap;border-radius:14px}.lc-foot > .icon,.lc-undo{display:none}
+  .lc-foot b{font-size:14px;flex:1}.lc-foot .tag{font-size:12px;padding:3px 8px}.lc-save{flex:none;padding:10px 14px;font-size:15px}
 }
-</style>
+</style>>
 <script>
 (function(){
   var form = document.getElementById('lcForm'); if (!form) return;

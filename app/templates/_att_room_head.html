@@ -25,6 +25,8 @@
   <a class="{{ 'on' if tab=='sum' }}" href="{{ base }}&tab=sum"><svg class="icon"><use href="#ic-file"/></svg> สรุปและพิมพ์</a>
 </nav>
 <style>
+body:has(.at-foot,.hx-foot,.lc-foot) .fab-cal{display:none}
+.ar-dn{display:inline-flex;gap:6px;align-items:center;flex-wrap:nowrap}
 .ar-head{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:16px 22px;border-radius:22px 22px 0 0;background:linear-gradient(135deg,#ffffff,#f5f3ff)}
 .ar-head img{width:124px;height:124px;margin:-16px;object-fit:contain;flex:none;clip-path:inset(15% round 20%)}
 .ar-head .tt{flex:1;min-width:240px;padding-left:18px;border-left:2px solid #e0e7ff}
@@ -41,5 +43,15 @@
 .ar-tabs a{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:14px 14px 0 0;font-weight:700;font-size:16px;color:#334155;text-decoration:none;background:#f1f5f9;white-space:nowrap}
 .ar-tabs a .icon{width:19px;height:19px}
 .ar-tabs a.on{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff}
-@media (max-width:640px){.ar-head{padding:12px 14px;gap:10px}.ar-head img{width:76px;height:76px;margin:-11px}.ar-head .tt{padding-left:10px;min-width:0}.ar-head h1{font-size:20px}.ar-head p{font-size:13px;margin-bottom:8px}.ar-meta{gap:6px}.ar-sel{padding:0 8px;font-size:14px}.ar-sel select{padding:7px 0}.ar-nav{width:34px;height:34px}.ar-date{padding:7px 10px!important}.ar-tabs{padding:0 8px}.ar-tabs a{padding:9px 12px;font-size:14px}}
+@media (max-width:640px){
+  .ar-head{padding:8px 10px;gap:8px;flex-wrap:nowrap;border-radius:16px 16px 0 0}
+  .ar-head img{width:64px;height:64px;margin:-8px;align-self:flex-start}
+  .ar-head .tt{padding-left:8px;min-width:0;border-left-width:1.5px}
+  .ar-head h1{font-size:17px}.ar-head p{display:none}
+  .ar-meta{gap:6px;margin-top:6px;align-content:flex-start}.ar-meta > *{margin:0}
+  .ar-sel{padding:0 7px;font-size:13.5px;border-radius:10px}.ar-sel .icon{width:15px;height:15px}.ar-sel select{padding:6px 0}
+  .ar-sel:has(select[name=year]){display:none}
+  .ar-nav{width:32px;height:32px;border-radius:10px;font-size:18px}.ar-date{padding:6px 8px!important;font-size:13.5px}
+  .ar-tabs{padding:0 6px;margin-bottom:8px}.ar-tabs a{padding:8px 11px;font-size:13.5px;gap:5px}.ar-tabs a .icon{width:15px;height:15px}
+}
 </style>
