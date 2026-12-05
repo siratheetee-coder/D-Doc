@@ -40,6 +40,13 @@ async def link_preview(request: Request, u: str = "", doc: str = "", label: str 
             r = await c.get(u, headers={"cookie": request.headers.get("cookie", ""),
                                         "user-agent": "ddoc-preview"})
         if r.status_code != 200 or DOCX not in r.headers.get("content-type", ""):
+            detail = ""
+            try:
+                detail = str(r.json().get("detail") or "")
+            except Exception:
+                pass
+            if detail:
+                return JSONResponse({"ok": False, "msg": "ยังออกเอกสารนี้ไม่ได้: " + detail})
             return JSONResponse({"ok": False, "msg": "ยังออกเอกสารนี้ไม่ได้ ลองกดดาวน์โหลดเพื่อดูข้อความแจ้ง"})
         import tempfile
         from pathlib import Path
