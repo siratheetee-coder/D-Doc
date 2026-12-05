@@ -73,6 +73,11 @@
 .tb-rate label{font-size:13px;color:#64748b}
 .tb-rate .am{margin-top:8px;font-size:13px;color:#475569}.tb-rate .am b{font-size:16px;color:#0f172a}
 @media (max-width:760px){.tb-s2{grid-template-columns:1fr}}
+.tb-dns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tb-dn{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
+.tb-dn .n{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
+.tb-dn .t{flex:1;min-width:0}.tb-dn .t>b{display:block;margin:6px 0 4px}
+@media (max-width:760px){.tb-dns{grid-template-columns:1fr}}
 .tb-warn{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#fef2f2,#fee2e2);color:#b91c1c;font-weight:700}
 .tb-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:14px}
 .tb-head-btn{display:flex;gap:8px;flex-wrap:wrap}
@@ -296,34 +301,40 @@
   </section>
 
   <section class="tb-step" data-step="4" hidden>
-  <div class="card">
-    <h2>เลขที่และวันที่ (ชุดคัดเลือกหนังสือ)</h2>
-    <div class="row">
-      <div><label>เลขที่บันทึกขออนุญาต</label><input name="memo_no" value="{{ tp.memo_no }}"></div>
-      <div><label>ลงวันที่</label><input name="memo_date" value="{{ be_date_input(tp.memo_date) if tp.memo_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-      <div><label title="เลขที่คำสั่งแต่งตั้งคณะกรรมการคัดเลือก">เลขที่คำสั่ง กก.คัดเลือก</label><input name="order_no" value="{{ tp.order_no }}"></div>
-      <div><label>ลงวันที่</label><input name="order_date" value="{{ be_date_input(tp.order_date) if tp.order_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+  <div class="card tb-ready">
+    <h2>เลขที่และวันที่ <span class="muted" style="font-size:14px;">(ชุดคัดเลือกหนังสือ)</span></h2>
+    <div class="tb-dns">
+        <div class="tb-dn"><span class="n">1</span><div class="t"><b>บันทึกขออนุญาต</b>
+          <div class="row"><div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ tp.memo_no }}"></div>
+          <div><label>ลงวันที่</label><input name="memo_date" value="{{ be_date_input(tp.memo_date) if tp.memo_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div></div></div></div>
+        <div class="tb-dn"><span class="n">3</span><div class="t"><b>คำสั่งแต่งตั้ง กก.คัดเลือก</b>
+          <div class="row"><div><label>เลขที่คำสั่ง กก.คัดเลือก</label><input name="order_no" value="{{ tp.order_no }}"></div>
+          <div><label>ลงวันที่</label><input name="order_date" value="{{ be_date_input(tp.order_date) if tp.order_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div></div></div></div>
+        <div class="tb-dn"><span class="n">4</span><div class="t"><b>ประกาศภาคี 4 ฝ่าย</b>
+          <div class="row"><div><label>เลขที่ประกาศภาคี 4 ฝ่าย</label><input name="announce_no" value="{{ tp.announce_no }}"></div>
+          <div><label>ลงวันที่</label><input name="announce_date" value="{{ be_date_input(tp.announce_date) if tp.announce_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div></div></div></div>
+        <div class="tb-dn"><span class="n">5</span><div class="t"><b>หนังสือเชิญประชุม</b>
+          <div class="row"><div><label>เลขที่หนังสือเชิญประชุม</label><input name="invite_no" value="{{ tp.invite_no }}"></div>
+          <div><label>ลงวันที่</label><input name="invite_date" value="{{ be_date_input(tp.invite_date) if tp.invite_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div></div></div></div>
     </div>
-    <div class="row">
-      <div><label>เลขที่ประกาศภาคี 4 ฝ่าย</label><input name="announce_no" value="{{ tp.announce_no }}"></div>
-      <div><label>ลงวันที่</label><input name="announce_date" value="{{ be_date_input(tp.announce_date) if tp.announce_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-      <div><label>เลขที่หนังสือเชิญประชุม</label><input name="invite_no" value="{{ tp.invite_no }}"></div>
-      <div><label>ลงวันที่</label><input name="invite_date" value="{{ be_date_input(tp.invite_date) if tp.invite_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-    </div>
-    <div class="row">
-      <div><label>วันประชุมคัดเลือกหนังสือ</label><input name="meet_date" value="{{ be_date_input(tp.meet_date) if tp.meet_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-      <div><label>เวลา</label><input name="meet_time" value="{{ tp.meet_time }}" placeholder="เช่น 09.00 - 12.00 น."></div>
-      <div style="flex:1.6;"><label>สถานที่ประชุม</label><input name="meet_place" value="{{ tp.meet_place }}" placeholder="เช่น ห้องประชุมโรงเรียน"></div>
-    </div>
-    <div class="row">
-      <div style="flex:1.4;"><label title="ผู้เสนอบันทึก / เจ้าของเรื่องท้ายหนังสือเชิญ">หัวหน้างานวิชาการ</label><input name="academic_head" list="persons" value="{{ tp.academic_head }}"></div>
-      <div style="flex:1.6;"><label title="ร้าน/สำนักพิมพ์ที่ตกลงซื้อ">ผู้ขาย (ร้าน/สำนักพิมพ์)</label>
+    <div class="tb-s2" style="margin-top:12px">
+      <div class="tb-sub"><h3><i style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)">📅</i>การประชุมคัดเลือกหนังสือ</h3>
+        <div class="row">
+          <div><label>วันประชุมคัดเลือกหนังสือ</label><input name="meet_date" value="{{ be_date_input(tp.meet_date) if tp.meet_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+          <div><label>เวลา</label><input name="meet_time" value="{{ tp.meet_time }}" placeholder="เช่น 09.00 - 12.00 น."></div>
+        </div>
+        <div class="row"><div><label>สถานที่ประชุม</label><input name="meet_place" value="{{ tp.meet_place }}" placeholder="เช่น ห้องประชุมโรงเรียน"></div></div>
+      </div>
+      <div class="tb-sub"><h3><i style="background:linear-gradient(135deg,#14b8a6,#0f766e)">👤</i>ผู้เสนอและผู้ขาย</h3>
+        <div class="row"><div><label title="ผู้เสนอบันทึก / เจ้าของเรื่องท้ายหนังสือเชิญ">หัวหน้างานวิชาการ</label><input name="academic_head" list="persons" value="{{ tp.academic_head }}"></div></div>
+        <div class="row"><div style="flex:1.6;"><label title="ร้าน/สำนักพิมพ์ที่ตกลงซื้อ">ผู้ขาย (ร้าน/สำนักพิมพ์)</label>
         <div style="display:flex; gap:8px; align-items:center;">
           <input name="vendor_name" id="vendorInput" list="vendors_dl" autocomplete="off" value="{{ tp.vendor_name or '' }}" placeholder="เช่น หจก.เพื่อนครูบุ๊คเซ็นเตอร์" style="flex:1;">
           <button type="button" class="btn sm gray" style="white-space:nowrap;" onclick="openVendorModal()"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มผู้ขาย</button>
         </div>
         <datalist id="vendors_dl">{% for v in vendors %}<option value="{{ v.name }}">{% endfor %}</datalist>
-        <span class="muted" style="font-size:13px;">ที่อยู่ เลขผู้เสียภาษี เลขบัญชีธนาคาร ที่กรอกตอนเพิ่มผู้ขาย จะไปขึ้นในใบสั่งซื้อและใบตรวจรับให้เอง</span></div>
+        <span class="muted" style="font-size:13px;">ที่อยู่ เลขผู้เสียภาษี เลขบัญชีธนาคาร ที่กรอกตอนเพิ่มผู้ขาย จะไปขึ้นในใบสั่งซื้อและใบตรวจรับให้เอง</span></div></div>
+      </div>
     </div>
   </div>
 
