@@ -13,11 +13,16 @@
 #purchase-errors[hidden] { display:none !important; }
 #purchase-errors button { background:none;border:0;color:#991b1b;text-align:left;cursor:pointer;text-decoration:underline; }
 /* ขั้นตอน 5 ขั้น */
-.tb-steps{display:flex;gap:8px;margin:0 0 16px;overflow-x:auto;padding:2px}
-.tb-steps button{flex:1;min-width:max-content;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:9px 16px 9px 9px;background:#fff;color:#334155;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.08)}
-.tb-steps button i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e2e8f0;font-style:normal}
-.tb-steps button.on{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff}
+.tb-steps{display:flex;gap:6px;margin:0 0 16px;padding:10px;border-radius:18px;overflow-x:auto;background:linear-gradient(135deg,#eff6ff,#eef2ff);box-shadow:0 4px 16px rgba(30,64,175,.10)}
+.tb-steps button{flex:1;min-width:max-content;display:flex;align-items:center;gap:10px;border:0;border-radius:14px;padding:10px 14px 10px 10px;background:#fff;color:#334155;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(15,23,42,.06);position:relative;transition:transform .12s,box-shadow .12s}
+.tb-steps button:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(29,78,216,.15)}
+.tb-steps button i{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#e2e8f0;color:#475569;font-style:normal;font-weight:800}
+.tb-steps button span{display:flex;flex-direction:column;line-height:1.25;text-align:left}
+.tb-steps button small{font-size:11px;font-weight:600;color:#94a3b8}
+.tb-steps button.done i{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff}
+.tb-steps button.on{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;box-shadow:0 6px 16px rgba(29,78,216,.35)}
 .tb-steps button.on i{background:#fff;color:#1d4ed8}
+.tb-steps button.on small{color:#dbeafe}
 .tb-step[hidden]{display:none!important}
 .tb-ctabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .tb-ctabs button{border:0;border-radius:999px;padding:7px 14px;background:#fff;color:#334155;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.08)}
@@ -85,7 +90,9 @@
 @media (max-width:760px){
   .tb-steps button{padding:7px 12px 7px 7px;font-size:14px}
   .tb-steps button span{display:none}
-  .tb-steps button.on span{display:inline}
+  .tb-steps button.on span{display:flex}
+  .tb-steps button small{display:none}
+  .tb-steps{padding:8px;gap:5px}
   .tb-sel{min-width:0!important}
   .tb-sel thead{display:none}
   .tb-sel,.tb-sel tbody,.tb-sel tr,.tb-sel td{display:block;width:100%}
@@ -174,7 +181,7 @@
 <p id="purchase-status" role="status" aria-live="polite" style="margin:0 0 8px"></p>
 <nav class="tb-steps" aria-label="ขั้นตอนจัดซื้อหนังสือเรียน">
   {% for n, lb in [(1,'รายการหนังสือ'),(2,'งบและประมาณการ'),(3,'กรรมการและภาคี'),(4,'เอกสาร'),(5,'ส่งจัดซื้อ')] %}
-  <button type="button" data-go="{{ n }}"><i>{{ n }}</i><span>{{ lb }}</span></button>
+  <button type="button" data-go="{{ n }}"><i>{{ n }}</i><span><small>ขั้นที่ {{ n }}</small>{{ lb }}</span></button>
   {% endfor %}
 </nav>
 
@@ -608,7 +615,7 @@
   function go(n, scroll=true){
     cur=Math.min(5,Math.max(1,n));
     steps.forEach(s=>s.hidden=Number(s.dataset.step)!==cur);
-    tabs.forEach(t=>{const on=Number(t.dataset.go)===cur;t.classList.toggle('on',on);t.setAttribute('aria-current',on?'step':'false');});
+    tabs.forEach(t=>{const on=Number(t.dataset.go)===cur;t.classList.toggle('on',on);t.classList.toggle('done',Number(t.dataset.go)<cur);t.setAttribute('aria-current',on?'step':'false');});
     document.getElementById('tb-nav-label').innerHTML=`<span class="lb"><i>${cur}</i><span><small>ขั้นที่ ${cur} จาก 5</small>${names[cur-1]}<span class="bar"><em style="width:${cur*20}%"></em></span></span></span>`;
     document.getElementById('tb-prev').hidden=cur===1;
     document.getElementById('tb-next').hidden=cur===5;
