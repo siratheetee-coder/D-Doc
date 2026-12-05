@@ -89,6 +89,14 @@
 .tb-empty{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:28px 16px;border-radius:14px;background:#fff;color:#475569;box-shadow:0 1px 4px rgba(15,23,42,.07)}
 .tb-empty b{font-size:16px;color:#0f172a}
 .tb-empty[hidden]{display:none}
+.people-editor table{border-collapse:separate;border-spacing:0 8px}
+.people-editor thead th{background:none;border:0;color:#64748b;font-size:13px}
+.people-editor tbody td{background:#fff;border:0}
+.people-editor tbody td:first-child{border-radius:12px 0 0 12px;box-shadow:inset 4px 0 0 #3b82f6}
+.people-editor tbody td:last-child{border-radius:0 12px 12px 0}
+.people-editor tbody tr.chair td:first-child{box-shadow:inset 4px 0 0 #f59e0b}
+.people-editor tbody tr.chair td{background:#fffbeb}
+.tb-ctabs{padding:8px;border-radius:16px;background:linear-gradient(135deg,#eff6ff,#eef2ff);box-shadow:0 4px 16px rgba(30,64,175,.08)}
 .tb-total{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;padding:14px 18px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
 .tb-total strong{color:#1d4ed8;font-size:18px}
 .tb-drawer-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:90}
@@ -131,7 +139,9 @@
   .people-editor table{min-width:0!important}
   .people-editor thead{display:none}
   .people-editor table,.people-editor tbody,.people-editor tr,.people-editor td{display:block;width:100%}
-  .people-editor tr{padding:12px;margin-bottom:10px;border-radius:14px;background:#f8fafc}
+  .people-editor tr{padding:12px;margin-bottom:10px;border-radius:14px;background:#fff;box-shadow:inset 4px 0 0 #3b82f6,0 1px 4px rgba(15,23,42,.07)}
+  .people-editor tr.chair{background:#fffbeb;box-shadow:inset 4px 0 0 #f59e0b,0 1px 4px rgba(15,23,42,.07)}
+  .people-editor tbody td,.people-editor tbody tr.chair td{background:none!important;box-shadow:none!important}
   .people-editor td{padding:3px 0!important;border:0!important}
   .people-editor td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:#64748b}
   .people-editor select,.people-editor input{min-width:0!important;width:100%!important}
@@ -174,7 +184,7 @@
 
 {% set ROLE_CHOICES = ['ประธานกรรมการ', 'กรรมการ', 'กรรมการและเลขานุการ'] %}
 {% macro people(prefix, rows, n, title, hint, with_level=False, with_party=False, free_role=False) %}
-<div class="card people-editor" data-prefix="{{ prefix }}">
+<div class="card people-editor tb-ready" data-prefix="{{ prefix }}">
   <h2>{{ title }} <span class="muted" style="font-size:14px;">{{ hint }}</span></h2>
   <div class="table-wrap"><table>
     <thead><tr>{% if with_party %}<th>ฝ่าย</th>{% endif %}{% if with_level %}<th style="width:90px;">ชั้น</th>{% endif %}<th style="width:40%;">ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>บทบาท</th><th></th></tr></thead>
@@ -626,7 +636,8 @@
     document.getElementById('tb-review-body').innerHTML=h;
   }
   ['pointerdown','click'].forEach(ev=>document.getElementById('tb-ready-list').addEventListener(ev,e=>{const x=e.target.closest('[data-rc]');if(x){e.preventDefault();showC(x.dataset.rc);ctabs.scrollIntoView({block:'start',behavior:'smooth'});}}));
-  const refresh2=()=>{readiness();docBadges();review();};
+  const markChair=()=>editors.forEach(e=>e.querySelectorAll('tbody tr').forEach(r=>{const v=(r.querySelector('[name$="_role"]')||{}).value||'';r.classList.toggle('chair',v.startsWith('ประธาน'));}));
+  const refresh2=()=>{markChair();readiness();docBadges();review();};
   form.addEventListener('input',refresh2); form.addEventListener('change',refresh2); form.addEventListener('click',()=>setTimeout(refresh2,0));
   if(ctab) showC(ctab);
   refresh2();
