@@ -22,7 +22,7 @@
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
     <h2 class="ap-h2" style="margin:0; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">{% set pv, nx = mnav %}{% if pv %}<a class="mnav" href="/academic/attendance?cid={{ c.id }}&month={{ pv[0] }}&mode={{ mode }}{% if by_subj and subj %}&sid={{ subj.id }}{% endif %}" title="{{ pv[1] }}">‹</a>{% endif %}{{ month_name }}{% if nx %}<a class="mnav" href="/academic/attendance?cid={{ c.id }}&month={{ nx[0] }}&mode={{ mode }}{% if by_subj and subj %}&sid={{ subj.id }}{% endif %}" title="{{ nx[1] }}">›</a>{% endif %} <span class="muted" style="font-size:15px;">เปิดเรียน {{ open_days|length }} วัน {{ students|length }} คน</span></h2>
     <div class="attn-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="ap-btn ap-green" type="button" onclick="allPresent()"><svg class="icon"><use href="#ic-check"/></svg> ทุกคนมาเรียนทุกวัน</button>
+      <button class="ap-btn ap-green" type="button" onclick="allPresent()"><svg class="icon"><use href="#ic-check"/></svg> เติม "มา" เฉพาะช่องว่าง</button>
       <button class="ap-btn ap-red" type="button" onclick="clearAll()">ล้างข้อมูล</button>
       <a class="ap-btn ap-blue" href="/academic/attendance/month.docx?cid={{ c.id }}&month={{ month }}&mode={{ mode }}{% if by_subj and subj %}&sid={{ subj.id }}{% endif %}"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์เวลาเรียนเดือนนี้</a>
       <a class="ap-btn ap-soft" href="/academic/attendance?cid={{ c.id }}&show=months&mode={{ mode }}{% if by_subj and subj %}&sid={{ subj.id }}{% endif %}">← กลับหน้ารายเดือน</a>
@@ -132,7 +132,18 @@
   var CYCLE = ['', '/', 'ป', 'ล', 'ข'];
   var OPEN_DAYS = {{ open_days|length }};
 
+  var DIRTY = false;
+  function markDirty(){ DIRTY = true; }
+  window.addEventListener('beforeunload', function(e){ if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('submit', function(){ DIRTY = false; }, true);
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!DIRTY || !a || a.target === '_blank' || /\.docx(\?|$)/.test(a.getAttribute('href') || '') || a.getAttribute('href').charAt(0) === '#') return;
+    if (!confirm('มีการเช็กชื่อที่ยังไม่บันทึก ออกจากหน้านี้เลยหรือไม่?')) { e.preventDefault(); e.stopPropagation(); }
+    else DIRTY = false;
+  }, true);
   function setCell(btn, val){
+    if ((btn.getAttribute('data-v') || '') !== val) DIRTY = true;
     btn.textContent = val;
     btn.setAttribute('data-v', val);
     btn.parentNode.querySelector('input').value = val;
@@ -162,22 +173,32 @@
     });
     recalcRow(tr);
   });
+  DIRTY = false;
   function rowPresent(btn){
     var tr = btn.closest('tr');
-    tr.querySelectorAll('[data-mk]').forEach(function(b){ setCell(b, '/'); });
+    tr.querySelectorAll('[data-mk]').forEach(function(b){ if (!(b.getAttribute('data-v') || '')) setCell(b, '/'); });
     recalcRow(tr);
   }
   var UNTIL = {{ until_day|default(31) }};   // ไม่ใส่ "มา" ให้วันที่ยังไม่ถึง
   function allPresent(){
     if (!UNTIL) { alert('เดือนนี้ยังไม่ถึง ยังเช็กชื่อล่วงหน้าไม่ได้'); return; }
+    var n = 0;
     document.querySelectorAll('tr[data-row]').forEach(function(tr){
-      tr.querySelectorAll('[data-mk]').forEach(function(b){ if (+b.dataset.day <= UNTIL) setCell(b, '/'); });
+      tr.querySelectorAll('[data-mk]').forEach(function(b){
+        if (+b.dataset.day <= UNTIL && !(b.getAttribute('data-v') || '')) { setCell(b, '/'); n++; }
+      });
       recalcRow(tr);
     });
+    if (!n) alert('ไม่มีช่องว่างให้เติมแล้ว ช่องที่เช็กไว้ (ป่วย ลา ขาด) ไม่ถูกเปลี่ยน');
+    else markDirty();
   }
   // ทุกคนมา เฉพาะวันนั้น (คลิกจากหัวคอลัมน์)
   function colPresent(day){
-    document.querySelectorAll('[data-mk][data-day="' + day + '"]').forEach(function(b){ setCell(b, '/'); });
+    var cells = document.querySelectorAll('[data-mk][data-day="' + day + '"]'), set = 0;
+    cells.forEach(function(b){ var v = b.getAttribute('data-v') || ''; if (v && v !== '/') set++; });
+    var all = set && confirm('วันที่ ' + day + ' มีนักเรียนที่เช็กไว้เป็น ป่วย ลา หรือ ขาด ' + set + ' คน\n\nกด "ตกลง" เพื่อเปลี่ยนทุกคนเป็น "มา" (แทนข้อมูลเดิม)\nกด "ยกเลิก" เพื่อเติมเฉพาะช่องว่าง');
+    cells.forEach(function(b){ if (all || !(b.getAttribute('data-v') || '')) setCell(b, '/'); });
+    markDirty();
     document.querySelectorAll('tr[data-row]').forEach(function(tr){ recalcRow(tr); });
   }
   // ล้างข้อมูลทั้งตาราง (กลับเป็นว่าง)
