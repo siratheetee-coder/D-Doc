@@ -112,7 +112,7 @@ def test_routes_marks_export_permissions_and_legacy(env,monkeypatch):
     url=f'/academic/lessons?cid={cid}&sid={sid}&term=1'
     response=env.get(url)
     assert response.status_code==200, response.text
-    assert 'ยังไม่กำหนดเป้าหมายรายเทอม' in response.text
+    assert 'ตั้งค่าคาบสอน' in response.text
     for slot,minutes in [('คาบ 1',50),('คาบ 2',40)]:
         r=env.post('/academic/lessons/add',data={**args,'date':'2026-05-18','slot':slot,'minutes':minutes})
         assert r.status_code==200 and 'บันทึกแล้ว' in r.text

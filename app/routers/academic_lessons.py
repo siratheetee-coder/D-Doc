@@ -142,10 +142,19 @@ def page(request, db, c, subject, term, *, preview=None, token="", error="", ent
     next_l = ordered[idx + 1] if 0 <= idx < len(ordered) - 1 else None
     prev_same = next((r for r in reversed(ordered[:idx]) if r.id != (cur.id if cur else 0)), None) if cur else None
     day_lessons = [r for r in ordered if cur and r.date == cur.date]
+    from app.models import AcadTimetable
+    tt_pattern = {}
+    for tt, per in (db.query(AcadTimetable, AcadPeriod).join(AcadPeriod, AcadPeriod.id == AcadTimetable.period_id)
+                    .filter(AcadTimetable.class_id == c.id, AcadTimetable.subject_id == subject.id,
+                            AcadPeriod.is_break == False).all()):
+        tt_pattern.setdefault(str(tt.day), []).append((per.name or f"คาบ {per.seq}").strip())
+    spans = svc.term_spans(db, c.year)
+    span = next(((a_.isoformat() if a_ else None, b_.isoformat() if b_ else None) for t_, a_, b_ in spans if t_ == term), None)
     n_st = len(state["students"])
     full_n = sum(1 for r in ordered if n_st and state["checked_counts"].get(r.id) == n_st)
     return templates.TemplateResponse("academic_lessons.html", dict(
-        tab=tab, cur=cur, prev_l=prev_l, next_l=next_l, prev_same=prev_same, day_lessons=day_lessons,
+        tab=tab, cur=cur, setup_cfg={"tt": tt_pattern, "span": span, "periods": [
+            {"name": p_["name"], "minutes": p_["minutes"], "time": times.get(p_["name"], "")} for p_ in slot_choices]}, prev_l=prev_l, next_l=next_l, prev_same=prev_same, day_lessons=day_lessons,
         slot_times=times, thai_date=thai_date, full_n=full_n,
         cur_marks={s_.id: state["marks"].get((cur.id, s_.id), "") for s_ in state["students"]} if cur else {},
         prev_marks={s_.id: state["marks"].get((prev_same.id, s_.id), "") for s_ in state["students"]} if prev_same else {},
@@ -253,6 +262,26 @@ async def lesson_action(action: str, request: Request, db: Session = Depends(get
             first, second = svc.target_minutes(form.get("term1", "")), svc.target_minutes(form.get("term2", ""))
             plan = svc.plan_for(db, cid, sid, create=True)
             plan.term1_minutes, plan.term2_minutes = first, second
+        elif action == "batch-add" and form.get("pairs"):
+            # หน้าตั้งค่าแบบใหม่: ส่งวันที่+คาบมาเป็นคู่ ๆ ตรงตัว (เลือกคาบรายวันได้)
+            import json
+            raw=json.loads(form.get('pairs','[]') or '[]');remove_ids=json.loads(form.get('remove_ids','[]') or '[]')
+            if not isinstance(raw,list) or len(raw)>1000:raise ValueError('เพิ่มได้ไม่เกิน 1,000 คาบต่อครั้ง')
+            if not raw and not remove_ids:raise ValueError('ยังไม่ได้เลือกวันและคาบ')
+            pairs=[]
+            for it in raw:
+                if not isinstance(it,dict):raise ValueError('คาบไม่ถูกต้อง')
+                name=str(it.get('name','')).strip()
+                if not name or len(name)>80:raise ValueError('กรอกชื่อคาบไม่เกิน 80 ตัวอักษร')
+                day=svc.check_in_term(db,c,term,svc.check_date(c,str(it.get('date',''))))
+                pairs.append((day,name,svc.check_minutes(str(it.get('minutes','')))))
+            removed=_remove_lessons(db,cid,sid,term,remove_ids,form.get('force')=='1')
+            db.flush()
+            added=sum(svc.add_lesson(db,c,subject,term,d_,n_,m_,'timetable' if form.get('source')=='tt' else 'manual') for d_,n_,m_ in pairs)
+            db.commit()
+            extra={'month':min(p_[0] for p_ in pairs).strftime('%Y-%m')} if pairs else {}
+            if not svc.lessons_for(db,cid,sid,term):extra['setup']=1
+            return back(cid,sid,term,imported=added,removed=removed,**extra)
         elif action == "batch-add":
             import json
             dates=json.loads(form.get('dates','[]'));slots=json.loads(form.get('slots','[]'))

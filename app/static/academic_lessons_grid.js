@@ -1,7 +1,7 @@
 (()=>{
   // ---- ตั้งค่าคาบสอน: 1 สอนวันไหน 2 คาบไหนในแต่ละวัน 3 ช่วงเวลา ----
   const configEl=document.getElementById('lessonConfig'),form=document.getElementById('batchLessons');
-  if(!configEl||!form)return;
+  if(!configEl||!form||!document.getElementById('dayPick'))return;
   const cfg=JSON.parse(configEl.textContent),calendar=document.getElementById('lessonCalendar');
   const days=cfg.days||{},term=Number(cfg.term)||1;
   const hasTerms=Object.values(days).some(d=>d.t);

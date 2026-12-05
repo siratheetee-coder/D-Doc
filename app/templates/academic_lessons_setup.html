@@ -1,66 +1,149 @@
-<div class="card lesson-card" id="lessonSetup">
-<h2 class="ls-title">ตั้งค่าคาบสอน ภาคเรียนที่ {{ term }}</h2>
-{% set dayname = {'1':'จันทร์','2':'อังคาร','3':'พุธ','4':'พฤหัสบดี','5':'ศุกร์','60':'เสาร์/อาทิตย์'} %}
-{% if lessons %}<div class="ls-current"><b>ตั้งค่าไว้แล้ว {{ lessons|length }} คาบ ({{ hours(totals[term]) }} ชั่วโมง)</b>
-  {% for k in ['1','2','3','4','5','60'] if k in pattern %}<span>{{ dayname[k] }} {{ pattern[k]|join(', ') }}</span>{% endfor %}
-  <small>แก้วันหรือคาบด้านล่าง แล้วกดบันทึก ระบบเพิ่มคาบที่ขาดและลบคาบที่ไม่ตรงให้ เฉพาะในช่วงเวลาที่เลือกในข้อ 3</small></div>
-{% else %}<p class="ls-hint">ทำครั้งเดียวต่อเทอม ตั้งเสร็จแล้วระบบพาไปหน้าเช็คชื่อ กลับมาแก้ได้ที่ปุ่ม "ตั้งค่าคาบสอน"</p>{% endif %}
+{# ตั้งค่าคาบสอน 3 ขั้น: 1 ดึงตารางเรียน 2 ตรวจวันและคาบ 3 ยืนยัน (บันทึกผ่าน /academic/lessons/batch-add แบบ pairs) #}
+<div id="lessonSetup" class="st-page">
+<div class="st-steps" aria-label="ขั้นตอน">
+  <span class="st-step done" id="stp1"><b>1</b> ดึงตารางเรียน</span><i></i>
+  <span class="st-step on" id="stp2"><b>2</b> ตรวจวันและคาบ</span><i></i>
+  <span class="st-step" id="stp3"><b>3</b> ยืนยัน</span>
+</div>
 <form id="batchLessons" method="post" action="/academic/lessons/batch-add">{{ keys() }}
-<input type="hidden" name="dates" id="batchDates"><input type="hidden" name="slots" id="batchSlots"><input type="hidden" name="remove_ids" id="batchRemove"><input type="hidden" name="force" id="batchForce">
-
-<section class="ls-block">
-  <h3><span class="ls-step">1</span> สอนวันไหนบ้าง</h3>
-  <div class="ls-days" id="dayPick">
-    {% for v,l in [('1','จันทร์'),('2','อังคาร'),('3','พุธ'),('4','พฤหัสบดี'),('5','ศุกร์'),('60','เสาร์/อาทิตย์')] %}<button type="button" class="ls-dayopt" data-wd="{{ v }}" aria-pressed="false">{{ l }}</button>{% endfor %}
+<input type="hidden" name="pairs" id="stPairs"><input type="hidden" name="remove_ids" id="stRemove"><input type="hidden" name="force" id="stForce"><input type="hidden" name="source" id="stSource">
+<div class="st-src" role="radiogroup">
+  <label class="st-opt"><input type="radio" name="_src" value="tt"><span><b>ใช้ตารางเรียนที่มี</b><small id="stTtNote">ดึงวันและเวลาจากตารางเรียนของรายวิชานี้</small></span></label>
+  <label class="st-opt"><input type="radio" name="_src" value="custom"><span><b>กำหนดเอง</b><small>เลือกวันและกำหนดคาบสอนด้วยตนเอง</small></span></label>
+</div>
+<div class="st-week" id="stWeek" hidden></div>
+<div class="st-range">
+  <b>ช่วงวันที่</b>
+  <label><input type="radio" name="_rng" value="term" {{ 'disabled' if not setup_cfg.span }}> ทั้งภาคเรียนที่ {{ term }}</label>
+  <label><input type="radio" name="_rng" value="month"> เฉพาะเดือน <select id="stMonth" aria-label="เดือน">{% for m in months %}<option value="{{ m }}">{{ m }}</option>{% endfor %}</select></label>
+  {% if not setup_cfg.span %}<small class="st-warn">ยังไม่ได้ตั้งวันเปิด-ปิดภาคเรียน <a href="/academic/calendar?year={{ c.year }}">ตั้งค่าปฏิทินปีการศึกษา</a></small>{% endif %}
+</div>
+<div class="st-grid">
+  <div class="st-cal">
+    <div class="st-calhead"><svg class="icon"><use href="#ic-calendar"/></svg><h3 id="stCalTitle"></h3>
+      <button type="button" class="st-nav" id="stPrev" aria-label="เดือนก่อน">‹</button>
+      <select id="stCalMonth" aria-label="เดือนในปฏิทิน">{% for m in months %}<option value="{{ m }}">{{ m }}</option>{% endfor %}</select>
+      <button type="button" class="st-nav" id="stNext" aria-label="เดือนถัดไป">›</button></div>
+    <div class="st-days" id="stDays"></div>
+    <div class="st-legend"><span><i class="lg-t"></i>วันที่มีการสอน (<em id="stLegN">0</em> วัน)</span><span><i class="lg-w"></i>วันหยุด (เสาร์-อาทิตย์)</span><span><i class="lg-h"></i>วันหยุดตามปฏิทินโรงเรียน</span></div>
   </div>
-</section>
-
-<section class="ls-block">
-  <h3><span class="ls-step">2</span> คาบไหนในแต่ละวัน</h3>
-  <p class="ls-hint">กดเลือกคาบของแต่ละวัน วันเดียวเลือกได้หลายคาบ</p>
-  <div id="dayRows"><p class="ls-empty">เลือกวันในข้อ 1 ก่อน</p></div>
-  <details class="ls-more"><summary>ตั้งนาทีต่อคาบ หรือเพิ่มคาบอื่น</summary>
-    <div id="slotMinutes" class="ls-mins">{% for p in slot_choices %}<label class="ls-min" data-slot="{{ p.name }}"><span>{{ p.name }}</span><input type="number" min="1" max="720" value="{{ p.minutes }}" aria-label="นาที {{ p.name }}"><small>นาที</small></label>{% endfor %}</div>
-    <div class="ls-addslot"><input id="customSlot" placeholder="คาบอื่น เช่น สอนเสริม" maxlength="80"><button type="button" class="btn soft sm" id="addSlot">เพิ่มคาบ</button></div>
-  </details>
-</section>
-
-<section class="ls-block">
-  <h3><span class="ls-step">3</span> ช่วงเวลา</h3>
-  <div class="ls-scope">
-    <label><input type="radio" name="_scope" value="term" {{ 'checked' if term_spans }} {{ 'disabled' if not term_spans }}> ทั้งภาคเรียนที่ {{ term }}</label>
-    <label><input type="radio" name="_scope" value="month" {{ 'checked' if not term_spans }}> เฉพาะเดือน</label>
-    <select id="scopeMonth" aria-label="เดือน">{% for m in months %}<option value="{{ m }}" {{ 'selected' if m==month }}>{{ m }}</option>{% endfor %}</select>
+  <div class="st-right">
+    <div class="st-box"><h3><svg class="icon"><use href="#ic-calendar"/></svg> <span id="stDayTitle">เลือกวันในปฏิทิน</span></h3>
+      <p class="st-daynote" id="stDayNote" hidden></p>
+      <table class="st-ptab"><thead><tr><th></th><th>คาบ</th><th>เวลา</th><th>ระยะเวลา</th></tr></thead><tbody id="stPeriods"></tbody></table></div>
+    <div class="st-sum">
+      <div><svg class="icon"><use href="#ic-layers"/></svg><span>วันที่เลือกไว้<b id="stSumA">0 วัน 0 คาบ</b><small id="stSumH">รวม 0 นาที</small></span></div>
+      <div><svg class="icon"><use href="#ic-calendar"/></svg><span>ช่วงวันที่<b id="stRange">-</b></span></div>
+    </div>
+    <div class="st-info"><svg class="icon"><use href="#ic-info"/></svg><span>ระบบเว้นวันหยุดตามปฏิทินโรงเรียน</span>
+      <button type="button" id="stSpecial"><svg class="icon"><use href="#ic-calendar"/></svg> ปรับวันพิเศษ</button></div>
+    <p class="st-tip" id="stTip" hidden>กดวันในปฏิทิน แล้วติ๊กคาบทางขวาเพื่อสอนชดเชย หรือเอาติ๊กออกเพื่องดสอนเฉพาะวันนั้น</p>
   </div>
-  {% if not term_spans %}<p class="ls-warn">ยังไม่ได้ตั้งวันเปิด-ปิดภาคเรียน จึงเลือกทั้งภาคเรียนไม่ได้
-    <a href="/academic/calendar?year={{ c.year }}">ตั้งค่าปฏิทินปีการศึกษา</a></p>{% endif %}
-  <p class="ls-hint">ระบบเลือกเฉพาะวันเปิดเรียน ข้ามวันหยุดให้เอง</p>
-  <details class="ls-more ls-calbtn" id="calBox"><summary><svg class="icon"><use href="#ic-calendar"/></svg> ปรับวันพิเศษ (สอนชดเชย หรืองดสอนบางวัน)</summary>
-    <div class="ls-calhead">
-      <button type="button" class="ls-nav" id="lessonCalPrev" aria-label="เดือนก่อน">‹</button>
-      <strong id="lessonCalTitle"></strong>
-      <button type="button" class="ls-nav" id="lessonCalNext" aria-label="เดือนถัดไป">›</button>
-    </div>
-    {# สีของวันมาจากหน้าตั้งค่าปฏิทินปีการศึกษา #}
-    <div class="ls-legend">
-      <span><i class="lg-open"></i>เปิดเรียน</span><span><i class="lg-hol"></i>วันหยุด</span>
-      <span><i class="lg-closed"></i>ไม่ใช่วันเปิดเรียน</span><span><i class="lg-off"></i>นอกภาคเรียนที่ {{ term }}</span>
-      <span><i class="lg-has"></i>มีคาบแล้ว</span><span><i class="lg-sel"></i>จะเพิ่มคาบ</span>
-    </div>
-    <div id="lessonCalendar" class="lesson-calendar" role="grid" aria-label="ปฏิทินวันสอน"></div>
-    <p id="calHint" class="ls-hint" aria-live="polite">กดวันที่เพื่อเพิ่มหรือเอาออก</p>
-  </details>
-</section>
-
-<p id="batchSummary" role="status"></p>
-<button type="submit" class="btn" id="batchSubmit">บันทึกคาบสอน</button>
+</div>
+<div class="st-foot">
+  <div class="st-prev"><svg class="icon"><use href="#ic-chart"/></svg><b>ตัวอย่างผลการตั้งค่า</b>
+    <span class="g"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่ม <em id="stAdd">0</em> คาบ</span>
+    <span class="d"><svg class="icon"><use href="#ic-layers"/></svg> คาบซ้ำ <em id="stDup">0</em> คาบ</span>
+    <span class="k" id="stDropBox"><svg class="icon"><use href="#ic-check-circle"/></svg> <em id="stDrop">ไม่ลบคาบเดิม</em></span></div>
+  {% if lessons %}<a class="st-back" href="{{ lq }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> ย้อนกลับ</a>{% endif %}
+  <button type="submit" class="st-save" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> ตรวจสอบและบันทึกคาบ</button>
+</div>
 </form>
-<details class="ls-saved ls-more"><summary>คาบที่บันทึกแล้ว <span id="savedTitle"></span> (ดูหรือลบ)</summary>
+
+<details class="ls-saved ls-more st-saved"><summary>คาบที่บันทึกแล้ว <span id="savedTitle"></span> (ดูหรือลบรายคาบ)</summary>
   <div id="savedList"></div>
-  <p class="ls-hint">ดูเดือนอื่นได้จากปุ่มเลื่อนเดือนในปฏิทิน ถ้าคาบนั้นเช็คชื่อแล้ว ระบบจะถามยืนยันก่อนลบ เพราะผลเช็คชื่อของคาบนั้นจะหายไปด้วย</p>
+  <p class="ls-hint">ถ้าคาบนั้นเช็กชื่อแล้ว ระบบจะถามยืนยันก่อนลบ เพราะผลเช็กชื่อของคาบนั้นจะหายไปด้วย</p>
   {% if lessons %}<form id="removeAll" method="post" action="/academic/lessons/remove-all">{{ keys() }}<input type="hidden" name="force" value="">
     <button type="submit" class="btn red sm">ลบคาบทั้งหมดของภาคเรียนนี้ ({{ lessons|length }} คาบ) แล้วตั้งใหม่</button></form>{% endif %}
 </details>
 </div>
-{# ฟอร์มลบคาบแยกออกมา (ปุ่มลบอยู่ในส่วนที่อยู่ในฟอร์มเพิ่มคาบ ซ้อนฟอร์มไม่ได้) #}
 <form id="removeLesson" method="post" action="/academic/lessons/remove" hidden>{{ keys() }}<input type="hidden" name="lesson_id"><input type="hidden" name="force" value=""><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="setup" value="1"></form>
+<script id="setupConfig" type="application/json">{{ setup_cfg|tojson }}</script>
+<style>
+.st-page{background:#fff;border-radius:0 0 20px 20px;padding:16px 20px 20px;box-shadow:0 2px 12px rgba(30,40,90,.06)}
+.st-steps{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 14px;flex-wrap:wrap}
+.st-steps > i{flex:0 1 120px;height:2px;background:#c4b5fd}
+.st-step{display:inline-flex;align-items:center;gap:10px;padding:4px 18px 4px 4px;border-radius:24px;font-weight:700;color:#475569;font-size:17px}
+.st-step b{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #cbd5e1;color:#475569;font-size:18px}
+.st-step.done{color:#6d28d9}.st-step.done b{box-shadow:inset 0 0 0 2px #c4b5fd;color:#6d28d9;background:#f5f3ff}
+.st-step.on{background:#ede9fe;color:#5b21b6}.st-step.on b{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;box-shadow:none}
+.st-src{display:grid;grid-template-columns:1fr 1fr;padding:14px 18px;border-radius:16px;box-shadow:inset 0 0 0 1.5px #e2e8f0;margin-bottom:12px}
+.st-opt{display:flex;gap:14px;align-items:flex-start;margin:0;cursor:pointer;padding:2px 14px}
+.st-opt + .st-opt{border-left:1.5px solid #e2e8f0}
+.st-opt input{width:24px;height:24px;margin:2px 0 0;accent-color:#7c3aed;flex:none}
+.st-opt b{display:block;font-size:19px;color:#1e1b4b}.st-opt small{color:#475569;font-size:14.5px}
+.st-week{display:grid;gap:8px;margin-bottom:12px;padding:12px 14px;border-radius:14px;background:#f8fafc}
+.st-week[hidden]{display:none}
+.st-wrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.st-wrow > b{width:70px;color:#312e81}
+.st-wrow button{border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;background:#fff;color:#334155;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.st-wrow button.on{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff}
+.st-range{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px;color:#334155}
+.st-range label{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:500}
+.st-range input{accent-color:#7c3aed;width:17px;height:17px;margin:0}
+.st-range select{width:auto;padding:5px 8px;border-radius:9px;font:inherit}
+.st-warn{color:#b45309}
+.st-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:16px;align-items:start}
+.st-cal{padding:16px;border-radius:16px;box-shadow:inset 0 0 0 1.5px #e2e8f0}
+.st-calhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.st-calhead > .icon{width:26px;height:26px;color:#7c3aed}.st-calhead h3{flex:1;margin:0;font-size:22px;color:#1e1b4b}
+.st-nav{width:36px;height:36px;border:0;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1.5px #e2e8f0;font-size:20px;cursor:pointer;color:#334155}
+.st-nav:disabled{opacity:.35}
+#stCalMonth{width:auto;padding:6px 8px;border-radius:10px;font:inherit;font-size:14px}
+.st-days{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.st-days .wd{text-align:center;font-weight:700;color:#334155;padding:4px 0}.st-days .wd.sun{color:#dc2626}
+.st-days button{min-height:46px;border:0;border-radius:10px;font:inherit;font-size:17px;cursor:pointer;background:#fff;box-shadow:inset 0 0 0 1.5px #e2e8f0;color:#1e293b}
+.st-days button.x{background:#e5e7eb;box-shadow:none;color:#475569}
+.st-days button.o{opacity:.45;cursor:not-allowed;background:repeating-linear-gradient(45deg,#f8fafc 0 4px,#eef2f7 4px 8px);box-shadow:none}
+.st-days button.h{background:#fde9c5;box-shadow:none;color:#7c2d12}
+.st-days button.t{background:#ede9fe;box-shadow:none;color:#4c1d95}
+.st-days button.ov{box-shadow:inset 0 0 0 2px #f59e0b}
+.st-days button.sel{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;box-shadow:0 4px 10px rgba(109,40,217,.3)}
+.st-days .pad{visibility:hidden}
+.st-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:#334155}
+.st-legend i{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:6px;vertical-align:-3px}
+.lg-t{background:#ede9fe}.lg-w{background:#e5e7eb}.lg-h{background:#fde9c5}
+.st-right{display:flex;flex-direction:column;gap:12px}
+.st-box{padding:14px 16px;border-radius:16px;box-shadow:inset 0 0 0 1.5px #e2e8f0}
+.st-box h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:20px;color:#1e1b4b}.st-box h3 .icon{width:24px;height:24px;color:#7c3aed}
+.st-daynote{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:14px}
+.st-ptab{width:100%;border-collapse:collapse}
+.st-ptab th{background:#f5f3ff;color:#1e1b4b;padding:7px 8px;font-weight:600;text-align:left}
+.st-ptab td{padding:8px;border-top:1px solid #f1f5f9;font-size:16px}
+.st-ptab input{width:22px;height:22px;accent-color:#7c3aed;margin:0;cursor:pointer}
+.st-ptab .empty{color:#94a3b8;text-align:center}
+.st-sum{display:grid;grid-template-columns:1fr 1fr;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#f5f3ff,#eef2ff)}
+.st-sum > div{display:flex;gap:10px;align-items:flex-start}.st-sum > div + div{border-left:1.5px solid #ddd6fe;padding-left:14px}
+.st-sum .icon{width:28px;height:28px;color:#7c3aed;flex:none}
+.st-sum span{color:#1e1b4b;font-weight:600}.st-sum b{display:block;font-size:22px;color:#6d28d9}.st-sum small{display:block;font-size:15px;color:#1e1b4b;font-weight:500}
+.st-sum > div + div b{color:#1e1b4b}
+.st-info{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;background:#eff6ff;color:#1e3a8a;font-weight:500}
+.st-info > .icon{width:22px;height:22px;flex:none}.st-info span{flex:1}
+.st-info button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;color:#4338ca;background:#fff;box-shadow:inset 0 0 0 1.5px #6366f1;cursor:pointer}
+.st-info button .icon{width:18px;height:18px}
+.st-tip{margin:0;padding:8px 12px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:14px}
+.st-foot{position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.97);box-shadow:0 6px 24px rgba(30,40,90,.14)}
+.st-prev{flex:1;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.st-prev > .icon{width:22px;height:22px;color:#7c3aed}.st-prev > b{font-size:17px;color:#1e1b4b}
+.st-prev span{display:inline-flex;align-items:center;gap:6px;padding-left:14px;border-left:1.5px solid #e2e8f0;color:#334155}
+.st-prev span em{font-style:normal;font-weight:700}
+.st-prev span .icon{width:20px;height:20px;border-radius:50%;padding:2px}
+.st-prev .g .icon{background:#22c55e;color:#fff}.st-prev .d .icon{color:#6d28d9}.st-prev .k .icon{background:#3b82f6;color:#fff}
+.st-prev .k.warn{color:#b91c1c;font-weight:700}.st-prev .k.warn .icon{background:#ef4444}
+.st-back{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;color:#334155;font-weight:600;text-decoration:none;box-shadow:inset 0 0 0 1.5px #e2e8f0}
+.st-back .icon{width:17px;height:17px}
+.st-save{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:12px 22px;font:inherit;font-weight:700;font-size:16px;color:#fff;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#6d28d9);box-shadow:0 4px 12px rgba(109,40,217,.3)}
+.st-save .icon{width:18px;height:18px}.st-save:disabled{opacity:.5;cursor:not-allowed}
+.st-saved{margin-top:14px}
+@media (max-width:1100px){.st-grid{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .st-page{padding:10px;margin:0 -7px}
+  .st-steps{gap:6px}.st-steps > i{flex-basis:16px}.st-step{font-size:13px;padding:2px 8px 2px 2px;gap:5px}.st-step b{width:28px;height:28px;font-size:14px}
+  .st-src{grid-template-columns:1fr;padding:10px;gap:8px}.st-opt{padding:0}.st-opt + .st-opt{border:0}.st-opt b{font-size:16px}.st-opt small{font-size:13px}
+  .st-cal,.st-box{padding:10px}.st-calhead h3{font-size:17px}#stCalMonth{display:none}
+  .st-days{gap:4px}.st-days button{min-height:38px;font-size:14px}
+  .st-sum{grid-template-columns:1fr;gap:10px}.st-sum > div + div{border:0;padding:0}
+  .st-foot{bottom:4px;padding:10px}.st-prev{gap:8px;font-size:13px}.st-prev > b,.st-prev > .icon{display:none}.st-prev span{padding-left:0;border:0}
+  .st-back{display:none}.st-save{flex:1;justify-content:center}
+}
+</style>
+<script src="/static/academic_lessons_setup.js?v=1" defer></script>
