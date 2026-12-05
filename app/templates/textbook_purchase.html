@@ -79,7 +79,17 @@
 .tb-sel input,.tb-sel select{width:100%}
 .tb-sel td[data-label="ชื่อหนังสือ"] input{min-width:200px}
 .tb-sel td[data-label="ราคา/เล่ม"] input,.tb-sel td[data-label="จำนวน"] input{width:95px}
-.tb-total{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;padding:14px 18px;border-radius:14px;background:linear-gradient(135deg,#eff6ff,#f0f9ff)}
+.tb-sel{border-collapse:separate;border-spacing:0 8px}
+.tb-sel thead th{background:none;border:0;color:#64748b;font-size:13px}
+.tb-sel tbody td{background:#fff;border:0}
+.tb-sel tbody td:first-child{border-radius:12px 0 0 12px;box-shadow:inset 4px 0 0 #cbd5e1}
+.tb-sel tbody td:last-child{border-radius:0 12px 12px 0}
+.tb-sel tbody tr.on td{background:#f0fdf4}
+.tb-sel tbody tr.on td:first-child{box-shadow:inset 4px 0 0 #22c55e}
+.tb-empty{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:28px 16px;border-radius:14px;background:#fff;color:#475569;box-shadow:0 1px 4px rgba(15,23,42,.07)}
+.tb-empty b{font-size:16px;color:#0f172a}
+.tb-empty[hidden]{display:none}
+.tb-total{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;padding:14px 18px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
 .tb-total strong{color:#1d4ed8;font-size:18px}
 .tb-drawer-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:90}
 .tb-drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:#fff;z-index:91;overflow:auto;padding:20px 22px 0;box-shadow:-10px 0 30px rgba(15,23,42,.2);display:flex;flex-direction:column}
@@ -107,7 +117,10 @@
   .tb-sel{min-width:0!important}
   .tb-sel thead{display:none}
   .tb-sel,.tb-sel tbody,.tb-sel tr,.tb-sel td{display:block;width:100%}
-  .tb-sel tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:12px;margin-bottom:10px;border-radius:14px;background:#f8fafc;position:relative}
+  .tb-sel tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:12px;margin-bottom:10px;border-radius:14px;background:#fff;box-shadow:inset 4px 0 0 #cbd5e1,0 1px 4px rgba(15,23,42,.07);position:relative}
+  .tb-sel tr.on{background:#f0fdf4;box-shadow:inset 4px 0 0 #22c55e,0 1px 4px rgba(15,23,42,.07)}
+  .tb-sel tbody td,.tb-sel tbody tr.on td{background:none!important;box-shadow:none!important}
+  .tb-rgrid{grid-template-columns:1fr 1fr}
   .tb-sel td{padding:0!important;border:0!important}
   .tb-sel td::before{content:attr(data-label);display:block;font-size:12px;color:#64748b;margin-bottom:2px}
   .tb-sel td[data-label="ชื่อหนังสือ"]{grid-column:1/-1}

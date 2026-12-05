@@ -1,4 +1,4 @@
-<div class="card" id="book-selection">
+<div class="card tb-ready" id="book-selection">
   <div class="tb-head">
     <div><h2 style="margin:0">รายการหนังสือที่เลือกจัดซื้อ</h2>
       <p class="muted" style="margin:4px 0 0">ติ๊ก “คัดเลือก” เฉพาะรายการที่จะจัดซื้อ TOR ใช้รายการที่คัดเลือก ส่วนแบบสำรวจแสดงทุกรายการ</p></div>
@@ -28,6 +28,12 @@
     <div class="tb-drawer-foot"><span id="catalog-added">เพิ่มแล้ว 0 รายการ</span><button type="button" class="btn" id="done-catalog">กลับรายการหนังสือ</button></div>
   </aside>
   <input type="hidden" name="selection_editor" value="1">
+  <div class="tb-rgrid" style="margin:14px 0">
+    <div class="tb-rc" style="cursor:default"><span class="n" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)" id="sel-all">0</span><span class="t"><b>รายการทั้งหมด</b><small style="color:#64748b">ใช้ในแบบสำรวจ</small></span></div>
+    <div class="tb-rc" style="cursor:default"><span class="n" id="sel-on">0</span><span class="t"><b>คัดเลือกแล้ว</b><small>ใช้ใน TOR และจัดซื้อ</small></span></div>
+    <div class="tb-rc" style="cursor:default"><span class="n" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8)">฿</span><span class="t"><b id="sel-amt">0.00 บาท</b><small style="color:#64748b">วงเงินที่คัดเลือก</small></span></div>
+  </div>
+  <div class="tb-empty" id="sel-empty"><b>ยังไม่มีรายการหนังสือ</b><span>กด "ค้นหาและเพิ่มหนังสือ" เพื่อเลือกจากฐานข้อมูล สพฐ. หรือ "เพิ่มรายการเอง"</span></div>
   <div class="table-wrap"><table class="tb-sel">
     <thead><tr><th>คัดเลือก</th><th>ชั้น</th><th>ชื่อหนังสือ</th><th>กลุ่มสาระ</th><th>สำนักพิมพ์</th><th>ราคา/เล่ม</th><th>จำนวน</th><th></th></tr></thead>
     <tbody id="selection-rows"></tbody>
@@ -47,6 +53,12 @@
   const totals = () => {
     const rows = [...body.rows].filter(row => row.querySelector('[data-field=selected]').checked && row.querySelector('[data-field=title]').value.trim());
     const amount = rows.reduce((sum,row) => sum + Number(row.querySelector('[data-field=price]').value || 0) * Number(row.querySelector('[data-field=qty]').value || 0), 0);
+    const all=[...body.rows].filter(r=>r.querySelector('[data-field=title]').value.trim()).length;
+    document.getElementById('sel-all').textContent=all; document.getElementById('sel-on').textContent=rows.length;
+    document.getElementById('sel-amt').textContent=amount.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})+' บาท';
+    document.getElementById('sel-empty').hidden=body.rows.length>0;
+    body.closest('.table-wrap').hidden=!body.rows.length;
+    [...body.rows].forEach(r=>r.classList.toggle('on',r.querySelector('[data-field=selected]').checked));
     document.getElementById('selection-total').textContent = `คัดเลือก ${rows.length} รายการ รวม ${amount.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})} บาท`;
   };
   function addRow(item={}, notify=true) {
