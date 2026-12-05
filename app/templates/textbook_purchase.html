@@ -46,8 +46,18 @@
 .tb-badge{font-size:13px;color:#15803d}.tb-doc.no .tb-badge{color:#b91c1c}
 .tb-docs-wrap{background:linear-gradient(135deg,#f0f9ff,#eef2ff)}
 @media (max-width:760px){.tb-docs{grid-template-columns:1fr}}
-.tb-review table td.chg{background:#fef9c3}
-.tb-review .add{color:#15803d}.tb-review .del{color:#b91c1c;text-decoration:line-through}
+.tb-cc{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
+.tb-cc .n{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;font-weight:800;font-size:18px;color:#fff}
+.tb-cc .t{flex:1;min-width:0;line-height:1.4}.tb-cc .t b{display:block}.tb-cc small{font-size:13px;color:#475569}.tb-cc small b{display:inline;color:#0f172a}
+.tb-cc em{font-style:normal;font-weight:700;font-size:12px;border-radius:999px;padding:1px 8px;margin-right:4px}
+.tb-cc.add .n{background:linear-gradient(135deg,#22c55e,#15803d)}.tb-cc.add em{background:#dcfce7;color:#15803d}
+.tb-cc.del .n{background:linear-gradient(135deg,#f87171,#dc2626)}.tb-cc.del em{background:#fee2e2;color:#b91c1c}.tb-cc.del .t>b{text-decoration:line-through;color:#64748b}
+.tb-cc.chg .n{background:linear-gradient(135deg,#fbbf24,#d97706)}.tb-cc.chg em{background:#fef3c7;color:#b45309}
+.tb-cc .ar,.tb-cmp-sum .ar{color:#94a3b8;font-weight:700}
+.tb-cmp-sum{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07);margin-bottom:10px}
+.tb-cmp-sum small{display:block;font-size:12px;color:#64748b}.tb-cmp-sum b{font-size:17px}
+@media (max-width:760px){.tb-rgrid.tb-cgrid{grid-template-columns:1fr}}
+.tb-warn{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#fef2f2,#fee2e2);color:#b91c1c;font-weight:700}
 .tb-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:14px}
 .tb-head-btn{display:flex;gap:8px;flex-wrap:wrap}
 .tb-sel input,.tb-sel select{width:100%}
@@ -564,16 +574,19 @@
     if(oldProc){
       const om=new Map(oldProc.items.map(i=>[i.name,i])), nm=new Map(rows.map(i=>[i.name,i]));
       const names=[...new Set([...om.keys(),...nm.keys()])];
-      let diff=0;
-      const tr=names.map(n=>{const o=om.get(n),c=nm.get(n);
-        if(!c){diff++;return `<tr class="del"><td data-label="รายการ">${esc(n)}</td><td data-label="เดิม">${o.qty} x ${fmt(o.price)}</td><td data-label="ใหม่">ตัดออก</td></tr>`;}
-        if(!o){diff++;return `<tr class="add"><td data-label="รายการ">${esc(n)}</td><td data-label="เดิม">ไม่มี</td><td data-label="ใหม่">${c.qty} x ${fmt(c.price)}</td></tr>`;}
-        const ch=o.qty!==c.qty||o.price!==c.price; if(ch)diff++;
-        return `<tr><td data-label="รายการ">${esc(n)}</td><td data-label="เดิม">${o.qty} x ${fmt(o.price)}</td><td data-label="ใหม่" class="${ch?'chg':''}">${c.qty} x ${fmt(c.price)}</td></tr>`;}).join('');
-      h+=`<h3 style="margin:18px 0 6px">เทียบกับเรื่องจัดซื้อเดิม (${esc(oldProc.status)})</h3>`;
-      if(!diff && Math.abs(oldProc.total-total)<0.005) h+='<p class="muted">รายการและวงเงินเหมือนเดิม</p>';
-      else h+=`<p>วงเงิน ${fmt(oldProc.total)} เป็น <b>${fmt(total)}</b> บาท เปลี่ยน ${diff} รายการ${oldProc.status!=='ร่าง'?' <b style="color:#b91c1c">เรื่องจะกลับเป็นร่างและต้องส่งอนุมัติใหม่</b>':''}</p>
-        <div class="table-wrap"><table class="stack-sm"><thead><tr><th>รายการ</th><th>เดิม (จำนวน x ราคา)</th><th>ใหม่</th></tr></thead><tbody>${tr}</tbody></table></div>`;
+      let diff=0, same=0;
+      const qp=x=>`${x.qty} เล่ม x ${fmt(x.price)}`;
+      const cc=(cls,icon,tag,n,body)=>`<div class="tb-cc ${cls}"><span class="n">${icon}</span><span class="t"><b>${esc(n)}</b><small><em>${tag}</em> ${body}</small></span></div>`;
+      const cards=names.map(n=>{const o=om.get(n),c=nm.get(n);
+        if(!c){diff++;return cc('del','−','ตัดออก',n,`เดิม ${qp(o)}`);}
+        if(!o){diff++;return cc('add','+','เพิ่มใหม่',n,qp(c));}
+        if(o.qty!==c.qty||o.price!==c.price){diff++;return cc('chg','✎','แก้ไข',n,`${qp(o)} <span class="ar">→</span> <b>${qp(c)}</b>`);}
+        same++;return '';}).join('');
+      h+=`<h3 style="margin:18px 0 8px">เทียบกับเรื่องจัดซื้อเดิม (${esc(oldProc.status)})</h3>`;
+      if(!diff && Math.abs(oldProc.total-total)<0.005) h+='<div class="tb-rgrid"><div class="tb-rc ok" style="cursor:default"><span class="n">=</span><span class="t"><b>เหมือนเดิม</b><small>รายการและวงเงินไม่เปลี่ยน</small></span></div></div>';
+      else h+=`<div class="tb-cmp-sum"><div><small>วงเงินเดิม</small><b>${fmt(oldProc.total)}</b></div><span class="ar">→</span><div><small>วงเงินใหม่</small><b>${fmt(total)}</b></div><div><small>เปลี่ยน</small><b>${diff} รายการ</b></div></div>`
+        +(oldProc.status!=='ร่าง'?'<p class="tb-warn">เรื่องจะกลับเป็นร่าง และต้องส่งอนุมัติใหม่</p>':'')
+        +`<div class="tb-rgrid tb-cgrid">${cards}</div>`+(same?`<p class="muted" style="margin:8px 0 0;font-size:13px">ไม่เปลี่ยน ${same} รายการ</p>`:'');
     }
     document.getElementById('tb-review-body').innerHTML=h;
   }
