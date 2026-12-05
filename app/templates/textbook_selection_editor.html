@@ -90,6 +90,7 @@
   }
   initial.forEach(item=>addRow(item,false));
   body.addEventListener('input',totals); body.addEventListener('change',totals);
+  body.addEventListener('click',e=>{const td=e.target.closest('td[data-label="คัดเลือก"]'); if(!td||e.target.tagName==='INPUT') return; const cb=td.querySelector('input'); cb.checked=!cb.checked; cb.dispatchEvent(new Event('change',{bubbles:true}));});
   document.getElementById('add-selection').addEventListener('click',()=>addRow());
   totals();
   let page=1, maxPage=1, searching=false;
