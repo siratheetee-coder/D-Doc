@@ -1,0 +1,197 @@
+{# แท็บ "เช็กชื่อ" ของหน้าเวลาเรียนรายคาบ: เช็กทีละคาบ (บันทึกผ่าน /academic/lessons/marks เดิม) #}
+{% set WDF = ['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'] %}
+{% if not cur %}
+<div class="card"><div class="lg-empty">ยังไม่มีคาบสอนในภาคเรียนนี้ <a class="btn soft sm" href="{{ lq }}&setup=1">ตั้งค่าคาบสอน</a></div></div>
+{% elif not students %}
+<div class="card"><div class="lg-empty">ห้องนี้ยังไม่มีนักเรียน</div></div>
+{% else %}
+{% set dates = [] %}{% for r in lessons|sort(attribute='date') %}{% if r.date not in dates %}{% set _ = dates.append(r.date) %}{% endif %}{% endfor %}
+<div class="lc-wrap">
+<div class="lc-main">
+  <div class="lc-nav">
+    <a class="lc-pn{{ ' off' if not prev_l }}" href="{{ lq }}&tab=check&lesson={{ prev_l.id if prev_l }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> คาบก่อนหน้า</a>
+    <label class="lc-sel"><svg class="icon"><use href="#ic-calendar"/></svg>
+      <select id="lcDate" aria-label="วันที่">{% for d in dates %}<option value="{{ d.isoformat() }}" {{ 'selected' if d == cur.date }}>{{ WDF[d.weekday()] }} {{ thai_date(d) }}</option>{% endfor %}</select></label>
+    <label class="lc-sel lc-slot"><svg class="icon"><use href="#ic-layers"/></svg>
+      <select id="lcSlot" aria-label="คาบ">{% for r in day_lessons %}<option value="{{ r.id }}" {{ 'selected' if r.id == cur.id }}>{{ ('คาบ ' ~ r.slot) if r.slot.isdigit() else r.slot }}{% if slot_times.get(r.slot) %} ({{ slot_times[r.slot] }}){% endif %} {{ r.minutes }} นาที</option>{% endfor %}</select></label>
+    <a class="lc-pn{{ ' off' if not next_l }}" href="{{ lq }}&tab=check&lesson={{ next_l.id if next_l }}">คาบถัดไป <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
+  </div>
+  <div class="lc-count">
+    <div class="pg"><b>เช็กแล้ว <i id="lcDone">0</i>/{{ students|length }} คน</b><div class="bw"><div class="bar"><i id="lcBar"></i></div><em id="lcPct">0%</em></div></div>
+    <div class="ct c-p"><span><svg class="icon"><use href="#ic-users"/></svg> มา</span><b><i data-cnt="/">0</i> คน</b></div>
+    <div class="ct c-s"><span><svg class="icon"><use href="#ic-heart"/></svg> ป่วย</span><b><i data-cnt="ป">0</i> คน</b></div>
+    <div class="ct c-l"><span><svg class="icon"><use href="#ic-calendar"/></svg> ลา</span><b><i data-cnt="ล">0</i> คน</b></div>
+    <div class="ct c-a"><span><svg class="icon"><use href="#ic-x"/></svg> ขาด</span><b><i data-cnt="ข">0</i> คน</b></div>
+    <div class="ct c-n"><span><svg class="icon"><use href="#ic-clock"/></svg> ยังไม่เช็ก</span><b><i data-cnt="">0</i> คน</b></div>
+  </div>
+  <form method="post" action="/academic/lessons/marks" id="lcForm" class="lc-card">
+    {{ keys() }}<input type="hidden" name="lesson_id" value="{{ cur.id }}">
+    <div class="lc-tools">
+      <label class="lc-q"><svg class="icon"><use href="#ic-search"/></svg><input type="search" id="lcQ" placeholder="ค้นหานักเรียน (ชื่อ, เลขที่)..."></label>
+      <label class="lc-f">สถานะ: <select id="lcF"><option value="">ทั้งหมด</option><option value="none">ยังไม่เช็ก</option><option value="miss">ป่วย ลา ขาด</option></select></label>
+      <button type="button" class="lc-fill" id="lcFill"><svg class="icon"><use href="#ic-users"/></svg> เติมมาเฉพาะคนที่ยังไม่เช็ก</button>
+      {% if prev_same %}<div class="lc-copy"><button type="button" id="lcCopyBtn"><svg class="icon"><use href="#ic-file"/></svg> คัดลอกคาบก่อน ▾</button>
+        <div class="lc-menu" id="lcMenu" hidden>
+          <button type="button" data-copy="all"><b>คัดลอกคาบก่อน (แทนที่ข้อมูลเดิม)</b><small>ต้องยืนยันการแทนที่ก่อนดำเนินการ</small></button>
+          <button type="button" data-copy="blank"><b>คัดลอกคาบก่อน (เฉพาะช่องที่ยังไม่เช็ก)</b><small>{{ WDF[prev_same.date.weekday()] }} {{ prev_same.date.day }} {{ ('คาบ ' ~ prev_same.slot) if prev_same.slot.isdigit() else prev_same.slot }}</small></button>
+        </div></div>{% endif %}
+    </div>
+    <div class="lc-list">
+      <div class="lc-row lc-th"><span>เลขที่</span><span>รหัสนักเรียน</span><span>ชื่อ - สกุล</span><span>สถานะรายคาบ</span></div>
+      {% for s in students %}{% set v = cur_marks.get(s.id, '') %}
+      <div class="lc-row" data-row data-name="{{ s.seq or '' }} {{ s.student_no or '' }} {{ s.name }}" data-prev="{{ prev_marks.get(s.id, '') }}">
+        <span class="no">{{ s.seq or loop.index }}</span><span class="sno">{{ s.student_no or '' }}</span><span class="nm">{{ s.name | notitle }}</span>
+        <input type="hidden" name="mark_{{ s.id }}" value="{{ v }}" data-orig="{{ v }}">
+        <span class="bt">{% for k, lb in states.items() %}<button type="button" data-v="{{ k }}"><svg class="icon"><use href="#ic-{{ {'/':'check','ป':'heart','ล':'calendar','ข':'x'}[k] }}"/></svg>{{ lb }}</button>{% endfor %}</span>
+      </div>{% endfor %}
+    </div>
+    <div class="lc-foot">
+      <svg class="icon"><use href="#ic-edit"/></svg><b id="lcEd">ยังไม่มีการแก้ไข</b><span class="tag" id="lcUns" hidden>ยังไม่บันทึก</span>
+      <button type="button" class="lc-undo" id="lcUndo">ยกเลิกการแก้ไข</button>
+      <button type="submit" class="lc-save" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึกคาบนี้</button>
+    </div>
+  </form>
+</div>
+<aside class="lc-side">
+  <div class="lc-box"><h3><svg class="icon"><use href="#ic-clock"/></svg> คาบนี้นับ {{ cur.minutes }} นาที</h3>
+    {% if slot_times.get(cur.slot) %}<p>เวลา {{ slot_times[cur.slot] }}</p>{% endif %}
+    <a class="lc-set" href="{{ lq }}&setup=1&month={{ cur.date.strftime('%Y-%m') }}"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่าคาบสอน</a></div>
+  <div class="lc-box"><h3><svg class="icon"><use href="#ic-calendar"/></svg> สรุปตามแผนการสอน</h3>
+    <div class="kv"><span>ภาคเรียนนี้จัดไว้</span><b>{{ lessons|length }} คาบ</b></div>
+    <div class="kv"><span>เช็กครบแล้ว</span><b>{{ full_n }} คาบ</b></div></div>
+</aside>
+</div>
+<script id="lcLessons" type="application/json">{{ lessons|map(attribute='id')|list|tojson }}</script>
+<script id="lcByDate" type="application/json">{% set m = {} %}{% for r in lessons|sort(attribute='date') %}{% set k = r.date.isoformat() %}{% if k not in m %}{% set _ = m.update({k: r.id}) %}{% endif %}{% endfor %}{{ m|tojson }}</script>
+<style>
+.lc-wrap{display:grid;grid-template-columns:1fr 270px;gap:14px;align-items:start}
+.lc-nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:0 2px 10px rgba(30,40,90,.05);margin-bottom:12px}
+.lc-pn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;color:#6d28d9;font-weight:600;text-decoration:none;box-shadow:inset 0 0 0 1.5px #ddd6fe;background:#fff;white-space:nowrap}
+.lc-pn .icon{width:16px;height:16px}.lc-pn.off{opacity:.35;pointer-events:none}
+.lc-sel{flex:1;min-width:170px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:12px;box-shadow:inset 0 0 0 1.5px #e2e8f0;background:#fff}
+.lc-sel .icon{width:18px;height:18px;color:#475569;flex:none}.lc-sel select{flex:1;border:0!important;box-shadow:none!important;background:transparent!important;font:inherit;font-weight:600;padding:9px 0;min-width:0}
+.lc-slot{flex:1.4}
+.lc-count{display:grid;grid-template-columns:1.6fr repeat(5,1fr);gap:10px;align-items:stretch;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:0 2px 10px rgba(30,40,90,.05);margin-bottom:12px}
+.lc-count .pg{display:flex;flex-direction:column;justify-content:center;gap:8px;padding-right:12px;border-right:1.5px solid #e2e8f0}
+.lc-count .pg b{font-size:20px;color:#1e1b4b}.lc-count .pg b i{font-style:normal}
+.lc-count .pg .bar{height:10px;border-radius:5px;background:#e2e8f0;overflow:hidden}.lc-count .pg .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#6366f1)}
+.lc-count .pg .bw{display:flex;align-items:center;gap:8px}.lc-count .pg .bw .bar{flex:1}.lc-count .pg em{font-style:normal;font-weight:700;color:#6d28d9}
+.lc-count .ct{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;border-radius:12px;font-weight:600}
+.lc-count .ct span{display:inline-flex;align-items:center;gap:5px;font-size:14px}.lc-count .ct .icon{width:16px;height:16px}
+.lc-count .ct b{font-size:16px;color:#0f172a}.lc-count .ct b i{font-style:normal;font-size:22px}
+.c-p{background:#f0fdf4;color:#15803d}.c-s{background:#fffbeb;color:#b45309}.c-l{background:#eff6ff;color:#1d4ed8}.c-a{background:#fff1f2;color:#e11d48}.c-n{background:#f8fafc;color:#475569}
+.lc-card{padding:14px;border-radius:16px;background:#fff;box-shadow:0 2px 10px rgba(30,40,90,.05)}
+.lc-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.lc-q{flex:1;min-width:200px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:12px;background:#f8fafc;box-shadow:inset 0 0 0 1px #e2e8f0}
+.lc-q .icon{width:17px;height:17px;color:#64748b}.lc-q input{flex:1;border:0!important;background:transparent!important;box-shadow:none!important;padding:9px 0;font:inherit}
+.lc-f{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600;white-space:nowrap}.lc-f select{width:auto;border-radius:10px;padding:7px 10px;font:inherit;color:#6d28d9;box-shadow:inset 0 0 0 1.5px #c4b5fd;border:0}
+.lc-fill,.lc-copy > button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:#fff;color:#6d28d9;box-shadow:inset 0 0 0 1.5px #c4b5fd;white-space:nowrap}
+.lc-copy > button{color:#334155;box-shadow:inset 0 0 0 1.5px #e2e8f0}.lc-fill .icon,.lc-copy .icon{width:16px;height:16px}
+.lc-copy{position:relative}
+.lc-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:300px;padding:6px;border-radius:12px;background:#fff;box-shadow:0 10px 30px rgba(30,40,90,.2)}
+.lc-menu[hidden]{display:none}
+.lc-menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:9px;padding:9px 10px;font:inherit;cursor:pointer}
+.lc-menu button:first-child{background:#f5f3ff}.lc-menu button:hover{background:#ede9fe}
+.lc-menu b{display:block;font-size:14px;color:#1e1b4b}.lc-menu small{color:#64748b}
+.lc-list{border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #eef0f6}
+.lc-row{display:grid;grid-template-columns:60px 110px 1fr auto;gap:10px;align-items:center;padding:7px 12px;border-top:1px solid #f1f5f9}
+.lc-row[hidden]{display:none}
+.lc-th{background:#f5f3ff;font-weight:700;color:#1e1b4b;border-top:0}
+.lc-row .no{text-align:center}.lc-row .nm{font-size:15.5px;color:#0f172a}
+.lc-row .bt{display:flex;gap:6px}
+.lc-row .bt button{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.lc-row .bt .icon{width:14px;height:14px}
+.lc-row .bt [data-v="/"]{background:#ecfdf5;color:#15803d}.lc-row .bt [data-v="ป"]{background:#fffbeb;color:#b45309}
+.lc-row .bt [data-v="ล"]{background:#eff6ff;color:#1d4ed8}.lc-row .bt [data-v="ข"]{background:#fff1f2;color:#e11d48}
+.lc-row .bt .on[data-v="/"]{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff}
+.lc-row .bt .on[data-v="ป"]{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#fff}
+.lc-row .bt .on[data-v="ล"]{background:linear-gradient(135deg,#60a5fa,#2563eb);color:#fff}
+.lc-row .bt .on[data-v="ข"]{background:linear-gradient(135deg,#fb7185,#e11d48);color:#fff}
+.lc-foot{position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.97);box-shadow:0 6px 24px rgba(30,40,90,.14)}
+.lc-foot > .icon{width:22px;height:22px;color:#334155}.lc-foot b{font-size:17px;color:#1e1b4b}
+.lc-foot .tag{padding:4px 12px;border-radius:10px;background:#ffe4e6;color:#e11d48;font-weight:700}
+.lc-undo{margin-left:auto;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;background:#fff;color:#334155;box-shadow:inset 0 0 0 1.5px #e2e8f0}
+.lc-save{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:11px 20px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#7c3aed,#6d28d9);box-shadow:0 4px 12px rgba(109,40,217,.3)}
+.lc-save .icon{width:18px;height:18px}
+.lc-side{display:flex;flex-direction:column;gap:14px}
+.lc-box{padding:16px;border-radius:16px;background:#fff;box-shadow:0 2px 10px rgba(30,40,90,.05)}
+.lc-box h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:18px;color:#1e1b4b}.lc-box h3 .icon{width:22px;height:22px;color:#4f46e5}
+.lc-box p{margin:0 0 10px 30px;color:#334155}
+.lc-set{display:inline-flex;align-items:center;gap:6px;color:#6d28d9;font-weight:600;text-decoration:none}.lc-set .icon{width:17px;height:17px}
+.lc-box .kv{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #f1f5f9}.lc-box .kv b{font-size:22px;color:#4f46e5}
+@media (max-width:1180px){.lc-wrap{grid-template-columns:1fr}.lc-side{flex-direction:row;flex-wrap:wrap}.lc-box{flex:1;min-width:220px}.lc-count{grid-template-columns:repeat(5,1fr)}.lc-count .pg{grid-column:1/-1;border:0;padding:0}.lc-row{grid-template-columns:50px 1fr auto}.lc-row .sno{display:none}}
+@media (max-width:700px){
+  .lc-nav{gap:6px;padding:8px}.lc-pn{padding:8px 10px;font-size:13px}.lc-sel{min-width:100%;order:-1}
+  .lc-count .pg em{display:none}.lc-count{grid-template-columns:repeat(5,1fr);gap:5px;padding:10px}.lc-count .ct{padding:6px 2px}.lc-count .ct span{font-size:12px}.lc-count .ct .icon{display:none}.lc-count .ct b{font-size:12px}.lc-count .ct b i{font-size:18px}
+  .lc-card{padding:10px;margin:0 -7px}.lc-q{min-width:100%}.lc-fill{flex:1;justify-content:center}
+  .lc-th{display:none}.lc-row{grid-template-columns:1fr;padding:10px 6px;gap:6px}.lc-row .no{display:none}.lc-row .nm::before{content:attr(data-no)}
+  .lc-row .bt{display:grid;grid-template-columns:repeat(4,1fr)}.lc-row .bt button{justify-content:center;padding:9px 2px}.lc-row .bt .icon{display:none}
+  .lc-foot{bottom:4px;padding:8px 10px;gap:8px;flex-wrap:nowrap}.lc-foot > .icon,.lc-undo,.lc-foot .tag{display:none}.lc-foot b{font-size:14px;flex:1}.lc-save{flex:none;padding:10px 14px}
+}
+</style>
+<script>
+(function(){
+  var form = document.getElementById('lcForm'); if (!form) return;
+  var LQ = {{ (lq ~ '&tab=check')|tojson }}, BYDATE = JSON.parse(document.getElementById('lcByDate').textContent);
+  var rows = [].slice.call(form.querySelectorAll('[data-row]')), F = '';
+  rows.forEach(function(r){ var n = r.querySelector('.nm'); n.setAttribute('data-no', (r.querySelector('.no').textContent.trim()) + '. '); });
+  function inp(r){ return r.querySelector('input'); }
+  function set(r, v){ inp(r).value = v; r.querySelectorAll('.bt button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); }); }
+  function draw(){
+    var c = {'/':0,'ป':0,'ล':0,'ข':0,'':0}, ed = 0, q = document.getElementById('lcQ').value.trim();
+    rows.forEach(function(r){
+      var v = inp(r).value; c[v]++; if (v !== inp(r).dataset.orig) ed++;
+      r.hidden = !((!q || r.dataset.name.indexOf(q) >= 0) && (!F || (F === 'none' && !v) || (F === 'miss' && v && v !== '/')));
+    });
+    form.parentNode.parentNode.querySelectorAll('[data-cnt]').forEach(function(e){ e.textContent = c[e.dataset.cnt]; });
+    var done = rows.length - c[''], pct = rows.length ? Math.round(done * 100 / rows.length) : 0;
+    document.getElementById('lcDone').textContent = done; document.getElementById('lcPct').textContent = pct + '%';
+    document.getElementById('lcBar').style.width = pct + '%';
+    window.AT_DIRTY = ed > 0;
+    document.getElementById('lcEd').textContent = ed ? 'แก้ไข ' + ed + ' รายการ' : 'ยังไม่มีการแก้ไข';
+    document.getElementById('lcUns').hidden = !ed;
+  }
+  rows.forEach(function(r){ set(r, inp(r).value); });
+  form.addEventListener('click', function(e){
+    var b = e.target.closest('.bt button'); if (!b) return;
+    var r = b.closest('[data-row]'); set(r, inp(r).value === b.dataset.v ? '' : b.dataset.v); draw();
+  });
+  document.getElementById('lcFill').addEventListener('click', function(){
+    var n = 0; rows.forEach(function(r){ if (!inp(r).value) { set(r, '/'); n++; } });
+    if (!n) alert('ทุกคนเช็กแล้ว คนที่เช็กไว้ (ป่วย ลา ขาด) ไม่ถูกเปลี่ยน'); draw();
+  });
+  var cb = document.getElementById('lcCopyBtn'), menu = document.getElementById('lcMenu');
+  if (cb) {
+    cb.addEventListener('click', function(e){ e.stopPropagation(); menu.hidden = !menu.hidden; });
+    document.addEventListener('click', function(e){ if (!menu.contains(e.target)) menu.hidden = true; });
+    menu.addEventListener('click', function(e){
+      var b = e.target.closest('[data-copy]'); if (!b) return; menu.hidden = true;
+      var all = b.dataset.copy === 'all';
+      var over = rows.filter(function(r){ return inp(r).value && r.dataset.prev && inp(r).value !== r.dataset.prev; }).length;
+      if (all && over && !confirm('จะแทนที่สถานะที่เช็กไว้แล้ว ' + over + ' คน ด้วยข้อมูลคาบก่อน ดำเนินการต่อหรือไม่?')) return;
+      var n = 0;
+      rows.forEach(function(r){ var p = r.dataset.prev; if (p && (all || !inp(r).value)) { if (inp(r).value !== p) n++; set(r, p); } });
+      if (!n) alert('ไม่มีช่องที่เปลี่ยน (คาบก่อนยังไม่ได้เช็ก หรือข้อมูลตรงกันแล้ว)');
+      draw();
+    });
+  }
+  document.getElementById('lcUndo').addEventListener('click', function(){
+    if (window.AT_DIRTY && !confirm('ยกเลิกการแก้ไขทั้งหมดที่ยังไม่บันทึก?')) return;
+    rows.forEach(function(r){ set(r, inp(r).dataset.orig); }); draw();
+  });
+  document.getElementById('lcQ').addEventListener('input', draw);
+  document.getElementById('lcF').addEventListener('change', function(){ F = this.value; draw(); });
+  function go(id){ if (window.AT_DIRTY && !confirm('มีการเช็กชื่อที่ยังไม่บันทึก เปลี่ยนคาบเลยหรือไม่?')) return false; window.AT_DIRTY = false; location.href = LQ + '&lesson=' + id; return true; }
+  var ds = document.getElementById('lcDate'), ss = document.getElementById('lcSlot');
+  ds.addEventListener('change', function(){ if (!go(BYDATE[ds.value])) ds.value = '{{ cur.date.isoformat() }}'; });
+  ss.addEventListener('change', function(){ if (!go(ss.value)) ss.value = '{{ cur.id }}'; });
+  form.addEventListener('submit', function(){ window.AT_DIRTY = false; });
+  window.addEventListener('beforeunload', function(e){ if (window.AT_DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a[href]'); if (!window.AT_DIRTY || !a || a.target === '_blank') return;
+    if (!confirm('มีการเช็กชื่อที่ยังไม่บันทึก ออกจากหน้านี้เลยหรือไม่?')) { e.preventDefault(); e.stopPropagation(); } else window.AT_DIRTY = false;
+  }, true);
+  draw();
+})();
+</script>
+{% endif %}

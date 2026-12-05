@@ -125,24 +125,56 @@
   .lesson-calendar button{min-height:44px;font-size:14px}.lesson-calendar button small{display:none}
   .lesson-matrix .student-pin{min-width:150px;max-width:170px}.grid-save{flex-wrap:wrap}.ls-block{padding:12px}.ls-dayrow{grid-template-columns:1fr}.ls-need{grid-column:1}}
 </style>
-<div class="hero"><div><div class="hero-sub">งานวิชาการ เวลาเรียนรายคาบ</div><div class="hero-title">{{ subj.code }} {{ subj.name }}</div><div class="hero-meta">ห้อง {{ class_label(c) }} ปีการศึกษา {{ c.year }} ภาคเรียนที่ {{ term }}</div></div></div>
-<div class="lesson-actions" style="margin:16px 0">
-  <a class="btn soft" href="/academic/attendance?mode=subject&year={{ c.year }}&cid={{ c.id }}&term={{ term }}">← เลือกรายวิชา</a>
-  {% if subj.term not in [1,2] %}{% for t in [1,2] %}<a class="btn {{ '' if t==term else 'soft' }}" href="/academic/lessons?cid={{ c.id }}&sid={{ subj.id }}&term={{ t }}">ภาคเรียนที่ {{ t }}</a>{% endfor %}{% endif %}
-  {% if setup %}{% if lessons %}<a class="btn" href="/academic/lessons?cid={{ c.id }}&sid={{ subj.id }}&term={{ term }}">ไปหน้าเช็คชื่อ</a>{% endif %}
-  {% else %}<a class="btn ls-setbtn" href="/academic/lessons?cid={{ c.id }}&sid={{ subj.id }}&term={{ term }}&setup=1&month={{ month }}"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่าคาบสอน</a>
-  <a class="btn soft" href="#lessonSummary" onclick="document.getElementById('lessonSummary').open=true">สรุปและพิมพ์</a>{% endif %}
+{% set lq = '/academic/lessons?cid=' ~ c.id ~ '&sid=' ~ subj.id ~ '&term=' ~ term %}
+<nav class="lp-crumb"><a href="/academic/attendance?year={{ c.year }}">เวลาเรียน ปีการศึกษา {{ c.year }}</a> <span>›</span> <b>เช็กชื่อรายคาบ</b></nav>
+<div class="lp-head">
+  <img src="/static/images/home3d/clock.png" alt="" aria-hidden="true">
+  <div class="tt"><h1>{{ subj.code }} {{ subj.name }}</h1>
+    <div class="meta"><span><svg class="icon"><use href="#ic-users"/></svg> ห้อง {{ class_label(c) }}</span><i></i>
+      <span><svg class="icon"><use href="#ic-calendar"/></svg> ปีการศึกษา {{ c.year }}</span><i></i>
+      <span><svg class="icon"><use href="#ic-layers"/></svg> ภาคเรียนที่ {{ term }}</span>
+      {% if subj.term not in [1,2] %}<span class="lp-terms">{% for t in [1,2] %}<a class="{{ 'on' if t==term }}" href="/academic/lessons?cid={{ c.id }}&sid={{ subj.id }}&term={{ t }}">เทอม {{ t }}</a>{% endfor %}</span>{% endif %}
+    </div></div>
+  <a class="lp-back" href="/academic/attendance?mode=subject&year={{ c.year }}&cid={{ c.id }}&term={{ term }}">เลือกรายวิชาอื่น</a>
 </div>
+{% if not setup %}
+<nav class="lp-tabs">
+  <a class="{{ 'on' if tab=='check' }}" href="{{ lq }}&tab=check{% if cur %}&lesson={{ cur.id }}{% endif %}"><svg class="icon"><use href="#ic-check"/></svg> เช็กชื่อ</a>
+  <a class="{{ 'on' if tab=='history' }}" href="{{ lq }}&tab=history&month={{ month }}"><svg class="icon"><use href="#ic-refresh"/></svg> ตารางย้อนหลัง</a>
+  <a class="{{ 'on' if tab=='sum' }}" href="{{ lq }}&tab=sum"><svg class="icon"><use href="#ic-file"/></svg> สรุปและพิมพ์</a>
+  <a class="lp-set" href="{{ lq }}&setup=1&month={{ month }}"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่าคาบสอน</a>
+</nav>
+{% else %}
+<div class="lesson-actions" style="margin:0 0 14px">{% if lessons %}<a class="btn" href="{{ lq }}">← กลับไปเช็กชื่อ</a>{% endif %}</div>
+{% endif %}
+<style>
+.lp-crumb{font-size:20px;font-weight:700;color:#312e81;margin:0 0 12px}.lp-crumb a{color:#312e81;text-decoration:none}.lp-crumb span{color:#94a3b8;margin:0 8px}
+.lp-head{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:14px 24px;border-radius:22px 22px 0 0;background:linear-gradient(135deg,#ffffff,#f5f3ff)}
+.lp-head img{width:118px;height:118px;margin:-14px;object-fit:contain;flex:none;clip-path:inset(15% round 20%)}
+.lp-head .tt{flex:1;min-width:240px;padding-left:22px;border-left:2px solid #e0e7ff}
+.lp-head h1{margin:0 0 8px;font-size:32px;color:#1e1b4b;background:none!important;padding:0!important;border:0!important;box-shadow:none!important}
+.lp-head h1::before,.lp-head h1::after{display:none!important}
+.lp-head .meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:17px;color:#334155;font-weight:500}
+.lp-head .meta span{display:inline-flex;align-items:center;gap:8px}.lp-head .meta .icon{width:20px;height:20px;color:#475569}
+.lp-head .meta i{width:1px;height:20px;background:#cbd5e1}
+.lp-terms{gap:4px!important}.lp-terms a{padding:4px 12px;border-radius:9px;background:#eef2ff;color:#4338ca;font-size:14px;text-decoration:none;font-weight:600}.lp-terms a.on{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff}
+.lp-back{align-self:flex-start;font-size:14px;color:#6d28d9;text-decoration:none;font-weight:600}
+.lp-tabs{display:flex;gap:4px;padding:0 24px;background:linear-gradient(135deg,#ffffff,#f5f3ff);border-bottom:2px solid #ddd6fe;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+.lp-tabs a{display:inline-flex;align-items:center;gap:8px;padding:11px 24px;border-radius:14px 14px 0 0;font-weight:700;font-size:16px;color:#334155;text-decoration:none;background:#f1f5f9;white-space:nowrap}
+.lp-tabs a.lp-set{margin-left:auto;background:none;color:#6d28d9;font-size:15px}.lp-tabs a .icon{width:19px;height:19px}.lp-tabs a.on{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff}
+@media (max-width:640px){.lp-crumb{font-size:15px}.lp-head{padding:12px 14px;gap:10px}.lp-head img{width:72px;height:72px;margin:-9px}.lp-head .tt{padding-left:10px;min-width:0}.lp-head h1{font-size:21px}.lp-head .meta{font-size:13px;gap:8px}.lp-head .meta i{display:none}.lp-tabs{padding:0 8px}.lp-tabs a{padding:9px 13px;font-size:14px}}
+</style>
 {% if error %}<div class="alert warn" role="alert">{{ error }}</div>{% endif %}
 {% if request.query_params.get('saved') %}<div class="alert" role="status">บันทึกแล้ว</div>{% endif %}
 {% set q_add = request.query_params.get('imported') %}{% set q_del = request.query_params.get('removed') %}{% if q_add is not none or q_del is not none %}<div class="alert" role="status">บันทึกคาบสอนแล้ว{% if q_add and q_add != '0' %} เพิ่ม {{ q_add }} คาบ{% endif %}{% if q_del and q_del != '0' %} ลบ {{ q_del }} คาบ{% endif %}{% if (not q_add or q_add == '0') and (not q_del or q_del == '0') %} ไม่มีคาบที่ต้องเปลี่ยน{% endif %}</div>{% endif %}
-<div class="lesson-stats">
+{% if setup or tab == "sum" %}<div class="lesson-stats">
   <div class="lesson-stat">ชั่วโมงรายวิชา{{ 'ต่อเทอม' if subj.term in [1,2] else 'ทั้งปี' }}<strong>{{ subj.hours or 0 }} ชั่วโมง</strong>{% if not subj.hours %}<span class="lesson-note">ยังไม่ได้กำหนดในหน้ารายวิชา</span>{% endif %}</div>
   <div class="lesson-stat">จัดวันสอนเทอมนี้แล้ว<strong>{{ hours(totals[term]) }} ชั่วโมง</strong><span class="lesson-note">{{ lessons|length }} คาบ{% if target is not none %} เป้าหมาย {{ hours(target) }} ชม.{% else %} ยังไม่กำหนดเป้าหมายรายเทอม{% endif %}</span></div>
   <div class="lesson-stat">เช็คชื่อครบทุกคนแล้ว<strong>{{ hours(checked) }} ชั่วโมง</strong><span class="lesson-note">เฉพาะคาบที่บันทึกสถานะครบทั้งห้อง</span></div>
 </div>
 {% if target is not none and totals[term] != target %}<div class="alert warn">จัดวันสอน{{ 'ขาดอีก' if totals[term] < target else 'เกินเป้าหมาย' }} {{ hours((totals[term]-target)|abs) }} ชั่วโมง ยังเพิ่มวันสอนและเช็คชื่อได้ตามปกติ</div>{% endif %}
 {% if subj.term not in [1,2] and term==2 %}<p class="lesson-note">เทอม 1 จัดวันสอน {{ hours(totals[1]) }} ชั่วโมง ทั้งปีจัดแล้ว {{ hours(totals[1]+totals[2]) }} ชั่วโมง{% if subj.hours %} เหลือจากชั่วโมงทั้งปี {{ hours([0,subj.hours*60-totals[1]-totals[2]]|max) }} ชั่วโมง{% endif %}</p>{% endif %}
+{% endif %}
 {% if setup %}
 {% if subj.term not in [1,2] %}
 <details id="lessonTargets" class="card lesson-card" {% if entered.get('term1') is not none %}open{% endif %}>
@@ -165,9 +197,12 @@
 <div class="table-wrap" style="max-height:300px;overflow:auto"><table><thead><tr><th>วันที่</th><th>คาบ</th><th>นาที</th><th>การนำเข้า</th></tr></thead><tbody>{% for r in preview %}<tr><td>{{ format_date(r.date) }}</td><td>{{ r.slot }}</td><td>{{ r.minutes }}</td><td>{{ 'มีอยู่แล้ว ข้าม' if r.duplicate else 'เพิ่มใหม่' }}</td></tr>{% endfor %}</tbody></table></div>
 {% if preview %}<form method="post" action="/academic/lessons/import">{{ keys() }}<input type="hidden" name="token" value="{{ token }}"><button class="btn" style="margin-top:12px" type="submit">ยืนยันนำเข้าคาบตามตัวอย่าง</button></form>{% else %}<p>ไม่มีคาบตรงกับวันเปิดเรียนในช่วงที่เลือก</p>{% endif %}{% endif %}</details>
 {% include 'academic_lessons_setup.html' %}
-{% else %}
+{% elif tab == 'history' %}
 {% include 'academic_lessons_grid.html' %}
-<details class="card lesson-card" id="lessonSummary"><summary>สรุปและพิมพ์</summary>
+{% elif tab == 'check' %}
+{% include 'academic_lessons_check.html' %}
+{% else %}
+<details class="card lesson-card" id="lessonSummary" open><summary>สรุปและพิมพ์</summary>
 <p><a class="btn" href="/academic/lessons/report.docx?cid={{ c.id }}&sid={{ subj.id }}&term={{ term }}">พิมพ์เวลาเรียนรายคาบ (Word)</a></p>
 {% if lessons and students %}<div><h3>สรุปเวลาเรียนรายบุคคล ชั่วโมง</h3><div class="table-wrap"><table><thead><tr><th>ชื่อ–นามสกุล</th><th>มา</th><th>ป่วย</th><th>ลา</th><th>ขาด</th><th>ยังไม่เช็ค</th></tr></thead><tbody>{% for s in students %}<tr><td>{{ s.name }}</td>{% for key in ['/','ป','ล','ข',''] %}<td>{{ hours(summary[s.id][key]) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>{% endif %}
 {% if legacy %}<div><h3>ข้อมูลรายวันเดิม</h3><p>มีข้อมูลเช็คชื่อรายวันก่อนใช้รายคาบ เก็บไว้ดูย้อนหลังแยกกัน ไม่บวกรวมกับชั่วโมงรายคาบ</p><a class="btn soft" href="/academic/attendance?mode=subject&cid={{ c.id }}&sid={{ subj.id }}&year={{ c.year }}&legacy=1">ดูข้อมูลรายวันเดิม</a></div>{% endif %}

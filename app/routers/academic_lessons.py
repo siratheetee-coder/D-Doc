@@ -114,7 +114,41 @@ def page(request, db, c, subject, term, *, preview=None, token="", error="", ent
     for p in slot_choices:
         p["minutes"] = slot_minutes.pop(p["name"], p["minutes"])
     slot_choices += [dict(name=n, minutes=m) for n, m in slot_minutes.items()]
+    # ---- แท็บ "เช็กชื่อ" ทีละคาบ: คาบปัจจุบัน + คาบก่อน/ถัดไป ----
+    from datetime import datetime as _dt
+    from app.thai_utils import thai_today, thai_date
+    qp = request.query_params
+    # เปลี่ยนเดือนในตารางย้อนหลัง / บันทึกตาราง ส่ง month มาโดยไม่มี tab = อยู่แท็บตารางต่อ
+    tab = qp.get("tab") or ("history" if (qp.get("month") or (entered or {}).get("month")) and not qp.get("lesson") else "check")
+    if tab not in ("check", "history", "sum"):
+        tab = "check"
+    ordered = sorted(state["lessons"], key=slot_order)
+    times = {(p.name or f"คาบ {p.seq}"): (p.time_label or "") for p in periods}
+    cur = None
+    try:
+        lid = int(request.query_params.get("lesson") or 0)
+    except ValueError:
+        lid = 0
+    if lid:
+        cur = next((r for r in ordered if r.id == lid), None)
+    if cur is None and ordered:
+        rng = {k: _slot_minutes(v) for k, v in times.items() if _slot_minutes(v)}
+        today = thai_today()
+        now = _dt.combine(today, _dt.now().time())
+        past = [r for r in ordered if r.date <= today]
+        cur = pick_lesson(past, rng, now) if past else ordered[0]
+    idx = ordered.index(cur) if cur else -1
+    prev_l = ordered[idx - 1] if idx > 0 else None
+    next_l = ordered[idx + 1] if 0 <= idx < len(ordered) - 1 else None
+    prev_same = next((r for r in reversed(ordered[:idx]) if r.id != (cur.id if cur else 0)), None) if cur else None
+    day_lessons = [r for r in ordered if cur and r.date == cur.date]
+    n_st = len(state["students"])
+    full_n = sum(1 for r in ordered if n_st and state["checked_counts"].get(r.id) == n_st)
     return templates.TemplateResponse("academic_lessons.html", dict(
+        tab=tab, cur=cur, prev_l=prev_l, next_l=next_l, prev_same=prev_same, day_lessons=day_lessons,
+        slot_times=times, thai_date=thai_date, full_n=full_n,
+        cur_marks={s_.id: state["marks"].get((cur.id, s_.id), "") for s_ in state["students"]} if cur else {},
+        prev_marks={s_.id: state["marks"].get((prev_same.id, s_.id), "") for s_ in state["students"]} if prev_same else {},
         request=request, school=get_school(db), c=c, subj=subject, term=term,
         format_date=lambda value: be_date_input(parse_be_date(value)),
         class_label=_class_label, hours=svc.hours, states=svc.MARKS, legacy=legacy,
