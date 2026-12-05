@@ -103,18 +103,16 @@
 .at-row .nm{font-size:16px;color:#0f172a}
 .at-row.r-ป{background:#fffbeb}.at-row.r-ล{background:#f5f3ff}.at-row.r-ข{background:#fff1f2}
 .at-row .bt{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.at-row .bt button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:8px 6px;font:inherit;font-weight:700;cursor:pointer;background:#fff;transition:transform .08s}
+.at-row .bt button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:8px 6px;font:inherit;font-weight:600;cursor:pointer;transition:transform .08s}
 .at-row .bt button:active{transform:scale(.95)}
 .at-row .bt button:disabled{opacity:.45;cursor:not-allowed}
-.at-row .bt .icon{width:17px;height:17px}
-.bt button[data-v="/"]{color:#15803d;box-shadow:inset 0 0 0 1.5px #bbf7d0}
-.bt button[data-v="ป"]{color:#d97706;box-shadow:inset 0 0 0 1.5px #fde68a}
-.bt button[data-v="ล"]{color:#6d28d9;box-shadow:inset 0 0 0 1.5px #ddd6fe}
-.bt button[data-v="ข"]{color:#e11d48;box-shadow:inset 0 0 0 1.5px #fecdd3}
-.bt button.on[data-v="/"]{color:#fff;background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 2px 6px rgba(21,128,61,.3)}
-.bt button.on[data-v="ป"]{color:#fff;background:linear-gradient(135deg,#fbbf24,#f59e0b);box-shadow:0 2px 6px rgba(217,119,6,.3)}
-.bt button.on[data-v="ล"]{color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 2px 6px rgba(109,40,217,.3)}
-.bt button.on[data-v="ข"]{color:#fff;background:linear-gradient(135deg,#fb7185,#e11d48);box-shadow:0 2px 6px rgba(225,29,72,.3)}
+.at-row .bt .icon{width:16px;height:16px}
+.bt button[data-v="/"]{background:#ecfdf5;color:#15803d}.bt button[data-v="ป"]{background:#fffbeb;color:#b45309}
+.bt button[data-v="ล"]{background:#f5f3ff;color:#6d28d9}.bt button[data-v="ข"]{background:#fff1f2;color:#e11d48}
+.bt button.on[data-v="/"]{color:#fff;background:linear-gradient(135deg,#22c55e,#15803d)}
+.bt button.on[data-v="ป"]{color:#fff;background:linear-gradient(135deg,#fbbf24,#f59e0b)}
+.bt button.on[data-v="ล"]{color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+.bt button.on[data-v="ข"]{color:#fff;background:linear-gradient(135deg,#fb7185,#e11d48)}
 .at-foot{position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 6px 24px rgba(30,40,90,.14)}
 .at-foot > .icon{width:26px;height:26px;color:#8b5cf6;flex:none}
 .at-foot .msg{flex:1;min-width:160px;line-height:1.3}
