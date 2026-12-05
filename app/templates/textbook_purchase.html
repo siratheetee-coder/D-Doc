@@ -2,9 +2,6 @@
 {% block title %}จัดซื้อหนังสือเรียน{% endblock %}
 {% block content %}
 <style>
-.people-editor table { min-width: 740px; }
-.people-editor select { min-width: 170px; }
-.people-editor input { min-width: 140px; }
 #book-selection [hidden] { display: none !important; }
 #book-selection .btn { white-space: normal; }
 .purchase-invalid { outline:2px solid #dc2626 !important; background:#fff1f2 !important; }
@@ -12,197 +9,315 @@
 #purchase-errors { border:1px solid #fca5a5; background:#fff1f2; color:#991b1b; padding:14px; border-radius:12px; margin-bottom:14px; }
 #purchase-errors[hidden] { display:none !important; }
 #purchase-errors button { background:none;border:0;color:#991b1b;text-align:left;cursor:pointer;text-decoration:underline; }
-/* ขั้นตอน 5 ขั้น */
-.tb-steps{display:flex;gap:6px;margin:0 0 16px;padding:10px;border-radius:18px;overflow-x:auto;background:linear-gradient(135deg,#eff6ff,#eef2ff);box-shadow:0 4px 16px rgba(30,64,175,.10)}
-.tb-steps button{flex:1;min-width:max-content;display:flex;align-items:center;gap:10px;border:0;border-radius:14px;padding:10px 14px 10px 10px;background:#fff;color:#334155;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(15,23,42,.06);position:relative;transition:transform .12s,box-shadow .12s}
-.tb-steps button:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(29,78,216,.15)}
-.tb-steps button i{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#e2e8f0;color:#475569;font-style:normal;font-weight:800}
-.tb-steps button span{display:flex;flex-direction:column;line-height:1.25;text-align:left}
-.tb-steps button small{font-size:11px;font-weight:600;color:#94a3b8}
-.tb-steps button.done i{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff}
-.tb-steps button.on{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;box-shadow:0 6px 16px rgba(29,78,216,.35)}
-.tb-steps button.on i{background:#fff;color:#1d4ed8}
-.tb-steps button.on small{color:#dbeafe}
+/* สไตล์ตามแบบดีไซน์จัดซื้อหนังสือเรียน */
+.tbx{--b:#e3e8f0;--blue:#1d4ed8;--ink:#0f172a;--mut:#64748b;color:var(--ink)}
+.tbx .card{background:#fff!important;border:1px solid var(--b)!important;border-radius:14px!important;box-shadow:0 1px 3px rgba(15,23,42,.05)!important;padding:20px 22px!important;margin:0 0 16px!important}
+.tbx .card h2{display:flex;align-items:center;gap:10px;background:none!important;border:0!important;padding:0!important;margin:0 0 4px!important;font-size:20px!important;color:var(--ink)!important;box-shadow:none!important}
+.tbx .card h2::before,.tbx .card h2::after{display:none!important}
+.tbx .card h2 .icon{width:24px;height:24px;color:var(--blue);flex:0 0 auto}
+.tbx .card h3{display:flex;align-items:center;gap:8px;font-size:17px;margin:0 0 10px;color:var(--ink)}
+.tbx .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
+.tbx label{font-weight:600;color:#1e293b}
+.tbx .req::after{content:" *";color:#dc2626}
+.tbx .btn{border-radius:10px!important;font-weight:700}
+.tbx .btn-p{background:var(--blue)!important;color:#fff!important;border:1.5px solid var(--blue)!important;box-shadow:none!important}
+.tbx .btn-o{background:#fff!important;color:#1e293b!important;border:1.5px solid #94a3b8!important;box-shadow:none!important}
+.tbx .btn-ob{background:#fff!important;color:var(--blue)!important;border:1.5px solid var(--blue)!important;box-shadow:none!important}
+.ddraft-pill{display:none!important}
+/* หัวหน้า */
+.tbx-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:2px 0 16px}
+.tbx-back{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1.5px solid #94a3b8;border-radius:10px;background:#fff;color:#1e293b;text-decoration:none;font-weight:600}
+.tbx-back .icon{width:18px;height:18px}
+.tbx-logo{font-size:52px;line-height:1}
+.tbx-title{font-size:32px;font-weight:800;margin:0;padding:4px 0 4px 18px;border-left:2px solid #cbd5e1;color:var(--ink);line-height:1.2}
+.tbx-chips{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tbx-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;font-weight:700;font-size:15px;text-decoration:none}
+.tbx-chip .icon{width:18px;height:18px}
+.tbx-chip select{border:0!important;background:transparent!important;font:inherit;color:inherit;padding:0 18px 0 2px!important;width:auto!important;min-height:0!important;height:auto!important;box-shadow:none!important;font-weight:700}
+.c-blue{background:#dbeafe;color:#1e40af}.c-cyan{background:#cffafe;color:#0e7490}.c-gray{background:#f1f5f9;color:#475569}.c-green{background:#dcfce7;color:#15803d;border:1.5px solid #86efac}
+/* แถบขั้นตอน */
+.tb-steps{display:flex;align-items:center;margin:0 0 16px;padding:10px 14px;background:#fff;border:1px solid var(--b);border-radius:14px;overflow-x:auto}
+.tb-steps .ln{flex:1;min-width:18px;height:2px;background:#cbd5e1;margin:0 8px}
+.tb-steps .ln.done{background:#3b82f6}
+.tb-steps button{flex:0 0 auto;display:flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:6px 20px 6px 6px;background:transparent;color:#1e293b;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.tb-steps button i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:2px solid #64748b;color:#334155;font-style:normal;font-weight:700;background:#fff}
+.tb-steps button .ck{display:none;color:#3b82f6;font-weight:900}
+.tb-steps button.done i{border-color:#3b82f6;color:var(--blue);background:#eff6ff}
+.tb-steps button.done .ck{display:inline}
+.tb-steps button.on{background:var(--blue);color:#fff}
+.tb-steps button.on i{border-color:#fff;color:var(--blue);background:#fff}
 .tb-step[hidden]{display:none!important}
-.tb-ctabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
-.tb-ctabs button{border:0;border-radius:999px;padding:7px 14px;background:#fff;color:#334155;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.08)}
-.tb-ctabs button.on{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff}
-.tb-ctabs b{display:inline-block;min-width:22px;margin-left:6px;padding:0 6px;border-radius:999px;background:#e2e8f0;color:#334155;font-size:12px}
-.tb-ctabs b.miss{background:#fee2e2;color:#b91c1c}
-.tb-ready{background:linear-gradient(135deg,#f0f9ff,#eef2ff)}
-.tb-rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
-.tb-rc{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07);font:inherit;text-align:left;cursor:pointer;color:#0f172a}
-.tb-rc:hover{box-shadow:0 4px 14px rgba(29,78,216,.15)}
-.tb-rc .n{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font-weight:800;font-size:17px;color:#fff;background:linear-gradient(135deg,#22c55e,#15803d)}
-.tb-rc.no .n{background:linear-gradient(135deg,#f87171,#dc2626)}
-.tb-rc .t{flex:1;min-width:0;line-height:1.35}
-.tb-rc .t b{display:block}
-.tb-rc .t small{color:#15803d;font-size:13px}
-.tb-rc.no .t small{color:#b91c1c}
-.tb-rc.opt .n{background:linear-gradient(135deg,#cbd5e1,#94a3b8)}.tb-rc.opt .t small{color:#64748b}
-@media (max-width:760px){.tb-rgrid{grid-template-columns:1fr 1fr;gap:8px}.tb-rc{padding:10px;gap:8px}.tb-rc .n{width:34px;height:34px;font-size:15px}.tb-rc .t small{font-size:12px}}
-.tb-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
-.tb-doc{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
-.tb-doc:hover{box-shadow:0 4px 14px rgba(29,78,216,.15)}
-.tb-doc .n{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(135deg,#22c55e,#15803d)}
-.tb-doc.no .n{background:linear-gradient(135deg,#f87171,#dc2626)}
-.tb-doc .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;line-height:1.35}
-.tb-doc .t .btn{align-self:flex-start;margin-top:4px}
-.tb-badge{font-size:13px;color:#15803d}.tb-doc.no .tb-badge{color:#b91c1c}
-.tb-docs-wrap{background:linear-gradient(135deg,#f0f9ff,#eef2ff)}
-@media (max-width:760px){.tb-docs{grid-template-columns:1fr}}
-.tb-cc{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
-.tb-cc .n{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;font-weight:800;font-size:18px;color:#fff}
-.tb-cc .t{flex:1;min-width:0;line-height:1.4}.tb-cc .t b{display:block}.tb-cc small{font-size:13px;color:#475569}.tb-cc small b{display:inline;color:#0f172a}
-.tb-cc em{font-style:normal;font-weight:700;font-size:12px;border-radius:999px;padding:1px 8px;margin-right:4px}
-.tb-cc.add .n{background:linear-gradient(135deg,#22c55e,#15803d)}.tb-cc.add em{background:#dcfce7;color:#15803d}
-.tb-cc.del .n{background:linear-gradient(135deg,#f87171,#dc2626)}.tb-cc.del em{background:#fee2e2;color:#b91c1c}.tb-cc.del .t>b{text-decoration:line-through;color:#64748b}
-.tb-cc.chg .n{background:linear-gradient(135deg,#fbbf24,#d97706)}.tb-cc.chg em{background:#fef3c7;color:#b45309}
-.tb-cc .ar,.tb-cmp-sum .ar{color:#94a3b8;font-weight:700}
-.tb-cmp-sum{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07);margin-bottom:10px}
-.tb-cmp-sum small{display:block;font-size:12px;color:#64748b}.tb-cmp-sum b{font-size:17px}
-@media (max-width:760px){.tb-rgrid.tb-cgrid{grid-template-columns:1fr}}
-.tb-s2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tb-sub{padding:14px 16px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
-.tb-sub h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:16px}
-.tb-sub h3 i{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;font-style:normal;color:#fff;background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
-.tb-rate{padding:12px 14px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
-.tb-rate .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.tb-rate .hd .n{display:grid;place-items:center;min-width:44px;height:40px;padding:0 6px;border-radius:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
-.tb-rate .hd small{display:block;font-size:12px;color:#64748b}
-.tb-rate label{font-size:13px;color:#64748b}
-.tb-rate .am{margin-top:8px;font-size:13px;color:#475569}.tb-rate .am b{font-size:16px;color:#0f172a}
-@media (max-width:760px){.tb-s2{grid-template-columns:1fr}}
-.tb-dns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tb-dn{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
-.tb-dn .n{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
-.tb-dn .t{flex:1;min-width:0}.tb-dn .t>b{display:block;margin:6px 0 4px}
-@media (max-width:760px){.tb-dns{grid-template-columns:1fr}}
-.tb-warn{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#fef2f2,#fee2e2);color:#b91c1c;font-weight:700}
-.tb-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:14px}
+/* โครง 2 คอลัมน์ */
+.tbx-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.tbx-cols.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tbx-cols>aside{position:sticky;top:84px}
+/* ตาราง */
+.tbx table.tbx-t{width:100%;min-width:0;border-collapse:separate;border-spacing:0;border:1px solid var(--b);border-radius:12px;overflow:hidden;background:#fff}
+.tbx .tbx-t thead th{background:#eaf2ff!important;color:#1e293b!important;font-weight:700;font-size:14px;padding:12px 10px;border:0!important;text-align:left;white-space:nowrap}
+.tbx .tbx-t td{padding:9px 10px;border:0!important;border-top:1px solid #edf1f7!important;background:#fff;vertical-align:middle}
+.tbx .tbx-t tfoot th,.tbx .tbx-t tfoot td{background:#eaf2ff!important;font-weight:800;padding:12px 10px;border:0!important;border-top:1px solid var(--b)!important}
+.tbx .tbx-t .r{text-align:right}
+.tbx .tbx-t input,.tbx .tbx-t select{min-height:38px}
+.tbx-t .sum{text-align:right;font-weight:700;white-space:nowrap}
+.tbx-t .trash{border:0;background:none;color:#dc2626;cursor:pointer;padding:6px;border-radius:8px}
+.tbx-t .trash:hover{background:#fef2f2}
+.tbx-t .trash .icon{width:20px;height:20px}
+.tbx-t .lv{display:inline-block;padding:4px 10px;border-radius:8px;background:#e0ecff;color:#1e40af;font-weight:700}
+/* ป้าย */
+.tbx-b{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.tbx-b.ok{background:#dcfce7;color:#15803d}
+.tbx-b.no{background:#fef3c7;color:#b45309}
+.tbx-b.opt{background:#f1f5f9;color:#64748b}
+.tbx-b.blue{background:#dbeafe;color:#1d4ed8}
+.tbx-b.plus{background:#dcfce7;color:#15803d;font-size:12px}
+.tbx-b.minus{background:#fee2e2;color:#b91c1c;font-size:12px}
+/* สรุปด้านขวา */
+.tbx-kv{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #edf1f7;font-size:15px}
+.tbx-kv:last-child{border-bottom:0}
+.tbx-kv .icon{width:20px;height:20px;color:#475569;flex:0 0 auto}
+.tbx-kv span{flex:1;color:#334155}
+.tbx-kv b{font-weight:700;text-align:right}
+.tbx-kv.good{background:#f0fdf4;margin:0 -12px;padding:12px;border-radius:10px;border:0}
+.tbx-kv.good b{color:#15803d;font-size:20px}
+.tbx-kv.bad b{color:#b91c1c}
+.tbx-big{margin-top:10px;padding:14px;border-radius:12px;background:#e0f2fe;color:var(--blue);font-size:30px;font-weight:800;text-align:center}
+.tbx-info{display:flex;gap:10px;padding:14px 16px;border-radius:12px;background:#eff8ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:14px;line-height:1.6}
+.tbx-info .icon{width:20px;height:20px;flex:0 0 auto;margin-top:2px}
+.tbx-warn{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;background:#fff7e6;border:1px solid #fcd34d;color:#b45309;font-weight:700;margin:0 0 14px}
+.tbx-warn .icon{width:22px;height:22px}
+/* รวมทั้งสิ้น */
+.tb-total{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:14px;padding:12px 18px;border-radius:12px;background:#f5f8fd;border:1px solid var(--b)}
+.tb-total>b{font-size:20px}
+.tb-total .sep{width:1px;height:28px;background:#cbd5e1}
+.tb-total .icon{width:20px;height:20px;color:#334155;vertical-align:-4px}
+.tb-total .money{margin-left:auto;display:flex;align-items:center;gap:12px;font-weight:700}
+.tb-total strong{padding:8px 16px;border-radius:10px;background:#dbeafe;color:var(--blue);font-size:24px}
+/* ค้นหา/กรองในรายการ */
+.tbx-filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.tbx-filter .q{flex:1;min-width:220px;position:relative}
+.tbx-filter .q .icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:#64748b}
+.tbx-filter .q input{padding-left:38px}
+.tbx-fchips{display:flex;gap:8px;flex-wrap:wrap}
+.tbx-fchips button{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer;color:#334155}
+.tbx-fchips button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.tb-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:16px}
 .tb-head-btn{display:flex;gap:8px;flex-wrap:wrap}
-.tb-sel input,.tb-sel select{width:100%}
-.tb-sel td[data-label="ชื่อหนังสือ"] input{min-width:200px}
-.tb-sel td[data-label="ราคา/เล่ม"] input,.tb-sel td[data-label="จำนวน"] input{width:95px}
-.tb-sel{border-collapse:separate;border-spacing:0 8px}
-.tb-sel thead th{background:none;border:0;color:#64748b;font-size:13px}
-.tb-sel tbody td{background:#fff;border:0}
-.tb-sel tbody td:first-child{border-radius:12px 0 0 12px;box-shadow:inset 4px 0 0 #cbd5e1}
-.tb-sel tbody td:last-child{border-radius:0 12px 12px 0}
-.tb-sel tbody tr.on td{background:#f0fdf4}
-.tb-sel tbody tr.on td:first-child{box-shadow:inset 4px 0 0 #22c55e}
-.tb-empty{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:28px 16px;border-radius:14px;background:#fff;color:#475569;box-shadow:0 1px 4px rgba(15,23,42,.07)}
-.tb-empty b{font-size:16px;color:#0f172a}
+.tb-empty{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:30px 16px;border:1px dashed #cbd5e1;border-radius:12px;color:#475569}
+.tb-empty b{font-size:16px;color:var(--ink)}
 .tb-empty[hidden]{display:none}
-.people-editor table{border-collapse:separate;border-spacing:0 8px}
-.people-editor thead th{background:none;border:0;color:#64748b;font-size:13px}
-.people-editor tbody td{background:#fff;border:0}
-.people-editor tbody td:first-child{border-radius:12px 0 0 12px;box-shadow:inset 4px 0 0 #3b82f6}
-.people-editor tbody td:last-child{border-radius:0 12px 12px 0}
-.people-editor tbody tr.chair td:first-child{box-shadow:inset 4px 0 0 #f59e0b}
-.people-editor tbody tr.chair td{background:#fffbeb}
-.tb-ctabs{padding:8px;border-radius:16px;background:linear-gradient(135deg,#eff6ff,#eef2ff);box-shadow:0 4px 16px rgba(30,64,175,.08)}
-.tb-total{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;padding:14px 18px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.07)}
-.tb-total strong{color:#1d4ed8;font-size:18px}
+/* แท็บกรรมการ */
+.tb-ctabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.tb-ctabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid var(--b);border-radius:12px;padding:12px 6px;background:#fff;color:#1e293b;font:inherit;font-weight:700;cursor:pointer}
+.tb-ctabs button .nm{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tb-ctabs button .icon{width:20px;height:20px}
+.tb-ctabs button b{padding:1px 12px;border-radius:999px;background:#e0ecff;color:#1e40af;font-size:13px}
+.tb-ctabs button b.miss{background:#fef3c7;color:#b45309}
+.tb-ctabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.tb-ctabs button.on b{background:rgba(255,255,255,.25);color:#fff}
+.tb-ctabs button.on::after{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:var(--blue)}
+.people-editor .pe-btns{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.people-editor .pe-btns select{width:auto}
+.people-editor input.tbx-empty{background:#fffbeb!important;border-color:#fcd34d!important}
+.people-editor .trash{border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer;padding:6px 8px;border-radius:8px}
+.people-editor .trash .icon{width:18px;height:18px}
+/* ความพร้อม */
+.tbx-rlist .rw{display:grid;grid-template-columns:26px 1fr auto auto;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid #edf1f7;cursor:pointer;font-weight:600}
+.tbx-rlist .rw:last-child{border-bottom:0}
+.tbx-rlist .rw:hover{background:#f8fafc}
+.tbx-rlist .rw .icon{width:20px;height:20px;color:#475569}
+.tbx-rlist .rw .ct{color:#334155;font-weight:500;white-space:nowrap}
+/* เอกสาร */
+.tbx-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.tbx-pair>div{min-width:0}
+.tbx-sep{height:1px;background:#e5e9f0;margin:16px 0}
+.tb-doc{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid #edf1f7}
+.tb-doc>.icon{width:22px;height:22px;color:var(--blue)}
+.tb-doc .nm b{display:block;font-weight:600}
+.tb-doc .nm small{display:block;color:#b45309;font-size:12px}
+.tb-doc .btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:6px 12px!important;font-size:14px}
+.tbx-w{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;background:#2b579a;color:#fff;font-size:12px;font-weight:800;font-style:normal}
+.tbx-dlbtns{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin:16px 0 12px}
+.tbx-dlbtns .btn{justify-content:center;display:flex;align-items:center;gap:8px;padding:12px!important;font-size:16px}
+/* ตรวจก่อนส่ง */
+.tbx-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:16px 8px;border:1px solid var(--b);border-radius:12px;margin:0 0 16px;background:#fff}
+.tbx-stats>div{display:flex;align-items:center;gap:14px;padding:0 18px;border-left:1px solid #e5e9f0}
+.tbx-stats>div:first-child{border-left:0}
+.tbx-stats .icon{width:34px;height:34px;color:var(--blue)}
+.tbx-stats small{display:block;color:#475569;font-size:14px}
+.tbx-stats b{font-size:26px;color:#1e3a8a}
+.tbx-check{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;background:#f0fdf4;margin:0 0 8px;font-weight:600}
+.tbx-check i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#16a34a;color:#fff;font-style:normal;font-size:14px}
+.tbx-check.no{background:#fffbeb}.tbx-check.no i{background:#f59e0b}
+.tbx-actions{display:grid;grid-template-columns:1fr 1.6fr;gap:14px;margin:16px 0}
+.tbx-actions .btn{display:flex;justify-content:center;align-items:center;gap:8px;padding:13px!important;font-size:17px}
+.tbx-tools{border:1px solid var(--b);border-radius:12px;background:#fff;padding:0 16px}
+.tbx-tools summary{cursor:pointer;padding:14px 0;font-weight:700;display:flex;align-items:center;gap:10px}
+.tbx-tools[open]{padding-bottom:14px}
+.tbx-new{padding:14px 16px;border-radius:12px;background:#ecfeff;border:1px solid #bae6fd;margin-top:14px}
+.tbx-new h3{font-size:16px;margin:0 0 6px}
+.tbx-new li{margin:4px 0}
+.tbx-new li.del{color:#b91c1c}
+/* แถบล่าง */
+.tb-nav{position:sticky;bottom:0;z-index:40;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 0;padding:14px 18px;background:#fff;border:1px solid var(--b);border-bottom:0;border-radius:14px 14px 0 0;box-shadow:0 -4px 14px rgba(15,23,42,.06)}
+.tb-nav.dirty{background:#fffaeb;border-color:#fde68a}
+.tb-nav .lb{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0}
+.tb-nav .lb .warn{display:none;align-items:center;gap:8px;color:#92400e;font-weight:800}
+.tb-nav .lb .warn .icon{width:24px;height:24px;color:#d97706}
+.tb-nav .lb .warn small{font-weight:500;color:#78716c;padding-left:12px;border-left:1px solid #d6d3d1}
+.tb-nav.dirty .lb .warn{display:flex}
+.tb-nav.dirty .lb .stp{display:none}
+.tb-nav .lb .stp{color:#475569;font-weight:600}
+.tb-nav .bt{display:flex;gap:10px}
+.tb-nav [hidden]{display:none!important}
+.tbx .tbx-title{background:none!important;box-shadow:none!important;border-radius:0!important;-webkit-text-fill-color:currentColor}
+.tbx-stats b{font-size:22px!important;white-space:nowrap}
+.tb-sel td{white-space:nowrap}
+.tb-sel [data-field=title]{min-width:180px}
+.tb-sel [data-field=subject],.tb-sel [data-field=publisher]{width:110px!important}
+.tb-sel [data-field=price],.tb-sel [data-field=qty]{width:86px!important;text-align:right}
+.tb-sel [data-field=level]{width:84px!important}
+.tb-sel [data-field=selected]{width:20px!important;height:20px;min-height:0!important;accent-color:#1d4ed8}
+.people-editor .tbx-t input,.people-editor .tbx-t select{width:100%}
+#purchase-status:empty{display:none}
+.tbx-cols.s1{grid-template-columns:minmax(0,1fr) 300px}
+.tb-sel td,.tb-sel th{padding-left:6px!important;padding-right:6px!important}
+.tb-sel [data-field=title]{min-width:150px!important}
+.tb-sel [data-field=subject],.tb-sel [data-field=publisher]{width:96px!important}
+.tb-sel [data-field=price],.tb-sel [data-field=qty]{width:78px!important}
+.tb-sel [data-field=level]{width:78px!important}
+@media (max-width:760px){.tbx-cols.s1{grid-template-columns:1fr}.tbx-cols.s1>aside{position:static}}
+.tb-drawer h2{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+.tb-drawer h2::before{display:none!important}
+.tb-drawer .btn-ob{background:#fff!important;color:#1d4ed8!important;border:1.5px solid #1d4ed8!important;box-shadow:none!important;border-radius:10px!important;white-space:nowrap}
+.tb-drawer .btn{border-radius:10px!important}
+.tb-drawer .tbx-b.ok{background:#dcfce7;color:#15803d;border:0;padding:6px 12px;border-radius:999px;font-weight:700}
+@media (min-width:761px){.tb-nav{padding-right:96px}}
+@media (max-width:1500px) and (min-width:761px){.tbx-cols.s1{grid-template-columns:1fr}.tbx-cols.s1>aside{position:static;display:grid;grid-template-columns:1fr 1fr;gap:16px}.tbx-cols.s1>aside .card{margin:0!important}}
+.tb-nav .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px!important;font-size:16px}
+/* แผงค้นหาหนังสือ */
 .tb-drawer-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:90}
-.tb-drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:#fff;z-index:91;overflow:auto;padding:20px 22px 0;box-shadow:-10px 0 30px rgba(15,23,42,.2);display:flex;flex-direction:column}
+.tb-drawer{position:fixed;top:0;right:0;bottom:0;width:min(720px,100%);background:#fff;z-index:91;overflow:auto;padding:22px 24px 0;box-shadow:-10px 0 30px rgba(15,23,42,.2);display:flex;flex-direction:column}
 .tb-drawer[hidden],.tb-drawer-bg[hidden]{display:none}
-.tb-drawer-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:12px}
+.tb-drawer-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:14px}
+.tb-drawer-top h2{font-size:24px!important}
 .tb-drawer .row>div{min-width:150px}
 .tb-drawer #catalog-results{flex:1}
-.tb-drawer-foot{position:sticky;bottom:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0 16px;margin-top:auto;box-shadow:0 -1px 0 #e2e8f0}
-.tb-nav{position:sticky;bottom:12px;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 12px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(238,242,255,.97));box-shadow:0 10px 30px rgba(30,64,175,.18);backdrop-filter:blur(6px)}
-.tb-nav .lb{display:flex;align-items:center;gap:10px;min-width:0}
-.tb-nav .lb i{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;font-style:normal;font-weight:800;color:#fff;background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
-.tb-nav .lb small{display:block;font-size:12px;font-weight:600;color:#64748b}
-.tb-nav .lb .bar{display:block;width:120px;height:5px;margin-top:4px;border-radius:9px;background:#e2e8f0;overflow:hidden}
-.tb-nav .lb .bar em{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#3b82f6,#7c3aed)}
-.tb-nav{flex-direction:row-reverse}
-.tb-nav>span{font-weight:700;margin-right:auto}
-.ddraft-pill{bottom:104px!important}
-.tb-nav div{display:flex;gap:8px;flex-wrap:wrap}
+.tb-drawer-foot{position:sticky;bottom:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0 16px;margin-top:auto;box-shadow:0 -1px 0 #e2e8f0}
+.tb-drawer-foot span{font-size:18px;font-weight:800}
+.tbx-hit{display:grid;grid-template-columns:92px minmax(0,1fr) 150px;gap:16px;align-items:center;padding:12px;border:1px solid var(--b);border-radius:12px;margin:0 0 10px}
+.tbx-hit .cv{width:92px;height:110px;border-radius:8px;overflow:hidden;background:#f8fafc;border:1px solid #e2e8f0;display:grid;place-items:center;color:#64748b;font-size:12px;text-align:center}
+.tbx-hit .cv img{width:100%;height:100%;object-fit:contain}
+.tbx-hit strong{font-size:17px}
+.tbx-hit .meta{margin:6px 0 0;color:#475569;font-size:14px;line-height:1.7}
+.tbx-hit .pr{display:flex;flex-direction:column;align-items:center;gap:8px;padding-left:14px;border-left:1px solid #e5e9f0}
+.tbx-hit .pr small{color:#475569}
+.tbx-hit .pr b{font-size:22px;color:#1e3a8a}
+.tbx-hit .pr .btn{width:100%;justify-content:center;display:flex;align-items:center;gap:4px}
+@media (max-width:1100px){
+  .tbx-cols,.tbx-cols.even{grid-template-columns:1fr}
+  .tbx-cols>aside{position:static}
+  .tb-ctabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 @media (max-width:760px){
-  .tb-steps button{padding:7px 12px 7px 7px;font-size:14px}
-  .tb-steps button span{display:none}
-  .tb-steps button.on span{display:flex}
-  .tb-steps button small{display:none}
-  .tb-steps{padding:8px;gap:5px}
-  .tb-sel{min-width:0!important}
-  .tb-sel thead{display:none}
+  .tbx .card{padding:16px!important}
+  .tbx-logo{font-size:38px}
+  .tbx-title{font-size:22px;padding-left:12px}
+  .tbx-head{gap:10px}
+  .tbx-back{padding:6px 10px}
+  .tbx-chip{font-size:13px;padding:6px 10px}
+  .tb-steps{padding:10px 6px;align-items:flex-start}
+  .tb-steps .ln{margin:17px 2px 0;min-width:8px}
+  .tb-steps button{flex-direction:column;gap:4px;padding:0;font-size:11px;font-weight:600;background:transparent!important;color:#475569!important;max-width:64px;text-align:center;line-height:1.3}
+  .tb-steps button.on{color:var(--blue)!important;font-weight:800}
+  .tb-steps button.on i{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .tb-steps button .ck{display:none!important}
+  .tbx-pair{grid-template-columns:1fr}
+  .tb-ctabs{display:flex;overflow-x:auto;padding-bottom:10px}
+  .tb-ctabs button{flex:0 0 auto;padding:10px 12px}
+  .tbx-stats{grid-template-columns:1fr;gap:10px}
+  .tbx-stats>div{border-left:0;padding:0 8px}
+  .tbx-actions,.tbx-dlbtns{grid-template-columns:1fr}
+  .tb-doc{grid-template-columns:22px minmax(0,1fr) auto}
+  .tb-doc .tbx-b{grid-column:2;justify-self:start}
+  .tb-doc .btn{grid-column:3;grid-row:1/3}
+  .tbx-hit{grid-template-columns:70px minmax(0,1fr)}
+  .tbx-hit .cv{width:70px;height:90px}
+  .tbx-hit .pr{grid-column:1/-1;flex-direction:row;border-left:0;padding:0;justify-content:space-between}
+  .tbx-hit .pr .btn{width:auto}
+  .tb-total{gap:10px}
+  .tb-total .money{margin-left:0;width:100%;justify-content:space-between}
+  /* การ์ดรายการหนังสือ */
+  .tb-sel thead,.tb-sel tfoot{display:none}
   .tb-sel,.tb-sel tbody,.tb-sel tr,.tb-sel td{display:block;width:100%}
-  .tb-sel tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:12px;margin-bottom:10px;border-radius:14px;background:#fff;box-shadow:inset 4px 0 0 #cbd5e1,0 1px 4px rgba(15,23,42,.07);position:relative}
-  .tb-sel tr.on{background:#f0fdf4;box-shadow:inset 4px 0 0 #22c55e,0 1px 4px rgba(15,23,42,.07)}
-  .tb-sel tbody td,.tb-sel tbody tr.on td{background:none!important;box-shadow:none!important}
-  .tb-rgrid{grid-template-columns:1fr 1fr}
-  .tb-sel td{padding:0!important;border:0!important}
+  .tbx table.tb-sel{border:0;overflow:visible;background:none}
+  .tb-sel tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px;padding:14px;margin-bottom:12px;border:1px solid var(--b);border-radius:14px;background:#fff}
+  .tbx .tb-sel td{padding:0!important;border:0!important;background:none}
   .tb-sel td::before{content:attr(data-label);display:block;font-size:12px;color:#64748b;margin-bottom:2px}
-  .tb-sel td[data-label="ชื่อหนังสือ"]{grid-column:1/-1}
-  .tb-sel td[data-label="ชื่อหนังสือ"] input,.tb-sel td[data-label="ราคา/เล่ม"] input,.tb-sel td[data-label="จำนวน"] input{min-width:0;width:100%}
-  .tb-sel td[data-label="คัดเลือก"]{display:flex!important;align-items:center;gap:10px;align-self:end;height:44px;padding:0 14px!important;border-radius:12px;background:#f1f5f9!important;cursor:pointer}
-  .tb-sel td[data-label="คัดเลือก"]::before{order:2;margin:0;font-size:15px;font-weight:700;color:#475569}
-  .tb-sel td[data-label="คัดเลือก"] input{width:22px!important;height:22px;margin:0;accent-color:#16a34a;flex:0 0 auto}
-  .tb-sel tr.on td[data-label="คัดเลือก"]{background:linear-gradient(135deg,#dcfce7,#bbf7d0)!important}
-  .tb-sel tr.on td[data-label="คัดเลือก"]::before{color:#15803d}
-  .tb-sel td.tb-del{grid-column:1/-1;text-align:right}
-  .people-editor table{min-width:0!important}
+  .tb-sel td[data-label="ชื่อหนังสือ"]{grid-column:1/-1;order:-1}
+  .tb-sel td[data-label="กลุ่มสาระ"],.tb-sel td[data-label="สำนักพิมพ์"]{grid-column:span 1}
+  .tb-sel td input,.tb-sel td select{min-width:0!important;width:100%!important}
+  .tb-sel td.sum{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:6px 10px!important;border-radius:10px;background:#eff6ff;color:var(--blue);font-size:18px}
+  .tb-sel td[data-label="คัดเลือก"]{display:flex!important;align-items:center;gap:8px;grid-column:1/3;order:-2}
+  .tb-sel td[data-label="คัดเลือก"]::before{order:2;margin:0;font-size:15px;font-weight:700;color:#334155}
+  .tb-sel td[data-label="คัดเลือก"] input{width:22px!important;height:22px;margin:0;accent-color:var(--blue)}
+  .tb-sel td.tb-del{order:-2;text-align:right}
+  .tb-sel td.tb-del::before{display:none}
+  /* การ์ดรายชื่อกรรมการ */
   .people-editor thead{display:none}
   .people-editor table,.people-editor tbody,.people-editor tr,.people-editor td{display:block;width:100%}
-  .people-editor tr{padding:12px;margin-bottom:10px;border-radius:14px;background:#fff;box-shadow:inset 4px 0 0 #3b82f6,0 1px 4px rgba(15,23,42,.07)}
-  .people-editor tr.chair{background:#fffbeb;box-shadow:inset 4px 0 0 #f59e0b,0 1px 4px rgba(15,23,42,.07)}
-  .people-editor tbody td,.people-editor tbody tr.chair td{background:none!important;box-shadow:none!important}
-  .people-editor td{padding:3px 0!important;border:0!important}
+  .tbx .people-editor table.tbx-t{border:0;overflow:visible;background:none}
+  .people-editor tr{padding:12px;margin-bottom:10px;border:1px solid var(--b);border-radius:12px;background:#fff}
+  .tbx .people-editor td{padding:3px 0!important;border:0!important}
   .people-editor td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:#64748b}
   .people-editor select,.people-editor input{min-width:0!important;width:100%!important}
   .people-editor td:last-child{text-align:right}
-  .tb-nav{padding:8px 10px;margin:10px 0 8px;bottom:8px;padding-right:76px}
-  .tb-nav>span{display:none}
-  .tb-nav{flex-direction:row}
-  .tb-nav div{flex-wrap:nowrap;width:100%}
-  .tb-nav .btn{flex:1;justify-content:center;padding:9px 8px}
+  .tb-nav{padding:10px 70px 10px 10px;gap:8px;margin:12px -6px 0}
+  .tb-nav .lb{display:none}
+  .tb-nav.dirty .lb{display:flex;width:100%}
+  .tb-nav.dirty .lb .warn small{display:none}
+  .tb-nav .bt{width:100%}
+  .tb-nav .btn{flex:1;justify-content:center;padding:10px 8px!important;font-size:15px}
   #tb-prev span{display:none}
   #tb-prev{flex:0 0 auto}
 }
 </style>
-<div class="hero" style="background:linear-gradient(135deg,#0ea5e9,#2563eb); color:#fff;">
-  <div>
-    <div class="hero-sub" style="color:#e0f2fe;">งานพัสดุ</div>
-    <span class="hero-title">จัดซื้อหนังสือเรียน</span>
-    <div class="hero-meta" style="color:#e0f2fe;">ปีการศึกษา {{ year }} หนังสือ {{ n_items }} รายการ รวม {{ "{:,.2f}".format(total) }} บาท</div>
+<div class="tbx">
+<div class="tbx-head">
+  <a class="tbx-back" href="/textbooks?year={{ year }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับ</a>
+  <span class="tbx-logo" aria-hidden="true">📚</span>
+  <h1 class="tbx-title">จัดซื้อหนังสือเรียน</h1>
+  <div class="tbx-chips">
+    <form method="get" action="/textbooks/purchase" class="tbx-chip c-blue" style="margin:0"><svg class="icon"><use href="#ic-calendar"/></svg>
+      <label for="tbx-year" style="font-weight:700;color:inherit">ปีการศึกษา</label>
+      <select id="tbx-year" name="year" onchange="this.form.submit()">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==year }}>{{ y }}</option>{% endfor %}</select></form>
+    <span class="tbx-chip c-cyan"><svg class="icon"><use href="#ic-coins"/></svg> ปีงบประมาณ {{ tp.fiscal_year or year }}</span>
+    {% if old_proc %}
+    <a class="tbx-chip {{ 'c-gray' if old_proc.status == 'ร่าง' else 'c-green' }}" href="/procurement/{{ tp.procurement_id }}"><svg class="icon"><use href="#ic-file"/></svg> สถานะ: {{ 'ส่งจัดซื้อแล้ว (ร่าง)' if old_proc.status == 'ร่าง' else old_proc.status }}</a>
+    {% else %}
+    <span class="tbx-chip c-gray"><svg class="icon"><use href="#ic-file"/></svg> สถานะ: ร่าง</span>
+    {% endif %}
   </div>
 </div>
 {% if saved %}<div class="alert">✔ บันทึกแล้ว</div>{% endif %}
 
-<div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <form method="get" action="/textbooks/purchase" style="margin:0;">
-      <label>ปีการศึกษา</label>
-      <select name="year" onchange="this.form.submit()" style="width:auto;">
-        {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==year }}>{{ y }}</option>{% endfor %}
-      </select>
-    </form>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <a class="btn sm gray" href="/textbooks?year={{ year }}"><svg class="icon"><use href="#ic-book"/></svg> ทะเบียนหนังสือ</a>
-    </div>
-  </div>
-  {% if not selection %}
-  <div class="alert warn" style="margin:10px 0 0;"><svg class="icon"><use href="#ic-alert"/></svg>
-    เริ่มจากเพิ่มรายการคัดเลือกหนังสือด้านล่าง แล้วติ๊กรายการที่จะจัดซื้อ</div>
-  {% endif %}
-</div>
-
 {% set ROLE_CHOICES = ['ประธานกรรมการ', 'กรรมการ', 'กรรมการและเลขานุการ'] %}
 {% macro people(prefix, rows, n, title, hint, with_level=False, with_party=False, free_role=False) %}
-<div class="card people-editor tb-ready" data-prefix="{{ prefix }}">
-  <h2>{{ title }} <span class="muted" style="font-size:14px;">{{ hint }}</span></h2>
-  <div class="table-wrap"><table>
-    <thead><tr>{% if with_party %}<th>ฝ่าย</th>{% endif %}{% if with_level %}<th style="width:90px;">ชั้น</th>{% endif %}<th style="width:40%;">ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>บทบาท</th><th></th></tr></thead>
+<div class="card people-editor" data-prefix="{{ prefix }}">
+  <h2><svg class="icon"><use href="#ic-users"/></svg>{{ title }}</h2>
+  <p class="sub">{{ hint or 'กรอกรายชื่อตามคำสั่งแต่งตั้ง' }}</p>
+  <div class="pe-btns">
+    <button type="button" class="btn btn-p" data-add-person><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มรายชื่อ</button>
+    <select data-copy-from aria-label="คัดลอกรายชื่อจากชุดอื่น" class="btn-ob" style="border-radius:10px;padding:8px 12px;font-weight:700"><option value="">คัดลอกจากชุดอื่น</option></select>
+  </div>
+  <div class="table-wrap"><table class="tbx-t">
+    <thead><tr>{% if with_party %}<th>ฝ่าย</th>{% endif %}{% if with_level %}<th style="width:100px;">ระดับชั้น</th>{% endif %}<th style="width:36%;">ชื่อ - สกุล</th><th>ตำแหน่ง</th><th>บทบาท</th><th style="width:60px">จัดการ</th></tr></thead>
     <tbody>
       {% for i in range(1, ([rows|length, 1]|max)+1) %}
       {% set m = rows[i-1] if rows|length >= i else {} %}
       <tr>
         {% if with_party %}<td data-label="ฝ่าย"><select name="{{ prefix }}{{ i }}_kind" aria-label="ฝ่ายของผู้แทน">{% for key, label in party_labels.items() %}<option value="{{ key }}" {{ 'selected' if m.kind == key }}>{{ label }}</option>{% endfor %}</select></td>{% endif %}
-        {% if with_level %}<td data-label="ชั้น"><input name="{{ prefix }}{{ i }}_level" value="{{ m.level or '' }}" placeholder="ป.1" style="width:80px;"></td>{% endif %}
-        <td data-label="ชื่อ-นามสกุล"><input name="{{ prefix }}{{ i }}_name" list="persons" autocomplete="off" value="{{ m.name or '' }}"></td>
+        {% if with_level %}<td data-label="ระดับชั้น"><input name="{{ prefix }}{{ i }}_level" value="{{ m.level or '' }}" placeholder="ป.1" style="width:84px;"></td>{% endif %}
+        <td data-label="ชื่อ - สกุล"><input name="{{ prefix }}{{ i }}_name" list="persons" autocomplete="off" value="{{ m.name or '' }}" placeholder="กรุณาเลือกชื่อครู"></td>
         <td data-label="ตำแหน่ง"><input name="{{ prefix }}{{ i }}_pos" list="positions" value="{{ m.position or '' }}"></td>
         {% set role_now = m.role or ('ประธานกรรมการ' if i == 1 else 'กรรมการ') %}
         <td data-label="บทบาท">{% if free_role %}<input name="{{ prefix }}{{ i }}_role" value="{{ role_now }}">
@@ -210,12 +325,11 @@
             {% for opt in ROLE_CHOICES %}<option value="{{ opt }}" {{ 'selected' if role_now == opt }}>{{ opt }}</option>{% endfor %}
             {% if role_now not in ROLE_CHOICES %}<option value="{{ role_now }}" selected>{{ role_now }}</option>{% endif %}
           </select>{% endif %}</td>
-        <td><button type="button" class="btn sm gray" data-remove-person aria-label="ลบรายชื่อ">ลบ</button></td>
+        <td><button type="button" class="trash" data-remove-person aria-label="ลบรายชื่อ"><svg class="icon"><use href="#ic-trash"/></svg></button></td>
       </tr>
       {% endfor %}
     </tbody>
   </table></div>
-  <button type="button" class="btn sm" data-add-person style="margin-top:12px;display:inline-flex;align-items:center;gap:4px"><svg class="icon" style="width:20px;height:20px;stroke-width:2.6"><use href="#ic-plus"/></svg> เพิ่มรายชื่อ</button>
 </div>
 {% endmacro %}
 
@@ -223,7 +337,8 @@
 <p id="purchase-status" role="status" aria-live="polite" style="margin:0 0 8px"></p>
 <nav class="tb-steps" aria-label="ขั้นตอนจัดซื้อหนังสือเรียน">
   {% for n, lb in [(1,'รายการหนังสือ'),(2,'งบและประมาณการ'),(3,'กรรมการและภาคี'),(4,'เอกสาร'),(5,'ส่งจัดซื้อ')] %}
-  <button type="button" data-go="{{ n }}"><i>{{ n }}</i><span><small>ขั้นที่ {{ n }}</small>{{ lb }}</span></button>
+  {% if n > 1 %}<span class="ln" data-ln="{{ n }}"></span>{% endif %}
+  <button type="button" data-go="{{ n }}"><i>{{ n }}</i><span>{{ lb }}</span><span class="ck">✓</span></button>
   {% endfor %}
 </nav>
 
@@ -231,64 +346,86 @@
   <button type="submit" style="display:none" aria-hidden="true" tabindex="-1">บันทึกข้อมูล</button>
   <input type="hidden" name="year" value="{{ year }}">
   <section class="tb-step" data-step="1">
-  {% include "textbook_selection_editor.html" %}
+  <div class="tbx-cols s1">
+    <div>{% include "textbook_selection_editor.html" %}</div>
+    <aside>
+      <div class="card">
+        <h2>สรุปรายการจัดซื้อ</h2>
+        <div class="tbx-kv"><svg class="icon"><use href="#ic-book"/></svg><span>จำนวนรายการ</span><b id="s1-n">0 รายการ</b></div>
+        <div class="tbx-kv"><svg class="icon"><use href="#ic-check"/></svg><span>คัดเลือกแล้ว</span><b id="s1-on">0 รายการ</b></div>
+        <div class="tbx-kv"><svg class="icon"><use href="#ic-layers"/></svg><span>จำนวนรวม</span><b id="s1-qty">0 เล่ม</b></div>
+        <div class="tbx-kv" style="margin-top:6px"><svg class="icon"><use href="#ic-coins"/></svg><span><b>วงเงินรวม</b></span></div>
+        <div class="tbx-big" id="s1-amt">0.00 บาท</div>
+      </div>
+      <div class="card" style="background:#f3fbff!important;border-color:#bae6fd!important">
+        <h3><svg class="icon" style="width:20px;height:20px;color:#0284c7"><use href="#ic-info"/></svg> คำแนะนำในการเลือกจำนวน</h3>
+        <p style="margin:0 0 12px;color:#334155">จำนวนนี้เป็นแผนซื้อ ยังไม่ใช่รับเข้าจริง ติ๊ก "คัดเลือก" เฉพาะรายการที่จะจัดซื้อ ส่วนแบบสำรวจแสดงทุกรายการ</p>
+        <a href="/textbooks?year={{ year }}" style="font-weight:700"><svg class="icon" style="width:18px;height:18px;vertical-align:-3px"><use href="#ic-book"/></svg> เปิดบัญชีหนังสือเรียน</a>
+      </div>
+    </aside>
+  </div>
   </section>
 
   <section class="tb-step" data-step="2" hidden>
-  <div class="card tb-ready">
-    <h2>ข้อมูลการจัดซื้อ <span class="muted" style="font-size:14px;">(ใช้ใน TOR)</span></h2>
-    <div class="tb-s2">
-      <div class="tb-sub"><h3><i>฿</i>งบประมาณ</h3>
-        <div class="row">
-          <div><label>ปีงบประมาณ (พ.ศ.)</label><input name="fiscal_year" type="number" value="{{ tp.fiscal_year or year }}"></div>
-          <div><label>วิธีซื้อ</label>
-            <select name="method">
-              {% for mt in ["เฉพาะเจาะจง","คัดเลือก","ประกาศเชิญชวนทั่วไป"] %}
-              <option {{ "selected" if tp.method==mt }}>{{ mt }}</option>{% endfor %}
-            </select></div>
-        </div>
-        <div class="row"><div><label>แหล่งงบประมาณ</label><input name="budget_source" value="{{ tp.budget_source or 'เงินอุดหนุนรัฐบาล' }}"></div></div>
-        <div class="row">
-          <div><label title="วงเงินงบประมาณที่ได้รับ">วงเงินงบประมาณ (บาท)</label><input name="total_budget" type="number" step="0.01" value="{{ '%g'|format(tp.total_budget or 0) }}"></div>
-          <div><label>ราคากลาง (บาท)</label><input name="price_ref" type="number" step="0.01" value="{{ '%g'|format(tp.price_ref or 0) }}"></div>
-        </div>
-        <p class="muted" style="font-size:13px; margin:6px 0 0;">เว้นวงเงินหรือราคากลางเป็น 0 ระบบจะใช้ยอดรวมของรายการหนังสือให้อัตโนมัติ</p>
-      </div>
-      <div class="tb-sub"><h3><i style="background:linear-gradient(135deg,#f59e0b,#d97706)">⏱</i>ระยะเวลาและการส่งมอบ</h3>
-        <div class="row"><div><label>ระยะเวลาดำเนินการ</label><input name="period_text" value="{{ tp.period_text }}" placeholder="เช่น เมษายน - พฤษภาคม 2569"></div></div>
-        <div class="row">
-          <div><label>ส่งมอบภายใน (วัน)</label><input name="delivery_days" type="number" min="1" value="{{ tp.delivery_days or 15 }}"></div>
-          <div><label>เบอร์โทรติดต่อเรื่อง TOR</label><input name="contact_phone" value="{{ tp.contact_phone or '' }}" type="tel" placeholder="เบอร์โรงเรียนหรือผู้ประสานงาน"></div>
-        </div>
-        <div class="row"><div><label>สถานที่ส่งมอบ</label><input name="delivery_place" value="{{ tp.delivery_place }}" placeholder="เว้นว่าง = ชื่อโรงเรียน"></div></div>
-      </div>
+  <div class="tbx-cols">
+  <div>
+  <div class="card">
+    <h2><svg class="icon"><use href="#ic-file"/></svg>ข้อมูลการจัดซื้อ</h2>
+    <p class="sub">ใช้ใน TOR และประมาณการ</p>
+    <div class="tbx-pair">
+      <div><label class="req">วิธีการจัดซื้อจัดจ้าง</label>
+        <select name="method">
+          {% for mt in ["เฉพาะเจาะจง","คัดเลือก","ประกาศเชิญชวนทั่วไป"] %}
+          <option {{ "selected" if tp.method==mt }}>{{ mt }}</option>{% endfor %}
+        </select></div>
+      <div><label class="req">แหล่งงบประมาณ</label><input name="budget_source" value="{{ tp.budget_source or 'เงินอุดหนุนรัฐบาล' }}"></div>
+      <div><label title="วงเงินงบประมาณที่ได้รับ">วงเงินงบประมาณ (บาท)</label><input name="total_budget" type="number" step="0.01" value="{{ '%g'|format(tp.total_budget or 0) }}"></div>
+      <div><label>ราคากลาง (บาท)</label><input name="price_ref" type="number" step="0.01" value="{{ '%g'|format(tp.price_ref or 0) }}"></div>
+      <div><label class="req">ระยะเวลาดำเนินการ</label><input name="period_text" value="{{ tp.period_text }}" placeholder="เช่น เมษายน - พฤษภาคม 2569"></div>
+      <div><label class="req">กำหนดส่งมอบ (วัน)</label><input name="delivery_days" type="number" min="1" value="{{ tp.delivery_days or 15 }}"></div>
+      <div><label>สถานที่ส่งมอบ</label><input name="delivery_place" value="{{ tp.delivery_place }}" placeholder="เว้นว่าง = ชื่อโรงเรียน"></div>
+      <div><label>เบอร์โทรผู้ติดต่อ</label><input name="contact_phone" value="{{ tp.contact_phone or '' }}" type="tel" placeholder="กรอกเบอร์โทรศัพท์ (ถ้ามี)"></div>
+      <div><label class="req">ปีงบประมาณ (พ.ศ.)</label><input name="fiscal_year" type="number" value="{{ tp.fiscal_year or year }}"></div>
     </div>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">เว้นวงเงินหรือราคากลางเป็น 0 ระบบจะใช้ยอดรวมของรายการหนังสือให้อัตโนมัติ</p>
   </div>
-  <div class="card tb-ready">
-    <h2>อัตราค่าหนังสือต่อคน <span class="muted" style="font-size:14px;">(ใช้ในประมาณการค่าหนังสือ)</span></h2>
-    <p class="muted" style="margin-top:0;">ค่าเริ่มต้นคือยอดค่าหนังสือจริงของชั้นนั้นจากทะเบียน แก้เป็นอัตราที่ได้รับจัดสรรได้</p>
+  <div class="card">
+    <h2><svg class="icon"><use href="#ic-users"/></svg>ประมาณการค่าใช้จ่ายตามอัตราต่อคน</h2>
+    <p class="sub">ค่าเริ่มต้นคือยอดค่าหนังสือจริงของชั้นนั้นจากทะเบียน แก้เป็นอัตราที่ได้รับจัดสรรได้</p>
     {% if est_rows %}
-    <div id="rate-table">
-      <div class="tb-cmp-sum"><div><small>นักเรียนรวม</small><b id="rate-students">0</b> คน</div><div><small>ประมาณการรวมทั้งสิ้น</small><b id="rate-total">0.00</b> บาท</div></div>
-      <div class="tb-rgrid">
+    <div class="table-wrap"><table class="tbx-t" id="rate-table">
+      <thead><tr><th>ระดับชั้น</th><th class="r">จำนวนนักเรียน (คน)</th><th class="r">อัตราต่อคน (บาท)</th><th class="r">รวมประมาณการ (บาท)</th></tr></thead>
+      <tbody>
         {% for r in est_rows %}
-        <div class="tb-rate" data-rate-row>
-          <div class="hd"><span class="n">{{ r.level }}</span><span><small>นักเรียน</small><b data-students="{{ r.students }}">{{ r.students }}</b> คน</span></div>
-          <input type="hidden" name="rate_level" value="{{ r.level }}">
-          <label>อัตรา/คน (บาท)</label><input name="rate_value" type="number" step="0.01" min="0" value="{{ '%g'|format(r.rate) }}">
-          <div class="am">เป็นเงิน <b data-amount>0.00</b> บาท</div>
-        </div>
+        <tr data-rate-row>
+          <td><span class="lv">{{ r.level }}</span><input type="hidden" name="rate_level" value="{{ r.level }}"></td>
+          <td class="r" data-students="{{ r.students }}">{{ r.students }}</td>
+          <td class="r"><input name="rate_value" type="number" step="0.01" min="0" value="{{ '%g'|format(r.rate) }}" style="width:130px;text-align:right"></td>
+          <td class="r" data-amount>0.00</td>
+        </tr>
         {% endfor %}
-      </div>
-    </div>
-    {% else %}<p class="muted">ยังไม่มีรายการหนังสือ</p>{% endif %}
+      </tbody>
+      <tfoot><tr><th>รวมประมาณการ</th><th class="r" id="rate-students">0</th><th></th><th class="r" id="rate-total" style="color:#1d4ed8;font-size:20px">0.00</th></tr></tfoot>
+    </table></div>
+    {% else %}<div class="tb-empty"><b>ยังไม่มีรายการหนังสือ</b><span>เพิ่มหนังสือในขั้นที่ 1 แล้วบันทึก ระบบจะแสดงชั้นให้กรอกอัตรา</span></div>{% endif %}
   </div>
-
+  </div>
+  <aside>
+    <div class="card">
+      <h2><svg class="icon"><use href="#ic-calc"/></svg>สรุปงบประมาณจัดซื้อหนังสือเรียน</h2>
+      <div class="tbx-kv"><svg class="icon"><use href="#ic-book"/></svg><span>ราคาหนังสือที่เลือก<br><small class="muted">(ตามรายการที่คัดเลือก)</small></span><b id="s2-sel">0.00 บาท</b></div>
+      <div class="tbx-kv"><svg class="icon"><use href="#ic-coins"/></svg><span>วงเงินงบประมาณ</span><b id="s2-bud">0.00 บาท</b></div>
+      <div class="tbx-kv good" id="s2-left-row"><svg class="icon"><use href="#ic-shield"/></svg><span><b style="font-size:15px;color:#0f172a">งบประมาณคงเหลือ</b></span><b id="s2-left">0.00 บาท</b></div>
+    </div>
+    <div class="tbx-info" id="s2-note"><svg class="icon"><use href="#ic-info"/></svg><div></div></div>
+  </aside>
+  </div>
   </section>
 
   <section class="tb-step" data-step="3" hidden>
-  <div class="card tb-ready" id="tb-ready"><h2>ความพร้อมของรายชื่อ <span class="muted" style="font-size:14px;">(กดที่การ์ดเพื่อเปิดชุดนั้น)</span></h2><div class="tb-rgrid" id="tb-ready-list"></div></div>
   <div class="tb-ctabs" id="tb-ctabs" role="tablist" aria-label="ชุดกรรมการ"></div>
+  <div class="tbx-cols" style="grid-template-columns:minmax(0,1fr) 400px">
+  <div>
   {{ people('m', members, 1, 'ผู้จัดทำร่างขอบเขตของงาน (TOR)', '(เพิ่มรายชื่อได้ตามคำสั่งแต่งตั้ง)') }}
   {{ people('ex', boards.get('exec') or [], 5, 'คณะกรรมการอำนวยการ', '(ผอ. + หัวหน้าฝ่าย)') }}
   {{ people('sel', boards.get('select') or [], 12, 'คณะกรรมการคัดเลือกหนังสือ (รายชั้น)', '(ครูผู้สอนแต่ละชั้น)', True) }}
@@ -298,102 +435,119 @@
   <input type="hidden" name="parties_editor" value="combined">
   {{ people('party', party_rows, 1, 'ภาคี 4 ฝ่าย', '(เลือกฝ่ายของผู้แทนแต่ละคนในตารางเดียว)', with_party=True, free_role=True) }}
 
+  </div>
+  <aside><div class="card" id="tb-ready">
+    <h2><svg class="icon"><use href="#ic-clipboard"/></svg>ความพร้อมของคณะกรรมการและภาคี</h2>
+    <div class="tbx-rlist" id="tb-ready-list"></div>
+  </div></aside>
+  </div>
   </section>
 
   <section class="tb-step" data-step="4" hidden>
-  <div class="card tb-ready">
-    <h2>เลขที่และวันที่ <span class="muted" style="font-size:14px;">(ชุดคัดเลือกหนังสือ)</span></h2>
-    <div class="tb-dns">
-        <div class="tb-dn"><span class="n">1</span><div class="t"><b>บันทึกขออนุญาต</b>
-          <div class="row"><div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ tp.memo_no }}"></div>
-          <div><label>ลงวันที่</label><input name="memo_date" value="{{ be_date_input(tp.memo_date) if tp.memo_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div></div></div></div>
-        <div class="tb-dn"><span class="n">3</span><div class="t"><b>คำสั่งแต่งตั้ง กก.คัดเลือก</b>
-          <div class="row"><div><label>เลขที่คำสั่ง กก.คัดเลือก</label><input name="order_no" value="{{ tp.order_no }}"></div>
-          <div><label>ลงวันที่</label><input name="order_date" value="{{ be_date_input(tp.order_date) if tp.order_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div></div></div></div>
-        <div class="tb-dn"><span class="n">4</span><div class="t"><b>ประกาศภาคี 4 ฝ่าย</b>
-          <div class="row"><div><label>เลขที่ประกาศภาคี 4 ฝ่าย</label><input name="announce_no" value="{{ tp.announce_no }}"></div>
-          <div><label>ลงวันที่</label><input name="announce_date" value="{{ be_date_input(tp.announce_date) if tp.announce_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div></div></div></div>
-        <div class="tb-dn"><span class="n">5</span><div class="t"><b>หนังสือเชิญประชุม</b>
-          <div class="row"><div><label>เลขที่หนังสือเชิญประชุม</label><input name="invite_no" value="{{ tp.invite_no }}"></div>
-          <div><label>ลงวันที่</label><input name="invite_date" value="{{ be_date_input(tp.invite_date) if tp.invite_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div></div></div></div>
+  <datalist id="persons">{% for ps in persons %}<option value="{{ ps.name }}">{{ ps.position }}</option>{% endfor %}</datalist>
+  <datalist id="positions">{% for ps in positions %}<option value="{{ ps }}">{% endfor %}</datalist>
+  <div class="tbx-cols even">
+  <div class="card">
+    <h2><svg class="icon"><use href="#ic-edit"/></svg>กรอกเลขที่และวันที่</h2>
+    <p class="sub">ชุดคัดเลือกหนังสือ</p>
+    <div class="tbx-pair">
+      <div><label class="req">เลขบันทึก</label><input name="memo_no" value="{{ tp.memo_no }}"></div>
+      <div><label class="req">วันที่</label><input name="memo_date" value="{{ be_date_input(tp.memo_date) if tp.memo_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+      <div><label class="req">เลขคำสั่ง</label><input name="order_no" value="{{ tp.order_no }}"></div>
+      <div><label class="req">วันที่</label><input name="order_date" value="{{ be_date_input(tp.order_date) if tp.order_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+      <div><label class="req">เลขประกาศ</label><input name="announce_no" value="{{ tp.announce_no }}"></div>
+      <div><label class="req">วันที่</label><input name="announce_date" value="{{ be_date_input(tp.announce_date) if tp.announce_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+      <div><label class="req">เลขเชิญประชุม</label><input name="invite_no" value="{{ tp.invite_no }}"></div>
+      <div><label class="req">วันที่</label><input name="invite_date" value="{{ be_date_input(tp.invite_date) if tp.invite_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
     </div>
-    <div class="tb-s2" style="margin-top:12px">
-      <div class="tb-sub"><h3><i style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)">📅</i>การประชุมคัดเลือกหนังสือ</h3>
-        <div class="row">
-          <div><label>วันประชุมคัดเลือกหนังสือ</label><input name="meet_date" value="{{ be_date_input(tp.meet_date) if tp.meet_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-          <div><label>เวลา</label><input name="meet_time" value="{{ tp.meet_time }}" placeholder="เช่น 09.00 - 12.00 น."></div>
-        </div>
-        <div class="row"><div><label>สถานที่ประชุม</label><input name="meet_place" value="{{ tp.meet_place }}" placeholder="เช่น ห้องประชุมโรงเรียน"></div></div>
-      </div>
-      <div class="tb-sub"><h3><i style="background:linear-gradient(135deg,#14b8a6,#0f766e)">👤</i>ผู้เสนอและผู้ขาย</h3>
-        <div class="row"><div><label title="ผู้เสนอบันทึก / เจ้าของเรื่องท้ายหนังสือเชิญ">หัวหน้างานวิชาการ</label><input name="academic_head" list="persons" value="{{ tp.academic_head }}"></div></div>
-        <div class="row"><div style="flex:1.6;"><label title="ร้าน/สำนักพิมพ์ที่ตกลงซื้อ">ผู้ขาย (ร้าน/สำนักพิมพ์)</label>
+    <div class="tbx-sep"></div>
+    <div class="tbx-pair">
+      <div><label class="req">วันประชุม</label><input name="meet_date" value="{{ be_date_input(tp.meet_date) if tp.meet_date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+      <div><label class="req">เวลา</label><input name="meet_time" value="{{ tp.meet_time }}" placeholder="เช่น 09.00 - 12.00 น."></div>
+      <div style="grid-column:1/-1"><label class="req">สถานที่</label><input name="meet_place" value="{{ tp.meet_place }}" placeholder="เช่น ห้องประชุมโรงเรียน"></div>
+    </div>
+    <div class="tbx-sep"></div>
+    <div class="tbx-pair">
+      <div style="grid-column:1/-1"><label class="req" title="ผู้เสนอบันทึก / เจ้าของเรื่องท้ายหนังสือเชิญ">หัวหน้างานวิชาการ</label><input name="academic_head" list="persons" value="{{ tp.academic_head }}"></div>
+      <div style="grid-column:1/-1"><div style="flex:1.6;"><label title="ร้าน/สำนักพิมพ์ที่ตกลงซื้อ">ผู้ขาย (ร้าน/สำนักพิมพ์)</label>
         <div style="display:flex; gap:8px; align-items:center;">
           <input name="vendor_name" id="vendorInput" list="vendors_dl" autocomplete="off" value="{{ tp.vendor_name or '' }}" placeholder="เช่น หจก.เพื่อนครูบุ๊คเซ็นเตอร์" style="flex:1;">
           <button type="button" class="btn sm gray" style="white-space:nowrap;" onclick="openVendorModal()"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มผู้ขาย</button>
         </div>
         <datalist id="vendors_dl">{% for v in vendors %}<option value="{{ v.name }}">{% endfor %}</datalist>
         <span class="muted" style="font-size:13px;">ที่อยู่ เลขผู้เสียภาษี เลขบัญชีธนาคาร ที่กรอกตอนเพิ่มผู้ขาย จะไปขึ้นในใบสั่งซื้อและใบตรวจรับให้เอง</span></div></div>
-      </div>
     </div>
   </div>
-
-  <datalist id="persons">{% for ps in persons %}<option value="{{ ps.name }}">{{ ps.position }}</option>{% endfor %}</datalist>
-  <datalist id="positions">{% for ps in positions %}<option value="{{ ps }}">{% endfor %}</datalist>
-
-<div class="card tb-docs-wrap">
-  <h2>ออกเอกสาร <span class="muted" style="font-size:14px;">(ขั้นก่อนจัดซื้อ ออกทีละฉบับได้)</span></h2>
-  <p class="muted" style="margin-top:0;">ระบบจะตรวจข้อมูลและบันทึกข้อมูลล่าสุดก่อนออกเอกสารทุกครั้ง</p>
-  <div style="display:flex; gap:8px; flex-wrap:wrap;">
-    <button class="btn green" type="submit" name="document" value="tor">ออก TOR (Word)</button>
-    <button class="btn" type="submit" name="document" value="all">ออกชุดคัดเลือก 6 ฉบับ</button>
+  <div class="card">
+    <h2><svg class="icon"><use href="#ic-file"/></svg>เอกสารที่ออกได้</h2>
+    <p class="sub">ป้ายบอกว่าเอกสารฉบับไหนกรอกข้อมูลครบแล้ว</p>
+      <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>ร่างขอบเขตงาน (TOR)</b><small data-doc-miss="tor"></small></span><span class="tbx-b" data-doc-badge="tor"></span>
+        <button class="btn btn-o" type="submit" name="document" value="tor"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+      <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>1 บันทึกขออนุญาต</b><small data-doc-miss="memo"></small></span><span class="tbx-b" data-doc-badge="memo"></span>
+        <button class="btn btn-o" type="submit" name="document" value="memo"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+      <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>2 ประมาณการค่าหนังสือ</b><small data-doc-miss="estimate"></small></span><span class="tbx-b" data-doc-badge="estimate"></span>
+        <button class="btn btn-o" type="submit" name="document" value="estimate"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+      <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>3 คำสั่งแต่งตั้งกรรมการคัดเลือก</b><small data-doc-miss="order"></small></span><span class="tbx-b" data-doc-badge="order"></span>
+        <button class="btn btn-o" type="submit" name="document" value="order"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+      <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>4 ประกาศภาคี 4 ฝ่าย</b><small data-doc-miss="parties"></small></span><span class="tbx-b" data-doc-badge="parties"></span>
+        <button class="btn btn-o" type="submit" name="document" value="parties"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+      <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>5 หนังสือเชิญประชุม</b><small data-doc-miss="invite"></small></span><span class="tbx-b" data-doc-badge="invite"></span>
+        <button class="btn btn-o" type="submit" name="document" value="invite"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+      <div class="tb-doc"><svg class="icon"><use href="#ic-file"/></svg><span class="nm"><b>6 แบบสำรวจความต้องการ</b><small data-doc-miss="survey"></small></span><span class="tbx-b" data-doc-badge="survey"></span>
+        <button class="btn btn-o" type="submit" name="document" value="survey"><i class="tbx-w">W</i> ดาวน์โหลด (Word)</button></div>
+    <div class="tbx-dlbtns">
+      <button class="btn btn-p" type="submit" name="document" value="all"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลดชุดคัดเลือก 6 ฉบับ</button>
+      <button class="btn btn-ob" type="submit" name="document" value="tor"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลด TOR</button>
+    </div>
+    <div class="tbx-info"><svg class="icon"><use href="#ic-info"/></svg><div><b>หมายเหตุ:</b> ระบบบันทึกข้อมูลล่าสุดก่อนออกเอกสารทุกครั้ง</div></div>
   </div>
-  <div class="tb-docs">
-    {% for k, no, lb in [('tor','TOR','ขอบเขตของงาน (TOR)'),('memo','1','บันทึกขออนุญาต'),('estimate','2','ประมาณการค่าหนังสือ'),('order','3','คำสั่งแต่งตั้ง กก.คัดเลือก'),('parties','4','ประกาศภาคี 4 ฝ่าย'),('invite','5','หนังสือเชิญประชุม'),('survey','6','แบบสำรวจความต้องการ')] %}
-    <div class="tb-doc"><span class="n"{% if no == 'TOR' %} style="font-size:12px"{% endif %}>{{ no }}</span><span class="t"><b>{{ lb }}</b><span class="tb-badge" data-doc-badge="{{ k }}"></span>
-      <button class="btn sm soft" type="submit" name="document" value="{{ k }}">ออกเอกสาร</button></span></div>
-    {% endfor %}
   </div>
-</div>
-
   </section>
 
   <section class="tb-step" data-step="5" hidden>
-<div class="card tb-review tb-ready" id="tb-review"><h2>ตรวจก่อนส่ง</h2><div id="tb-review-body"></div></div>
-<div class="card">
-  <h2><svg class="icon"><use href="#ic-outbox"/></svg> สร้างเรื่องจัดซื้อในงานพัสดุ</h2>
-  <p class="muted" style="margin-top:0;">
-    เมื่อคัดเลือกหนังสือและประชุมเห็นชอบเรียบร้อยแล้ว กดปุ่มนี้เพื่อส่งรายการที่คัดเลือกไว้เข้า<b>งานพัสดุ</b>
-    ระบบจะสร้างเรื่องจัดซื้อพร้อมรายการหนังสือ วงเงิน และ<b>คณะกรรมการจัดซื้อ/ตรวจรับตามที่กรอกไว้ด้านบน</b>ให้อัตโนมัติ
-    แล้วออกเอกสารชุดจัดซื้อได้ทันที รายงานขอซื้อ ใบเสนอราคา ใบสั่งซื้อ ใบตรวจรับ ประกาศผู้ชนะ รายงานขอเบิกจ่าย
-  </p>
-  {% if tp.procurement_id %}
-  <p><span class="pill done">ส่งเข้างานพัสดุแล้ว</span>
-     <a class="btn sm" href="/procurement/{{ tp.procurement_id }}">เปิดเรื่องจัดซื้อ</a></p>
-  <p class="muted" style="font-size:13px;">กดปุ่มด้านล่างอีกครั้งเมื่อแก้รายการหนังสือหรือรายชื่อกรรมการ เพื่ออัปเดตในเรื่องเดิม เลขที่และวันที่ที่กรอกในหน้าเรื่องจัดซื้อจะไม่ถูกทับ แต่<b>รายชื่อกรรมการจะยึดตามหน้านี้</b></p>
-  {% endif %}
-  <button class="btn green" type="submit" name="procure" value="1">
-    <svg class="icon"><use href="#ic-outbox"/></svg>
-    {{ 'อัปเดตรายการในเรื่องจัดซื้อ' if tp.procurement_id else 'สร้างเรื่องจัดซื้อ' }}
-  </button>
-</div>
-<div class="card">
-  <h2>เครื่องมือเพิ่มเติม <span class="muted" style="font-size:14px;">(ไม่บังคับ)</span></h2>
-  <p class="muted" style="margin-top:0;">เพิ่มชื่อหนังสือที่คัดเลือกเข้าบัญชีหนังสือเรียนไว้ก่อน ยังไม่ใช่การรับของ จำนวนรับเข้าเริ่มที่ 0</p>
-  <button class="btn gray" type="submit" name="transfer" value="1"><svg class="icon"><use href="#ic-book"/></svg> เพิ่มชื่อเข้าบัญชีหนังสือ</button>
-  <a class="btn soft" href="/textbooks?year={{ year }}">เปิดบัญชีหนังสือเรียน</a>
-</div>
+  <div class="tbx-cols" style="grid-template-columns:minmax(0,1fr) 420px">
+  <div>
+    <h2 style="font-size:28px;margin:0 0 4px;background:none;border:0;padding:0">{{ 'ตรวจสอบการเปลี่ยนแปลงก่อนอัปเดต' if tp.procurement_id else 'ตรวจสอบก่อนสร้างเรื่องจัดซื้อ' }}</h2>
+    <p class="sub">ตรวจสอบรายการหนังสือ ผู้ขาย วิธีจัดซื้อ งบประมาณ และความพร้อมของข้อมูลให้ถูกต้อง ก่อน{{ 'อัปเดตเรื่องจัดซื้อ' if tp.procurement_id else 'สร้างเรื่องจัดซื้อ' }}</p>
+    <div id="tb-review-body"></div>
+    <div class="tbx-info" style="margin-top:16px"><svg class="icon"><use href="#ic-info"/></svg><div><b>{{ 'จะอัปเดตรายการในเรื่องจัดซื้อเดิม' if tp.procurement_id else 'จะสร้างเรื่องจัดซื้อใหม่' }} ยังไม่ใช่การรับหนังสือหรือจ่ายเงินจริง</b><br>
+      ระบบใส่รายการหนังสือ วงเงิน และคณะกรรมการจัดซื้อและตรวจรับตามที่กรอกไว้ให้อัตโนมัติ{% if tp.procurement_id %} เลขที่และวันที่ที่กรอกในหน้าเรื่องจัดซื้อจะไม่ถูกทับ แต่รายชื่อกรรมการจะยึดตามหน้านี้{% endif %}</div></div>
+    <div class="tbx-actions">
+      <button type="button" class="btn btn-o" data-go-btn="4"><svg class="icon"><use href="#ic-arrow-left"/></svg> ย้อนแก้ข้อมูล</button>
+      <button class="btn btn-p" type="submit" name="procure" value="1"><svg class="icon"><use href="#ic-file-plus"/></svg> {{ 'บันทึกการแก้ไขและอัปเดตเรื่องจัดซื้อ' if tp.procurement_id else 'สร้างเรื่องจัดซื้อและเปิดเรื่อง' }}</button>
+    </div>
+    <details class="tbx-tools">
+      <summary><svg class="icon" style="width:20px;height:20px"><use href="#ic-layers"/></svg> <span class="muted" style="font-weight:500">เครื่องมือเพิ่มเติม (ไม่บังคับ)</span> | เพิ่มชื่อเข้าบัญชีหนังสือ</summary>
+      <p class="muted" style="margin-top:0">เพิ่มชื่อหนังสือที่คัดเลือกเข้าบัญชีหนังสือเรียนไว้ก่อน ยังไม่ใช่การรับของ จำนวนรับเข้าเริ่มที่ 0</p>
+      <button class="btn btn-o" type="submit" name="transfer" value="1"><svg class="icon"><use href="#ic-book"/></svg> เพิ่มชื่อเข้าบัญชีหนังสือ</button>
+      <a class="btn btn-ob" href="/textbooks?year={{ year }}">เปิดบัญชีหนังสือเรียน</a>
+    </details>
+  </div>
+  <aside>
+    <div class="card">
+      <h2><svg class="icon"><use href="#ic-clipboard"/></svg>สรุปข้อมูลการจัดซื้อ</h2>
+      <div id="tb-sum5"></div>
+      {% if tp.procurement_id %}<a class="btn btn-ob" style="margin-top:12px;display:flex;justify-content:center;gap:8px" href="/procurement/{{ tp.procurement_id }}"><svg class="icon"><use href="#ic-arrow-right"/></svg> เปิดเรื่องจัดซื้อเดิม</a>{% endif %}
+    </div>
+    <div class="card">
+      <h2><svg class="icon"><use href="#ic-check"/></svg>ตรวจสอบความพร้อมของข้อมูล</h2>
+      <div id="tb-check5" style="margin-top:10px"></div>
+    </div>
+  </aside>
+  </div>
   </section>
 
-<div class="tb-nav">
-  <span id="tb-nav-label"></span>
-  <div>
-    <button type="button" class="btn gray" id="tb-prev"><svg class="icon"><use href="#ic-arrow-left"/></svg> <span>ย้อนกลับ</span></button>
-    <button type="submit" class="btn soft" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> <span>บันทึก</span></button>
-    <button type="button" class="btn" id="tb-next">ไปต่อ <svg class="icon"><use href="#ic-arrow-right"/></svg></button>
+<div class="tb-nav" id="tb-nav">
+  <div class="lb"><span class="stp" id="tb-nav-label"></span>
+    <span class="warn"><svg class="icon"><use href="#ic-alert"/></svg> มีข้อมูลยังไม่บันทึก <small>กรุณาบันทึกข้อมูลก่อนออกจากหน้านี้ เพื่อไม่ให้ข้อมูลสูญหาย</small></span></div>
+  <div class="bt">
+    <button type="button" class="btn btn-o" id="tb-prev"><svg class="icon"><use href="#ic-arrow-left"/></svg> <span>ย้อนกลับ</span></button>
+    <button type="submit" class="btn btn-o" id="tb-save" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> <span>บันทึกร่าง</span></button>
+    <button type="button" class="btn btn-p" id="tb-next" data-no-floating-save><svg class="icon"><use href="#ic-arrow-right"/></svg> <span id="tb-next-t">บันทึกและไปต่อ</span></button>
   </div>
 </div>
 </form>
+</div>
 
 <!-- เพิ่มผู้ขายพร้อมรายละเอียด (ใช้ modal ชุดเดียวกับหน้าสร้างเรื่องจัดซื้อ) -->
 <div id="vendorOverlay" style="display:none; position:fixed; inset:0; background:rgba(16,24,40,.45); z-index:100; align-items:center; justify-content:center; padding:24px 16px; overflow:auto;">
@@ -516,7 +670,7 @@
     invite: ['invite_no','invite_date','meet_date','meet_time','meet_place'],
     survey: []
   };
-  const markDirty = () => { dirty = true; status.textContent = 'มีข้อมูลที่ยังไม่ได้บันทึก'; };
+  const markDirty = () => { dirty = true; document.getElementById('tb-nav')?.classList.add('dirty'); };
   form.addEventListener('input', markDirty);
   form.addEventListener('change', markDirty);
   document.querySelectorAll('.people-editor').forEach(editor => {
@@ -574,84 +728,156 @@
   };
   rateTable?.addEventListener('input', sumRates);
   sumRates();
-  // รอบ 2: แท็บกรรมการ ความพร้อม ป้ายเอกสาร และตรวจก่อนส่ง
+  // หน้าตาตามแบบดีไซน์: แท็บกรรมการ ความพร้อม ป้ายเอกสาร สรุปด้านขวา และตรวจก่อนส่ง
   const fmt = n => Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const nfmt = n => Number(n||0).toLocaleString('th-TH');
   const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const ic = id => `<svg class="icon"><use href="#ic-${id}"/></svg>`;
   const editors=[...document.querySelectorAll('[data-step="3"] .people-editor')];
   const ctabs=document.getElementById('tb-ctabs');
-  const short={m:'ผู้จัดทำ TOR',ex:'อำนวยการ',sel:'คัดเลือกหนังสือ',mt:'จัดประชุม',buy:'จัดซื้อ',insp:'ตรวจรับ',party:'ภาคี 4 ฝ่าย'};
+  const short={m:'TOR',ex:'อำนวยการ',sel:'คัดเลือก',mt:'จัดประชุม',buy:'จัดซื้อ',insp:'ตรวจรับ',party:'ภาคี 4 ฝ่าย'};
+  const icons={m:'file',ex:'users',sel:'users',mt:'calendar',buy:'package',insp:'check',party:'globe'};
   const need={m:1,sel:1,buy:1,insp:1,party:4};
   const filled=ed=>[...ed.querySelectorAll('tbody tr')].filter(r=>r.querySelector('[name$="_name"]').value.trim());
   let ctab=editors[0]?.dataset.prefix;
   function showC(p){ctab=p;editors.forEach(e=>e.hidden=e.dataset.prefix!==p);[...ctabs.children].forEach(b=>{const on=b.dataset.c===p;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});}
-  editors.forEach(e=>{const b=document.createElement('button');b.type='button';b.dataset.c=e.dataset.prefix;b.setAttribute('role','tab');b.innerHTML=esc(short[e.dataset.prefix]||e.dataset.prefix)+'<b></b>';b.addEventListener('click',()=>showC(e.dataset.prefix));ctabs.appendChild(b);});
+  editors.forEach(e=>{const p=e.dataset.prefix,b=document.createElement('button');b.type='button';b.dataset.c=p;b.setAttribute('role','tab');b.innerHTML=`<span class="nm">${ic(icons[p]||'users')} ${esc(short[p]||p)}</span><b></b>`;b.addEventListener('click',()=>showC(p));ctabs.appendChild(b);});
+  // คัดลอกรายชื่อจากชุดอื่น
+  editors.forEach(e=>{
+    const sel=e.querySelector('[data-copy-from]'); if(!sel) return;
+    editors.filter(x=>x!==e && x.dataset.prefix!=='party').forEach(x=>{const o=document.createElement('option');o.value=x.dataset.prefix;o.textContent='คัดลอกจากชุด'+(short[x.dataset.prefix]||'');sel.appendChild(o);});
+    sel.addEventListener('change',()=>{
+      const src=editors.find(x=>x.dataset.prefix===sel.value); sel.value=''; if(!src) return;
+      const rows=filled(src); if(!rows.length){alert('ชุดนั้นยังไม่มีรายชื่อ');return;}
+      if(filled(e).length && !confirm('แทนที่รายชื่อเดิมในชุดนี้ด้วยรายชื่อจากชุดที่เลือกไหม')) return;
+      const body=e.querySelector('tbody');
+      while(body.rows.length>1) body.rows[body.rows.length-1].remove();
+      rows.forEach((r,i)=>{
+        if(i>0) e.querySelector('[data-add-person]').click();
+        const t=body.rows[i];
+        t.querySelector('[name$="_name"]').value=r.querySelector('[name$="_name"]').value;
+        t.querySelector('[name$="_pos"]').value=r.querySelector('[name$="_pos"]').value;
+        const rr=t.querySelector('[name$="_role"]'), sr=r.querySelector('[name$="_role"]');
+        if(rr&&sr){ if(rr.tagName==='SELECT' && ![...rr.options].some(o=>o.value===sr.value)){const o=document.createElement('option');o.value=o.textContent=sr.value;rr.appendChild(o);} rr.value=sr.value; }
+      });
+      form.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+  });
   const partyLabels={{ party_labels|tojson }};
+  function setState(p){
+    const e=editors.find(x=>x.dataset.prefix===p), rows=filled(e), total=e.querySelectorAll('tbody tr').length;
+    let msg='';
+    if(p==='party'){const ks=new Set(rows.map(r=>r.querySelector('select').value));const miss=Object.keys(partyLabels).filter(k=>!ks.has(k));if(miss.length)msg='ขาดอีก '+miss.length+' ฝ่าย';}
+    else if(need[p] && rows.length<need[p]) msg='ขาดอีก '+(need[p]-rows.length)+' คน';
+    else if(rows.length && rows.length<total) msg='ขาดอีก '+(total-rows.length)+' คน';
+    else if(rows.length>1 && !rows.some(r=>(r.querySelector('[name$="_role"]').value||'').startsWith('ประธาน'))) msg='ยังไม่มีประธาน';
+    return {rows,total,msg};
+  }
   function readiness(){
     const out=[];
     editors.forEach(e=>{
-      const p=e.dataset.prefix, rows=filled(e), b=ctabs.querySelector(`[data-c="${p}"] b`);
-      let msg='';
-      if(p==='party'){const ks=new Set(rows.map(r=>r.querySelector('select').value));const miss=Object.keys(partyLabels).filter(k=>!ks.has(k)).map(k=>partyLabels[k]);if(miss.length)msg='ยังขาด '+miss.join(' ');}
-      else if(need[p] && rows.length<need[p]) msg='ยังไม่มีรายชื่อ';
-      else if(rows.length>1 && !rows.some(r=>(r.querySelector('[name$="_role"]').value||'').startsWith('ประธาน'))) msg='ยังไม่มีประธาน';
-      if(b){b.textContent=rows.length;b.classList.toggle('miss',!!msg);}
-      out.push(`<button type="button" class="tb-rc ${msg?'no':(rows.length?'ok':'opt')}" data-rc="${p}"><span class="n">${rows.length}</span><span class="t"><b>${esc(short[p]||p)}</b><small>${msg?esc(msg):(rows.length?'พร้อม':'ไม่บังคับ')}</small></span></button>`);
+      const p=e.dataset.prefix, st=setState(p), b=ctabs.querySelector(`[data-c="${p}"] b`);
+      if(b){b.textContent=`${st.rows.length} / ${Math.max(st.total, need[p]||0)}`;b.classList.toggle('miss',!!st.msg);}
+      const ct=p==='party'?(st.msg?st.rows.length+' คน':'ครบ 4 ฝ่าย'):st.rows.length+' คน';
+      const badge=st.msg?`<span class="tbx-b no">! ${esc(st.msg)}</span>`:(st.rows.length?'<span class="tbx-b ok">✓ ครบพร้อม</span>':'<span class="tbx-b opt">ไม่บังคับ</span>');
+      out.push(`<div class="rw" data-rc="${p}" role="button" tabindex="0">${ic(icons[p]||'users')}<span>${esc(short[p]||p)}</span><span class="ct">${ct}</span>${badge}</div>`);
+      e.querySelectorAll('tbody tr').forEach(r=>{const n=r.querySelector('[name$="_name"]');n.classList.toggle('tbx-empty',!n.value.trim());});
     });
     const box=document.getElementById('tb-ready-list'), html=out.join('');
     if(box.innerHTML!==html) box.innerHTML=html;
   }
+  ['pointerdown','click'].forEach(ev=>document.getElementById('tb-ready-list').addEventListener(ev,e=>{const x=e.target.closest('[data-rc]');if(x){e.preventDefault();showC(x.dataset.rc);ctabs.scrollIntoView({block:'start',behavior:'smooth'});}}));
+  const chosenRows=()=>[...form.querySelectorAll('#selection-rows tr')].filter(r=>r.querySelector('[data-field=title]').value.trim()&&r.querySelector('[data-field=selected]').checked);
   function docBadges(){
-    const chosen=[...form.querySelectorAll('#selection-rows tr')].filter(r=>r.querySelector('[data-field=title]').value.trim()&&r.querySelector('[data-field=selected]').checked).length;
+    const chosen=chosenRows().length;
     document.querySelectorAll('[data-doc-badge]').forEach(el=>{
       const k=el.dataset.docBadge, miss=[];
       for(const n of requirements[k]||[]){const f=form.elements.namedItem(n); if(f && !f.value.trim()) miss.push(labelOf(f));}
       if(['tor','estimate','survey'].includes(k) && !chosen) miss.unshift('รายการหนังสือ');
       if(k==='parties'){const pe=editors.find(e=>e.dataset.prefix==='party');const ks=new Set(filled(pe).map(r=>r.querySelector('select').value));if(Object.keys(partyLabels).some(x=>!ks.has(x)))miss.push('ภาคีให้ครบ 4 ฝ่าย');}
-      el.closest('.tb-doc').classList.toggle('no',!!miss.length);
-      el.textContent=miss.length?'ขาด: '+miss.join(', '):'พร้อม';
+      el.className='tbx-b '+(miss.length?'no':'ok');
+      el.textContent=miss.length?'! ขาดข้อมูล':'✓ พร้อม';
+      const m=document.querySelector(`[data-doc-miss="${k}"]`); if(m) m.textContent=miss.length?'ขาด: '+miss.join(', '):'';
     });
   }
   const oldProc={{ old_proc|tojson }};
-  function review(){
-    const rows=[...form.querySelectorAll('#selection-rows tr')].filter(r=>r.querySelector('[data-field=title]').value.trim()&&r.querySelector('[data-field=selected]').checked).map(r=>{
+  const num=n=>Number(form.elements.namedItem(n)?.value||0);
+  function bookRows(){
+    return chosenRows().map(r=>{
       const v=f=>r.querySelector(`[data-field=${f}]`)?.value.trim()||'';
       let name=v('title'); if(v('publisher')) name+=` (${v('publisher')})`; if(v('level')) name=`ชั้น${v('level')} - ${name}`;
-      return {name,qty:Number(v('qty')||0),price:Number(v('price')||0)};});
-    const total=rows.reduce((s,r)=>s+r.qty*r.price,0);
+      return {name,title:v('title'),level:v('level'),subject:v('subject'),qty:Number(v('qty')||0),price:Number(v('price')||0)};});
+  }
+  function sideSummaries(){
+    const all=[...form.querySelectorAll('#selection-rows tr')].filter(r=>r.querySelector('[data-field=title]').value.trim());
+    const rows=bookRows(), total=rows.reduce((s,r)=>s+r.qty*r.price,0), qty=rows.reduce((s,r)=>s+r.qty,0);
+    const set=(id,t)=>{const el=document.getElementById(id); if(el) el.textContent=t;};
+    set('s1-n',all.length+' รายการ'); set('s1-on',rows.length+' รายการ'); set('s1-qty',nfmt(qty)+' เล่ม'); set('s1-amt',fmt(total)+' บาท');
+    const bud=num('total_budget'), left=bud-total;
+    set('s2-sel',fmt(total)+' บาท'); set('s2-bud',bud?fmt(bud)+' บาท':'ยังไม่กรอก');
+    set('s2-left',bud?fmt(left)+' บาท':'-');
+    const lr=document.getElementById('s2-left-row'); if(lr){lr.classList.toggle('good',!bud||left>=0);lr.classList.toggle('bad',!!bud&&left<0);}
+    const note=document.querySelector('#s2-note div');
+    if(note){
+      const est=Number(String(document.getElementById('rate-total')?.textContent||'0').replace(/,/g,''));
+      if(est){const d=est-total;note.innerHTML=`<b>ประมาณการตามอัตราต่อคน ${fmt(est)} บาท</b><br>${Math.abs(d)<0.005?'เท่ากับราคาหนังสือที่เลือกจริง':`${d>0?'สูงกว่า':'ต่ำกว่า'}ราคาหนังสือที่เลือกจริง ${fmt(Math.abs(d))} บาท`}<br><span style="color:#475569">ประมาณการคิดจากจำนวนนักเรียนคูณอัตราต่อคน ใช้วางแผนงบ ส่วนราคาจัดซื้อจริงคิดจากรายการที่คัดเลือกในขั้นที่ 1</span>`;}
+      else note.innerHTML='กรอกอัตราต่อคนในตารางด้านซ้าย ระบบจะเทียบประมาณการกับราคาหนังสือที่เลือกจริงให้';
+    }
+  }
+  function review(){
+    const rows=bookRows(), total=rows.reduce((s,r)=>s+r.qty*r.price,0), qty=rows.reduce((s,r)=>s+r.qty,0);
     const zero=rows.filter(r=>r.qty<=0||r.price<=0).length;
     const ppl=p=>{const e=editors.find(x=>x.dataset.prefix===p);return e?filled(e).map(r=>r.querySelector('[name$="_name"]').value.trim()):[];};
     const vendor=form.elements.namedItem('vendor_name')?.value.trim();
-    const card=(ok,n,title,sub)=>`<div class="tb-rc ${ok?'ok':'no'}" style="cursor:default"><span class="n" style="${String(n).length>3?'font-size:12px':''}">${n}</span><span class="t"><b>${title}</b><small>${sub}</small></span></div>`;
     const buy=ppl('buy'), insp=ppl('insp');
-    let h='<div class="tb-rgrid">'
-      +card(rows.length&&!zero,rows.length,'รายการหนังสือ',!rows.length?'ยังไม่ได้ติ๊กเลือก':zero?`มี ${zero} รายการที่จำนวนหรือราคาเป็น 0`:'พร้อม')
-      +card(total>0,'฿','วงเงินรวม',fmt(total)+' บาท')
-      +card(!!vendor,vendor?'✓':'!','ผู้ขาย',vendor?esc(vendor):'ยังไม่ระบุ')
-      +card(buy.length,buy.length,'กก.จัดซื้อ',buy.length?buy.map(esc).join(', '):'ยังไม่มีรายชื่อ')
-      +card(insp.length,insp.length,'กก.ตรวจรับ',insp.length?insp.map(esc).join(', '):'ยังไม่มีรายชื่อ')
-      +'</div>';
+    let h='';
     if(oldProc){
+      const oq=oldProc.items.reduce((s,i)=>s+i.qty,0);
       const om=new Map(oldProc.items.map(i=>[i.name,i])), nm=new Map(rows.map(i=>[i.name,i]));
-      const names=[...new Set([...om.keys(),...nm.keys()])];
-      let diff=0, same=0;
-      const qp=x=>`${x.qty} เล่ม x ${fmt(x.price)}`;
-      const cc=(cls,icon,tag,n,body)=>`<div class="tb-cc ${cls}"><span class="n">${icon}</span><span class="t"><b>${esc(n)}</b><small><em>${tag}</em> ${body}</small></span></div>`;
-      const cards=names.map(n=>{const o=om.get(n),c=nm.get(n);
-        if(!c){diff++;return cc('del','−','ตัดออก',n,`เดิม ${qp(o)}`);}
-        if(!o){diff++;return cc('add','+','เพิ่มใหม่',n,qp(c));}
-        if(o.qty!==c.qty||o.price!==c.price){diff++;return cc('chg','✎','แก้ไข',n,`${qp(o)} <span class="ar">→</span> <b>${qp(c)}</b>`);}
-        same++;return '';}).join('');
-      h+=`<h3 style="margin:18px 0 8px">เทียบกับเรื่องจัดซื้อเดิม (${esc(oldProc.status)})</h3>`;
-      if(!diff && Math.abs(oldProc.total-total)<0.005) h+='<div class="tb-rgrid"><div class="tb-rc ok" style="cursor:default"><span class="n">=</span><span class="t"><b>เหมือนเดิม</b><small>รายการและวงเงินไม่เปลี่ยน</small></span></div></div>';
-      else h+=`<div class="tb-cmp-sum"><div><small>วงเงินเดิม</small><b>${fmt(oldProc.total)}</b></div><span class="ar">→</span><div><small>วงเงินใหม่</small><b>${fmt(total)}</b></div><div><small>เปลี่ยน</small><b>${diff} รายการ</b></div></div>`
-        +(oldProc.status!=='ร่าง'?'<p class="tb-warn">เรื่องจะกลับเป็นร่าง และต้องส่งอนุมัติใหม่</p>':'')
-        +`<div class="tb-rgrid tb-cgrid">${cards}</div>`+(same?`<p class="muted" style="margin:8px 0 0;font-size:13px">ไม่เปลี่ยน ${same} รายการ</p>`:'');
+      const added=rows.filter(r=>!om.has(r.name)), removed=oldProc.items.filter(i=>!nm.has(i.name)), changed=rows.filter(r=>om.has(r.name)&&(om.get(r.name).qty!==r.qty||om.get(r.name).price!==r.price));
+      const same=!added.length&&!removed.length&&!changed.length&&Math.abs(oldProc.total-total)<0.005;
+      const pill=(d,u,dec)=>Math.abs(d)<0.005?'':`<span class="tbx-b ${d>0?'plus':'minus'}" style="float:right">${d>0?'+':'-'}${dec?fmt(Math.abs(d)):nfmt(Math.abs(d))} ${u}</span>`;
+      if(!same && oldProc.status!=='ร่าง') h+=`<div class="tbx-warn">${ic('alert')} รายการหรือวงเงินเปลี่ยน เรื่องจะกลับเป็นร่างและต้องส่งอนุมัติใหม่</div>`;
+      h+=`<div class="table-wrap" style="margin-bottom:14px"><table class="tbx-t"><thead><tr><th>ข้อมูล</th><th>เดิม (${esc(oldProc.status)})</th><th>ใหม่ (ที่แก้ไข)</th></tr></thead><tbody>
+        <tr><td>${ic('layers')} จำนวนหนังสือรวม</td><td>${nfmt(oq)} เล่ม</td><td><b>${nfmt(qty)} เล่ม</b>${pill(qty-oq,'เล่ม')}</td></tr>
+        <tr><td>${ic('coins')} วงเงินรวม</td><td>${fmt(oldProc.total)} บาท</td><td><b>${fmt(total)} บาท</b>${pill(total-oldProc.total,'บาท',1)}</td></tr>
+        <tr><td>${ic('book')} จำนวนรายการ</td><td>${oldProc.items.length} รายการ</td><td><b>${rows.length} รายการ</b>${pill(rows.length-oldProc.items.length,'รายการ')}</td></tr>
+        </tbody></table></div>`;
+      if(same) h+='<div class="tbx-info" style="margin-bottom:14px">'+ic('check')+'<div>รายการและวงเงินเหมือนเรื่องจัดซื้อเดิม</div></div>';
+      else {
+        const li=(r,cls,t)=>`<li class="${cls}">${esc(r.name)} ${t}</li>`;
+        h+=`<div class="tbx-new" style="margin:0 0 14px"><h3>${ic('refresh')} รายการที่เปลี่ยน</h3><ul style="margin:0;padding-left:20px">`
+          +added.map(r=>li(r,'',`<b>เพิ่มใหม่</b> ${nfmt(r.qty)} เล่ม x ${fmt(r.price)} = <span class="tbx-b plus">${fmt(r.qty*r.price)} บาท</span>`)).join('')
+          +changed.map(r=>{const o=om.get(r.name);return li(r,'',`<b>แก้ไข</b> ${nfmt(o.qty)} x ${fmt(o.price)} เป็น ${nfmt(r.qty)} x ${fmt(r.price)}`);}).join('')
+          +removed.map(r=>li(r,'del',`<b>ตัดออก</b> (เดิม ${nfmt(r.qty)} เล่ม x ${fmt(r.price)})`)).join('')+'</ul></div>';
+      }
     }
+    h+=`<div class="tbx-stats"><div>${ic('book')}<span><small>สรุปรายการหนังสือ</small><b>${rows.length} รายการ</b></span></div><div>${ic('layers')}<span><small>รวมจำนวน</small><b>${nfmt(qty)} เล่ม</b></span></div><div>${ic('coins')}<span><small>รวมจำนวนเงิน</small><b>${fmt(total)} บาท</b></span></div></div>`;
+    h+=`<div class="card" style="padding:0!important;overflow:hidden"><h2 style="padding:14px 18px!important">รายการหนังสือที่เลือกจัดซื้อ (${rows.length} รายการ)</h2>`
+      +(rows.length?`<div class="table-wrap"><table class="tbx-t" style="border:0;border-radius:0"><thead><tr><th>ลำดับ</th><th>ชื่อหนังสือ</th><th>ระดับชั้น/รายวิชา</th><th class="r">จำนวน (เล่ม)</th><th class="r">ราคา/เล่ม (บาท)</th><th class="r">รวมเป็นเงิน (บาท)</th></tr></thead><tbody>`
+        +rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.title)}</td><td>${esc([r.level,r.subject].filter(Boolean).join(' / '))}</td><td class="r">${nfmt(r.qty)}</td><td class="r">${fmt(r.price)}</td><td class="r"><b>${fmt(r.qty*r.price)}</b></td></tr>`).join('')
+        +`</tbody><tfoot><tr><th colspan="3">รวมทั้งสิ้น</th><th class="r">${nfmt(qty)} เล่ม</th><th></th><th class="r" style="color:#1d4ed8">${fmt(total)} บาท</th></tr></tfoot></table></div>`
+        :'<div class="tb-empty" style="margin:0 18px 18px"><b>ยังไม่ได้ติ๊กคัดเลือกหนังสือ</b><span>กลับไปขั้นที่ 1 แล้วติ๊ก "คัดเลือก" รายการที่จะจัดซื้อ</span></div>')+'</div>';
     document.getElementById('tb-review-body').innerHTML=h;
+    const bud=num('total_budget'), left=bud-total, method=form.elements.namedItem('method')?.value||'';
+    const comOk=buy.length&&insp.length;
+    document.getElementById('tb-sum5').innerHTML=
+      `<div class="tbx-kv">${ic('store')}<span>ผู้ขาย</span><b>${vendor?esc(vendor):'<span style="color:#b45309">ยังไม่ระบุ</span>'}</b></div>`
+      +`<div class="tbx-kv">${ic('calendar')}<span>ปีงบประมาณ</span><b>${esc(form.elements.namedItem('fiscal_year')?.value||'')}</b></div>`
+      +`<div class="tbx-kv">${ic('building')}<span>ปีการศึกษา (โรงเรียน)</span><b>{{ year }}</b></div>`
+      +`<div class="tbx-kv">${ic('tool')}<span>วิธีจัดซื้อ</span><b>${esc(method)}</b></div>`
+      +`<div class="tbx-kv">${ic('users')}<span>คณะกรรมการ</span><b>${comOk?'<span class="tbx-b ok">✓ ครบถ้วน (พร้อม)</span>':'<span class="tbx-b no">! ยังไม่ครบ</span>'}</b></div>`
+      +`<div class="tbx-kv">${ic('coins')}<span>งบประมาณที่ได้รับ</span><b>${bud?fmt(bud)+' บาท':'ยังไม่กรอก'}</b></div>`
+      +`<div class="tbx-kv">${ic('calc')}<span>งบประมาณคงเหลือหลังจัดซื้อ</span><b style="font-size:20px;color:${left<0?'#b91c1c':'#1d4ed8'}">${bud?fmt(left)+' บาท':'-'}</b></div>`;
+    const chk=(ok,t)=>`<div class="tbx-check ${ok?'':'no'}"><i>${ok?'✓':'!'}</i>${esc(t)}</div>`;
+    document.getElementById('tb-check5').innerHTML=
+      chk(rows.length&&!zero, rows.length?(zero?`มี ${zero} รายการที่จำนวนหรือราคาเป็นศูนย์`:'จำนวนและราคาไม่เป็นศูนย์'):'ยังไม่ได้คัดเลือกหนังสือ')
+      +chk(!!vendor, vendor?'ระบุผู้ขายแล้ว':'ยังไม่ระบุผู้ขาย')
+      +chk(comOk, comOk?'คณะกรรมการพร้อม':'ยังไม่มีกรรมการจัดซื้อหรือตรวจรับ')
+      +chk(!bud||left>=0, !bud||left>=0?'วงเงินไม่เกินงบประมาณ':'วงเงินเกินงบประมาณ '+fmt(-left)+' บาท');
   }
-  ['pointerdown','click'].forEach(ev=>document.getElementById('tb-ready-list').addEventListener(ev,e=>{const x=e.target.closest('[data-rc]');if(x){e.preventDefault();showC(x.dataset.rc);ctabs.scrollIntoView({block:'start',behavior:'smooth'});}}));
-  const markChair=()=>editors.forEach(e=>e.querySelectorAll('tbody tr').forEach(r=>{const v=(r.querySelector('[name$="_role"]')||{}).value||'';r.classList.toggle('chair',v.startsWith('ประธาน'));}));
-  const refresh2=()=>{markChair();readiness();docBadges();review();};
+  const markChair=()=>{};
+  const refresh2=()=>{readiness();docBadges();sideSummaries();review();};
   form.addEventListener('input',refresh2); form.addEventListener('change',refresh2); form.addEventListener('click',()=>setTimeout(refresh2,0));
   if(ctab) showC(ctab);
   refresh2();
@@ -659,21 +885,29 @@
   const steps=[...document.querySelectorAll('.tb-step')], tabs=[...document.querySelectorAll('[data-go]')];
   const names=['รายการหนังสือ','งบและประมาณการ','กรรมการและภาคี','เอกสาร','ส่งจัดซื้อ'];
   const skey='tb-step-{{ year }}';
+  const nav=document.getElementById('tb-nav');
   let cur=1;
   function go(n, scroll=true){
     cur=Math.min(5,Math.max(1,n));
     steps.forEach(s=>s.hidden=Number(s.dataset.step)!==cur);
-    tabs.forEach(t=>{const on=Number(t.dataset.go)===cur;t.classList.toggle('on',on);t.classList.toggle('done',Number(t.dataset.go)<cur);t.setAttribute('aria-current',on?'step':'false');});
-    document.getElementById('tb-nav-label').innerHTML=`<span class="lb"><i>${cur}</i><span><small>ขั้นที่ ${cur} จาก 5</small>${names[cur-1]}<span class="bar"><em style="width:${cur*20}%"></em></span></span></span>`;
+    tabs.forEach(t=>{const k=Number(t.dataset.go),on=k===cur;t.classList.toggle('on',on);t.classList.toggle('done',k<cur);t.setAttribute('aria-current',on?'step':'false');});
+    document.querySelectorAll('.tb-steps .ln').forEach(l=>l.classList.toggle('done',Number(l.dataset.ln)<=cur));
+    document.getElementById('tb-nav-label').textContent=`ขั้นตอนที่ ${cur}/5 ${names[cur-1]}`;
     document.getElementById('tb-prev').hidden=cur===1;
     document.getElementById('tb-next').hidden=cur===5;
+    document.getElementById('tb-next-t').textContent=cur===4?'ตรวจสอบก่อนส่งจัดซื้อ':'บันทึกและไปต่อ';
     try{sessionStorage.setItem(skey,cur);}catch(e){}
     if(scroll) document.querySelector('.tb-steps').scrollIntoView({block:'start',behavior:'smooth'});
   }
   window.tbShowStepOf=field=>{const s=field.closest('.tb-step'); if(s&&s.hidden) go(Number(s.dataset.step),false); const pe=field.closest('.people-editor'); if(pe&&pe.hidden) showC(pe.dataset.prefix);};
   tabs.forEach(t=>t.addEventListener('click',()=>go(Number(t.dataset.go))));
+  document.querySelectorAll('[data-go-btn]').forEach(b=>b.addEventListener('click',()=>go(Number(b.dataset.goBtn))));
   document.getElementById('tb-prev').addEventListener('click',()=>go(cur-1));
-  document.getElementById('tb-next').addEventListener('click',()=>go(cur+1));
+  document.getElementById('tb-next').addEventListener('click',()=>{
+    if(!dirty){go(cur+1);return;}
+    const next=cur+1; window.tbAfterSave=()=>go(next);
+    form.requestSubmit(document.getElementById('tb-save'));
+  });
   let start=1; try{start=Number(sessionStorage.getItem(skey))||1;}catch(e){}
   go(start,false);
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
@@ -711,7 +945,7 @@
       if(!title.value.trim() && [...row.querySelectorAll('[data-field=level],[data-field=subject],[data-field=publisher]')].some(field=>field.value.trim())) flag(title,'กรุณากรอกชื่อหนังสือ');
     });
     refreshErrors();
-    if(issues.size){status.textContent=`ยังดำเนินการไม่ได้ กรุณาตรวจช่องสีแดง ${issues.size} จุด`; const first=issues.keys().next().value;window.tbShowStepOf?.(first);first.focus();first.scrollIntoView({block:'center',behavior:'smooth'});return;}
+    if(issues.size){window.tbAfterSave=null;status.textContent=`ยังดำเนินการไม่ได้ กรุณาตรวจช่องสีแดง ${issues.size} จุด`; const first=issues.keys().next().value;window.tbShowStepOf?.(first);first.focus();first.scrollIntoView({block:'center',behavior:'smooth'});return;}
     const data = new FormData(form);
     const controls = [...form.querySelectorAll('input,select,textarea,button')];
     const disabled = controls.map(el => el.disabled);
@@ -724,8 +958,9 @@
       const filledRows = [...form.querySelectorAll('#selection-rows tr')].filter(row => row.querySelector('[data-field=title]').value.trim());
       const keys = result.keys || {};
       filledRows.forEach(row => { const m = (row.querySelector('[data-field=title]').name || '').match(/^book(\d+)_title$/); if (m && keys[m[1]]) row.querySelector('[data-field=key]').value = keys[m[1]]; });
-      dirty = false;
+      dirty = false; document.getElementById('tb-nav')?.classList.remove('dirty');
       status.textContent = kind ? 'บันทึกแล้ว กำลังเปิดเอกสาร…' : 'บันทึกข้อมูลแล้ว';
+      if (!kind && !transfer && !procure && window.tbAfterSave) { const f = window.tbAfterSave; window.tbAfterSave = null; f(); }
       if (transfer) {
         const transferData = new FormData(); transferData.set('year', data.get('year'));
         let response = await fetch('/textbooks/purchase/to-register', {method:'POST',body:transferData,credentials:'same-origin'});
@@ -756,6 +991,7 @@
       }
       if (kind) window.location.assign('/textbooks/purchase/' + (kind === 'tor' ? 'tor.docx' : 'doc/' + kind) + '?year=' + encodeURIComponent(data.get('year')));
     } catch (error) {
+      window.tbAfterSave = null;
       status.textContent = error.message || 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
     } finally {
       busy = false; controls.forEach((el,i) => el.disabled = disabled[i]);
