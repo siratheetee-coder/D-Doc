@@ -169,6 +169,10 @@
   window.dpAuto = auto;
   function boot() {
     auto();
+    var t = null, root = document.querySelector("[data-dp-auto]");
+    if (root && window.MutationObserver) new MutationObserver(function () {
+      clearTimeout(t); t = setTimeout(auto, 200);
+    }).observe(root, { childList: true, subtree: true });
     document.querySelectorAll("[data-dp-inline]").forEach(function (h) {
       if (h.dataset.dpDone) return;
       h.dataset.dpDone = "1";
