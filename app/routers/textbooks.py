@@ -299,6 +299,7 @@ def book_purchase_page(request: Request, db: Session = Depends(get_db),
     _op = db.get(Procurement, tp.procurement_id) if tp.procurement_id else None
     if _op is not None:
         old_proc = {"status": _op.status or "ร่าง", "total": float(_op.total_amount or 0),
+                    "timeline": _book_timeline(db, tp, _op),
                     "items": [{"name": i.name, "qty": float(i.quantity or 0), "price": float(i.unit_price or 0)}
                               for i in _op.items]}
     return templates.TemplateResponse("textbook_purchase.html", {
@@ -838,6 +839,45 @@ def _sync_book_procurement(db: Session, tp: TextbookPurchase, groups) -> "Procur
     return proc
 
 
+def _book_timeline(db, tp, proc) -> list:
+    """ลำดับสถานะของเรื่องจัดซื้อหนังสือ: สร้าง/แก้จากหน้านี้ + ส่ง ผอ./ผลพิจารณา เรียงตามเวลา"""
+    from datetime import datetime
+    from app.models import Approval
+    from app.services import approval as appr
+    ev = []
+    log = _jload_safe(tp.sync_log, []) or []
+    for e in log:
+        try:
+            at = datetime.fromisoformat(e["at"])
+        except Exception:
+            continue
+        if e.get("kind") == "create":
+            ev.append((at, "done", "สร้างเรื่องจัดซื้อ", f"{e.get('items', 0)} รายการ วงเงิน {e.get('total', 0):,.2f} บาท", "สร้างแล้ว"))
+        else:
+            ev.append((at, "edit", "แก้ไขข้อมูล", f"อัปเดตรายการ วงเงินเป็น {e.get('total', 0):,.2f} บาท"
+                       + (" เรื่องกลับเป็นร่าง" if e.get("reset") else ""), "แก้ไขแล้ว"))
+    if not any(e.get("kind") == "create" for e in log) and getattr(proc, "created_at", None):
+        ev.append((proc.created_at, "done", "สร้างเรื่องจัดซื้อ", "", "สร้างแล้ว"))
+    kinds = list(appr.PROC_STAGES) + ["proc_alt"]
+    for a in db.query(Approval).filter(Approval.ref_id == proc.id, Approval.kind.in_(kinds)).all():
+        label = appr.KINDS.get(a.kind, {}).get("label", "ขออนุมัติ")
+        if a.sent_at:
+            ev.append((a.sent_at, "wait", "ส่งพิจารณา", label, "ส่งแล้ว"))
+        if a.decided_at and a.status == "approved":
+            ev.append((a.decided_at, "done", "อนุมัติ", label + (f" โดย {a.decided_name}" if a.decided_name else ""), "อนุมัติแล้ว"))
+        elif a.decided_at and a.status == "returned":
+            ev.append((a.decided_at, "back", "ส่งกลับแก้ไข", a.comment or label, "ส่งกลับ"))
+    ev.sort(key=lambda x: x[0])
+    out = []
+    for at, kind, title, sub, badge in ev:
+        out.append({"at": f"{at.day} {_TH_MON[at.month - 1]} {at.year + 543} เวลา {at:%H:%M} น.",
+                    "kind": kind, "title": title, "sub": sub, "badge": badge})
+    return out[-8:]
+
+
+_TH_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+
+
 def _book_proc_changed(proc, groups) -> bool:
     """รายการหรือวงเงินที่จะส่งต่างจากเรื่องจัดซื้อเดิมไหม"""
     def fp(rows):
@@ -860,7 +900,9 @@ def book_to_procurement(db: Session = Depends(get_db), year: int = Form(...), co
         return {"error": "จำนวนและราคาต้องมากกว่า 0 ก่อนส่งจัดซื้อ: " + ", ".join(zero[:5])}
     from app.models import Procurement
     old = db.get(Procurement, tp.procurement_id) if tp.procurement_id else None
-    if old is not None and _book_proc_changed(old, groups):
+    _changed = old is not None and _book_proc_changed(old, groups)
+    _was_approved = False
+    if _changed:
         if old.status in ("ตรวจรับแล้ว", "เบิกจ่ายแล้ว"):
             return {"error": f"เรื่องจัดซื้อเดิม{old.status} แก้รายการหรือวงเงินไม่ได้ ถ้าต้องซื้อเพิ่มให้ทำเรื่องใหม่"}
         from app.services import approval as appr
@@ -870,8 +912,19 @@ def book_to_procurement(db: Session = Depends(get_db), year: int = Form(...), co
             new_total = sum(float(it["price"]) * float(it["qty"]) for _, items in groups for it in items)
             return {"confirm": f"เรื่องจัดซื้อเดิมอนุมัติแล้ว วงเงินจะเปลี่ยนจาก {float(old.total_amount or 0):,.2f} "
                                f"เป็น {new_total:,.2f} บาท เรื่องจะกลับเป็นร่างและต้องส่งอนุมัติใหม่ ทำต่อไหม"}
+        _was_approved = bool(approved)
         if approved:
             old.status = "ร่าง"
+    was_new = old is None
     proc = _sync_book_procurement(db, tp, groups)
+    if was_new or _changed:
+        import json as _json
+        from datetime import datetime as _dt
+        log = _jload_safe(tp.sync_log, []) or []
+        log.append({"at": _dt.now().isoformat(timespec="minutes"), "kind": "create" if was_new else "update",
+                    "total": float(proc.total_amount or 0), "items": len(proc.items),
+                    "reset": bool(not was_new and _was_approved)})
+        tp.sync_log = _json.dumps(log[-30:], ensure_ascii=False)
+        db.commit()
     return {"procurement_id": proc.id, "url": f"/procurement/{proc.id}",
             "items": len(proc.items), "amount": proc.total_amount}

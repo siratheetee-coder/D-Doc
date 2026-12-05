@@ -185,5 +185,9 @@ def test_to_procurement_blocks_zero_and_asks_before_changing_approved():
         book_to_procurement(db, 2569, "1")
         p = db.get(Procurement, proc.id)
         assert p.total_amount == 440 and p.status == "ร่าง"
+        from app.routers.textbooks import _book_timeline
+        tp = db.query(TextbookPurchase).filter_by(year=2569).first()
+        tl = _book_timeline(db, tp, p)
+        assert [e["title"] for e in tl] == ["สร้างเรื่องจัดซื้อ", "แก้ไขข้อมูล"] and "เวลา" in tl[0]["at"]
     finally:
         db.close(); engine.dispose()

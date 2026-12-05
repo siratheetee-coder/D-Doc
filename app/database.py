@@ -72,6 +72,7 @@ MIGRATIONS = [
     ("textbook_purchase", "contact_phone", "VARCHAR DEFAULT ''"),
     ("textbook", "selection_key", "VARCHAR"),
     ("textbook_purchase", "selection_items", "TEXT"),
+    ("textbook_purchase", "sync_log", "TEXT"),
     ("finance_txn", "due_date", "DATETIME"),
     ("finance_txn", "refund_date", "DATETIME"),
     ("check_payment", "pay_method", "VARCHAR DEFAULT 'โอน'"),

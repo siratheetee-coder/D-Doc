@@ -1902,6 +1902,7 @@ class TextbookPurchase(Base):
 
     id = Column(Integer, primary_key=True)
     selection_items = Column(Text, nullable=True)     # รายการคัดเลือก JSON; null = ข้อมูลเดิมจากทะเบียน
+    sync_log = Column(Text, nullable=True)            # ประวัติสร้าง/แก้เรื่องจัดซื้อจากหน้านี้ JSON list
     contact_phone = Column(String, default="")
     year = Column(Integer, nullable=False)             # ปีการศึกษา พ.ศ.
     fiscal_year = Column(Integer, nullable=True)       # ปีงบประมาณ พ.ศ.

@@ -28,7 +28,17 @@
 .tbx-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:2px 0 16px}
 .tbx-back{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1.5px solid #94a3b8;border-radius:10px;background:#fff;color:#1e293b;text-decoration:none;font-weight:600}
 .tbx-back .icon{width:18px;height:18px}
-.tbx-logo{font-size:52px;line-height:1}
+.tbx-logo{width:64px;height:64px;object-fit:contain;flex:none}
+.tbx-tl{list-style:none;margin:10px 0 0;padding:0;position:relative}
+.tbx-tl li{position:relative;padding:0 0 16px 34px}
+.tbx-tl li:before{content:"";position:absolute;left:11px;top:24px;bottom:-2px;width:2px;background:#e2e8f0}
+.tbx-tl li:last-child:before{display:none}
+.tbx-tl .dt{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
+.tbx-tl .done .dt{background:#16a34a}.tbx-tl .edit .dt{background:#2563eb}.tbx-tl .back .dt{background:#dc2626}
+.tbx-tl .wait .dt,.tbx-tl .todo .dt{background:#fff;border:2px solid #cbd5e1}.tbx-tl .now .dt{background:#fff;border:2px solid #2563eb;box-shadow:0 0 0 4px #dbeafe}
+.tbx-tl .t{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tbx-tl .s{color:#475569;font-size:14px}.tbx-tl .d{color:#64748b;font-size:13px}
+.tbx-tl .todo .t{color:#94a3b8;font-weight:600}
 .tbx-title{font-size:32px;font-weight:800;margin:0;padding:4px 0 4px 18px;border-left:2px solid #cbd5e1;color:var(--ink);line-height:1.2}
 .tbx-chips{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .tbx-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;font-weight:700;font-size:15px;text-decoration:none}
@@ -67,6 +77,7 @@
 .tbx-b{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
 .tbx-b.ok{background:#dcfce7;color:#15803d}
 .tbx-b.no{background:#fef3c7;color:#b45309}
+.tbx-b.warn{background:#dbeafe;color:#1d4ed8}
 .tbx-b.opt{background:#f1f5f9;color:#64748b}
 .tbx-b.blue{background:#dbeafe;color:#1d4ed8}
 .tbx-b.plus{background:#dcfce7;color:#15803d;font-size:12px}
@@ -220,7 +231,7 @@
 }
 @media (max-width:760px){
   .tbx .card{padding:16px!important}
-  .tbx-logo{font-size:38px}
+  .tbx-logo{width:46px;height:46px}
   .tbx-title{font-size:22px;padding-left:12px}
   .tbx-head{gap:10px}
   .tbx-back{padding:6px 10px}
@@ -284,7 +295,7 @@
 <div class="tbx">
 <div class="tbx-head">
   <a class="tbx-back" href="/textbooks?year={{ year }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับ</a>
-  <span class="tbx-logo" aria-hidden="true">📚</span>
+  <img class="tbx-logo" src="/static/images/home3d/p_textbook.png" alt="" width="64" height="64">
   <h1 class="tbx-title">จัดซื้อหนังสือเรียน</h1>
   <div class="tbx-chips">
     <form method="get" action="/textbooks/purchase" class="tbx-chip c-blue" style="margin:0"><svg class="icon"><use href="#ic-calendar"/></svg>
@@ -532,6 +543,10 @@
     <div class="card">
       <h2><svg class="icon"><use href="#ic-check"/></svg>ตรวจสอบความพร้อมของข้อมูล</h2>
       <div id="tb-check5" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2><svg class="icon"><use href="#ic-clock"/></svg>ลำดับสถานะการจัดซื้อ</h2>
+      <ul class="tbx-tl" id="tb-tl"></ul>
     </div>
   </aside>
   </div>
@@ -875,6 +890,26 @@
       +chk(!!vendor, vendor?'ระบุผู้ขายแล้ว':'ยังไม่ระบุผู้ขาย')
       +chk(comOk, comOk?'คณะกรรมการพร้อม':'ยังไม่มีกรรมการจัดซื้อหรือตรวจรับ')
       +chk(!bud||left>=0, !bud||left>=0?'วงเงินไม่เกินงบประมาณ':'วงเงินเกินงบประมาณ '+fmt(-left)+' บาท');
+    timeline(rows,total);
+  }
+  function timeline(rows,total){
+    const el=document.getElementById('tb-tl'); if(!el) return;
+    const B={done:'ok',edit:'warn',back:'no',wait:'warn'};
+    const item=(cls,dot,t,sub,d,badge,bc)=>`<li class="${cls}"><span class="dt">${dot}</span><div class="t">${esc(t)}${badge?` <span class="tbx-b ${bc||''}">${esc(badge)}</span>`:''}</div>${sub?`<div class="s">${esc(sub)}</div>`:''}${d?`<div class="d">${esc(d)}</div>`:''}</li>`;
+    let h='';
+    if(!oldProc){
+      h=item('now','','เตรียมข้อมูล','กำลังกรอกในหน้านี้','','กำลังทำ','warn')
+        +item('todo','','สร้างเรื่องจัดซื้อ','กดส่งไปทำเรื่องจัดซื้อในขั้นนี้')
+        +item('todo','','ส่ง ผอ. อนุมัติ','');
+    } else {
+      (oldProc.timeline||[]).forEach(e=>{h+=item(e.kind,e.kind==='done'?'✓':e.kind==='edit'?'✎':e.kind==='back'?'!':'',e.title,e.sub,e.at,e.badge,B[e.kind]);});
+      const om=new Map(oldProc.items.map(i=>[i.name,i]));
+      const diff=rows.length!==oldProc.items.length||Math.abs(oldProc.total-total)>=0.005||rows.some(r=>{const o=om.get(r.name);return !o||o.qty!==r.qty||o.price!==r.price;});
+      if(diff) h+=item('now','','แก้ไขในหน้านี้','ยังไม่อัปเดตไปเรื่องจัดซื้อ','','ยังไม่อัปเดต','warn');
+      if(diff&&oldProc.status!=='ร่าง') h+=item('todo','','รอพิจารณาใหม่','เมื่ออัปเดตแล้ว เรื่องกลับเป็นร่าง ต้องส่ง ผอ. ใหม่');
+      if(!h) h=item('now','','เรื่องจัดซื้อสถานะ '+oldProc.status,'');
+    }
+    if(el.innerHTML!==h) el.innerHTML=h;
   }
   const markChair=()=>{};
   const refresh2=()=>{readiness();docBadges();sideSummaries();review();};
