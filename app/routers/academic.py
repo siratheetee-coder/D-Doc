@@ -3346,6 +3346,102 @@ def _mark_until(year_be, month):
     return 0 if (ce, month) > (t.year, t.month) else 31
 
 
+def _att_home_data(db, sc, y) -> dict:
+    """หน้าแรกเวลาเรียน: งานวันนี้ (ห้องที่ประจำชั้น + วิชาที่สอนวันนี้ตามตารางเรียน),
+    นักเรียนที่เวลาเรียนน้อย (จากวันที่เช็กแล้ว), รายวิชาที่เช็กชื่อล่าสุด"""
+    from app.thai_utils import thai_today, thai_date
+    from app.models import AcadTimetable, AcadPeriod, AcadLesson, AcadLessonMark
+    from app.services.academic import parse_marks
+    today = thai_today()
+    classes = db.query(AcadClass).filter_by(year=y).all()
+    cmap = {c.id: c for c in classes}
+    cname = lambda c: f"{c.level}/{c.room}" if c and c.room else (c.level if c else "")
+    hr = [c for c in classes if (not sc.is_teacher) or c.id in (sc.homeroom_ids or set())]
+    tasks = []
+    studs_by = {}
+    for c in classes:
+        studs_by[c.id] = db.query(AcadStudent).filter_by(class_id=c.id).all()
+    _cal = db.query(AcadCalendar).filter_by(year=y, month=today.month).first()
+    is_open = (today.day in parse_days_csv(_cal.days_csv)) if (_cal and _cal.days_csv) else today.isoweekday() <= 5
+    for c in hr[:6]:
+        sts = studs_by.get(c.id, [])
+        if not sts:
+            continue
+        rows = db.query(AcadAttendance).filter(AcadAttendance.acad_student_id.in_([s.id for s in sts]),
+                                               AcadAttendance.subject_id.is_(None),
+                                               AcadAttendance.month == today.month).all()
+        done = sum(1 for r in rows if today.day in parse_marks(r.marks))
+        tasks.append({"kind": "class", "name": cname(c), "sub": "เช็กชื่อประจำวัน", "done": done, "total": len(sts),
+                      "closed": not is_open,
+                      "url": f"/academic/attendance?mode=overall&cid={c.id}&month={today.month}"})
+    # วิชาที่สอนวันนี้ตามตารางเรียน
+    dow = today.isoweekday()
+    pairs = sc.teach_pairs if sc.is_teacher else None
+    q = (db.query(AcadTimetable, AcadPeriod).join(AcadPeriod, AcadPeriod.id == AcadTimetable.period_id)
+         .filter(AcadTimetable.day == dow, AcadTimetable.subject_id.isnot(None),
+                 AcadTimetable.class_id.in_(list(cmap) or [0])).order_by(AcadPeriod.seq))
+    seen = set()
+    for tt, per in q.all():
+        key = (tt.class_id, tt.subject_id)
+        if (pairs is not None and key not in pairs) or key in seen:
+            continue
+        seen.add(key)
+        subj = db.get(AcadSubject, tt.subject_id)
+        c = cmap.get(tt.class_id)
+        les = db.query(AcadLesson).filter_by(class_id=tt.class_id, subject_id=tt.subject_id, date=today).first()
+        n = db.query(AcadLessonMark).filter_by(lesson_id=les.id).count() if les else 0
+        tasks.append({"kind": "subject", "name": f"{subj.name if subj else ''} {cname(c)}",
+                      "sub": f"{per.name or ''} ({per.time_label or ''})".strip(), "done": n,
+                      "total": len(studs_by.get(tt.class_id, [])),
+                      "url": f"/academic/lessons?cid={tt.class_id}&sid={tt.subject_id}"})
+        if len(tasks) >= 6:
+            break
+    # ติดตามนักเรียน: ร้อยละมาเรียนจากวันที่เช็กแล้ว (เช็กประจำวัน) ต่ำกว่า 80
+    watch = []
+    scope_cls = [c for c in classes if sc.can_class(c.id)]
+    for c in scope_cls:
+        sts = studs_by.get(c.id, [])
+        if not sts:
+            continue
+        rows = db.query(AcadAttendance).filter(AcadAttendance.acad_student_id.in_([s.id for s in sts]),
+                                               AcadAttendance.subject_id.is_(None)).all()
+        agg = {}
+        for r in rows:
+            m = parse_marks(r.marks)
+            a = agg.setdefault(r.acad_student_id, [0, 0])
+            a[0] += sum(1 for v in m.values() if v == "/")
+            a[1] += len(m)
+        for st in sts:
+            p_, n_ = agg.get(st.id, [0, 0])
+            if n_ >= 5 and p_ * 100 / n_ < 80:
+                _nm = st.name or ""
+                for _pre in ("เด็กชาย", "เด็กหญิง", "ด.ช.", "ด.ญ.", "นาย", "นางสาว"):
+                    if _nm.startswith(_pre):
+                        _nm = _nm[len(_pre):]
+                        break
+                watch.append({"name": st.name, "cls": cname(c), "init": next((ch for ch in _nm.strip() if ch not in "เแโใไ"), ""), "pct": round(p_ * 100 / n_, 1),
+                              "url": f"/academic/attendance?mode=overall&cid={c.id}"})
+    watch.sort(key=lambda w: w["pct"])
+    # รายวิชาที่เช็กชื่อล่าสุด
+    recent = []
+    lq = db.query(AcadLesson).filter(AcadLesson.class_id.in_(list(cmap) or [0])).order_by(AcadLesson.date.desc(), AcadLesson.id.desc())
+    seen = set()
+    for les in lq.limit(60):
+        key = (les.class_id, les.subject_id)
+        if key in seen or (pairs is not None and key not in pairs):
+            continue
+        seen.add(key)
+        n = db.query(AcadLessonMark).filter_by(lesson_id=les.id).count()
+        tot = len(studs_by.get(les.class_id, []))
+        recent.append({"name": f"{les.subject.name if les.subject else ''} {cname(cmap.get(les.class_id))}",
+                       "when": thai_date(les.date), "slot": les.slot, "done": n, "total": tot,
+                       "url": f"/academic/lessons?cid={les.class_id}&sid={les.subject_id}"})
+        if len(recent) >= 3:
+            break
+    return {"tasks": tasks, "watch": watch[:5], "watch_n": len(watch), "recent": recent,
+            "today_label": thai_date(today)}
+
+
 @router.get("/academic/attendance", response_class=HTMLResponse)
 def attendance_page(request: Request, db: Session = Depends(get_db),
                     cid: int | None = None, year: int | None = None,
@@ -3361,6 +3457,7 @@ def attendance_page(request: Request, db: Session = Depends(get_db),
             "is_teacher": sc.is_teacher,
             "has_homeroom": (not sc.is_teacher) or bool(sc.homeroom_ids),
             "has_subject": (not sc.is_teacher) or bool(sc.teach_pairs),
+            **_att_home_data(db, sc, y),
         })
     by_subj = (mode == "subject")
     # ครู: เข้าตรงวิชา/ห้องเดียวที่ตัวเองมี (ตามที่เจ้าของสั่ง 'กดเข้ามาก็เจอวิชาตัวเองเลย')

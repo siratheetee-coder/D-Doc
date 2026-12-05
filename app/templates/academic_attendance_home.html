@@ -2,39 +2,168 @@
 {% block title %}เวลาเรียน{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="/static/acad-page.css?v=1">
+<style>
+.ah-head{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:18px 24px;margin-bottom:16px;border-radius:22px;background:linear-gradient(135deg,#ffffff,#f5f3ff);box-shadow:0 4px 18px rgba(79,70,229,.08)}
+.ah-head img{width:96px;height:96px;object-fit:contain;flex:none}
+.ah-head .tt{flex:1;min-width:220px}
+.ah-head h1{margin:0 0 6px;font-size:34px;color:#1e1b4b;background:none!important;padding:0!important;border:0!important;box-shadow:none!important}
+.ah-head h1::before,.ah-head h1::after{display:none!important}
+.ah-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#334155;font-weight:600}
+.ah-meta .icon{width:20px;height:20px;color:#6d28d9}
+.ah-meta select{border:1px solid #d6d3f5;border-radius:10px;padding:6px 12px;font:inherit;background:#fff}
+.ah-sep{width:1px;height:22px;background:#cbd5e1}
+.ah-today{display:inline-flex;align-items:center;gap:10px;padding:13px 24px;border-radius:14px;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;font-weight:700;font-size:19px;text-decoration:none;box-shadow:0 6px 16px rgba(109,40,217,.3)}
+.ah-today .icon{width:24px;height:24px}
+.ah-entry{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.ah-card{display:flex;align-items:center;gap:18px;padding:18px 22px;border-radius:18px;background:#fff;border:2px solid #c4b5fd;text-decoration:none;color:inherit;box-shadow:0 2px 12px rgba(30,40,90,.05);transition:transform .15s}
+.ah-card.blue{border-color:#93c5fd}
+.ah-card:hover{transform:translateY(-2px)}
+.ah-card img{width:84px;height:84px;object-fit:contain;flex:none}
+.ah-card b{display:block;font-size:22px;color:#1e1b4b}
+.ah-card span{color:#475569}
+.ah-card .go{margin-left:auto;color:#6d28d9;flex:none}
+.ah-card.blue .go{color:#2563eb}
+.ah-card .go .icon{width:26px;height:26px}
+.ah-info{display:flex;align-items:center;gap:10px;margin:10px 0 16px;padding:9px 16px;border-radius:12px;background:#eaf2fe;color:#1e293b}
+.ah-info .icon{width:18px;height:18px;color:#475569;flex:none}
+.ah-grid{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:18px;align-items:start}
+.ah-box{background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 2px 12px rgba(30,40,90,.06);margin-bottom:18px}
+.ah-box h2{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;font-size:22px;color:#1e1b4b;background:none!important;padding:0!important;border:0!important;box-shadow:none!important}
+.ah-box h2::before,.ah-box h2::after{display:none!important}
+.ah-box h2 small{font-size:15px;color:#475569;font-weight:600}
+.ah-box h2 a{font-size:15px;color:#4338ca;text-decoration:none;font-weight:600}
+.ah-row{display:grid;grid-template-columns:50px minmax(0,1fr) minmax(0,220px) auto;align-items:center;gap:14px;padding:12px 14px;border:1px solid #e8ecf5;border-radius:14px;margin-bottom:10px}
+.ah-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#ede9fe;color:#6d28d9}
+.ah-ic.b{background:#dbeafe;color:#2563eb}
+.ah-ic .icon{width:24px;height:24px}
+.ah-row b{display:block;font-size:19px;color:#1e1b4b}
+.ah-row small{color:#64748b}
+.ah-prog{border-left:1px solid #e2e8f0;padding-left:16px}
+.ah-prog .n{font-weight:600}
+.ah-prog .n em{font-style:normal;color:#2563eb;font-weight:700}
+.ah-bar{height:8px;border-radius:99px;background:#e2e8f0;margin-top:6px;overflow:hidden}
+.ah-bar i{display:block;height:100%;background:#6d28d9;border-radius:99px}
+.ah-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:9px;font-weight:700;font-size:14px}
+.ah-pill.no{background:#fde8ec;color:#be123c}
+.ah-pill.ok{background:#dcfce7;color:#15803d}
+.ah-act{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap}
+.ah-act.o{border:1.5px solid #6d28d9;color:#4c1d95}
+.ah-act.p{background:#6d28d9;color:#fff}
+.ah-act .icon{width:16px;height:16px}
+.ah-st{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid #eef1f6}
+.ah-st:last-child{border-bottom:0}
+.ah-av{width:46px;height:46px;border-radius:50%;background:#e0e7ff;display:grid;place-items:center;color:#4338ca;font-weight:700;flex:none}
+.ah-st b{display:block;font-size:18px;color:#1e1b4b}
+.ah-st small{color:#64748b}
+.ah-st .ah-pill{margin-left:auto}
+.ah-recent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ah-rc{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;gap:12px;align-items:center;padding:14px;border:1px solid #e8ecf5;border-radius:14px;text-decoration:none;color:inherit}
+.ah-rc b{display:block;font-size:18px;color:#1e1b4b}
+.ah-rc small{display:block;color:#64748b;margin:2px 0 6px}
+.ah-rc .icon.go{width:18px;height:18px;color:#475569}
+.ah-empty{color:#64748b;padding:10px 4px}
+@media (max-width:1180px){.ah-grid{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .ah-head{padding:14px}.ah-head img{width:64px;height:64px}.ah-head h1{font-size:26px}
+  .ah-today{width:100%;justify-content:center}
+  .ah-entry,.ah-recent{grid-template-columns:1fr}
+  .ah-card img{width:60px;height:60px}.ah-card b{font-size:19px}
+  .ah-row{grid-template-columns:44px minmax(0,1fr) auto}
+  .ah-row .ah-prog{grid-column:1/-1;border-left:0;padding-left:0}
+  .ah-row{grid-template-columns:44px minmax(0,1fr)}
+  .ah-row .ah-act{grid-column:1/-1;justify-content:center}
+  .ah-pill{white-space:nowrap}
+}
+</style>
 <div class="ap-page">
-<div class="ap-head">
-  <img class="ap-art" src="/static/images/home3d/clock.png" width="64" height="64" alt="" aria-hidden="true">
-  <div class="ap-title"><h1>เวลาเรียน</h1><p>{{ school.name or "" }} ปีการศึกษา {{ year }}</p></div>
+<div class="ah-head">
+  <img src="/static/images/home3d/clock.png" alt="" aria-hidden="true">
+  <div class="tt">
+    <h1>เวลาเรียน</h1>
+    <div class="ah-meta">
+      <svg class="icon"><use href="#ic-building"/></svg> {{ school.name or "" }}
+      <span class="ah-sep"></span>
+      <form method="get" action="/academic/attendance" style="margin:0">
+        <select name="year" onchange="this.form.submit()" aria-label="ปีการศึกษา">
+          {% for yy in [year - 1, year, year + 1] %}<option value="{{ yy }}" {{ 'selected' if yy == year }}>ปีการศึกษา {{ yy }}</option>{% endfor %}
+        </select>
+      </form>
+    </div>
+  </div>
+  {% if tasks %}<a class="ah-today" href="{{ (tasks|rejectattr('closed')|first or tasks[0]).url }}"><svg class="icon"><use href="#ic-users"/></svg> เช็กชื่อวันนี้</a>{% endif %}
 </div>
 
-<p class="muted" style="margin:0 0 14px;">เลือกวิธีเช็กเวลาเรียนของโรงเรียน ทั้งสองแบบใช้ร่วมกันได้</p>
+<div class="ah-entry">
+  {% if has_homeroom %}
+  <a class="ah-card" href="/academic/attendance?mode=overall">
+    <img src="/static/images/home3d/calendar.png" alt="" aria-hidden="true">
+    <div><b>เช็กชื่อประจำวันของห้อง</b><span>ใช้สรุปการมาเรียนรายวันและ ปพ.6</span></div>
+    <span class="go"><svg class="icon"><use href="#ic-arrow-right"/></svg></span>
+  </a>
+  {% endif %}
+  {% if has_subject %}
+  <a class="ah-card blue" href="/academic/attendance?mode=subject">
+    <img src="/static/images/academic3d/subjects.png" alt="" aria-hidden="true">
+    <div><b>เช็กชื่อรายคาบของวิชา</b><span>ใช้เวลาเรียนรายวิชาและ ปพ.5</span></div>
+    <span class="go"><svg class="icon"><use href="#ic-arrow-right"/></svg></span>
+  </a>
+  {% endif %}
+</div>
+<div class="ah-info"><svg class="icon"><use href="#ic-info"/></svg> ข้อมูลสองแบบแยกกัน ไม่เติมแทนกันอัตโนมัติ</div>
 
-<div class="nav-grid">
-  <a class="nav-card" href="/academic/attendance?mode=overall">
-    <div class="nc-head">
-      <span class="nc-ic"><svg class="icon"><use href="#ic-users"/></svg></span>
-      <h3>ครูประจำชั้นเช็คชื่อเอง</h3>
+<div class="ah-grid">
+  <div class="ah-box">
+    <h2>งานวันนี้ <small>{{ today_label }}</small></h2>
+    {% for t in tasks %}
+    <div class="ah-row">
+      <span class="ah-ic {{ 'b' if t.kind == 'subject' }}"><svg class="icon"><use href="#ic-{{ 'users' if t.kind == 'class' else 'book' }}"/></svg></span>
+      <div><b>{{ t.name }}</b><small>{{ t.sub }}</small></div>
+      <div class="ah-prog">
+        {% if t.closed %}<span class="ah-pill" style="background:#f1f5f9;color:#475569">วันนี้ไม่มีเรียน</span>
+        {% elif t.done == 0 %}<span class="ah-pill no">ยังไม่เช็ก</span>
+        {% elif t.done >= t.total %}<span class="ah-pill ok"><svg class="icon" style="width:16px;height:16px"><use href="#ic-check"/></svg> ครบแล้ว</span>
+        {% else %}<div class="n">เช็กแล้ว <em>{{ t.done }}/{{ t.total }}</em> คน</div>
+        <div class="ah-bar"><i style="width:{{ (t.done * 100 / t.total)|round|int if t.total else 0 }}%"></i></div>{% endif %}
+      </div>
+      {% if t.closed %}<a class="ah-act o" href="{{ t.url }}"><svg class="icon"><use href="#ic-arrow-right"/></svg> เปิดตาราง</a>
+      {% elif t.done >= t.total and t.total %}<span></span>
+      {% elif t.done == 0 %}<a class="ah-act p" href="{{ t.url }}"><svg class="icon"><use href="#ic-users"/></svg> เช็กชื่อ</a>
+      {% else %}<a class="ah-act o" href="{{ t.url }}"><svg class="icon"><use href="#ic-arrow-right"/></svg> ทำต่อ</a>{% endif %}
     </div>
-    <p style="margin:6px 0 10px; color:var(--muted); font-size:14px;">
-      สำหรับการเช็คชื่อครั้งเดียว โดยจะเช็คให้ทุกวิชาในแต่ละวัน (ครูประจำชั้นเช็คชื่อ)</p>
-    <ul class="nc-list">
-      <li>เช็ครวมทั้งห้องให้ทุกวิชาในแต่ละวัน</li>
-      <li>ใช้เป็นเวลาเรียนใน <b>ปพ.6</b> และ <b>ปพ.5 เล่มรวม</b></li>
-    </ul>
-  </a>
-  <a class="nav-card" href="/academic/attendance?mode=subject">
-    <div class="nc-head">
-      <span class="nc-ic"><svg class="icon"><use href="#ic-clipboard"/></svg></span>
-      <h3>ครูแต่ละวิชาเช็คชื่อเอง</h3>
-    </div>
-    <p style="margin:6px 0 10px; color:var(--muted); font-size:14px;">
-      สำหรับการเช็คชื่อแยกวิชา (ครูแต่ละวิชาเช็คเวลาของวิชาตัวเอง)</p>
-    <ul class="nc-list">
-      <li>เช็คแยกต่อวิชา (แต่ละวิชาเวลาเรียนต่างกัน)</li>
-      <li>ใช้ในเอกสาร <b>ปพ.5 รายวิชา</b> ของครูผู้สอน</li>
-    </ul>
-  </a>
+    {% else %}
+    <div class="ah-empty">วันนี้ยังไม่มีงานเช็กชื่อ{% if not tasks %} (ยังไม่มีห้องที่ประจำชั้น หรือไม่มีคาบสอนในตารางเรียนวันนี้){% endif %}</div>
+    {% endfor %}
+  </div>
+
+  <div class="ah-box">
+    <h2>ติดตามนักเรียน <small>(เวลาเรียนน้อย)</small></h2>
+    {% for w in watch %}
+    <a class="ah-st" href="{{ w.url }}" style="text-decoration:none;color:inherit">
+      <span class="ah-av">{{ w.init }}</span>
+      <div><b>{{ w.name }}</b><small>{{ w.cls }} | มาเรียน {{ w.pct }}%</small></div>
+      <span class="ah-pill no">ต่ำกว่า 80%</span>
+    </a>
+    {% else %}
+    <div class="ah-empty">ไม่มีนักเรียนที่มาเรียนต่ำกว่า 80% จากวันที่เช็กแล้ว</div>
+    {% endfor %}
+    {% if watch_n > watch|length %}<div class="ah-empty">และอีก {{ watch_n - watch|length }} คน</div>{% endif %}
+  </div>
+</div>
+
+<div class="ah-box">
+  <h2>รายวิชาที่เช็กชื่อล่าสุด</h2>
+  {% if recent %}
+  <div class="ah-recent">
+    {% for r in recent %}
+    <a class="ah-rc" href="{{ r.url }}">
+      <span class="ah-ic b"><svg class="icon"><use href="#ic-book"/></svg></span>
+      <div><b>{{ r.name }}</b><small>คาบ {{ r.slot }} | {{ r.when }}</small>
+        {% if r.done >= r.total and r.total %}<span class="ah-pill ok">✓ ครบแล้ว</span>{% else %}<span class="ah-pill ok" style="background:#e0f2fe;color:#0369a1">✓ เช็กแล้ว {{ r.done }}/{{ r.total }}</span>{% endif %}</div>
+      <svg class="icon go"><use href="#ic-arrow-right"/></svg>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}<div class="ah-empty">ยังไม่มีการเช็กชื่อรายคาบ</div>{% endif %}
 </div>
 </div>
 {% endblock %}
