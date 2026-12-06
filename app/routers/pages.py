@@ -32,7 +32,7 @@ from app.models import (
 )
 from app.services.project_activity import activity_maps, valid_activity
 from app.services.asset_utils import (
-    CATEGORIES, CATEGORY_LIFE, annual_depreciation, accumulated_depreciation,
+    CATEGORIES, CATEGORY_LIFE, LEGACY_CATEGORY_LIFE, annual_depreciation, accumulated_depreciation,
     net_book_value, depreciation_schedule, material_balance, ASSET_STATUSES,
     ASSET_BAD_STATUSES,
 )
@@ -3952,7 +3952,7 @@ def _asset_from_form(asset: Asset, form) -> None:
     asset.category = form.get("category") or "ครุภัณฑ์สำนักงาน"
     asset.acquired_date = parse_be_date(form.get("acquired_date"))
     asset.cost = _to_float(form.get("cost"), 0.0)
-    asset.useful_life = _to_int(form.get("useful_life"), CATEGORY_LIFE.get(asset.category, 10))
+    asset.useful_life = _to_int(form.get("useful_life"), {**LEGACY_CATEGORY_LIFE, **CATEGORY_LIFE}.get(asset.category, 10))
     asset.salvage_value = _to_float(form.get("salvage_value"), 1.0)
     asset.location = (form.get("location") or "").strip()
     asset.funding_source = (form.get("funding_source") or "").strip()
