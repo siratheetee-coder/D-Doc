@@ -23,26 +23,127 @@
   .grp-box > summary::-webkit-details-marker{ display:none; }
   .grp-box > summary::before{ content:"▸"; color:var(--muted); }
   .grp-box[open] > summary::before{ content:"▾"; }
+  /* ===== หัวหน้าทะเบียน (ดีไซน์ใหม่) ===== */
+  .ah-head{display:flex;align-items:center;gap:16px;margin:0 0 16px;flex-wrap:wrap}
+  .ah-head > img{width:112px;height:112px;margin:-14px -6px -14px -10px;object-fit:contain;flex:none}
+  .ah-tt{flex:1;min-width:220px}.ah-tt .ah-h1{font-weight:800;margin:0;font-size:30px;color:#1e293b;line-height:1.2}.ah-tt p{margin:4px 0 0;color:#64748b}
+  .ah-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .ah-acts .btn{min-height:44px;border-radius:12px}
+  .ah-add{background:linear-gradient(135deg,#2563eb,#1d4ed8)!important;color:#fff!important;border:0}
+  .ah-soft{background:#fff!important;color:#1e3a8a!important;border:0!important;box-shadow:0 1px 2px rgba(15,23,42,.06),0 2px 10px rgba(30,64,175,.08)}
+  .ah-xl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,#22a35a,#107c41);color:#fff;font-weight:800;font-size:13px}
+  .ah-menu{position:relative}.ah-menu > summary{list-style:none;cursor:pointer}.ah-menu > summary::-webkit-details-marker{display:none}
+  .ah-dd{transform:rotate(90deg);width:13px!important;height:13px!important}
+  .ah-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:250px;padding:6px;border-radius:14px;background:#fff;box-shadow:0 12px 32px rgba(15,23,42,.16)}
+  .ah-pop a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;color:#1e293b;text-decoration:none;font-weight:600}
+  .ah-pop a:hover{background:#eff6ff}.ah-pop .icon{color:#2563eb}
+  .ah-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+  .ah-card{display:flex;align-items:center;gap:14px;padding:14px 18px;border:0;border-radius:18px;font:inherit;text-align:left;cursor:pointer;color:#334155;font-weight:600;box-shadow:0 2px 12px rgba(30,40,90,.06);transition:transform .15s,box-shadow .15s}
+  .ah-card:hover{transform:translateY(-1px)}
+  .ah-card img{width:72px;height:72px;object-fit:contain;flex:none;margin:-6px 0}
+  .ah-card span{display:flex;flex-direction:column}.ah-card b{font-size:32px;line-height:1.15;color:#0f172a}.ah-card small{font-size:15px;font-weight:600;color:#475569}
+  .ah-ic{display:inline-grid;place-items:center;width:60px;height:60px;border-radius:16px;flex:none;color:#fff}.ah-ic .icon{width:30px;height:30px}
+  .c-all{background:linear-gradient(135deg,#eff6ff,#dbeafe)}.c-ok{background:linear-gradient(135deg,#f0fdf4,#dcfce7)}
+  .c-bad{background:linear-gradient(135deg,#fffbeb,#fef3c7)}.c-bad .ah-ic{background:linear-gradient(135deg,#fbbf24,#d97706)}
+  .c-lost{background:linear-gradient(135deg,#fff1f2,#ffe4e6)}.c-lost .ah-ic{background:linear-gradient(135deg,#f87171,#dc2626)}.c-lost b{color:#b91c1c}
+  .ah-card.on{box-shadow:0 0 0 2.5px #2563eb,0 6px 18px rgba(37,99,235,.18)}
+  .ah-val{display:flex;align-items:center;gap:20px;padding:14px 22px;margin-bottom:16px;border-radius:18px;background:#fff;box-shadow:0 2px 12px rgba(30,40,90,.06);flex-wrap:wrap}
+  .ah-val > div{display:flex;align-items:center;gap:12px;font-weight:600;color:#334155;flex:1;min-width:220px}
+  .ah-val > div + div{border-left:1.5px solid #e2e8f0;padding-left:22px}
+  .ah-val img{width:60px;height:60px;object-fit:contain}.ah-val span{display:flex;flex-direction:column}
+  .ah-val b{font-size:28px;color:#1d4ed8;line-height:1.2}.ah-val > div + div b{color:#0f172a}.ah-val small{font-size:15px;color:#475569}
+  .ah-val em{font-style:normal;display:inline-flex;gap:8px;align-items:center;padding:8px 14px;border-radius:12px;background:#eff6ff;color:#1e3a8a;font-weight:700}
+  .ah-bar{display:flex;margin-bottom:10px}
+  .ah-view{display:inline-flex;padding:4px;border-radius:14px;background:#fff;box-shadow:0 1px 6px rgba(30,40,90,.07)}
+  .ah-view button{display:inline-flex;gap:8px;align-items:center;padding:9px 20px;border:0;border-radius:11px;background:none;font:inherit;font-weight:700;color:#475569;cursor:pointer}
+  .ah-view button.on{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff}
+  .ah-filter{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:12px;align-items:end;margin-bottom:12px}
+  .ah-filter label{display:flex;flex-direction:column;gap:4px;margin:0;font-weight:700;font-size:14px;color:#334155}
+  .ah-filter select{border:0;border-radius:12px;background:#fff;box-shadow:0 1px 4px rgba(30,40,90,.08);min-height:44px}
+  .ah-q{flex-direction:row!important;align-items:center;gap:10px!important;padding:0 14px;border-radius:12px;background:#fff;box-shadow:0 1px 4px rgba(30,40,90,.08);min-height:46px}
+  .ah-q input{border:0!important;box-shadow:none!important;background:none;padding:0;min-height:0;flex:1}.ah-q .icon{color:#64748b}
+  .ah-list{padding:0;overflow:hidden}
+  .asset-tbl th{background:#eff6ff;color:#1e3a8a}
+  .asset-tbl .sub{display:block;color:#64748b;font-size:13px;font-weight:500}
+  .asset-tbl .c-code{font-weight:600;white-space:nowrap}
+  .asset-tbl .c-loc{white-space:nowrap}.asset-tbl .c-loc .icon{width:15px;height:15px;color:#64748b;vertical-align:-2px}
+  .asset-tbl .c-act{white-space:nowrap}
+  .ah-open{background:#fff!important;color:#1d4ed8!important;border:0!important;box-shadow:inset 0 0 0 1.5px #93c5fd}
+  .st-chip{margin-left:0;padding:4px 12px;font-size:13px}
+  .view-reg .c-dep,.view-dep .c-reg{display:none}
+  @media (min-width:641px){.view-dep .c-act .t{display:none}.view-dep .c-act .btn{padding:6px 9px}}
+  .addbox:not(.open){display:none}
+  .card:has(> .grp-box:not([open])){display:none}
+  @media (max-width:1100px){.ah-cards{grid-template-columns:1fr 1fr}.ah-filter{grid-template-columns:1fr 1fr}.ah-q{grid-column:1/-1}}
+  @media (max-width:640px){
+    .ah-head{gap:8px}.ah-head > img{width:72px;height:72px;margin:-8px -4px}.ah-tt .ah-h1{font-weight:800;font-size:23px}.ah-tt p{font-size:13px}
+    .ah-acts{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}.ah-acts .btn{width:100%;justify-content:center;font-size:13.5px;padding:8px}
+    .ah-menu .ah-pop{left:0;right:auto}.ah-menu:last-child .ah-pop{left:auto;right:0}
+    .ah-cards{gap:8px}.ah-card{padding:10px;gap:8px}.ah-card img{width:42px;height:42px}.ah-ic{width:40px;height:40px;border-radius:12px}.ah-ic .icon{width:20px;height:20px}
+    .ah-card b{font-size:24px}.ah-card small{font-size:12px}.ah-card span{font-size:13px}
+    .ah-val{padding:10px 14px;gap:8px}.ah-val > div{min-width:0}.ah-val > div + div{border:0;padding:0}.ah-val img{width:40px;height:40px}.ah-val b{font-size:21px}
+    .ah-view{width:100%}.ah-view button{flex:1;justify-content:center;padding:9px}
+    .ah-filter{gap:8px}.ah-filter label > span{display:none}.ah-filter select{min-height:40px}
+    .ah-val em{order:-1;width:100%;justify-content:center;padding:4px 10px;font-size:13px}.ah-val > div{flex:1 1 40%;gap:6px}.ah-val img{width:32px;height:32px}.ah-val b{font-size:19px}.ah-val small{font-size:12px}.ah-val span{font-size:13px}
+    .ah-list{background:none;box-shadow:none}
+    .asset-tbl thead{display:none}.asset-tbl,.asset-tbl tbody{display:block}
+    .asset-tbl tr.ah-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 14px;margin-bottom:10px;border-radius:16px;background:#fff;box-shadow:0 2px 10px rgba(30,40,90,.07)}
+    .asset-tbl tr.ah-row[hidden]{display:none}
+    .asset-tbl tr.ah-row > td{display:block;padding:0;border:0;text-align:left}
+    .asset-tbl .c-no{display:none!important}
+    .asset-tbl .c-name{grid-column:1;grid-row:1}.asset-tbl .c-code{grid-column:1;grid-row:2;font-size:13px;color:#475569;font-weight:500}
+    .asset-tbl.view-reg .c-loc{grid-column:1;grid-row:3;font-size:13px}
+    .asset-tbl .c-cost{grid-column:2;grid-row:1;font-weight:800;color:#1e3a8a}.asset-tbl .c-cost::before{content:"฿"}
+    .asset-tbl.view-reg td.c-reg:not(.c-loc){grid-column:2;grid-row:2;text-align:right}
+    .asset-tbl .c-act{grid-column:1/-1;margin-top:8px}.asset-tbl .c-act .btn{width:100%;justify-content:center}
+    .asset-tbl.view-dep td.c-dep{grid-column:1/-1;font-size:13px}
+    .asset-tbl.view-dep td.c-dep:nth-child(8)::before{content:"ค่าเสื่อม/ปี ";color:#64748b}
+    .asset-tbl.view-dep td.c-dep:nth-child(9)::before{content:"ค่าเสื่อมสะสม ";color:#64748b}
+    .asset-tbl.view-dep td.c-dep:nth-child(10)::before{content:"มูลค่าสุทธิ ";color:#64748b}
+    .asset-tbl.view-dep td.c-dep:nth-child(6)::before{content:"ได้มา ";color:#64748b}
+    .asset-tbl tr.ah-edit > td{display:block}
+  }
 </style>
 <datalist id="cats">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
 
-<div class="hero">
-  <div>
-    <div class="hero-sub">ทะเบียนคุมทรัพย์สิน + ค่าเสื่อมราคา (เส้นตรง)</div>
-    <span class="hero-title">ครุภัณฑ์</span>
-    <div class="hero-meta">ราคาทุนรวม {{ "{:,.2f}".format(total_cost) }} บาท มูลค่าสุทธิปัจจุบัน {{ "{:,.2f}".format(total_nbv) }} บาท</div>
+{% set SC = {'ใช้งาน':'ok','ชำรุด':'bad','เสื่อมสภาพ':'bad','สูญไป':'lost','ไม่ใช้':'idle','จำหน่ายแล้ว':'gone'} %}
+{% set n_all = assets|length %}
+{% set n_ok = assets|selectattr('status','in',['ใช้งาน',None,''])|list|length %}
+{% set n_bad = assets|selectattr('status','in',['ชำรุด','เสื่อมสภาพ'])|list|length %}
+{% set n_lost = assets|selectattr('status','equalto','สูญไป')|list|length %}
+<div class="ah-head">
+  <img src="/static/images/home3d/p_asset.png" alt="" aria-hidden="true">
+  <div class="ah-tt"><div class="ah-h1" role="heading" aria-level="1">ทะเบียนครุภัณฑ์</div><p>จัดการข้อมูลครุภัณฑ์ของโรงเรียน</p></div>
+  <div class="ah-acts">
+    <a class="btn ah-add" href="#assetAdd" data-open-add><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มครุภัณฑ์</a>
+    <a class="btn ah-soft" href="/assets/import"><span class="ah-xl">X</span> นำเข้า Excel</a>
+    <details class="ah-menu"><summary class="btn ah-soft"><svg class="icon"><use href="#ic-file"/></svg> รายงาน/ส่งออก <svg class="icon ah-dd"><use href="#ic-arrow-right"/></svg></summary>
+      <div class="ah-pop">
+        <a href="/assets/form.xlsx"><svg class="icon"><use href="#ic-download"/></svg> แบบฟอร์มทะเบียนคุมทรัพย์สิน</a>
+        <a href="/assets/export.xlsx"><svg class="icon"><use href="#ic-download"/></svg> ตารางสรุป (รายการเดียว)</a>
+      </div></details>
+    <details class="ah-menu"><summary class="btn ah-soft"><svg class="icon"><use href="#ic-tool"/></svg> เครื่องมือเพิ่มเติม <svg class="icon ah-dd"><use href="#ic-arrow-right"/></svg></summary>
+      <div class="ah-pop">
+        <a href="/assets/audit"><svg class="icon"><use href="#ic-clipboard"/></svg> ตรวจสอบพัสดุประจำปี</a>
+        <a href="/assets/disposal"><svg class="icon"><use href="#ic-trash"/></svg> จำหน่ายพัสดุ (สำนวนเต็ม)</a>
+        <a href="/assets/dispose"><svg class="icon"><use href="#ic-file"/></svg> ขออนุมัติจำหน่ายอย่างย่อ</a>
+        {% if cost_groups %}<a href="#grpBox" data-open-grp><svg class="icon"><use href="#ic-coins"/></svg> แก้ราคาทุนเป็นกลุ่ม</a>{% endif %}
+      </div></details>
   </div>
-  {% if assets %}<div style="display:flex; gap:8px; flex-wrap:wrap;">
-    <a class="btn" href="/assets/form.xlsx"><svg class="icon"><use href="#ic-download"/></svg> แบบฟอร์มทะเบียนคุมทรัพย์สิน</a>
-    <a class="btn gray" href="/assets/export.xlsx"><svg class="icon"><use href="#ic-download"/></svg> ตารางสรุป (รายการเดียว)</a>
-    <a class="btn red" href="/assets/disposal"><svg class="icon"><use href="#ic-trash"/></svg> จำหน่ายพัสดุ (สำนวนเต็ม)</a>
-    <a class="btn sm gray" href="/assets/dispose" title="บันทึกขออนุมัติจำหน่ายฉบับเดียว (ทางด่วน)">ขออนุมัติจำหน่ายอย่างย่อ</a>
-    <a class="btn" href="/assets/audit"><svg class="icon"><use href="#ic-file"/></svg> ตรวจสอบพัสดุประจำปี</a>
-    <a class="btn gray" href="/assets/import"><svg class="icon"><use href="#ic-download"/></svg> นำเข้าทะเบียนเดิมจาก Excel</a>
-  </div>{% endif %}
+</div>
+<div class="ah-cards">
+  <button type="button" class="ah-card c-all on" data-stf=""><img src="/static/images/home3d/st_asset.png" alt=""><span>ทั้งหมด<b>{{ n_all }} <small>รายการ</small></b></span></button>
+  <button type="button" class="ah-card c-ok" data-stf="ok"><img src="/static/images/home3d/t_check.png" alt=""><span>ใช้งาน<b>{{ n_ok }} <small>รายการ</small></b></span></button>
+  <button type="button" class="ah-card c-bad" data-stf="bad"><i class="ah-ic"><svg class="icon"><use href="#ic-tool"/></svg></i><span>ชำรุด/เสื่อมสภาพ<b>{{ n_bad }} <small>รายการ</small></b></span></button>
+  <button type="button" class="ah-card c-lost" data-stf="lost"><i class="ah-ic"><svg class="icon"><use href="#ic-alert"/></svg></i><span>สูญไป<b>{{ n_lost }} <small>รายการ</small></b></span></button>
+</div>
+<div class="ah-val">
+  <div><img src="/static/images/home3d/f_bank.png" alt=""><span>ราคาทุนรวม<b>{{ "{:,.0f}".format(total_cost) }} <small>บาท</small></b></span></div>
+  <div><img src="/static/images/home3d/f_report.png" alt=""><span>มูลค่าสุทธิ<b>{{ "{:,.0f}".format(total_nbv) }} <small>บาท</small></b></span></div>
+  <em><svg class="icon"><use href="#ic-calendar"/></svg> ณ {{ today_label }}</em>
 </div>
 
-<div data-addbox class="card">
+<div data-addbox class="card" id="assetAdd">
   <h2><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มครุภัณฑ์</h2>
   {% if request.query_params.get("saved") %}<div class="alert">✔ บันทึกเรียบร้อย</div>{% endif %}
   {% if request.query_params.get("imported") %}<div class="alert">✔ นำเข้าครุภัณฑ์จาก Excel {{ request.query_params.get("imported") }} รายการแล้ว</div>{% endif %}
@@ -84,7 +185,7 @@
 {% endif %}
 {% if cost_groups %}
 <div class="card">
-  <details class="grp-box" {{ "open" if request.query_params.get("split") or request.query_params.get("grouped") }}>
+  <details class="grp-box" id="grpBox" {{ "open" if request.query_params.get("split") or request.query_params.get("grouped") }}>
     <summary><svg class="icon"><use href="#ic-coins"/></svg>
       <b>แก้ราคาทุนทั้งกลุ่ม</b>
       <span class="muted">({{ cost_groups|length }} กลุ่มที่เป็นของชุดเดียวกัน)</span></summary>
@@ -122,27 +223,43 @@
 </div>
 {% endif %}
 {% if request.query_params.get("split") %}
-<div class="alert">✔ แยกเป็นรายชิ้นแล้ว {{ request.query_params.get("split") }} ระเบียน ตรวจเลขครุภัณฑ์ของชิ้นที่เพิ่มอีกครั้ง</div>
+<div class="alert">✔ แยกเป็นรายชิ้นแล้ว {{ request.query_params.get("split") }} ระเบียน ตรวจเลขครุภัณฑ์ของชิ้นที่เพิ่มอีกครั้ง</div>
 {% endif %}
-<div class="card">
-  <h2>รายการครุภัณฑ์ ({{ assets|length }})</h2>
+<div class="ah-bar">
+  <div class="ah-view" role="tablist">
+    <button type="button" class="on" data-view="reg"><svg class="icon"><use href="#ic-layers"/></svg> มุมมองทะเบียน</button>
+    <button type="button" data-view="dep"><svg class="icon"><use href="#ic-chart"/></svg> ค่าเสื่อม</button>
+  </div>
+</div>
+{% if assets %}
+<div class="ah-filter">
+  <label class="ah-q"><svg class="icon"><use href="#ic-search"/></svg><input id="ahQ" type="search" placeholder="ค้นหาเลขครุภัณฑ์ ชื่อ รุ่น หรือสถานที่" aria-label="ค้นหาครุภัณฑ์"></label>
+  <label><span>ประเภท</span><select id="ahCat"><option value="">ทุกประเภท</option>{% for c in assets|map(attribute='category')|select|unique|sort %}<option>{{ c }}</option>{% endfor %}</select></label>
+  <label><span>สถานะ</span><select id="ahSt"><option value="">ทุกสถานะ</option>{% for st in asset_statuses %}<option>{{ st }}</option>{% endfor %}</select></label>
+  <label><span>สถานที่</span><select id="ahLoc"><option value="">ทุกสถานที่</option>{% for l in assets|map(attribute='location')|select|unique|sort %}<option>{{ l }}</option>{% endfor %}</select></label>
+  <label><span>ปีที่ได้มา</span><select id="ahYr"><option value="">ทุกปี</option>{% for y in assets|selectattr('acquired_date')|map(attribute='acquired_date.year')|unique|sort|reverse %}<option value="{{ y+543 }}">{{ y+543 }}</option>{% endfor %}</select></label>
+</div>
+{% endif %}
+<div class="card ah-list">
   {% if assets %}
   <div class="table-wrap">
-  <table class="asset-tbl">
+  <table class="asset-tbl view-reg" id="ahTbl">
     <thead>
-      <tr><th>เลขครุภัณฑ์</th><th>ชื่อ/ประเภท</th><th>ได้มา</th>
-          <th class="right">ราคาทุน</th><th class="right">ค่าเสื่อม/ปี</th>
-          <th class="right">ค่าเสื่อมสะสม</th><th class="right">มูลค่าสุทธิ</th><th></th></tr>
+      <tr><th class="c-no">#</th><th>เลขครุภัณฑ์</th><th>ชื่อ / รุ่น</th><th class="c-reg">สถานที่</th><th class="c-reg">สถานะ</th>
+          <th class="c-dep">ได้มา</th><th class="right">ราคาทุน (บาท)</th><th class="right c-dep">ค่าเสื่อม/ปี</th>
+          <th class="right c-dep">ค่าเสื่อมสะสม</th><th class="right c-dep">มูลค่าสุทธิ</th><th></th></tr>
     </thead>
     <tbody>
       {% for a in assets %}
-      <tr>
-        <td>{{ a.asset_code or "-" }}</td>
-        <td><b>{{ a.name }}</b>
-          {% set st = a.status or "ใช้งาน" %}
-          <span class="st-chip st-{{ {'ใช้งาน':'ok','ชำรุด':'bad','เสื่อมสภาพ':'bad','สูญไป':'lost','ไม่ใช้':'idle','จำหน่ายแล้ว':'gone'}.get(st,'idle') }}">{{ st }}</span>
+      {% set st = a.status or "ใช้งาน" %}
+      <tr class="ah-row" data-st="{{ st }}" data-stg="{{ SC.get(st,'idle') }}" data-cat="{{ a.category }}" data-loc="{{ a.location or '' }}"
+          data-yr="{{ a.acquired_date.year+543 if a.acquired_date else '' }}"
+          data-q="{{ (a.asset_code or '') ~ ' ' ~ a.name ~ ' ' ~ (a.brand_model or '') ~ ' ' ~ (a.location or '') ~ ' ' ~ (a.category or '') }}">
+        <td class="c-no muted"></td>
+        <td class="c-code">{{ a.asset_code or "-" }}</td>
+        <td class="c-name"><b>{{ a.name }}</b>
           {% if (a.quantity or 1) > 1 %}<span class="qty-warn" title="ครุภัณฑ์ควรลงทะเบียน 1 ชิ้น = 1 เลขครุภัณฑ์">{{ a.quantity|int }} {{ a.unit or 'หน่วย' }}</span>{% endif %}
-          <br><span class="muted" style="font-size:13px;">{{ a.category }}{% if a.location %} {{ a.location }}{% endif %}</span>
+          <span class="sub">{{ a.brand_model or a.category }}</span>
           {% if (a.quantity or 1) > 1 %}
           <form method="post" action="/assets/{{ a.id }}/split" class="split-form"
                 data-qty="{{ a.quantity|int }}" data-unit="{{ a.unit or 'หน่วย' }}"
@@ -154,18 +271,20 @@
             <button class="btn sm split-btn" type="submit" onclick="return splitAsk(event, this)"><svg class="icon"><use href="#ic-file-plus"/></svg> แยกเป็นรายชิ้น</button>
           </form>
           {% endif %}</td>
-        <td class="nowrap">{{ thai_date_short(a.acquired_date) if a.acquired_date else "-" }}</td>
-        <td class="right">{{ "{:,.2f}".format(a.cost or 0) }}</td>
-        <td class="right">{{ "{:,.2f}".format(annual_dep(a.cost, a.salvage_value, a.useful_life)) }}</td>
-        <td class="right">{{ "{:,.2f}".format(accum_dep(a.cost, a.salvage_value, a.useful_life, a.acquired_date)) }}</td>
-        <td class="right"><b>{{ "{:,.2f}".format(nbv(a.cost, a.salvage_value, a.useful_life, a.acquired_date)) }}</b></td>
-        <td class="right" style="white-space:nowrap;">
-          <a class="btn sm gray" href="/assets/{{ a.id }}/schedule" title="ตารางค่าเสื่อม" aria-label="ตารางค่าเสื่อม"><svg class="icon"><use href="#ic-clipboard"/></svg></a>
-          <button class="btn sm" type="button" onclick="toggleEdit('edit{{ a.id }}')" title="แก้ไข" aria-label="แก้ไข"><svg class="icon"><use href="#ic-edit"/></svg></button>
+        <td class="c-reg c-loc">{% if a.location %}<svg class="icon"><use href="#ic-home"/></svg> {{ a.location }}{% else %}<span class="muted">-</span>{% endif %}</td>
+        <td class="c-reg"><span class="st-chip st-{{ SC.get(st,'idle') }}">{{ st }}</span></td>
+        <td class="nowrap c-dep">{{ thai_date_short(a.acquired_date) if a.acquired_date else "-" }}</td>
+        <td class="right c-cost">{{ "{:,.2f}".format(a.cost or 0) }}</td>
+        <td class="right c-dep">{{ "{:,.2f}".format(annual_dep(a.cost, a.salvage_value, a.useful_life)) }}</td>
+        <td class="right c-dep">{{ "{:,.2f}".format(accum_dep(a.cost, a.salvage_value, a.useful_life, a.acquired_date)) }}</td>
+        <td class="right c-dep"><b>{{ "{:,.2f}".format(nbv(a.cost, a.salvage_value, a.useful_life, a.acquired_date)) }}</b></td>
+        <td class="right c-act">
+          <a class="btn sm gray c-dep" href="/assets/{{ a.id }}/schedule" title="ตารางค่าเสื่อม" aria-label="ตารางค่าเสื่อม"><svg class="icon"><use href="#ic-chart"/></svg><span class="t"> ตารางค่าเสื่อม</span></a>
+          <button class="btn sm ah-open" type="button" title="เปิดรายละเอียด" aria-label="เปิดรายละเอียด" onclick="toggleEdit('edit{{ a.id }}')"><svg class="icon"><use href="#ic-file"/></svg><span class="t"> เปิดรายละเอียด</span> <svg class="icon"><use href="#ic-arrow-right"/></svg></button>
         </td>
       </tr>
-      <tr id="edit{{ a.id }}" style="display:none;">
-        <td colspan="8" style="background:#f8fafc;">
+      <tr id="edit{{ a.id }}" class="ah-edit" style="display:none;">
+        <td colspan="11" style="background:#f8fafc;">
           <form method="post" action="/assets/{{ a.id }}/update">
             <div class="row">
               <div style="flex:2;"><label>ชื่อ</label><input name="name" value="{{ a.name }}" required></div>
@@ -211,6 +330,7 @@
     </tbody>
   </table>
   </div>
+  <p class="muted ah-none" id="ahNone" hidden>ไม่พบครุภัณฑ์ที่ตรงกับการค้นหา</p>
   {% else %}
   <p class="muted">ยังไม่มีครุภัณฑ์ โปรดเพิ่มครุภัณฑ์ด้านบน หรือ<a href="/assets/import">นำเข้าทะเบียนเดิมจาก Excel</a> หรือนำเข้าจากเรื่องจัดซื้อ (ปุ่ม "นำเข้าทะเบียน" ในหน้ารายละเอียดเรื่อง)</p>
   {% endif %}
@@ -318,5 +438,49 @@
       finally{buttons.forEach(b=>b.disabled=false);}
     });
   });
+
+  /* ===== ค้นหา/กรอง/สลับมุมมอง ===== */
+  (function(){
+    var tbl=document.getElementById('ahTbl'); if(!tbl) return;
+    var rows=[].slice.call(tbl.querySelectorAll('tr.ah-row'));
+    var q=document.getElementById('ahQ'), cat=document.getElementById('ahCat'), st=document.getElementById('ahSt'),
+        loc=document.getElementById('ahLoc'), yr=document.getElementById('ahYr'), none=document.getElementById('ahNone');
+    var grp='';
+    function apply(){
+      var t=(q.value||'').trim().toLowerCase(), n=0;
+      rows.forEach(function(r){
+        var d=r.dataset, ok=(!t||d.q.toLowerCase().indexOf(t)>=0)&&(!cat.value||d.cat===cat.value)&&(!st.value||d.st===st.value)
+          &&(!loc.value||d.loc===loc.value)&&(!yr.value||d.yr===yr.value)&&(!grp||d.stg===grp);
+        r.hidden=!ok; if(!ok&&r.nextElementSibling)r.nextElementSibling.style.display='none';
+        if(ok){n++; r.querySelector('.c-no').textContent=n;}
+      });
+      none.hidden=n>0;
+    }
+    [q,cat,st,loc,yr].forEach(function(el){el.addEventListener('input',apply);});
+    document.querySelectorAll('[data-stf]').forEach(function(b){b.addEventListener('click',function(){
+      grp=b.dataset.stf; st.value='';
+      document.querySelectorAll('[data-stf]').forEach(function(x){x.classList.toggle('on',x===b);});
+      apply();
+    });});
+    st.addEventListener('input',function(){ if(st.value){grp='';document.querySelectorAll('[data-stf]').forEach(function(x){x.classList.toggle('on',x.dataset.stf==='');});} });
+    document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener('click',function(){
+      var v=b.dataset.view; tbl.classList.toggle('view-reg',v==='reg'); tbl.classList.toggle('view-dep',v==='dep');
+      document.querySelectorAll('[data-view]').forEach(function(x){x.classList.toggle('on',x===b);});
+      try{localStorage.setItem('ddoc_asset_view',v);}catch(e){}
+    });});
+    try{ if(localStorage.getItem('ddoc_asset_view')==='dep') document.querySelector('[data-view="dep"]').click(); }catch(e){}
+    apply();
+  })();
+  document.querySelectorAll('[data-open-add]').forEach(function(a){a.addEventListener('click',function(e){
+    e.preventDefault(); var c=document.getElementById('assetAdd'); if(!c) return;
+    if(!c.classList.contains('open')){ var h=c.querySelector('h2'); if(h) h.click(); }
+    c.scrollIntoView({behavior:'smooth',block:'start'});
+  });});
+  document.querySelectorAll('[data-open-grp]').forEach(function(a){a.addEventListener('click',function(e){
+    e.preventDefault(); var d=document.getElementById('grpBox'); d.open=true;
+    document.querySelectorAll('details.ah-menu').forEach(function(m){m.open=false;});
+    d.scrollIntoView({behavior:'smooth',block:'start'});
+  });});
+  document.addEventListener('click',function(e){ document.querySelectorAll('details.ah-menu[open]').forEach(function(m){ if(!m.contains(e.target)) m.open=false; }); });
 </script>
 {% endblock %}

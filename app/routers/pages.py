@@ -3829,6 +3829,7 @@ def assets_page(request: Request, db: Session = Depends(get_db)):
     from app.models import AssetNumberSeries
     from app.services.asset_numbering import cost_groups
     from app.services.asset_catalog import series_options, catalog
+    from app.thai_utils import thai_today
     assets = db.query(Asset).order_by(Asset.id.desc()).all()
     total_cost = sum(a.cost or 0 for a in assets)
     total_nbv = sum(net_book_value(a.cost, a.salvage_value, a.useful_life,
@@ -3841,6 +3842,7 @@ def assets_page(request: Request, db: Session = Depends(get_db)):
         "number_series": series_options(db),
         "asset_catalog_source": catalog()['source_url'],
         "cost_groups": cost_groups(db),
+        "today_label": thai_date(thai_today()),
     })
 
 
