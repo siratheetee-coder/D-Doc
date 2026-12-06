@@ -14,6 +14,15 @@ def hours(minutes):
     return f"{minutes / 60:.2f}".rstrip("0").rstrip(".")
 
 
+def hm(minutes, short=False):
+    """แสดงเวลาเป็น ชั่วโมง+นาที เช่น 6 ชั่วโมง 40 นาที"""
+    m = int(round(minutes or 0))
+    h, r = divmod(abs(m), 60)
+    hu, mu = ("ชม.", "น.") if short else ("ชั่วโมง", "นาที")
+    parts = ([f"{h} {hu}"] if h else []) + ([f"{r} {mu}"] if r else [])
+    return ("-" if m < 0 else "") + (" ".join(parts) or f"0 {hu}")
+
+
 def target_minutes(value):
     if not str(value).strip():
         return None

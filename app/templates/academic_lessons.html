@@ -188,18 +188,18 @@ body:has(.lc-foot,.grid-save) .fab-cal{display:none}
 {% set q_add = request.query_params.get('imported') %}{% set q_del = request.query_params.get('removed') %}{% if q_add is not none or q_del is not none %}<div class="alert" role="status">บันทึกคาบสอนแล้ว{% if q_add and q_add != '0' %} เพิ่ม {{ q_add }} คาบ{% endif %}{% if q_del and q_del != '0' %} ลบ {{ q_del }} คาบ{% endif %}{% if (not q_add or q_add == '0') and (not q_del or q_del == '0') %} ไม่มีคาบที่ต้องเปลี่ยน{% endif %}</div>{% endif %}
 {% if tab == "sum" and not setup %}<div class="lesson-stats">
   <div class="lesson-stat">ชั่วโมงรายวิชา{{ 'ต่อเทอม' if subj.term in [1,2] else 'ทั้งปี' }}<strong>{{ subj.hours or 0 }} ชั่วโมง</strong>{% if not subj.hours %}<span class="lesson-note">ยังไม่ได้กำหนดในหน้ารายวิชา</span>{% endif %}</div>
-  <div class="lesson-stat">จัดวันสอนเทอมนี้แล้ว<strong>{{ hours(totals[term]) }} ชั่วโมง</strong><span class="lesson-note">{{ lessons|length }} คาบ{% if target is not none %} เป้าหมาย {{ hours(target) }} ชม.{% else %} ยังไม่กำหนดเป้าหมายรายเทอม{% endif %}</span></div>
-  <div class="lesson-stat">เช็คชื่อครบทุกคนแล้ว<strong>{{ hours(checked) }} ชั่วโมง</strong><span class="lesson-note">เฉพาะคาบที่บันทึกสถานะครบทั้งห้อง</span></div>
+  <div class="lesson-stat">จัดวันสอนเทอมนี้แล้ว<strong>{{ hm(totals[term]) }}</strong><span class="lesson-note">{{ lessons|length }} คาบ{% if target is not none %} เป้าหมาย {{ hm(target, True) }}{% else %} ยังไม่กำหนดเป้าหมายรายเทอม{% endif %}</span></div>
+  <div class="lesson-stat">เช็คชื่อครบทุกคนแล้ว<strong>{{ hm(checked) }}</strong><span class="lesson-note">เฉพาะคาบที่บันทึกสถานะครบทั้งห้อง</span></div>
 </div>
-{% if target is not none and totals[term] != target %}<div class="alert warn">จัดวันสอน{{ 'ขาดอีก' if totals[term] < target else 'เกินเป้าหมาย' }} {{ hours((totals[term]-target)|abs) }} ชั่วโมง ยังเพิ่มวันสอนและเช็คชื่อได้ตามปกติ</div>{% endif %}
-{% if subj.term not in [1,2] and term==2 %}<p class="lesson-note">เทอม 1 จัดวันสอน {{ hours(totals[1]) }} ชั่วโมง ทั้งปีจัดแล้ว {{ hours(totals[1]+totals[2]) }} ชั่วโมง{% if subj.hours %} เหลือจากชั่วโมงทั้งปี {{ hours([0,subj.hours*60-totals[1]-totals[2]]|max) }} ชั่วโมง{% endif %}</p>{% endif %}
+{% if target is not none and totals[term] != target %}<div class="alert warn">จัดวันสอน{{ 'ขาดอีก' if totals[term] < target else 'เกินเป้าหมาย' }} {{ hm((totals[term]-target)|abs) }} ยังเพิ่มวันสอนและเช็คชื่อได้ตามปกติ</div>{% endif %}
+{% if subj.term not in [1,2] and term==2 %}<p class="lesson-note">เทอม 1 จัดวันสอน {{ hm(totals[1]) }} ทั้งปีจัดแล้ว {{ hm(totals[1]+totals[2]) }}{% if subj.hours %} เหลือจากชั่วโมงทั้งปี {{ hm([0,subj.hours*60-totals[1]-totals[2]]|max) }}{% endif %}</p>{% endif %}
 {% endif %}
 {% if setup %}
 {% if subj.term not in [1,2] %}
 <details id="lessonTargets" class="card lesson-card" {% if entered.get('term1') is not none %}open{% endif %}>
 <summary>เป้าหมายชั่วโมงรายเทอม (ไม่บังคับ)</summary>
-<p>ชั่วโมงทั้งปี {{ subj.hours or 0 }} ชม. จัดเทอม 1 แล้ว {{ hours(totals[1]) }} ชม. เทอม 2 แล้ว {{ hours(totals[2]) }} ชม.</p>
-{% if subj.hours %}<p>คงเหลือจากทั้งปี {{ hours([0, subj.hours*60-totals[1]-totals[2]]|max) }} ชั่วโมง{% if totals[1]+totals[2]>subj.hours*60 %} จัดเกินทั้งปี {{ hours(totals[1]+totals[2]-subj.hours*60) }} ชั่วโมง{% endif %}</p>{% endif %}
+<p>ชั่วโมงทั้งปี {{ subj.hours or 0 }} ชม. จัดเทอม 1 แล้ว {{ hm(totals[1], True) }} เทอม 2 แล้ว {{ hm(totals[2], True) }}</p>
+{% if subj.hours %}<p>คงเหลือจากทั้งปี {{ hm([0, subj.hours*60-totals[1]-totals[2]]|max) }}{% if totals[1]+totals[2]>subj.hours*60 %} จัดเกินทั้งปี {{ hm(totals[1]+totals[2]-subj.hours*60) }}{% endif %}</p>{% endif %}
 <form method="post" action="/academic/lessons/targets">{{ keys() }}
 <div class="lesson-inputs"><div><label for="target1">เป้าหมายเทอม 1 (ชั่วโมง)</label><input id="target1" name="term1" type="number" min="0" step="any" value="{{ entered.get('term1', hours(plan.term1_minutes) if plan and plan.term1_minutes is not none else '') }}"></div><div><label for="target2">เป้าหมายเทอม 2 (ชั่วโมง)</label><input id="target2" name="term2" type="number" min="0" step="any" value="{{ entered.get('term2', hours(plan.term2_minutes) if plan and plan.term2_minutes is not none else '') }}"></div>
 {% if subj.hours %}<button type="button" class="btn soft" id="splitTargets" data-hours="{{ subj.hours }}">แบ่งเท่ากัน 2 เทอม</button>{% endif %}<button class="btn" type="submit">บันทึกเป้าหมาย</button></div>
@@ -223,7 +223,7 @@ body:has(.lc-foot,.grid-save) .fab-cal{display:none}
 {% else %}
 <details class="card lesson-card" id="lessonSummary" open><summary>สรุปและพิมพ์</summary>
 <p><a class="btn" href="/academic/lessons/report.docx?cid={{ c.id }}&sid={{ subj.id }}&term={{ term }}">พิมพ์เวลาเรียนรายคาบ (Word)</a></p>
-{% if lessons and students %}<div><h3>สรุปเวลาเรียนรายบุคคล ชั่วโมง</h3><div class="table-wrap"><table><thead><tr><th>ชื่อ–นามสกุล</th><th>มา</th><th>ป่วย</th><th>ลา</th><th>ขาด</th><th>ยังไม่เช็ค</th></tr></thead><tbody>{% for s in students %}<tr><td>{{ s.name }}</td>{% for key in ['/','ป','ล','ข',''] %}<td>{{ hours(summary[s.id][key]) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>{% endif %}
+{% if lessons and students %}<div><h3>สรุปเวลาเรียนรายบุคคล ชั่วโมง</h3><div class="table-wrap"><table><thead><tr><th>ชื่อ–นามสกุล</th><th>มา</th><th>ป่วย</th><th>ลา</th><th>ขาด</th><th>ยังไม่เช็ค</th></tr></thead><tbody>{% for s in students %}<tr><td>{{ s.name }}</td>{% for key in ['/','ป','ล','ข',''] %}<td>{{ hm(summary[s.id][key], True) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>{% endif %}
 {% if legacy %}<div><h3>ข้อมูลรายวันเดิม</h3><p>มีข้อมูลเช็คชื่อรายวันก่อนใช้รายคาบ เก็บไว้ดูย้อนหลังแยกกัน ไม่บวกรวมกับชั่วโมงรายคาบ</p><a class="btn soft" href="/academic/attendance?mode=subject&cid={{ c.id }}&sid={{ subj.id }}&year={{ c.year }}&legacy=1">ดูข้อมูลรายวันเดิม</a></div>{% endif %}
 </details>
 {% endif %}

@@ -171,7 +171,7 @@ def test_pp5_uses_period_marks_and_removes_orphans(db):
     doc=_doc()
     _pp5_attendance_daily(doc,c,[student],db,subject_id=subject.id,page_break=False)
     text=' '.join(p.text for p in doc.paragraphs)
-    assert 'รายคาบ' in text and '0.83 ชั่วโมง' in text
+    assert 'รายคาบ' in text and '50 นาที' in text
     db.delete(c);db.commit()
     assert db.query(AcadLesson).count()==0
     assert db.query(AcadLessonMark).count()==0

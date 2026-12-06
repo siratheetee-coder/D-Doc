@@ -160,7 +160,7 @@ def page(request, db, c, subject, term, *, preview=None, token="", error="", ent
         prev_marks={s_.id: state["marks"].get((prev_same.id, s_.id), "") for s_ in state["students"]} if prev_same else {},
         request=request, school=get_school(db), c=c, subj=subject, term=term,
         format_date=lambda value: be_date_input(parse_be_date(value)),
-        class_label=_class_label, hours=svc.hours, states=svc.MARKS, legacy=legacy,
+        class_label=_class_label, hours=svc.hours, hm=svc.hm, states=svc.MARKS, legacy=legacy,
         lesson_flags=flags, preview=preview, token=token, error=error,
         entered=entered, months=months,month=month,grid=grid,day_groups=day_groups, setup=setup,
         pattern={k: sorted(v) for k, v in pattern.items()},

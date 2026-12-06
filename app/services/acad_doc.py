@@ -2113,7 +2113,7 @@ def _lesson_attendance_section(doc, klass, subject, db, *, term=None, months_ok=
     _p(doc, "บันทึกเวลาเรียนรายคาบ", align="center", bold=True, size=16, page_break=page_break)
     _p(doc, f"{subject.code or ''} {subject.name} ชั้น {_class_label(klass)} ปีการศึกษา {klass.year}"
        + (f" ภาคเรียนที่ {term}" if term else ""), align="center")
-    _p(doc, f"จัดวันสอน {len(rows)} คาบ รวม {svc.hours(sum(r.minutes for r in rows))} ชั่วโมง", align="center")
+    _p(doc, f"จัดวันสอน {len(rows)} คาบ รวม {svc.hm(sum(r.minutes for r in rows))}", align="center")
     _p(doc, "/ = มา   ป = ป่วย   ล = ลา   ข = ขาด   — = ยังไม่เช็ค", align="center")
     _p(doc, "ข้อมูลรายวันเดิมแยกเก็บย้อนหลัง ไม่รวมกับชั่วโมงรายคาบ", size=12, align="center")
     if not rows:
