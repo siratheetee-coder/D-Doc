@@ -4100,6 +4100,17 @@ def asset_group_cost(db: Session = Depends(get_db), ids: str = Form(""),
     return RedirectResponse(f"/assets?grouped={n}", status_code=303)
 
 
+@router.get("/assets/{asset_id:int}/edit", response_class=HTMLResponse)
+def asset_edit_page(asset_id: int, request: Request, db: Session = Depends(get_db)):
+    from app.services.asset_import import FUND_TYPES, METHODS
+    a = db.get(Asset, asset_id)
+    if not a:
+        return RedirectResponse("/assets", status_code=303)
+    return templates.TemplateResponse("asset_edit.html", {"request": request, "a": a,
+        "categories": CATEGORIES, "statuses": ASSET_STATUSES,
+        "fund_types": FUND_TYPES, "methods": METHODS})
+
+
 @router.post("/assets/{asset_id}/update")
 async def asset_update(asset_id: int, request: Request, db: Session = Depends(get_db)):
     from app.services.asset_numbering import lock_numbers, manual_number
@@ -4118,7 +4129,7 @@ async def asset_update(asset_id: int, request: Request, db: Session = Depends(ge
     except ValueError as exc:
         db.rollback()
         raise HTTPException(400, detail=str(exc))
-    return RedirectResponse('/assets?saved=1', status_code=303)
+    return RedirectResponse(f'/assets/{asset_id}?saved=1', status_code=303)
 
 
 @router.post("/assets/{asset_id}/delete")

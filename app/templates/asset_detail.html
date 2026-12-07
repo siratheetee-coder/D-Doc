@@ -98,7 +98,7 @@ dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
     <span class="st-chip st-{{ SC.get(st,'idle') }}">{% if st == 'ใช้งาน' %}<svg class="icon" style="width:15px;height:15px"><use href="#ic-check"/></svg>{% endif %}{{ st }}</span>
   </div>
   <div class="ad-acts">
-    <a class="btn ad-main" href="/assets#edit{{ a.id }}" data-edit-link><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขข้อมูล</a>
+    <a class="btn ad-main" href="/assets/{{ a.id }}/edit"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขข้อมูล</a>
     <a class="btn ad-soft" href="/assets/form.xlsx"><svg class="icon"><use href="#ic-download"/></svg> พิมพ์ทะเบียน</a>
     <details class="ad-menu"><summary class="btn ad-soft" aria-label="เมนูเพิ่มเติม">⋯</summary>
       <div class="ad-pop">

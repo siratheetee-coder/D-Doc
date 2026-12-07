@@ -102,7 +102,6 @@
     .asset-tbl.view-dep td.c-dep:nth-child(9)::before{content:"ค่าเสื่อมสะสม ";color:#64748b}
     .asset-tbl.view-dep td.c-dep:nth-child(10)::before{content:"มูลค่าสุทธิ ";color:#64748b}
     .asset-tbl.view-dep td.c-dep:nth-child(6)::before{content:"ได้มา ";color:#64748b}
-    .asset-tbl tr.ah-edit > td{display:block}
   }
 .asset-name{display:flex;align-items:center;gap:10px;min-width:0}.asset-name>div{min-width:0;overflow-wrap:anywhere}.asset-thumb{width:44px;height:44px;object-fit:contain;flex:none}@media(max-width:640px){.asset-thumb{width:40px;height:40px}}
 </style>
@@ -286,49 +285,6 @@
           <a class="btn sm ah-open" href="/assets/{{ a.id }}" title="เปิดรายละเอียด" aria-label="เปิดรายละเอียด {{ a.name }}"><svg class="icon"><use href="#ic-file"/></svg><span class="t"> เปิดรายละเอียด</span> <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
         </td>
       </tr>
-      <tr id="edit{{ a.id }}" class="ah-edit" style="display:none;">
-        <td colspan="11" style="background:#f8fafc;">
-          <form method="post" action="/assets/{{ a.id }}/update">
-            <div class="row">
-              <div style="flex:2;"><label>ชื่อ</label><input name="name" value="{{ a.name }}" required></div>
-              <div><label>เลขครุภัณฑ์</label><input name="asset_code" value="{{ a.asset_code }}"></div>
-              <div><label>ประเภท</label><input name="category" list="cats" value="{{ a.category }}"></div>
-            </div>
-            <div class="row">
-              <div><label>วันที่ได้มา</label><input name="acquired_date" value="{{ be_date(a.acquired_date) }}" data-date="1"></div>
-              <div><label>ราคาทุน</label><input name="cost" type="number" step="0.01" value="{{ a.cost or 0 }}"></div>
-              <div><label>อายุ (ปี)</label><input name="useful_life" type="number" min="1" value="{{ a.useful_life }}"></div>
-              <div><label>มูลค่าซาก</label><input name="salvage_value" type="number" step="0.01" value="{{ a.salvage_value }}"></div>
-            </div>
-            <div class="row">
-              <div style="flex:2;"><label>ยี่ห้อ/รุ่น/ลักษณะเฉพาะ</label><input name="brand_model" value="{{ a.brand_model or '' }}"></div>
-              <div style="flex:2;"><label>สถานที่ใช้งาน/ผู้รับผิดชอบ</label><input name="location" value="{{ a.location }}"></div>
-              <div><label>จำนวน</label><input name="quantity" type="number" step="1" min="1" value="{{ a.quantity or 1 }}"></div>
-              <div><label>หน่วย</label><input name="unit" value="{{ a.unit or 'หน่วย' }}"></div>
-            </div>
-            <div class="row">
-              <div style="flex:2;"><label>ชื่อผู้ขาย/ผู้รับจ้าง/ผู้บริจาค</label><input name="vendor_name" value="{{ a.vendor_name }}"></div>
-              <div style="flex:2;"><label>ที่อยู่ผู้ขาย</label><input name="vendor_address" value="{{ a.vendor_address or '' }}"></div>
-              <div><label>ที่เอกสาร</label><input name="doc_ref" value="{{ a.doc_ref or '' }}"></div>
-            </div>
-            <div class="row">
-              <div><label>ประเภทเงิน</label>
-                <select name="fund_type">{% for ft in ["เงินงบประมาณ","เงินนอกงบประมาณ","เงินบริจาค/เงินช่วยเหลือ","อื่น"] %}<option {{ "selected" if a.fund_type==ft }}>{{ ft }}</option>{% endfor %}</select></div>
-              <div><label>วิธีการได้มา</label>
-                <select name="acquire_method">{% for mt in ["วิธีตลาดอิเล็กทรอนิกส์","วิธีประกวดราคาอิเล็กทรอนิกส์","วิธีคัดเลือก","วิธีเฉพาะเจาะจง","รับบริจาค"] %}<option {{ "selected" if a.acquire_method==mt }}>{{ mt }}</option>{% endfor %}</select></div>
-              <div><label>แหล่งเงิน (เพิ่มเติม)</label><input name="funding_source" value="{{ a.funding_source }}"></div>
-              <div><label>สถานะ</label>
-                <select name="status">{% for st in asset_statuses %}<option {{ "selected" if (a.status or "ใช้งาน")==st }}>{{ st }}</option>{% endfor %}</select>
-              </div>
-            </div>
-            <br>
-            <button class="btn sm" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึก</button>
-            <button class="btn sm red" type="button" form="del{{ a.id }}"
-                    onclick="if(confirm('ลบครุภัณฑ์นี้?')){document.getElementById('del{{ a.id }}').submit()}"><svg class="icon"><use href="#ic-trash"/></svg> ลบ</button>
-          </form>
-          <form id="del{{ a.id }}" method="post" action="/assets/{{ a.id }}/delete" style="display:none;"></form>
-        </td>
-      </tr>
       {% endfor %}
     </tbody>
   </table>
@@ -340,15 +296,6 @@
 </div>
 
 <script>
-  // แถวแก้ไขเป็น <tr> ถ้าตั้ง display:block จะหลุดจากตารางกลายเป็นคอลัมน์แคบ
-  // ต้องล้างค่า display ให้กลับไปเป็น table-row ตามเดิม
-  function toggleEdit(id) {
-    var tr = document.getElementById(id);
-    if (!tr) return;
-    var open = tr.style.display !== 'none';
-    tr.style.display = open ? 'none' : '';
-    if (!open) tr.querySelector('input, select').focus();
-  }
   var CAT_LIFE = {{ category_life | tojson }};
   function syncLife(el) {
     var life = CAT_LIFE[el.value];
@@ -454,7 +401,7 @@
       rows.forEach(function(r){
         var d=r.dataset, ok=(!t||d.q.toLowerCase().indexOf(t)>=0)&&(!cat.value||d.cat===cat.value)&&(!st.value||d.st===st.value)
           &&(!loc.value||d.loc===loc.value)&&(!yr.value||d.yr===yr.value)&&(!grp||d.stg===grp);
-        r.hidden=!ok; if(!ok&&r.nextElementSibling)r.nextElementSibling.style.display='none';
+        r.hidden=!ok;
         if(ok){n++; r.querySelector('.c-no').textContent=n;}
       });
       none.hidden=n>0;
@@ -474,7 +421,6 @@
     try{ if(localStorage.getItem('ddoc_asset_view')==='dep') document.querySelector('[data-view="dep"]').click(); }catch(e){}
     apply();
   })();
-  if(/^#edit\d+$/.test(location.hash)){ var er=document.getElementById(location.hash.slice(1)); if(er){ var row=er.previousElementSibling; row&&(row.hidden=false); toggleEdit(er.id); er.scrollIntoView({block:'center'}); } }
   document.querySelectorAll('[data-open-add]').forEach(function(a){a.addEventListener('click',function(e){
     e.preventDefault(); var c=document.getElementById('assetAdd'); if(!c) return;
     if(!c.classList.contains('open')){ var h=c.querySelector('h2'); if(h) h.click(); }
