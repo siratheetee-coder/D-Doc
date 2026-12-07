@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/static/setup-service.css?v=2">
+<link rel="stylesheet" href="/static/setup-service.css?v=3">
 {% macro ic(name='clipboard') %}<svg class="ss-icon" aria-hidden="true"><use href="#ic-{{ name }}"/></svg>{% endmacro %}
 {% macro token() %}<input type="hidden" name="nonce" value="{{ nonce }}"><input type="hidden" name="version" value="{{ row.version }}">{% endmacro %}
 {% macro picker(key) %}
@@ -32,8 +32,17 @@
 
   {% elif view=='detail' %}
   {% set prefix='/admin-console/setup-requests' if staff else '/setup-service' %}
-  <section class="ss-card ss-request-heading"><div><span class="ss-eyebrow">คำขอ #{{ row.id }} {% if staff %} / {{ school.name }}{% endif %}</span><h2>{{ states[row.status] }}</h2><p>{{ 'ผู้รับผิดชอบ: ' ~ (assignee.display_name or assignee.username) if assignee else 'รอทีมงานรับเรื่อง' }}</p></div><span class="ss-badge {{ row.status }}">{{ ic('clipboard') }} {{ states[row.status] }}</span></section>
-  <nav class="ss-progress" aria-label="ความคืบหน้า">{% set phase={'draft':0,'pending':1,'needs_info':2,'working':2,'review':3,'approved':4,'completed':5}[row.status] %}{% for label in ['ส่งคำขอ','ทีมงานเตรียมข้อมูล','โรงเรียนตรวจสอบ','ทีมงานนำเข้า','เสร็จเรียบร้อย'] %}<div class="{{ 'done' if loop.index<phase else 'current' if loop.index==phase }}"><b>{{ '✓' if loop.index<phase else loop.index }}</b><span>{{ label }}</span></div>{% endfor %}</nav>
+  {% set phase={'draft':0,'pending':1,'needs_info':2,'working':2,'review':3,'approved':4,'completed':5}[row.status] %}
+  {% set hints={'draft':'ตรวจสอบข้อมูลและส่งคำขอเมื่อพร้อม','pending':'ส่งคำขอเรียบร้อย ทีมงานจะแจ้งเมื่อเริ่มเตรียมข้อมูล','needs_info':'ทีมงานต้องการข้อมูลเพิ่มเติม ดูข้อความและตอบกลับด้านล่าง','working':'ทีมงานกำลังตรวจและเตรียมข้อมูลให้โรงเรียน','review':'ข้อมูลพร้อมแล้ว กรุณาตรวจสอบก่อนยืนยันให้นำเข้า','approved':'โรงเรียนยืนยันแล้ว ทีมงานจะนำเข้าและแจ้งผลให้ทราบ','completed':'ตั้งค่าข้อมูลเรียบร้อย ดูสรุปผลและเริ่มใช้งานได้เลย'} %}
+  <section class="ss-card ss-tracking {{ 'ss-tracking-warning' if row.status=='needs_info' }} {{ 'ss-tracking-completed' if row.status=='completed' }}" aria-label="ติดตามคำขอตั้งค่าข้อมูล">
+    <div class="ss-track-heading"><div class="ss-track-symbol">{{ ic('check' if row.status=='completed' else 'clipboard') }}</div><div class="ss-track-title"><span class="ss-eyebrow">คำขอ #{{ row.id }}{% if staff %} / {{ school.name }}{% endif %}</span><h2>{{ states[row.status] }}</h2><p>{{ hints[row.status] }}</p></div><span class="ss-track-count">{% if row.status=='completed' %}{{ ic('check') }} ครบทุกขั้นตอน{% elif phase %}ขั้นตอน {{ phase }} จาก 5{% else %}ยังไม่ได้ส่งคำขอ{% endif %}</span></div>
+    <ol class="ss-track-steps" aria-label="ขั้นตอนดำเนินการ">
+    {% for label,icon in [('ส่งคำขอ','send'),('เตรียมข้อมูล','folder'),('โรงเรียนตรวจสอบ','search'),('นำเข้าข้อมูล','upload'),('เสร็จเรียบร้อย','check')] %}
+      {% set done=loop.index<phase or row.status=='completed' %}{% set current=loop.index==phase and row.status!='completed' %}
+      <li class="{{ 'done' if done else 'current' if current else 'upcoming' }}"{% if current %} aria-current="step"{% endif %}><span class="ss-track-icon">{{ ic('check' if done else icon) }}</span><span class="ss-track-label"><b>{{ label }}</b><small>{{ 'เรียบร้อยแล้ว' if done else ('รอข้อมูลเพิ่มเติม' if row.status=='needs_info' else 'ขั้นตอนปัจจุบัน') if current else 'ขั้นตอนถัดไป' }}</small></span>{% if current %}<span class="ss-track-dot" aria-hidden="true"></span>{% endif %}</li>
+    {% endfor %}</ol>
+    {% if assignee %}<div class="ss-track-assignee">{{ ic('users') }} ทีมงานผู้ดูแล <b>{{ assignee.display_name or assignee.username }}</b></div>{% endif %}
+  </section>
   <div class="ss-columns"><div>
     {% if row.status=='needs_info' %}<div class="ss-alert warning"><div><b>{{ ic('bell') }} ทีมงานต้องการข้อมูลเพิ่มเติม</b><p>{{ need_event.body if need_event else 'ตอบกลับพร้อมแนบไฟล์ในคำขอเดิมได้เลย' }}</p><a class="ss-btn primary" href="#setup-reply">{{ 'ดูข้อความ' if staff else 'ส่งข้อมูลเพิ่มเติม' }} {{ ic('arrow-right') }}</a></div></div>{% endif %}
     {% if row.status=='review' and not staff %}<section class="ss-card ss-review"><h2>{{ ic('check') }} ข้อมูลพร้อมให้ตรวจสอบแล้ว</h2><p>ดาวน์โหลดไฟล์ที่ทีมงานเตรียมให้ในรายการด้านล่างก่อนยืนยัน หากมีจุดแก้ไขให้ส่งกลับในช่องข้อความ</p><a class="ss-btn secondary" href="#setup-files">ดาวน์โหลดไฟล์ที่เตรียมไว้</a><form data-nodraft method="post" action="{{ prefix }}/{{ row.id }}/action">{{ token() }}<input type="hidden" name="action" value="approve"><label class="ss-check"><input type="checkbox" required name="review_confirmed" value="yes">ตรวจสอบไฟล์แล้ว ยืนยันให้ทีมงานนำเข้าข้อมูลชุดนี้</label><button class="ss-btn primary" data-no-floating-save>{{ ic('check') }} ยืนยันข้อมูลให้ทีมงานนำเข้า</button></form></section>{% endif %}
