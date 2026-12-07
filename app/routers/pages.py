@@ -3824,6 +3824,19 @@ def assets_form_export(db: Session = Depends(get_db)):
     return serve_generated(path, _XLSX_MT)
 
 
+@router.get("/assets/new", response_class=HTMLResponse)
+def asset_new_page(request: Request, db: Session = Depends(get_db)):
+    from app.services.asset_import import FUND_TYPES, METHODS
+    from app.services.asset_catalog import series_options
+    a = Asset(name="", asset_code="", category="ครุภัณฑ์สำนักงาน", quantity=1,
+              cost=0, useful_life=10, salvage_value=1, unit="หน่วย", status="ใช้งาน",
+              fund_type="เงินงบประมาณ", acquire_method="วิธีเฉพาะเจาะจง")
+    return templates.TemplateResponse("asset_new.html", {"request": request, "a": a,
+        "categories": CATEGORIES, "statuses": ASSET_STATUSES,
+        "fund_types": FUND_TYPES, "methods": METHODS, "category_life": CATEGORY_LIFE,
+        "number_year": current_fiscal_year(), "number_series": series_options(db)})
+
+
 @router.get("/assets", response_class=HTMLResponse)
 def assets_page(request: Request, db: Session = Depends(get_db)):
     from app.models import AssetNumberSeries

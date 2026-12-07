@@ -95,7 +95,7 @@ def test_http_preview_add_manual_and_duplicate(env):
     import app.tenancy as tn
     cid=next(r['id'] for r in catalog()['items'] if r['code']=='7110-0204')
     f=form(number_catalog_id=cid)
-    page=env.get('/assets')
+    page=env.get('/assets/new')
     assert page.status_code==200 and 'asset-number-picker.js' in page.text
     r=env.get('/assets/catalog-search',params={'q':'ตู้ 4 ลิ้นชัก'})
     assert r.status_code==200 and any(x['code']=='7110-0204' for x in r.json()['items'])

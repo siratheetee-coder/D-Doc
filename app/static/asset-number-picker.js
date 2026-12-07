@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const form = document.getElementById('asset-add');
+  const form = document.getElementById('asset-add') || document.querySelector('form[data-wizard]');
   if (!form) return;
   const byId = id => document.getElementById(id);
   const field = name => form.elements.namedItem(name);
@@ -142,6 +142,20 @@
   byId('an-custom-code').addEventListener('input',()=>{field('number_prefix').value=byId('an-custom-code').value.trim();formatSettings();queuePreview();});
   settings.addEventListener('input',e=>{if(e.target.matches('[name]') && !e.target.matches('[type=hidden]'))queuePreview();});
   field('number_append').addEventListener('change',()=>{formatSettings();queuePreview();});
-  form.addEventListener('submit',e=>{validateChoice();if(!form.checkValidity()){e.preventDefault();e.stopImmediatePropagation();form.reportValidity();}},true);
+  form.addEventListener('submit',e=>{validateChoice();if(!form.dataset.wizard && !form.checkValidity()){e.preventDefault();e.stopImmediatePropagation();form.reportValidity();}},true);
+  let restoreTimer;
+  form.addEventListener('change', e => {
+    if (!e.target.matches('input[type=hidden][data-draft-include]')) return;
+    clearTimeout(restoreTimer);
+    restoreTimer = setTimeout(() => {
+      if (!auto() || !field('number_prefix').value || !field('number_choice').value) return;
+      byId('an-selected-name').textContent = field('number_label').value || field('name').value || 'รหัสที่เลือกไว้';
+      byId('an-selected-code').textContent = field('number_prefix').value;
+      byId('an-selected').hidden = false;
+      byId('an-search-box').hidden = true;
+      byId('an-custom').hidden = field('number_choice').value !== 'custom';
+      validateChoice(); formatSettings(); updatePreview();
+    }, 50);
+  });
   modeChanged();
 })();

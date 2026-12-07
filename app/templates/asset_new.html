@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_asset_icon.html" import asset_icon %}{% from "_asset_form_fields.html" import input,select %}
+{% block title %}เพิ่มครุภัณฑ์{% endblock %}{% block content %}
+<link rel="stylesheet" href="/static/asset-workflow.css?v=1">
+<div class="aw"><nav class="ad-crumb"><a href="/assets">ทะเบียนครุภัณฑ์</a> / เพิ่มครุภัณฑ์</nav>
+<header class="aw-head"><img src="/static/images/home3d/as_head.png" alt="" aria-hidden="true"><div><p>เพิ่มครุภัณฑ์</p><h1>เพิ่มครุภัณฑ์</h1><p>บันทึกข้อมูลครุภัณฑ์ใหม่เข้าทะเบียน</p></div></header>
+<form method="post" action="/assets" class="aw-form" id="assetWorkflow" data-wizard="1" data-no-floating-save novalidate>
+<div class="aw-stepper" aria-label="ขั้นตอนเพิ่มครุภัณฑ์">{% for label in ['ข้อมูลและเลข','การได้มาและราคา','สถานที่และผู้รับผิดชอบ','ตรวจสอบ'] %}<button type="button" data-step="{{ loop.index0 }}" class="{{ 'on' if loop.first }}"><b>{{ loop.index }}</b>{{ label }}</button>{% endfor %}</div><div class="aw-grid"><div>
+<section class="aw-box" data-panel="0"><h2><svg class="icon"><use href="#ic-file"/></svg> ข้อมูลและเลขครุภัณฑ์</h2><div class="aw-fields">
+<div class="aw-full">{% include "asset_number_picker.html" %}</div>{{ select('category','ประเภทครุภัณฑ์',categories,a.category) }}{{ input('brand_model','ยี่ห้อ / รุ่น',a.brand_model) }}<input type="hidden" name="status" value="ใช้งาน"></div></section>
+<section class="aw-box" data-panel="1" hidden><h2><svg class="icon"><use href="#ic-clipboard"/></svg> รายละเอียดการได้มาและราคา</h2><div class="aw-fields">
+{{ input('acquired_date','วันที่ได้มา',be_date(a.acquired_date)) }}{{ input('cost','ราคาต่อหน่วย (ราคาทุน)',a.cost or 0,'number',true) }}{{ input('quantity','จำนวน',a.quantity or 1,'number',true) }}{{ input('unit','หน่วยนับ',a.unit or 'หน่วย',required=true) }}
+<div class="aw-full"><label for="af-total">รวมเป็นเงิน (บาท)</label><input id="af-total" readonly></div>
+{{ input('vendor_name','ผู้ขาย / ผู้รับจ้าง',a.vendor_name) }}{{ input('doc_ref','เลขที่เอกสารจัดซื้อ / จัดจ้าง',a.doc_ref) }}{{ input('vendor_address','ที่อยู่ผู้ขาย',a.vendor_address) }}{{ select('fund_type','ประเภทเงิน',fund_types,a.fund_type) }}{{ input('funding_source','ที่มาของเงิน',a.funding_source) }}{{ select('acquire_method','วิธีการได้มา',methods,a.acquire_method) }}
+</div></section>
+<section class="aw-box" data-panel="2" hidden><h2><svg class="icon"><use href="#ic-location"/></svg> สถานที่และผู้รับผิดชอบ</h2><div class="aw-fields">{{ input('location','สถานที่ใช้งาน',a.location) }}{{ input('custodian','ผู้รับผิดชอบ',a.custodian) }}<div class="aw-full"><label for="af-note">หมายเหตุ</label><textarea id="af-note" name="note">{{ a.note or '' }}</textarea></div></div></section>
+<section class="aw-box" data-panel="3" hidden><h2>ตรวจสอบข้อมูลก่อนบันทึก</h2><div class="aw-review" id="awReview"></div></section><p role="alert" class="aw-error" id="awError"></p></div>
+<aside><section class="aw-box"><h2><img src="/static/images/home3d/as_inspect.png" width="36" height="36" alt="" aria-hidden="true"> สรุปข้อมูล</h2><dl class="aw-summary" id="awSummary"></dl><p class="aw-note" id="awNextHint">กรอกข้อมูลและเลือกรหัสครุภัณฑ์</p></section><section class="aw-box" data-dep-fields><h2>ค่าเสื่อม</h2><div class="aw-fields">{{ input('useful_life','อายุการใช้งาน (ปี)',a.useful_life or 10,'number',true) }}{{ input('salvage_value','มูลค่าซาก (บาท)',a.salvage_value or 0,'number') }}</div><div class="aw-metric">ค่าเสื่อมต่อปี (ตัวอย่าง)<b id="awAnnual"></b></div></section></aside></div>
+<div class="aw-footer"><div class="aw-dirty"><span id="awChanged">ยังไม่มีการแก้ไข</span><small id="awUnsaved"></small></div><div class="actions"><a class="btn gray" href="/assets">ยกเลิก</a><button type="button" class="btn gray" id="awDraft" data-no-floating-save>บันทึกร่าง</button><button type="button" class="btn gray" id="awPrev" hidden>ย้อนกลับ</button><button type="button" class="btn aw-primary" id="awNext">ถัดไป</button><button class="btn aw-primary" type="submit" data-no-floating-save hidden><svg class="icon"><use href="#ic-save"/></svg> ตรวจสอบและบันทึก</button></div></div>
+</form>
+</div><script type="application/json" id="awCategoryLife">{{ category_life|tojson }}</script><script src="/static/asset-workflow.js?v=2" defer></script><script src="/static/asset-new.js?v=1" defer></script>{% endblock %}

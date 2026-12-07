@@ -116,7 +116,7 @@
   <img src="/static/images/home3d/as_head.png" alt="" aria-hidden="true">
   <div class="ah-tt"><div class="ah-h1" role="heading" aria-level="1">ทะเบียนครุภัณฑ์</div><p>จัดการข้อมูลครุภัณฑ์ของโรงเรียน</p></div>
   <div class="ah-acts">
-    <a class="btn ah-add" href="#assetAdd" data-open-add><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มครุภัณฑ์</a>
+    <a class="btn ah-add" href="/assets/new"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มครุภัณฑ์</a>
     <a class="btn ah-soft" href="/assets/import"><span class="ah-xl">X</span> นำเข้า Excel</a>
     <details class="ah-menu"><summary class="btn ah-soft"><svg class="icon"><use href="#ic-file"/></svg> รายงาน/ส่งออก <svg class="icon ah-dd"><use href="#ic-arrow-right"/></svg></summary>
       <div class="ah-pop">
@@ -133,6 +133,8 @@
       </div></details>
   </div>
 </div>
+{% if request.query_params.get("saved") %}<div class="alert" role="status">บันทึกเรียบร้อย</div>{% endif %}
+{% if request.query_params.get("imported") %}<div class="alert" role="status">นำเข้าครุภัณฑ์ {{ request.query_params.get("imported") }} รายการแล้ว</div>{% endif %}
 <div class="ah-cards">
   <button type="button" class="ah-card c-all on" data-stf=""><img src="/static/images/home3d/st_asset.png" alt="" aria-hidden="true"><span>ทั้งหมด<b>{{ n_all }} <small>รายการ</small></b></span></button>
   <button type="button" class="ah-card c-ok" data-stf="ok"><img src="/static/images/home3d/as_ok.png" alt="" aria-hidden="true"><span>ใช้งาน<b>{{ n_ok }} <small>รายการ</small></b></span></button>
@@ -145,46 +147,6 @@
   <em><svg class="icon"><use href="#ic-calendar"/></svg> ณ {{ today_label }}</em>
 </div>
 
-<div data-addbox class="card" id="assetAdd">
-  <h2><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มครุภัณฑ์</h2>
-  {% if request.query_params.get("saved") %}<div class="alert">✔ บันทึกเรียบร้อย</div>{% endif %}
-  {% if request.query_params.get("imported") %}<div class="alert">✔ นำเข้าครุภัณฑ์จาก Excel {{ request.query_params.get("imported") }} รายการแล้ว</div>{% endif %}
-  <form method="post" action="/assets" id="asset-add">
-    {% include "asset_number_picker.html" %}
-    <div class="row">
-      <div><label>ประเภท</label><input name="category" list="cats" value="ครุภัณฑ์สำนักงาน" oninput="syncLife(this)"></div>
-      <div><label>วันที่ได้มา</label><input name="acquired_date" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-      <div><label>ราคาทุน (บาท)</label><input name="cost" type="number" step="0.01" min="0" value="0"></div>
-    </div>
-    <div class="row">
-      <div><label>อายุการใช้งาน (ปี)</label><input name="useful_life" id="life_new" type="number" min="1" value="12"></div>
-      <div><label>มูลค่าซาก (บาท)</label><input name="salvage_value" type="number" step="0.01" min="0" value="1"></div>
-      <div><label>แหล่งเงิน</label><input name="funding_source" placeholder="เช่น เงินอุดหนุน"></div>
-    </div>
-    <div class="row">
-      <div style="flex:2;"><label>ยี่ห้อ/รุ่น/ลักษณะเฉพาะ</label><input name="brand_model" placeholder="เช่น Dell OptiPlex 3090"></div>
-      <div style="flex:2;"><label title="สถานที่ใช้งาน/หน่วยงานรับผิดชอบ">สถานที่/หน่วยงาน</label><input name="location" placeholder="เช่น ห้องธุรการ"></div>
-      <div><label>จำนวน</label><input name="quantity" type="number" step="1" min="1" value="1"></div>
-      <div><label>หน่วย</label><input name="unit" value="หน่วย"></div>
-    </div>
-    <div class="row">
-      <div style="flex:2;"><label>ชื่อผู้ขาย/ผู้รับจ้าง/ผู้บริจาค</label><input name="vendor_name"></div>
-      <div style="flex:2;"><label>ที่อยู่ผู้ขาย</label><input name="vendor_address"></div>
-      <div><label>ที่เอกสาร</label><input name="doc_ref" placeholder="เลขที่ใบส่งของ/สัญญา"></div>
-    </div>
-    <div class="row">
-      <div><label>ประเภทเงิน</label>
-        <select name="fund_type">{% for ft in ["เงินงบประมาณ","เงินนอกงบประมาณ","เงินบริจาค/เงินช่วยเหลือ","อื่น"] %}<option>{{ ft }}</option>{% endfor %}</select></div>
-      <div><label>วิธีการได้มา</label>
-        <select name="acquire_method">{% for mt in ["วิธีตลาดอิเล็กทรอนิกส์","วิธีประกวดราคาอิเล็กทรอนิกส์","วิธีคัดเลือก","วิธีเฉพาะเจาะจง","รับบริจาค"] %}<option>{{ mt }}</option>{% endfor %}</select></div>
-    </div>
-    <br><button class="btn" type="submit"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มครุภัณฑ์</button>
-  </form>
-</div>
-
-{% if request.query_params.get("grouped") %}
-<div class="alert">✔ แก้ราคาทุนแล้ว {{ request.query_params.get("grouped") }} ระเบียน</div>
-{% endif %}
 {% if cost_groups %}
 <div class="card">
   <details class="grp-box" id="grpBox" {{ "open" if request.query_params.get("split") or request.query_params.get("grouped") }}>
@@ -291,7 +253,7 @@
   </div>
   <p class="muted ah-none" id="ahNone" hidden>ไม่พบครุภัณฑ์ที่ตรงกับการค้นหา</p>
   {% else %}
-  <p class="muted">ยังไม่มีครุภัณฑ์ โปรดเพิ่มครุภัณฑ์ด้านบน หรือ<a href="/assets/import">นำเข้าทะเบียนเดิมจาก Excel</a> หรือนำเข้าจากเรื่องจัดซื้อ (ปุ่ม "นำเข้าทะเบียน" ในหน้ารายละเอียดเรื่อง)</p>
+  <p class="muted">ยังไม่มีครุภัณฑ์ โปรดกดเพิ่มครุภัณฑ์ หรือ<a href="/assets/import">นำเข้าทะเบียนเดิมจาก Excel</a> หรือนำเข้าจากเรื่องจัดซื้อ (ปุ่ม "นำเข้าทะเบียน" ในหน้ารายละเอียดเรื่อง)</p>
   {% endif %}
 </div>
 
@@ -421,11 +383,7 @@
     try{ if(localStorage.getItem('ddoc_asset_view')==='dep') document.querySelector('[data-view="dep"]').click(); }catch(e){}
     apply();
   })();
-  document.querySelectorAll('[data-open-add]').forEach(function(a){a.addEventListener('click',function(e){
-    e.preventDefault(); var c=document.getElementById('assetAdd'); if(!c) return;
-    if(!c.classList.contains('open')){ var h=c.querySelector('h2'); if(h) h.click(); }
-    c.scrollIntoView({behavior:'smooth',block:'start'});
-  });});
+
   document.querySelectorAll('[data-open-grp]').forEach(function(a){a.addEventListener('click',function(e){
     e.preventDefault(); var d=document.getElementById('grpBox'); d.open=true;
     document.querySelectorAll('details.ah-menu').forEach(function(m){m.open=false;});

@@ -24,7 +24,7 @@
       if (!el.name || el.disabled) return false;
       if (el.tagName === 'BUTTON') return false;
       var t = (el.type || '').toLowerCase();
-      return ['hidden', 'password', 'file', 'submit', 'button', 'reset', 'image'].indexOf(t) < 0;
+      return (t === 'hidden' && el.hasAttribute('data-draft-include')) || ['hidden', 'password', 'file', 'submit', 'button', 'reset', 'image'].indexOf(t) < 0;
     });
   }
   function ok(f) {
@@ -44,7 +44,7 @@
       else if (el.tagName === 'SELECT' && el.multiple) v = Array.prototype.filter.call(el.options, function (o) { return o.selected; }).map(function (o) { return o.value; });
       else v = el.value;
       // ค่าที่ระบบเติมให้และผู้ใช้ไม่ได้แก้ (เช่น เลขที่บันทึก วันที่) ไม่เก็บ ตอนกู้คืนจะได้ค่าล่าสุดจากระบบ
-      if (typeof v === 'string' && el.defaultValue && v === el.defaultValue) v = null;
+      if (typeof v === 'string' && !el.hasAttribute('data-draft-include') && el.defaultValue && v === el.defaultValue) v = null;
       (d[el.name] = d[el.name] || []).push(v);
       if ((t === 'checkbox' || t === 'radio') ? v !== (el.defaultChecked ? 1 : 0) : (typeof v === 'string' && v !== el.defaultValue && v.trim() !== '')) n++;
     });
