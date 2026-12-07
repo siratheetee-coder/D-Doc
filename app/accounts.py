@@ -384,6 +384,7 @@ class UsageDay(AccBase):
 
 # ===================== engine / session =====================
 def _ensure_engine():
+    from app import setup_models  # Register shared onboarding tables before create_all.
     global _engine, _Session
     if _engine is None:
         path = get_data_dir() / "accounts.db"
@@ -671,12 +672,19 @@ def purge_tenant(tenant_id) -> dict:
     """ลบโรงเรียนออกจากระบบถาวร: บัญชีผู้ใช้ + ข้อมูลกลาง + ไฟล์ฐานข้อมูลของโรงเรียน
     ใช้ร่วมกันระหว่างคอนโซลผู้ดูแลระบบและงานลบอัตโนมัติเมื่อไม่มีการใช้งาน"""
     import shutil
+    from app.setup_models import SetupRequest, SetupEvent, SetupFile, SetupNotification, SetupMail
     db = acc_session()
     try:
         t = db.get(Tenant, tenant_id)
         if not t:
             return {"error": "ไม่พบโรงเรียน"}
         name = t.name
+        setup_ids = [rid for (rid,) in db.query(SetupRequest.id).filter_by(tenant_id=tenant_id).all()]
+        account_ids = [uid for (uid,) in db.query(Account.id).filter_by(tenant_id=tenant_id).all()]
+        db.query(SetupNotification).filter(SetupNotification.account_id.in_(account_ids)).delete(synchronize_session=False)
+        for model in (SetupMail, SetupNotification, SetupFile, SetupEvent):
+            db.query(model).filter(model.request_id.in_(setup_ids)).delete(synchronize_session=False)
+        db.query(SetupRequest).filter_by(tenant_id=tenant_id).delete()
         n = db.query(Account).filter_by(tenant_id=tenant_id).delete()
         # แชทกับเจ้าหน้าที่ของโรงเรียนนี้ (ระบบตัวอย่างคุยได้ ลบพร้อมกันเมื่อหมดเวลา)
         db.query(SupportMessage).filter_by(tenant_id=tenant_id).delete()
@@ -686,6 +694,11 @@ def purge_tenant(tenant_id) -> dict:
     finally:
         db.close()
     try:
+        setup_root = (get_data_dir() / 'setup-service').resolve()
+        for rid in setup_ids:
+            folder = (setup_root / str(int(rid))).resolve()
+            if folder.parent == setup_root and folder.exists():
+                shutil.rmtree(folder)
         from app.tenancy import dispose_engine
         dispose_engine(tenant_id)
         folder = get_data_dir() / "schools" / str(tenant_id)

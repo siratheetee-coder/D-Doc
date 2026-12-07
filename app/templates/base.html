@@ -37,6 +37,8 @@
           <span class="sub">{{ mod_label }}</span>
         </span>
       </a>
+      {% set _setup_offer = setup_offer(request.session) %}
+      {% if _setup_offer %}<a href="{{ _setup_offer.href }}" style="display:flex;align-items:center;gap:8px;padding:12px 18px;background:#edf4ff;color:#2563eb;font-size:12px;text-decoration:none"><svg class="icon"><use href="#ic-clipboard"/></svg>{{ _setup_offer.label }}</a>{% endif %}
       {# สคริปต์เมนูโปรไฟล์อยู่นอกเงื่อนไขเมนูข้าง: เดิมอยู่ใน else หน้าหลักของครูจึงกดเมนูโปรไฟล์/ออกจากระบบไม่ได้ #}
         <script>
     // เมนูโปรไฟล์มุมขวาบน
@@ -300,7 +302,7 @@
         {% include 'support_chat_panel.html' %}
         {# แจ้งเตือนส่วนตัว (ครู) + งานพัสดุ (เจ้าหน้าที่/เจ้าของ ไม่ใช่ครู) #}
         {% set _is_teacher = request.session.get('person_id') and not request.session.get('owner') %}
-        {% set bell_alerts = my_notices(request.session.get('person_id'), request.session.get('uid')) + nav_alerts(request.session) %}{# ไอดีครูที่ได้สิทธิ์งาน (เช่น หัวหน้าบุคคล) ต้องเห็นงานค้างของงานนั้นด้วย #}
+        {% set bell_alerts = my_notices(request.session.get('person_id'), request.session.get('uid')) + nav_alerts(request.session) + setup_alerts(request.session) %}{# ไอดีครูที่ได้สิทธิ์งาน (เช่น หัวหน้าบุคคล) ต้องเห็นงานค้างของงานนั้นด้วย #}
         <div class="bell-wrap">
           <button class="bell" onclick="toggleBell(event)" aria-label="การแจ้งเตือน">
             <svg class="icon"><use href="#ic-bell"/></svg>
@@ -575,7 +577,7 @@
   </div>
 
   {% if _mt is defined and _mt and _mt.display_mode == 'floating' and not path.startswith('/admin-console') %}
-  {% from "_floating_notice.html" import floating_notice %}
+  {% from "_floating_notice.html" import floating_notice with context %}
   <link rel="stylesheet" href="/static/floating-notice.css?v=1">
   {{ floating_notice(_mt) }}
   <script src="/static/floating-notice.js?v=1" defer></script>

@@ -95,7 +95,7 @@ _DIRECTOR_WRITE_ALLOW = [
 
 
 def _director_write_ok(path: str) -> bool:
-    return any(rx.match(path) for rx in _DIRECTOR_WRITE_ALLOW)
+    return path.startswith("/setup-service/") or any(rx.match(path) for rx in _DIRECTOR_WRITE_ALLOW)
 
 
 @app.middleware("http")
@@ -582,6 +582,8 @@ from app.routers import knowledge
 app.include_router(knowledge.router)
 from app.routers import system_notices
 app.include_router(system_notices.router)
+from app.routers import setup_service
+app.include_router(setup_service.router)
 from app.routers import drafts as _drafts
 app.include_router(_drafts.router)
 

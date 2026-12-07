@@ -13,7 +13,7 @@ PROMO = {
     "display_mode": "floating",
     "image_url": "/static/images/announcements/setup-gift.webp",
     "cta_label": "ดูแพ็กเกจ",
-    "cta_href": "/checkout",
+    "cta_href": "/setup-service",
 }
 
 

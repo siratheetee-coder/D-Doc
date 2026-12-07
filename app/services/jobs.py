@@ -215,6 +215,11 @@ def start() -> bool:
                     run_job(k, dry_run=False)
             except Exception as e:  # noqa: BLE001
                 _log("[jobs] ผิดพลาด:", e)
+            try:
+                from app.services.setup_service import dispatch_mail
+                dispatch_mail()
+            except Exception as e:
+                _log("[jobs] setup notifications:", e)
             if tick % 5 == 0:
                 try:
                     check_wal()
