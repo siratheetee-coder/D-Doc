@@ -27,6 +27,11 @@ MAIL_STATES = {'queued': 'รอส่ง', 'sending': 'กำลังส่ง
 MAX_FILE = 15 * 1024 * 1024
 
 
+def school_url(selector='eligibility', **params):
+    from urllib.parse import urlencode
+    return '/support?' + urlencode({'setup': selector, **params}) + '#setup-service'
+
+
 def eligible(tenant):
     from app.thai_utils import thai_today
     return bool(tenant and tenant.active and tenant.plan == 'member'
@@ -62,11 +67,11 @@ def offer(session):
             rows = rows.filter(SetupRequest.contact_id == user.id)
         row = rows.order_by(SetupRequest.id.desc()).first()
         if row:
-            return {'href': f'/setup-service/{row.id}', 'label': 'ติดตามคำขอตั้งค่าข้อมูล'}
+            return {'href': school_url(row.id), 'label': 'ติดตามคำขอตั้งค่าข้อมูล'}
         if not user.is_owner:
             return None
         ok = eligible(db.get(ac.Tenant, user.tenant_id))
-        return {'href': '/setup-service/new' if ok else '/setup-service',
+        return {'href': school_url('new' if ok else 'eligibility'),
                 'label': 'รับบริการตั้งค่าข้อมูลฟรี' if ok else 'ดูสิทธิ์บริการและแพ็กเกจ'}
 
 
@@ -82,7 +87,7 @@ def alerts(session):
             SetupNotification.account_id == user.id, SetupNotification.read_at.is_(None)
         ).order_by(SetupNotification.id.desc()).limit(15).all()
         prefix = '/admin-console/setup-requests' if user.role == 'superadmin' else '/setup-service'
-        return [{'href': f'{prefix}/{r.id}', 'title': n.title, 'reason': f'คำขอ #{r.id}',
+        return [{'href': f'{prefix}/{r.id}' if user.role == 'superadmin' else school_url(r.id), 'title': n.title, 'reason': f'คำขอ #{r.id}',
                  'tag': 'ตั้งค่าข้อมูล', 'level': 'info'} for n, r in rows if allowed(r, user)]
 
 
@@ -98,7 +103,7 @@ def notify(db, row, event, to_staff=False):
         users = db.query(ac.Account).filter(ac.Account.tenant_id == row.tenant_id,
             ac.Account.active.is_(True), or_(ac.Account.is_owner.is_(True), ac.Account.id == row.contact_id)).all()
         email = row.contact_email
-        href = f'/setup-service/{row.id}'
+        href = school_url(row.id)
     title = f'คำขอตั้งค่าข้อมูล #{row.id}: {event.body[:100] or STATES[row.status]}'
     for user in users:
         db.add(SetupNotification(request_id=row.id, account_id=user.id, title=title))

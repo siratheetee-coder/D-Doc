@@ -78,13 +78,13 @@ def test_full_lifecycle_notifications_files_and_customer_confirmation(service):
     response = user.post(f'/setup-service/{rid}/action', data={'nonce': 'file-reply',
         'version': str(version), 'action': 'message', 'body': 'แนบรายชื่อแล้ว'},
         files={'file_students': ('นักเรียน.csv', 'ชื่อ,นามสกุล\nทดสอบ,ระบบ'.encode('utf-8'), 'text/csv')}, follow_redirects=False)
-    assert response.headers['location'].endswith('saved=1')
+    assert 'saved=1' in response.headers['location']
     with ac.acc_session() as db:
         version = db.get(SetupRequest, rid).version
     response = admin.post(f'/admin-console/setup-requests/{rid}/action', data={
         'nonce': 'ready-file', 'version': str(version), 'action': 'review', 'state_students': 'ready'},
         files={'file_students': ('พร้อมนำเข้า.csv', b'name\ntest', 'text/csv')}, follow_redirects=False)
-    assert response.headers['location'].endswith('saved=1')
+    assert 'saved=1' in response.headers['location']
     assert 'ข้อมูลพร้อมให้ตรวจสอบแล้ว' in user.get(f'/setup-service/{rid}').text
     assert 'error=' in staffact(admin, ac, rid, 'complete', body='เสร็จ', import_confirmed='yes').headers['location']
     assert 'saved=1' in act(user, ac, rid, 'approve', review_confirmed='yes').headers['location']
@@ -241,3 +241,38 @@ def test_tenant_purge_removes_service_records_and_attachments(service):
         for model in [SetupRequest, SetupEvent, SetupNotification, SetupMail, SetupFile]:
             assert db.query(model).count() == 0
     assert not path.exists()
+
+
+def test_service_is_inside_support_without_extra_sidebar_entry(service):
+    user, ac, admin, sent, tid, uid = service
+    from app.services.setup_service import school_url
+    page = user.get('/support')
+    assert page.status_code == 200
+    assert 'support-setup-entry' in page.text and 'ติดต่อเจ้าหน้าที่' in page.text
+    sidebar = page.text.split('<aside class="sidebar"')[1].split('</aside>')[0]
+    assert 'รับบริการตั้งค่าข้อมูลฟรี' not in sidebar
+    page = user.get('/setup-service/new')
+    assert page.status_code == 200 and page.url.path == '/support'
+    assert page.url.params.get('setup') == 'new'
+    assert 'class="ss-btn secondary ss-template-download"' in page.text
+    assert 'data-no-draft' not in page.text
+    assert '<form data-nodraft' in page.text
+    assert 'เปิดแชทติดต่อเจ้าหน้าที่' in page.text
+    rid, data = create(service)
+    page = user.get(f'/setup-service/{rid}')
+    assert page.url.path == '/support' and page.url.params.get('setup') == str(rid)
+    assert 'ข้อความและข้อมูลเพิ่มเติม' in page.text and 'เปิดแชทติดต่อเจ้าหน้าที่' in page.text
+    assert f'href="/support?setup={rid}#setup-service"' in user.get('/support').text
+    from app.setup_models import SetupMail
+    staffact(admin, ac, rid, 'accept')
+    with ac.acc_session() as db:
+        mail = db.query(SetupMail).filter_by(recipient='school@example.test').one()
+        assert mail.href == school_url(rid)
+        from app.services.notice_media import PROMO
+        db.add(ac.MaintenanceNotice(**PROMO, start_at=datetime.now()-timedelta(minutes=1),
+            end_at=datetime.now()+timedelta(days=1), active=True))
+        db.commit()
+    page = user.get('/')
+    assert 'data-floating-notice' in page.text
+    assert f'data-nf-cta href="/support?setup={rid}#setup-service"' in page.text
+    assert 'data-floating-notice' not in user.get('/support').text

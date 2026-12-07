@@ -12,7 +12,16 @@
 {% if sent %}<div class="alert">✔ ส่งข้อความถึงเจ้าหน้าที่แล้ว ทีมงานจะติดต่อกลับโดยเร็ว</div>{% endif %}
 {% if rated %}<div class="alert">✔ ขอบคุณสำหรับคะแนนและรีวิว 🙏</div>{% endif %}
 
-<div class="row">
+<style>
+.support-setup-entry{display:flex;align-items:center;gap:22px;background:linear-gradient(120deg,#f2f7ff,#fff);border:0;border-radius:18px;box-shadow:0 4px 20px #1b4d8c0d;padding:24px;margin:20px 0}.support-setup-entry img{width:90px;height:90px;object-fit:contain}.support-setup-entry>div{flex:1;min-width:0}.support-setup-entry h2{background:none!important;border:0!important;padding:0!important;font-size:20px}.support-setup-entry p{color:#7184a2;margin:7px 0 0;line-height:1.8}.support-setup-entry a{flex:none;text-decoration:none}.support-setup-tag{color:#188564;background:#e8f8ee;display:inline-block;border-radius:7px;padding:4px 9px;font-size:12px;margin-bottom:9px}.ss-embedded>.ss-heading{margin-bottom:20px}.ss-embedded .ss-heading h2{font-size:25px}.ss-embedded{scroll-margin-top:90px}.ss-embedded .ss-savebar{bottom:12px}.support-contact-row{display:grid!important;grid-template-columns:1fr 1fr;gap:18px}.support-contact-row>.card{min-width:0!important}.ss-embedded+.support-contact-row{margin-top:24px}@media(max-width:640px){.support-setup-entry{flex-wrap:wrap;padding:18px;gap:12px}.support-setup-entry img{width:58px;height:58px}.support-setup-entry h2{font-size:17px}.support-setup-entry p{font-size:12px}.support-setup-entry a{width:100%;text-align:center}.support-contact-row{grid-template-columns:1fr}.ss-embedded .ss-heading h2{font-size:20px}.ss-embedded{scroll-margin-top:75px}}
+</style>
+{% if setup_panel %}
+  {% include '_setup_service_panel.html' %}
+{% else %}
+  {% set support_setup_offer = setup_offer(request.session) %}
+  {% if support_setup_offer %}<section class="support-setup-entry" id="setup-service"><img src="/static/images/home3d/a_setup.png" alt="" aria-hidden="true"><div><span class="support-setup-tag">บริการช่วยตั้งค่าข้อมูลเริ่มต้น</span><h2>ให้ทีมงานช่วยเตรียมข้อมูลโรงเรียน</h2><p>นักเรียน ครู ครุภัณฑ์ ยอดเงิน และตารางเรียน ส่งข้อมูลและติดตามคำขอได้ที่นี่</p></div><a class="btn" href="{{ support_setup_offer.href }}">{{ support_setup_offer.label }} <svg class="icon" aria-hidden="true"><use href="#ic-arrow-right"/></svg></a></section>{% endif %}
+{% endif %}
+<div class="row support-contact-row">
   <!-- 1. แจ้งปัญหา -->
   <div class="card" style="flex:1; min-width:320px;">
     <h2><svg class="icon"><use href="#ic-file"/></svg> แจ้งปัญหา / สอบถาม</h2>

@@ -30,9 +30,13 @@ def _staff(user):
 
 
 def _render(request, user, db, **ctx):
-    return templates.TemplateResponse('setup_service.html', {
-        'request': request, 'title': 'บริการตั้งค่าข้อมูลเริ่มต้น', 'user': user,
-        'staff': user.role == 'superadmin', 'scopes': ss.SCOPES, 'icons': ss.ICONS,
+    from app.seller_config import SELLER
+    staff = user.role == 'superadmin'
+    return templates.TemplateResponse('setup_service.html' if staff else 'support.html', {
+        'request': request, 'title': 'บริการตั้งค่าข้อมูลเริ่มต้น' if staff else 'ติดต่อเจ้าหน้าที่', 'user': user,
+        'staff': staff, 'setup_panel': not staff, 'facebook': SELLER.get('facebook', ''),
+        'sent': request.query_params.get('sent'), 'rated': request.query_params.get('rated'),
+        'scopes': ss.SCOPES, 'icons': ss.ICONS,
         'states': ss.STATES, 'items': ss.ITEMS, 'mail_states': ss.MAIL_STATES,
         'nonce': secrets.token_hex(16), 'error': request.query_params.get('error', ''),
         'success': request.query_params.get('saved') == '1', 'values': {}, **ctx})
@@ -42,27 +46,49 @@ def _render(request, user, db, **ctx):
 def landing(request: Request):
     user = ss.actor(request)
     target = ss.offer(request.session)
-    if target and target['href'] != SCHOOL:
-        return RedirectResponse(target['href'], 303)
-    with ac.acc_session() as db:
-        return _render(request, user, db, view='eligibility')
+    return RedirectResponse(target['href'] if target else '/support#setup-service', 303)
 
 
 @router.get(SCHOOL + '/new')
 def new(request: Request):
+    ss.actor(request)
+    return RedirectResponse(ss.school_url('new'), 303)
+
+
+def _new_panel(request: Request):
     user = ss.actor(request)
     with ac.acc_session() as db:
         if not user.is_owner or not ss.eligible(db.get(ac.Tenant, user.tenant_id)):
-            return RedirectResponse(SCHOOL, 303)
+            return RedirectResponse(ss.school_url(), 303)
         # One active onboarding request avoids accidental duplicate service work.
         row = db.query(SetupRequest).filter_by(tenant_id=user.tenant_id).filter(
             SetupRequest.status != 'completed').order_by(SetupRequest.id.desc()).first()
         if row:
-            return RedirectResponse(f'{SCHOOL}/{row.id}', 303)
+            return RedirectResponse(ss.school_url(row.id), 303)
         contacts = db.query(ac.Account).filter_by(tenant_id=user.tenant_id, active=True).filter(
             ac.Account.student_id.is_(None)).all()
         return _render(request, user, db, view='new', contacts=contacts, row=None,
                        selected=[], item_states={}, files=[], events=[], mails=[])
+
+
+def support_panel(request: Request, selector: str):
+    """Render the service section inside the existing support page, without a new tab."""
+    user = ss.actor(request)
+    if selector == 'new':
+        return _new_panel(request)
+    if selector == 'eligibility':
+        with ac.acc_session() as db:
+            return _render(request, user, db, view='eligibility')
+    if selector.isdecimal() and len(selector) < 12:
+        return _detail_panel(request, int(selector))
+    raise HTTPException(404, 'ไม่พบคำขอนี้')
+
+
+def _location(prefix, rid, **params):
+    if prefix == SCHOOL:
+        return ss.school_url(rid, **params)
+    from urllib.parse import urlencode
+    return f'{prefix}/{rid}' + ('?' + urlencode(params) if params else '')
 
 
 async def _uploads(form):
@@ -120,7 +146,7 @@ async def create(request: Request, background_tasks: BackgroundTasks):
             if not existing:
                 existing = db.query(SetupRequest).filter_by(tenant_id=user.tenant_id).filter(SetupRequest.status != 'completed').first()
             if existing:
-                return RedirectResponse(f'{SCHOOL}/{existing.id}', 303)
+                return RedirectResponse(ss.school_url(existing.id), 303)
             selected = list(dict.fromkeys(form.getlist('scopes')))
             if not selected or any(x not in ss.SCOPES for x in selected):
                 raise ValueError('เลือกข้อมูลที่ต้องการให้ช่วยอย่างน้อย 1 ประเภท')
@@ -156,7 +182,7 @@ async def create(request: Request, background_tasks: BackgroundTasks):
                 if not existing:
                     existing = db.query(SetupRequest).filter_by(tenant_id=user.tenant_id).filter(SetupRequest.status != 'completed').first()
                 if existing:
-                    return RedirectResponse(f'{SCHOOL}/{existing.id}', 303)
+                    return RedirectResponse(ss.school_url(existing.id), 303)
         message = ('จัดเก็บไฟล์ไม่สำเร็จ กรุณาลองใหม่' if isinstance(e, OSError) else
                    'มีการบันทึกพร้อมกัน กรุณาตรวจคำขอเดิม' if isinstance(e, IntegrityError) else str(e))
         with ac.acc_session() as db:
@@ -166,7 +192,7 @@ async def create(request: Request, background_tasks: BackgroundTasks):
                 error=message + ' ข้อมูลที่พิมพ์ยังอยู่ กรุณาเลือกไฟล์แนบอีกครั้ง',
                 item_states={}, files=[], events=[], mails=[])
     background_tasks.add_task(ss.dispatch_mail)
-    return RedirectResponse(f'{SCHOOL}/{rid}?saved=1', 303)
+    return RedirectResponse(ss.school_url(rid, saved=1), 303)
 
 
 @router.get(CONSOLE)
@@ -191,6 +217,15 @@ def queue(request: Request, q: str = '', status: str = ''):
 @router.get(SCHOOL + '/{rid:int}')
 @router.get(CONSOLE + '/{rid:int}')
 def detail(request: Request, rid: int):
+    user = ss.actor(request)
+    if not request.url.path.startswith(CONSOLE):
+        with ac.acc_session() as db:
+            _row(db, rid, user)
+        return RedirectResponse(ss.school_url(rid), 303)
+    return _detail_panel(request, rid)
+
+
+def _detail_panel(request: Request, rid: int):
     user = ss.actor(request)
     if request.url.path.startswith(CONSOLE):
         _staff(user)
@@ -229,7 +264,7 @@ async def action(request: Request, rid: int, background_tasks: BackgroundTasks):
             if not nonce:
                 raise ValueError('กรุณาโหลดหน้านี้ใหม่')
             if db.query(SetupEvent).filter_by(request_id=rid, nonce=nonce).first():
-                return RedirectResponse(f'{prefix}/{rid}', 303)
+                return RedirectResponse(_location(prefix, rid), 303)
             version = int(form.get('version', 0))
             claimed = db.query(SetupRequest).filter_by(id=rid, version=version).update(
                 {'version': version + 1, 'updated_at': datetime.utcnow()}, synchronize_session=False)
@@ -340,9 +375,9 @@ async def action(request: Request, rid: int, background_tasks: BackgroundTasks):
         from urllib.parse import quote
         message = ('จัดเก็บไฟล์ไม่สำเร็จ กรุณาลองใหม่' if isinstance(e, OSError) else
                    'มีการบันทึกพร้อมกัน กรุณาโหลดคำขอใหม่' if isinstance(e, IntegrityError) else str(e))
-        return RedirectResponse(f'{prefix}/{rid}?error=' + quote(message), 303)
+        return RedirectResponse(_location(prefix, rid, error=message), 303)
     background_tasks.add_task(ss.dispatch_mail)
-    return RedirectResponse(f'{prefix}/{rid}?saved=1', 303)
+    return RedirectResponse(_location(prefix, rid, saved=1), 303)
 
 
 @router.get(CONSOLE + '/files/{fid:int}')

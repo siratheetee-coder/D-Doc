@@ -566,6 +566,10 @@ def guide_page(request: Request):
 # ---------------- ติดต่อเจ้าหน้าที่ / รีวิว ----------------
 @router.get("/support", response_class=HTMLResponse)
 def support_page(request: Request):
+    selector = request.query_params.get('setup')
+    if selector:
+        from app.routers.setup_service import support_panel
+        return support_panel(request, selector)
     from app.seller_config import SELLER
     return templates.TemplateResponse("support.html", {
         "request": request, "facebook": SELLER.get("facebook", ""),

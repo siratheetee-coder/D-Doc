@@ -4,3 +4,6 @@
 @media(prefers-reduced-motion:reduce){.ss-app *{transition:none!important;scroll-behavior:auto!important}}
 
 .ss-app h1,.ss-app h2{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}.ss-app .ss-card>h2{margin-bottom:12px}.ss-app .ss-heading h1{color:#142450}@media(max-width:760px){.ss-app h1{font-size:20px}}
+
+.ss-new-file .ss-template-download{font-size:12px;font-weight:600;min-height:38px;margin:0;white-space:nowrap}.ss-savebar{isolation:isolate}.ss-save-actions{justify-content:flex-end}.ss-savebar>.ss-btn{flex-shrink:0}
+@media(max-width:640px){.ss-savebar{display:grid;grid-template-columns:1fr;gap:8px;padding:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px))}.ss-savebar>.ss-btn{justify-self:start;min-height:34px;padding:6px 10px;font-size:11px}.ss-save-actions{display:flex;flex-wrap:nowrap;gap:8px;width:100%;margin:0}.ss-save-actions [data-next],.ss-save-actions [data-send]{flex:1;min-width:0}.ss-save-actions [data-prev]{flex:none}.ss-new-file .ss-template-download{width:auto;max-width:100%;padding:8px 11px;white-space:normal}.ss-new-file .ss-row{gap:10px}}

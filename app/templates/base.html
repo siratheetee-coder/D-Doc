@@ -37,8 +37,6 @@
           <span class="sub">{{ mod_label }}</span>
         </span>
       </a>
-      {% set _setup_offer = setup_offer(request.session) %}
-      {% if _setup_offer %}<a href="{{ _setup_offer.href }}" style="display:flex;align-items:center;gap:8px;padding:12px 18px;background:#edf4ff;color:#2563eb;font-size:12px;text-decoration:none"><svg class="icon"><use href="#ic-clipboard"/></svg>{{ _setup_offer.label }}</a>{% endif %}
       {# สคริปต์เมนูโปรไฟล์อยู่นอกเงื่อนไขเมนูข้าง: เดิมอยู่ใน else หน้าหลักของครูจึงกดเมนูโปรไฟล์/ออกจากระบบไม่ได้ #}
         <script>
     // เมนูโปรไฟล์มุมขวาบน
@@ -576,7 +574,8 @@
     </div>
   </div>
 
-  {% if _mt is defined and _mt and _mt.display_mode == 'floating' and not path.startswith('/admin-console') %}
+  {% set _setup_notice_on_support = path == '/support' and _mt is defined and _mt and 'บริการช่วยตั้งค่า' in _mt.title %}
+  {% if _mt is defined and _mt and _mt.display_mode == 'floating' and not path.startswith('/admin-console') and not _setup_notice_on_support %}
   {% from "_floating_notice.html" import floating_notice with context %}
   <link rel="stylesheet" href="/static/floating-notice.css?v=1">
   {{ floating_notice(_mt) }}

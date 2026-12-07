@@ -62,17 +62,17 @@ def test_published_floating_notice_uses_uploaded_image_and_safe_cta(env):
                         files={"image": ("picture.png", _png(), "image/png")}, follow_redirects=False)
     assert result.status_code == 303
     n = ac.active_notice()
-    assert n["display_mode"] == "floating" and n["cta_href"] == "/setup-service"
+    assert n["display_mode"] == "floating" and n["cta_href"] == "/support?setup=new#setup-service"
     assert n["expires_ms"] > 0
     for path in ("/", "/assets", "/finance/accounts"):
         html = user.get(path).text
         assert "data-floating-notice" in html and n["image_url"] in html
-        assert 'href="/setup-service' in html and 'id="maintCard"' not in html
+        assert 'href="/support?setup=' in html and 'id="maintCard"' not in html
     with ac.acc_session() as db:
         db.query(ac.MaintenanceNotice).one().display_mode = "inline"
         db.commit()
     html = user.get("/").text
-    assert 'id="maintCard"' in html and n["image_url"] in html and 'href="/setup-service"' in html
+    assert 'id="maintCard"' in html and n["image_url"] in html and 'href="/support?setup=new#setup-service"' in html
 
 
 def test_invalid_upload_and_external_link_are_rejected(env):
