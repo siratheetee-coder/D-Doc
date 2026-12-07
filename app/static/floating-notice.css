@@ -31,3 +31,5 @@ dialog.nf-popup{position:fixed;inset:0;margin:auto;border:0;padding:0;background
 @media(prefers-reduced-motion:reduce){.nf-popup::backdrop{backdrop-filter:none}}
 
 .nf-dialog:not(.nf-popup)>.nf-more{display:none}
+
+.nf-popup:has(.nf-detail-image:not([hidden])):not(.nf-expanded) [data-nf-owner-help]{display:none}

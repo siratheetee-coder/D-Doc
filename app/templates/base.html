@@ -578,9 +578,9 @@
   {% set _setup_notice_on_support = path == '/support' and _mt is defined and _mt and 'บริการช่วยตั้งค่า' in _mt.title %}
   {% if _mt is defined and _mt and _mt.display_mode in ['floating','popup'] and not path.startswith('/admin-console') %}
   {% from "_floating_notice.html" import floating_notice with context %}
-  <link rel="stylesheet" href="/static/floating-notice.css?v=2">
+  <link rel="stylesheet" href="/static/floating-notice.css?v=3">
   {{ floating_notice(_mt, false, not _setup_notice_on_support) }}
-  <script src="/static/floating-notice.js?v=2" defer></script>
+  <script src="/static/floating-notice.js?v=3" defer></script>
   {% endif %}
 
   <!-- ===== การ์ดแจ้งเตือนกลาง (ใช้ร่วมทุกหน้า) =====

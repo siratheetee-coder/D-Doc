@@ -11,6 +11,7 @@ if(root.dataset.popup==='1'){
   dialog.addEventListener('cancel',remember);
   root.querySelectorAll('[data-nf-dialog-close],[data-nf-close]').forEach(b=>b.addEventListener('click',close));
   root.querySelector('[data-nf-cta]')?.addEventListener('click',remember);
+  root.querySelector('[data-nf-read-only]')?.addEventListener('click',()=>root.querySelector('[data-nf-more]')?.click());
   root.querySelector('[data-nf-more]')?.addEventListener('click',e=>{const expanded=dialog.classList.toggle('nf-expanded');e.currentTarget.textContent=expanded?'ย่อข้อความประกาศ':'อ่านข้อความประกาศ';e.currentTarget.setAttribute('aria-expanded',String(expanded))});
   document.addEventListener('click',e=>{const button=e.target.closest('[data-open-announcement]');if(button){e.preventDefault();document.getElementById('bellPanel')?.classList.remove('open');open(true)}});
   if(root.dataset.autoOpen==='1')setTimeout(()=>open(),450);
