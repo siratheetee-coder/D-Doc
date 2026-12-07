@@ -275,4 +275,4 @@ def test_service_is_inside_support_without_extra_sidebar_entry(service):
     page = user.get('/')
     assert 'data-floating-notice' in page.text
     assert f'data-nf-cta href="/support?setup={rid}#setup-service"' in page.text
-    assert 'data-floating-notice' not in user.get('/support').text
+    assert 'data-auto-open="0"' in user.get('/support').text

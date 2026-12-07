@@ -49,7 +49,7 @@ def test_preset_and_draft_with_image_do_not_publish_or_email(env, monkeypatch):
     assert not called and ac.active_notice() is None
     with ac.acc_session() as db:
         n = db.query(ac.MaintenanceNotice).one()
-        assert not n.active and n.display_mode == "floating" and n.image_url.endswith(".webp")
+        assert not n.active and n.display_mode == "popup" and n.image_url.endswith(".webp")
         image = user.get(n.image_url)
         assert image.status_code == 200 and image.headers["content-type"].startswith("image/webp")
         assert image.headers["x-content-type-options"] == "nosniff"
@@ -62,7 +62,7 @@ def test_published_floating_notice_uses_uploaded_image_and_safe_cta(env):
                         files={"image": ("picture.png", _png(), "image/png")}, follow_redirects=False)
     assert result.status_code == 303
     n = ac.active_notice()
-    assert n["display_mode"] == "floating" and n["cta_href"] == "/support?setup=new#setup-service"
+    assert n["display_mode"] == "popup" and n["cta_href"] == "/support?setup=new#setup-service"
     assert n["expires_ms"] > 0
     for path in ("/", "/assets", "/finance/accounts"):
         html = user.get(path).text
@@ -101,4 +101,4 @@ def test_ready_to_use_preset_can_save_its_image_as_a_draft(env):
     assert result.status_code == 303
     with ac.acc_session() as db:
         n = db.query(ac.MaintenanceNotice).one()
-        assert n.image_url == "/static/images/announcements/setup-gift.webp" and not n.active
+        assert n.image_url == "/static/images/announcements/setup-onboarding.png" and not n.active

@@ -2413,11 +2413,14 @@ def active_notice():
     """ประกาศที่ยังไม่พ้นกำหนด (ล่าสุดอันเดียว) · คืน dict ให้เทมเพลตใช้ หรือ None"""
     from app.thai_utils import thai_now
     from datetime import timezone, timedelta
+    from sqlalchemy import or_
     db = acc_session()
     try:
         now = thai_now().replace(tzinfo=None)
         n = (db.query(MaintenanceNotice)
              .filter(MaintenanceNotice.active.is_(True), MaintenanceNotice.end_at >= now)
+             .filter(or_(MaintenanceNotice.display_mode.is_(None),
+                         MaintenanceNotice.display_mode != 'popup', MaintenanceNotice.start_at <= now))
              .order_by(MaintenanceNotice.start_at).first())
         if not n:
             return None

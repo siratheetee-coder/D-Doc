@@ -10,8 +10,8 @@ PROMO = {
     "title": "🎁 ซื้อแพ็กเกจครบทุกงาน รับฟรี! บริการช่วยตั้งค่าข้อมูลเริ่มต้น",
     "items": "ทีมงานช่วยนำเข้านักเรียน ครู ครุภัณฑ์ ยอดเงิน และตารางเรียนให้ เริ่มใช้ได้ทันทีไม่ต้องคีย์เอง",
     "note": "",
-    "display_mode": "floating",
-    "image_url": "/static/images/announcements/setup-gift.webp",
+    "display_mode": "popup",
+    "image_url": "/static/images/announcements/setup-onboarding.png",
     "cta_label": "ดูแพ็กเกจ",
     "cta_href": "/support?setup=new#setup-service",
 }

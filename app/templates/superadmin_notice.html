@@ -5,7 +5,7 @@
 {% endblock %}
 {% block content %}
 {% from "_floating_notice.html" import floating_notice %}
-<link rel="stylesheet" href="/static/floating-notice.css?v=1">
+<link rel="stylesheet" href="/static/floating-notice.css?v=2">
 <link rel="stylesheet" href="/static/console-notice.css?v=1">
 <link rel="stylesheet" href="/static/console-ui.css?v=1">
 <div class="hero" style="background:linear-gradient(120deg,#2563eb,#1d4ed8); box-shadow:0 10px 26px rgba(37,99,235,.18);">
@@ -43,7 +43,7 @@
       <div style="flex:2;"><label>หัวข้อ</label>
         <input name="title" id="titleBox" value="แจ้งปิดปรับปรุงระบบชั่วคราว" required></div>
     </div>
-    <div class="row"><div><label for="noticeDisplay">รูปแบบการแสดง</label><select name="display_mode" id="noticeDisplay"><option value="floating">แถบลอยด้านล่าง</option><option value="inline">การ์ดในเนื้อหาหน้า</option></select></div></div>
+    <div class="row"><div><label for="noticeDisplay">รูปแบบการแสดง</label><select name="display_mode" id="noticeDisplay"><option value="popup">ป๊อปอัปกลางจอ</option><option value="floating">แถบลอยด้านล่าง</option><option value="inline">การ์ดในเนื้อหาหน้า</option></select></div></div>
     <input type="hidden" name="preset_image" value=""><section class="notice-image-field"><label for="noticeImage">รูปประกอบประกาศ</label><label class="notice-image-upload" for="noticeImage"><svg class="icon"><use href="#ic-upload"/></svg><span><b>เลือกรูปประกอบ</b><small>JPG, PNG หรือ WebP ไม่เกิน 5 MB แนะนำรูปแนวนอน</small></span><input id="noticeImage" name="image" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="notice-image-status"><span id="noticeImageName">ยังไม่เลือกรูป ระบบจะแสดงไอคอนแทน</span><button type="button" class="btn gray sm" id="noticeImageRemove" hidden>นำรูปออก</button></div></section>
     <div class="row"><div><label for="noticeCtaLabel">ข้อความปุ่มในรายละเอียด (ถ้ามี)</label><input id="noticeCtaLabel" name="cta_label" maxlength="60" placeholder="เช่น ดูแพ็กเกจ"></div><div><label for="noticeCtaHref">หน้าที่ให้เปิดเมื่อกดปุ่ม</label><input id="noticeCtaHref" name="cta_href" list="pageList" placeholder="เช่น /checkout"></div></div>
     <div class="row">
@@ -77,7 +77,7 @@
     <p id="noticeFormError" class="notice-form-error" role="alert"></p>
     <div class="notice-save-bar"><span id="noticeSaveStatus">ตรวจรูปและข้อความก่อนเผยแพร่</span><div><button class="btn gray" type="submit" name="publish" value="0" data-no-floating-save>บันทึกร่างเพื่อทดสอบ</button><button class="btn" type="submit" name="publish" value="1" data-no-floating-save><svg class="icon"><use href="#ic-bell"/></svg> ประกาศให้ทุกโรงเรียน</button></div></div>
   </form>
-</div><aside class="notice-preview-panel"><h2>ตัวอย่างแถบลอย</h2><p>คอมพิวเตอร์แสดงแนวนอน มือถือเรียงใหม่ให้พอดีจอ</p>{{ floating_notice(preview_notice,true) }}<p class="notice-preview-help">กดอ่านรายละเอียดเพื่อลองดูข้อความฉบับเต็ม</p></aside></div>
+</div><aside class="notice-preview-panel"><h2>ตัวอย่างประกาศ</h2><p>ป๊อปอัปแสดงภาพกลางจอ ปิดแล้วเปิดดูซ้ำจากกระดิ่งได้</p>{{ floating_notice(preview_notice,true) }}<p class="notice-preview-help">กดอ่านรายละเอียดเพื่อลองดูข้อความฉบับเต็ม</p></aside></div>
 
 <div class="card">
   <h2>ประกาศที่ผ่านมา</h2>

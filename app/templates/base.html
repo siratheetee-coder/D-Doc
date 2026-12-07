@@ -308,6 +308,7 @@
           </button>
           <div class="bell-panel" id="bellPanel">
             <div class="bell-head">การแจ้งเตือน ({{ bell_alerts|length }})</div>
+            {% set bell_announcement = maint_notice() %}{% if bell_announcement and bell_announcement.display_mode in ['popup','floating'] %}<button type="button" class="bell-item" data-open-announcement aria-haspopup="dialog" style="width:100%;text-align:left;border:0;background:transparent;font:inherit;cursor:pointer"><svg class="icon" aria-hidden="true"><use href="#ic-bell"/></svg><span><b class="bell-title">{{ bell_announcement.title }}</b><span class="bell-reason">เปิดอ่านประกาศจากทีมงาน</span></span></button>{% endif %}
             {% if bell_alerts %}
             <div class="bell-list">
               {% for a in bell_alerts %}
@@ -532,7 +533,7 @@
         {% endif %}
         {# ===== ประกาศแจ้งปิดปรับปรุงระบบ (ขึ้นทุกหน้า หายเองเมื่อพ้นกำหนด) ===== #}
         {% set _mt = maint_notice() %}
-        {% if _mt and _mt.display_mode != 'floating' %}
+        {% if _mt and _mt.display_mode not in ['floating','popup'] %}
         <div class="maint {{ _mt.k.css }}" id="maintCard" data-mt="{{ _mt.key }}">
           {% if _mt.image_url %}<img src="{{ _mt.image_url }}" alt="" aria-hidden="true" style="width:100px;height:100px;object-fit:cover;border-radius:16px;flex:none">{% else %}<svg class="icon mt-ic"><use href="#{{ _mt.k.icon }}"/></svg>{% endif %}
           <div style="flex:1; min-width:240px;">
@@ -575,11 +576,11 @@
   </div>
 
   {% set _setup_notice_on_support = path == '/support' and _mt is defined and _mt and 'บริการช่วยตั้งค่า' in _mt.title %}
-  {% if _mt is defined and _mt and _mt.display_mode == 'floating' and not path.startswith('/admin-console') and not _setup_notice_on_support %}
+  {% if _mt is defined and _mt and _mt.display_mode in ['floating','popup'] and not path.startswith('/admin-console') %}
   {% from "_floating_notice.html" import floating_notice with context %}
-  <link rel="stylesheet" href="/static/floating-notice.css?v=1">
-  {{ floating_notice(_mt) }}
-  <script src="/static/floating-notice.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/floating-notice.css?v=2">
+  {{ floating_notice(_mt, false, not _setup_notice_on_support) }}
+  <script src="/static/floating-notice.js?v=2" defer></script>
   {% endif %}
 
   <!-- ===== การ์ดแจ้งเตือนกลาง (ใช้ร่วมทุกหน้า) =====

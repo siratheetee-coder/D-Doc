@@ -67,12 +67,12 @@ def offer(session):
             rows = rows.filter(SetupRequest.contact_id == user.id)
         row = rows.order_by(SetupRequest.id.desc()).first()
         if row:
-            return {'href': school_url(row.id), 'label': 'ติดตามคำขอตั้งค่าข้อมูล'}
+            return {'href': school_url(row.id), 'label': 'ติดตามคำขอ', 'state': 'request'}
         if not user.is_owner:
             return None
         ok = eligible(db.get(ac.Tenant, user.tenant_id))
-        return {'href': school_url('new' if ok else 'eligibility'),
-                'label': 'รับบริการตั้งค่าข้อมูลฟรี' if ok else 'ดูสิทธิ์บริการและแพ็กเกจ'}
+        return {'href': school_url('new') if ok else '/checkout',
+                'label': 'รับบริการฟรี' if ok else 'ดูแพ็กเกจ', 'state': 'eligible' if ok else 'package'}
 
 
 def alerts(session):

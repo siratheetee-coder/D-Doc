@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}ติดต่อเจ้าหน้าที่{% endblock %}
 {% block content %}
-<div class="hero">
+{% if not setup_panel %}<div class="hero">
   <div>
     <div class="hero-sub">แจ้งปัญหา สอบถามการใช้งาน หรือให้คะแนน</div>
     <span class="hero-title">ติดต่อเจ้าหน้าที่</span>
@@ -9,6 +9,7 @@
   </div>
 </div>
 
+{% endif %}
 {% if sent %}<div class="alert">✔ ส่งข้อความถึงเจ้าหน้าที่แล้ว ทีมงานจะติดต่อกลับโดยเร็ว</div>{% endif %}
 {% if rated %}<div class="alert">✔ ขอบคุณสำหรับคะแนนและรีวิว 🙏</div>{% endif %}
 
@@ -21,6 +22,7 @@
   {% set support_setup_offer = setup_offer(request.session) %}
   {% if support_setup_offer %}<section class="support-setup-entry" id="setup-service"><img src="/static/images/home3d/a_setup.png" alt="" aria-hidden="true"><div><span class="support-setup-tag">บริการช่วยตั้งค่าข้อมูลเริ่มต้น</span><h2>ให้ทีมงานช่วยเตรียมข้อมูลโรงเรียน</h2><p>นักเรียน ครู ครุภัณฑ์ ยอดเงิน และตารางเรียน ส่งข้อมูลและติดตามคำขอได้ที่นี่</p></div><a class="btn" href="{{ support_setup_offer.href }}">{{ support_setup_offer.label }} <svg class="icon" aria-hidden="true"><use href="#ic-arrow-right"/></svg></a></section>{% endif %}
 {% endif %}
+{% if setup_panel %}<details class="ss-support-other"><summary><svg class="icon"><use href="#ic-bell"/></svg> ช่องทางติดต่ออื่นและรีวิว</summary>{% endif %}
 <div class="row support-contact-row">
   <!-- 1. แจ้งปัญหา -->
   <div class="card" style="flex:1; min-width:320px;">
@@ -58,6 +60,7 @@
   </form>
 </div>
 
+{% if setup_panel %}</details>{% endif %}
 <script>
   (function(){
     var wrap = document.getElementById('stars');

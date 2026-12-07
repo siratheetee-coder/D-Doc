@@ -873,10 +873,10 @@ async def notice_save(request: Request, kind: str = Form("maint"),
     if end <= start:
         return RedirectResponse("/admin-console/notice?err=" + quote("เวลาสิ้นสุดต้องหลังเวลาเริ่ม"),
                                 status_code=303)
-    from app.services.notice_media import IMAGE_MAX, save_image, safe_link
+    from app.services.notice_media import IMAGE_MAX, save_image, safe_link, PROMO
     try:
         href = safe_link(cta_href)
-        picture = save_image(await image.read(IMAGE_MAX + 1)) if image and image.filename else ("/static/images/announcements/setup-gift.webp" if preset_image == "setup-gift" else "")
+        picture = save_image(await image.read(IMAGE_MAX + 1)) if image and image.filename else (PROMO["image_url"] if preset_image == "setup-gift" else "")
     except ValueError as exc:
         return RedirectResponse("/admin-console/notice?err=" + quote(str(exc)), status_code=303)
     live = publish != "0"
@@ -889,7 +889,7 @@ async def notice_save(request: Request, kind: str = Form("maint"),
                               title=title.strip() or NOTICE_KINDS[k]["label"],
                               start_at=start, end_at=end, items=items.strip(),
                               note=note.strip(), active=live,
-                              display_mode="floating" if display_mode == "floating" else "inline",
+                              display_mode=display_mode if display_mode in ("floating", "popup") else "inline",
                               image_url=picture, cta_label=cta_label.strip()[:60], cta_href=href)
         db.add(n)
         db.commit()
