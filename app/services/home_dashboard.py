@@ -4,7 +4,17 @@ from sqlalchemy.orm import selectinload
 from app.models import Approval, IncomingLetter, LetterRecipient
 from app.services import approval as ap
 
-UPDATES=[dict(date='9 พ.ย. 2569',title='หน้าหลักแยกตามบทบาท',text='แอดมินติดตามภาพรวม ครูเห็นหนังสือและงานที่ส่งถึงตนเอง'),dict(date='8 พ.ย. 2569',title='เทียบวันที่งวดอาหารกลางวัน',text='แยกสีวันเดิมกับวันตามปฏิทิน พร้อมปุ่มแก้วันสิ้นสุดรอบเมื่อจำเป็น'),dict(date='7 พ.ย. 2569',title='แจ้งผลอนุมัติถึงบัญชีผู้ส่ง',text='แจ้งผ่านกระดิ่ง และอีเมลเมื่อมีอีเมลผู้ส่งและตั้งค่าการส่งพร้อมใช้งาน')]
+def _load_updates():
+    """รายการอัปเดตระบบ อ่านจาก app/content/updates.json (ใหม่สุดอยู่บน) เพิ่มรายการทุกครั้งที่ประกาศอัปเดต"""
+    import json
+    from pathlib import Path
+    try:
+        return json.loads((Path(__file__).resolve().parent.parent / "content" / "updates.json").read_text(encoding="utf-8"))
+    except Exception:
+        return []
+
+
+UPDATES = _load_updates()
 GROUPS={'พัสดุ':'procurement','การเงิน':'finance','ธุรการ':'admin','โครงการ':'projects','อาหารกลางวัน':'lunch'}
 
 def approvals(db,sess,allowed):
