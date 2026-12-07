@@ -580,6 +580,8 @@ app.include_router(savings.router)
 app.include_router(sales.router)
 from app.routers import knowledge
 app.include_router(knowledge.router)
+from app.routers import system_notices
+app.include_router(system_notices.router)
 from app.routers import drafts as _drafts
 app.include_router(_drafts.router)
 

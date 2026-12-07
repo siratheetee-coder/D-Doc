@@ -252,6 +252,13 @@ NOTICE_KINDS = {
         "note_hint": "",
     },
 }
+NOTICE_KINDS["promo"] = {
+    "label": "สิทธิพิเศษ / บริการ", "sub": "สิทธิพิเศษสำหรับโรงเรียน",
+    "icon": "ic-star", "when_label": "เริ่มรับสิทธิ์", "items_label": "รายละเอียด",
+    "lead": "บริการและสิทธิพิเศษสำหรับโรงเรียนที่ใช้ Easy Ekkasan",
+    "css": "news", "grad": "linear-gradient(120deg,#2563eb,#1d4ed8)",
+    "title_hint": "สิทธิพิเศษสำหรับโรงเรียน", "note_hint": "",
+}
 DEFAULT_KIND = "maint"
 
 
@@ -291,6 +298,10 @@ class MaintenanceNotice(AccBase):
     items = Column(Text, default="")                # สิ่งที่จะปรับปรุง บรรทัดละข้อ
     note = Column(String, default="")               # ข้อความท้ายการ์ด (เช่น ข้อมูลอยู่ครบ)
     active = Column(Boolean, default=True)
+    display_mode = Column(String, default="inline")
+    image_url = Column(String, default="")
+    cta_label = Column(String, default="")
+    cta_href = Column(String, default="")
     emailed_at = Column(DateTime, nullable=True)    # ส่งอีเมลแจ้งครบแล้วเมื่อไหร่
     email_count = Column(Integer, default=0)        # ส่งไปแล้วกี่โรงเรียน (เพิ่มระหว่างส่ง)
     email_started_at = Column(DateTime, nullable=True)   # เริ่มส่งเมื่อไหร่ (ใช้บอกว่ากำลังส่งอยู่)
@@ -440,6 +451,10 @@ def _ensure_engine():
                     "ALTER TABLE tenant ADD COLUMN trial_notice_stage INTEGER DEFAULT 0",
                     "ALTER TABLE tenant ADD COLUMN member_notice_stage INTEGER DEFAULT 0",
                     "ALTER TABLE maintenance_notice ADD COLUMN kind VARCHAR DEFAULT 'maint'",
+                    "ALTER TABLE maintenance_notice ADD COLUMN display_mode VARCHAR DEFAULT 'inline'",
+                    "ALTER TABLE maintenance_notice ADD COLUMN image_url VARCHAR DEFAULT ''",
+                    "ALTER TABLE maintenance_notice ADD COLUMN cta_label VARCHAR DEFAULT ''",
+                    "ALTER TABLE maintenance_notice ADD COLUMN cta_href VARCHAR DEFAULT ''",
                     "ALTER TABLE maintenance_notice ADD COLUMN email_started_at DATETIME",
                     "ALTER TABLE maintenance_notice ADD COLUMN email_total INTEGER DEFAULT 0",
                     "ALTER TABLE tenant ADD COLUMN nurture_stage INTEGER DEFAULT 0",
@@ -2384,6 +2399,7 @@ def _migrate_legacy_db():
 def active_notice():
     """ประกาศที่ยังไม่พ้นกำหนด (ล่าสุดอันเดียว) · คืน dict ให้เทมเพลตใช้ หรือ None"""
     from app.thai_utils import thai_now
+    from datetime import timezone, timedelta
     db = acc_session()
     try:
         now = thai_now().replace(tzinfo=None)
@@ -2399,7 +2415,9 @@ def active_notice():
         return {"id": n.id, "key": f"{n.id}_{stamp}", "title": n.title,
                 "start_at": n.start_at, "end_at": n.end_at,
                 "lines": n.lines(), "entries": n.entries(), "note": n.note, "k": notice_kind(n.kind),
-                "when": notice_when(n)}
+                "when": notice_when(n), "display_mode": n.display_mode or "inline",
+                "image_url": n.image_url or "", "cta_label": n.cta_label or "", "cta_href": n.cta_href or "",
+                "expires_ms": int(n.end_at.replace(tzinfo=timezone(timedelta(hours=7))).timestamp() * 1000)}
     except Exception as e:      # noqa: BLE001
         print("[notice] อ่านประกาศไม่สำเร็จ:", e)
         return None

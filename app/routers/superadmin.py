@@ -808,6 +808,7 @@ def notice_page(request: Request, msg: str = "", err: str = ""):
     """เขียนประกาศถึงผู้ใช้ทุกโรงเรียน (ปิดปรับปรุง / ของใหม่ / ทั่วไป) + ส่งอีเมลแจ้งไอดีหลัก"""
     from app.accounts import MaintenanceNotice, owner_emails, NOTICE_KINDS, notice_kind
     from app.services.mailer import smtp_configured
+    from app.services.notice_media import PROMO
     db = acc_session()
     try:
         rows = (db.query(MaintenanceNotice)
@@ -834,6 +835,9 @@ def notice_page(request: Request, msg: str = "", err: str = ""):
             "live": live, "today": today, "sending": sending,
             "busy": busy, "stuck": stuck,
             "kinds": NOTICE_KINDS, "kind_of": notice_kind,
+            "promo_preset": PROMO,
+            "preview_notice": {**PROMO, "image_url": "", "lines": [PROMO["items"]],
+                "entries": [{"text": PROMO["items"], "href": ""}], "k": NOTICE_KINDS["promo"]},
             "pages": __import__("app.services.search", fromlist=["PAGES"]).PAGES,
             "today_digits": f"{today.day:02d}{today.month:02d}{today.year + 543}",
             "start_default": datetime(today.year, today.month, today.day, 21, 0),
@@ -845,12 +849,15 @@ def notice_page(request: Request, msg: str = "", err: str = ""):
 
 
 @router.post("/admin-console/notice")
-def notice_save(request: Request, kind: str = Form("maint"),
+async def notice_save(request: Request, kind: str = Form("maint"),
                 title: str = Form("แจ้งปิดปรับปรุงระบบชั่วคราว"),
                 start_day: str = Form(""), start_time: str = Form("21:00"),
                 end_day: str = Form(""), end_time: str = Form("23:00"),
                 items: str = Form(""), note: str = Form(""),
-                send_mail: str = Form("")):
+                send_mail: str = Form(""), display_mode: str = Form("inline"),
+                image: UploadFile = File(None), cta_label: str = Form(""),
+                cta_href: str = Form(""), publish: str = Form("1"),
+                preset_image: str = Form("")):
     """ประกาศ = ขึ้นการ์ดทันที · ติ๊กส่งอีเมลไว้ ระบบส่งให้เลยในขั้นตอนเดียว"""
     from app.accounts import MaintenanceNotice, owner_emails
     from app.services.mailer import smtp_configured
@@ -866,6 +873,13 @@ def notice_save(request: Request, kind: str = Form("maint"),
     if end <= start:
         return RedirectResponse("/admin-console/notice?err=" + quote("เวลาสิ้นสุดต้องหลังเวลาเริ่ม"),
                                 status_code=303)
+    from app.services.notice_media import IMAGE_MAX, save_image, safe_link
+    try:
+        href = safe_link(cta_href)
+        picture = save_image(await image.read(IMAGE_MAX + 1)) if image and image.filename else ("/static/images/announcements/setup-gift.webp" if preset_image == "setup-gift" else "")
+    except ValueError as exc:
+        return RedirectResponse("/admin-console/notice?err=" + quote(str(exc)), status_code=303)
+    live = publish != "0"
     mail_txt = ""
     db = acc_session()
     try:
@@ -874,21 +888,23 @@ def notice_save(request: Request, kind: str = Form("maint"),
         n = MaintenanceNotice(kind=k,
                               title=title.strip() or NOTICE_KINDS[k]["label"],
                               start_at=start, end_at=end, items=items.strip(),
-                              note=note.strip(), active=True)
+                              note=note.strip(), active=live,
+                              display_mode="floating" if display_mode == "floating" else "inline",
+                              image_url=picture, cta_label=cta_label.strip()[:60], cta_href=href)
         db.add(n)
         db.commit()
-        if send_mail:
+        if send_mail and live:
             if not smtp_configured():
                 mail_txt = " ส่งอีเมลไม่ได้ ยังไม่ได้ตั้งค่า SMTP"
             else:
                 # ส่งเบื้องหลัง ไม่ให้หน้าเว็บค้างรอจนโดนตัด 504
                 from app.services.notice_mail import send_in_background
                 send_in_background(n.id)
-                mail_txt = f" · กำลังทยอยส่งอีเมลถึง {len(owner_emails())} โรงเรียนเบื้องหลัง"
+                mail_txt = f" กำลังทยอยส่งอีเมลถึง {len(owner_emails())} โรงเรียนเบื้องหลัง"
     finally:
         db.close()
     return RedirectResponse(
-        "/admin-console/notice?msg=" + quote("ประกาศแล้ว การ์ดขึ้นให้ผู้ใช้ทุกโรงเรียนทันที" + mail_txt),
+        "/admin-console/notice?msg=" + quote(("ประกาศแล้ว การ์ดขึ้นให้ผู้ใช้ทุกโรงเรียนทันที" if live else "บันทึกร่างแล้ว ยังไม่แสดงให้ผู้ใช้") + mail_txt),
         status_code=303)
 
 

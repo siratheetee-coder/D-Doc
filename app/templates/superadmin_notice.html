@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 {% from "_dmy.html" import date_input, time_input, dmy_script %}
-{% block title %}ประกาศถึงผู้ใช้{% endblock %}
+{% block title %}ประกาศถึงผู้ใช้<script type="application/json" id="noticePromoPreset">{{ promo_preset|tojson }}</script>
+<script src="/static/console-notice.js?v=1" defer></script>
+{% endblock %}
 {% block content %}
+{% from "_floating_notice.html" import floating_notice %}
+<link rel="stylesheet" href="/static/floating-notice.css?v=1">
+<link rel="stylesheet" href="/static/console-notice.css?v=1">
 <link rel="stylesheet" href="/static/console-ui.css?v=1">
-<div class="hero" style="background:linear-gradient(120deg,#b45309,#d97706 55%,#f59e0b); box-shadow:0 10px 26px rgba(217,119,6,.28);">
+<div class="hero" style="background:linear-gradient(120deg,#2563eb,#1d4ed8); box-shadow:0 10px 26px rgba(37,99,235,.18);">
   <div>
     <div class="hero-sub">แจ้งผู้ใช้ทุกโรงเรียน ขึ้นการ์ดบนเว็บ + ส่งอีเมลถึงไอดีหลัก</div>
-    <span class="hero-title">ประกาศถึงผู้ใช้</span>
+    <span class="hero-title">ประกาศและอัปเดต</span>
     <div class="hero-meta">ไอดีหลักที่จะได้รับอีเมล {{ targets|length }} โรงเรียน{% if skipped %}
       ส่งไม่ได้ {{ skipped|length }} (ไอดีไม่ใช่อีเมล){% endif %}</div>
   </div>
@@ -20,23 +25,27 @@
   <span>ยังไม่ได้ตั้งค่า SMTP ประกาศขึ้นการ์ดบนเว็บได้ แต่ส่งอีเมลไม่ได้</span></div>
 {% endif %}
 
-<div class="card">
+<section class="notice-preset"><img src="/static/images/announcements/setup-gift.webp" alt="" aria-hidden="true"><div><span class="notice-preset-tag">ข้อความพร้อมใช้</span><h2>{{ promo_preset.title }}</h2><p>{{ promo_preset['items'] }}</p></div><button type="button" class="btn" id="useSetupNotice">ใช้ประกาศนี้ <svg class="icon"><use href="#ic-arrow-right"/></svg></button></section>
+<div class="notice-editor-grid"><div class="card notice-form-panel">
   <h2><svg class="icon"><use href="#ic-bell"/></svg> เขียนประกาศใหม่</h2>
-  <p class="muted" style="margin-top:0;">การ์ดจะขึ้นให้ผู้ใช้ทุกโรงเรียนทันทีที่ประกาศ และ<b>หายไปเองเมื่อพ้นวันสิ้นสุด</b> ไม่ต้องตามปิด</p>
-  <form method="post" action="/admin-console/notice">
+  <p class="muted" style="margin-top:0;">ตรวจตัวอย่างด้านขวา หรือบันทึกร่างไว้ก่อน ประกาศจะหายเองเมื่อพ้นวันสิ้นสุด</p>
+  <form method="post" action="/admin-console/notice" id="noticeForm" enctype="multipart/form-data" data-nodraft data-no-floating-save>
     <div class="row">
       <div><label>ประเภทประกาศ</label>
         <select name="kind" id="kindSel">
           {% for code, k in kinds.items() %}
           <option value="{{ code }}" data-title="{{ k.title_hint }}" data-sub="{{ k.sub }}"
                   data-items="{{ k.items_label }}" data-when="{{ k.when_label }}"
-                  data-note="{{ k.note_hint }}">{{ k.label }}</option>
+                  data-note="{{ k.note_hint }}" {{ 'selected' if code=='update' }}>{{ k.label }}</option>
           {% endfor %}
         </select>
         <div class="muted" id="kindHint" style="font-size:13px; margin-top:5px;"></div></div>
       <div style="flex:2;"><label>หัวข้อ</label>
         <input name="title" id="titleBox" value="แจ้งปิดปรับปรุงระบบชั่วคราว" required></div>
     </div>
+    <div class="row"><div><label for="noticeDisplay">รูปแบบการแสดง</label><select name="display_mode" id="noticeDisplay"><option value="floating">แถบลอยด้านล่าง</option><option value="inline">การ์ดในเนื้อหาหน้า</option></select></div></div>
+    <input type="hidden" name="preset_image" value=""><section class="notice-image-field"><label for="noticeImage">รูปประกอบประกาศ</label><label class="notice-image-upload" for="noticeImage"><svg class="icon"><use href="#ic-upload"/></svg><span><b>เลือกรูปประกอบ</b><small>JPG, PNG หรือ WebP ไม่เกิน 5 MB แนะนำรูปแนวนอน</small></span><input id="noticeImage" name="image" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="notice-image-status"><span id="noticeImageName">ยังไม่เลือกรูป ระบบจะแสดงไอคอนแทน</span><button type="button" class="btn gray sm" id="noticeImageRemove" hidden>นำรูปออก</button></div></section>
+    <div class="row"><div><label for="noticeCtaLabel">ข้อความปุ่มในรายละเอียด (ถ้ามี)</label><input id="noticeCtaLabel" name="cta_label" maxlength="60" placeholder="เช่น ดูแพ็กเกจ"></div><div><label for="noticeCtaHref">หน้าที่ให้เปิดเมื่อกดปุ่ม</label><input id="noticeCtaHref" name="cta_href" list="pageList" placeholder="เช่น /checkout"></div></div>
     <div class="row">
       <div><label><span class="lb-start">วันที่เริ่ม</span> * <span class="muted" style="font-size:13px;">พิมพ์ {{ today_digits }} ได้เลย</span></label>
         {{ date_input('start_day', today) }}</div>
@@ -59,16 +68,16 @@
     </div>
     <div class="row" style="align-items:center;">
       <label style="display:flex; gap:9px; align-items:center; font-weight:600; cursor:pointer;">
-        <input type="checkbox" name="send_mail" value="1" {{ 'checked' if smtp_ok }}
+        <input type="checkbox" name="send_mail" value="1"
                {{ 'disabled' if not smtp_ok }} style="width:auto;">
-        ส่งอีเมลแจ้งไอดีหลัก {{ targets|length }} โรงเรียน พร้อมกับประกาศนี้
+        ส่งอีเมลแจ้งเพิ่มเติมถึงไอดีหลัก {{ targets|length }} โรงเรียน
         {% if not smtp_ok %}<span class="muted" style="font-weight:400;">(ยังตั้งค่า SMTP ไม่ได้)</span>{% endif %}
       </label>
     </div>
-    <br>
-    <button class="btn" type="submit"><svg class="icon"><use href="#ic-check"/></svg> ประกาศ</button>
+    <p id="noticeFormError" class="notice-form-error" role="alert"></p>
+    <div class="notice-save-bar"><span id="noticeSaveStatus">ตรวจรูปและข้อความก่อนเผยแพร่</span><div><button class="btn gray" type="submit" name="publish" value="0" data-no-floating-save>บันทึกร่างเพื่อทดสอบ</button><button class="btn" type="submit" name="publish" value="1" data-no-floating-save><svg class="icon"><use href="#ic-bell"/></svg> ประกาศให้ทุกโรงเรียน</button></div></div>
   </form>
-</div>
+</div><aside class="notice-preview-panel"><h2>ตัวอย่างแถบลอย</h2><p>คอมพิวเตอร์แสดงแนวนอน มือถือเรียงใหม่ให้พอดีจอ</p>{{ floating_notice(preview_notice,true) }}<p class="notice-preview-help">กดอ่านรายละเอียดเพื่อลองดูข้อความฉบับเต็ม</p></aside></div>
 
 <div class="card">
   <h2>ประกาศที่ผ่านมา</h2>
@@ -78,7 +87,7 @@
     <tbody>
       {% for n in rows %}
       <tr id="notice-{{ n.id }}">
-        <td><b>{{ n.title }}</b><br>
+        <td>{% if n.image_url %}<img class="notice-history-image" src="{{ n.image_url }}" alt="" aria-hidden="true">{% endif %}<b>{{ n.title }}</b><br>
           <span class="muted" style="font-size:12.5px;">{{ kind_of(n.kind).label }}</span></td>
         <td style="white-space:nowrap;">{{ thai_date(n.start_at) }}<br>
           <span class="muted">{{ "%02d:%02d"|format(n.start_at.hour, n.start_at.minute) }}
@@ -96,7 +105,7 @@
         <td style="white-space:nowrap;">
           {% if live[n.id] == 'on' %}<span class="pill done">กำลังขึ้นให้ผู้ใช้</span>
           {% elif live[n.id] == 'done' %}<span class="muted">พ้นกำหนดแล้ว การ์ดหายเอง</span>
-          {% else %}<span class="muted">ปิดการ์ดไว้</span>{% endif %}</td>
+          {% else %}<span class="muted">ยังไม่เผยแพร่ / หยุดแสดง</span>{% endif %}</td>
         <td class="right" style="white-space:nowrap;">
           <form method="post" action="/admin-console/notice/{{ n.id }}/email" style="display:inline;">
             <button class="btn sm" {{ 'disabled' if not smtp_ok or busy[n.id] }}
@@ -105,7 +114,7 @@
               {{ 'กำลังส่ง' if busy[n.id] else 'ส่งอีเมล' }}</button>
           </form>
           <form method="post" action="/admin-console/notice/{{ n.id }}/toggle" style="display:inline;" data-stay>
-            <button class="btn sm gray">{{ 'ปิดการ์ด' if n.active else 'เปิดการ์ด' }}</button>
+            <button class="btn sm gray">{{ 'หยุดแสดง' if n.active else 'แสดงประกาศ' }}</button>
           </form>
           <form method="post" action="/admin-console/notice/{{ n.id }}/delete" style="display:inline;"
                 onsubmit="return confirm('ลบประกาศนี้?')">
@@ -189,6 +198,7 @@
     r.querySelector('.nt-del').onclick = function(){ r.remove(); sync(); };
     rows.appendChild(r); sync(); return r;
   }
+  rows.addEventListener('notice:preset', function(e){ rows.replaceChildren(); add(e.detail.items, ''); sync(); });
   rows.addEventListener('input', sync);
   document.getElementById('addItem').onclick = function(){ add().querySelector('textarea').focus(); };
   add(); add();

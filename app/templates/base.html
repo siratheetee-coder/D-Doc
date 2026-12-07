@@ -532,9 +532,9 @@
         {% endif %}
         {# ===== ประกาศแจ้งปิดปรับปรุงระบบ (ขึ้นทุกหน้า หายเองเมื่อพ้นกำหนด) ===== #}
         {% set _mt = maint_notice() %}
-        {% if _mt %}
+        {% if _mt and _mt.display_mode != 'floating' %}
         <div class="maint {{ _mt.k.css }}" id="maintCard" data-mt="{{ _mt.key }}">
-          <svg class="icon mt-ic"><use href="#{{ _mt.k.icon }}"/></svg>
+          {% if _mt.image_url %}<img src="{{ _mt.image_url }}" alt="" aria-hidden="true" style="width:100px;height:100px;object-fit:cover;border-radius:16px;flex:none">{% else %}<svg class="icon mt-ic"><use href="#{{ _mt.k.icon }}"/></svg>{% endif %}
           <div style="flex:1; min-width:240px;">
             <div class="mt-sub">{{ _mt.k.sub }}</div>
             <h3>{{ _mt.title }}</h3>
@@ -549,6 +549,7 @@
             <div class="mt-act">
               <button type="button" class="btn" onclick="maintAck()">
                 <svg class="icon"><use href="#ic-check"/></svg> รับทราบ</button>
+              {% if _mt.cta_href %}<a class="btn" href="{{ _mt.cta_href }}">{{ _mt.cta_label or 'ไปดู' }} <svg class="icon"><use href="#ic-arrow-right"/></svg></a>{% endif %}
               {% if _mt.note %}<span class="mt-note">{{ _mt.note }}</span>{% endif %}
             </div>
           </div>
@@ -572,6 +573,13 @@
       </main>
     </div>
   </div>
+
+  {% if _mt is defined and _mt and _mt.display_mode == 'floating' and not path.startswith('/admin-console') %}
+  {% from "_floating_notice.html" import floating_notice %}
+  <link rel="stylesheet" href="/static/floating-notice.css?v=1">
+  {{ floating_notice(_mt) }}
+  <script src="/static/floating-notice.js?v=1" defer></script>
+  {% endif %}
 
   <!-- ===== การ์ดแจ้งเตือนกลาง (ใช้ร่วมทุกหน้า) =====
        เรียกผ่าน ddocConfirm(event, ปุ่ม/ลิงก์, {key, title, msg, detail, ok})
