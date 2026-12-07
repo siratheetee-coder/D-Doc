@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ a.name }} - ทะเบียนครุภัณฑ์{% endblock %}
 {% block content %}
+{% from "_asset_icon.html" import asset_icon %}
 {% set SC = {'ใช้งาน':'ok','ชำรุด':'bad','เสื่อมสภาพ':'bad','สูญไป':'lost','ไม่ใช้':'idle','จำหน่ายแล้ว':'gone'} %}
 {% set st = a.status or "ใช้งาน" %}
 {% set money = "{:,.2f}" %}
@@ -83,12 +84,14 @@ dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
   .ad-hist li{grid-template-columns:1fr;gap:2px}
   .ad-time::before{display:none}.ad-time{flex-direction:column;align-items:stretch}.ad-ev{flex-direction:row;min-width:0;text-align:left;flex-wrap:wrap}
 }
+.ad-kpi>img{width:52px;height:52px;object-fit:contain;flex:none}.ad-ev>img{width:48px;height:48px;object-fit:contain;position:relative;z-index:1}.ad-time::before{top:32px}.ad-box,.ad-grid>*,.ad-dep>*{min-width:0}.ad-head .ad-tt{min-width:0;overflow-wrap:anywhere}
+@media(max-width:640px){.ad-kpi>img{width:38px;height:38px}.ad-kpi{min-width:0}.ad-kpi b{font-size:18px}.ad-tbl,.ad-tbl tbody{display:block;box-shadow:none}.ad-tbl thead{display:none}.ad-tbl tr{display:block;padding:10px;margin-bottom:10px;background:#f8fafc;border-radius:12px}.ad-tbl td{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border:0}.ad-tbl td::before{color:#64748b;text-align:left}.ad-tbl td:nth-child(1)::before{content:'ปีงบประมาณ'}.ad-tbl td:nth-child(2)::before{content:'ค่าเสื่อมประจำปี'}.ad-tbl td:nth-child(3)::before{content:'ค่าเสื่อมสะสม'}.ad-tbl td:nth-child(4)::before{content:'มูลค่าคงเหลือ'}}
 </style>
 
 <nav class="ad-crumb" aria-label="ตำแหน่ง"><a href="/assets"><svg class="icon"><use href="#ic-home"/></svg> ทะเบียนครุภัณฑ์</a><span>›</span><span>{{ a.name }}</span></nav>
 
 <div class="ad-head">
-  <img src="/static/images/home3d/p_asset.png" alt="" aria-hidden="true">
+  <img src="/static/images/home3d/{{ asset_icon(a.name) }}" alt="" aria-hidden="true">
   <div class="ad-tt">
     <div class="ad-h1" role="heading" aria-level="1">{{ a.name }}{% if a.brand_model %} {{ a.brand_model }}{% endif %}</div>
     <div class="ad-code"><svg class="icon"><use href="#ic-layers"/></svg> เลขครุภัณฑ์ : {{ a.asset_code or "ยังไม่มีเลข" }}</div>
@@ -137,7 +140,7 @@ dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
     <section class="ad-box">
       <h3><svg class="icon"><use href="#ic-home"/></svg> สถานที่ใช้งาน</h3>
       <div class="ad-side-row">
-        <img src="/static/images/home3d/st_asset.png" alt="" aria-hidden="true">
+        <img src="/static/images/home3d/as_room.png" alt="" aria-hidden="true">
         <div class="ad-kv"><b>สถานที่ตั้ง</b><span>: {{ a.location or "ยังไม่ระบุ" }}</span>
           <b>ผู้รับผิดชอบ</b><span>: {{ a.custodian or "ยังไม่ระบุ" }}</span></div>
       </div>
@@ -147,7 +150,7 @@ dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
       <h3><svg class="icon"><use href="#ic-file"/></svg> เรื่องจัดซื้อที่เกี่ยวข้อง</h3>
       {% if proc %}
       <div class="ad-side-row">
-        <img src="/static/images/home3d/p_buy.png" alt="" aria-hidden="true">
+        <img src="/static/images/home3d/as_po.png" alt="" aria-hidden="true">
         <div class="ad-kv"><b>ปีงบประมาณ</b><span>: {{ proc.fiscal_year }}</span>
           <b>รายการ</b><span>: {{ proc.subject }}</span>
           {% if proc.total_amount %}<b>วงเงิน</b><span>: {{ money.format(proc.total_amount) }} บาท</span>{% endif %}</div>
@@ -164,19 +167,19 @@ dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
   {% set checks = events|selectattr('kind','equalto','check')|list %}
   {% set moves = events|selectattr('kind','equalto','move')|list %}
   <div class="ad-time">
-    <div class="ad-ev"><i><svg class="icon"><use href="#ic-check"/></svg></i><b>ได้รับครุภัณฑ์</b><span>{{ thai_date_short(a.acquired_date) if a.acquired_date else "ไม่ระบุวันที่" }}</span></div>
-    <div class="ad-ev"><i><svg class="icon"><use href="#ic-check"/></svg></i><b>ย้ายสถานที่</b><span>{{ thai_date_short(moves[-1].date) if moves else "ยังไม่เคยย้าย" }}</span></div>
-    <div class="ad-ev"><i><svg class="icon"><use href="#ic-check"/></svg></i><b>ตรวจสภาพล่าสุด</b><span>{{ thai_date_short(checks[-1].date) if checks else "ยังไม่เคยตรวจ" }}</span></div>
+    <div class="ad-ev"><img src="/static/images/home3d/st_in.png" alt="" aria-hidden="true"><b>ได้รับครุภัณฑ์</b><span>{{ thai_date_short(a.acquired_date) if a.acquired_date else "ไม่ระบุวันที่" }}</span></div>
+    <div class="ad-ev"><img src="/static/images/home3d/as_move.png" alt="" aria-hidden="true"><b>ย้ายสถานที่</b><span>{{ thai_date_short(moves[-1].date) if moves else "ยังไม่เคยย้าย" }}</span></div>
+    <div class="ad-ev"><img src="/static/images/home3d/as_inspect.png" alt="" aria-hidden="true"><b>ตรวจสภาพล่าสุด</b><span>{{ thai_date_short(checks[-1].date) if checks else "ยังไม่เคยตรวจ" }}</span></div>
   </div>
 </section>
 
 {% elif tab == 'dep' %}
 {% set life = a.useful_life or 0 %}
 <div class="ad-kpis">
-  <div class="ad-kpi k1"><i><svg class="icon"><use href="#ic-coins"/></svg></i><span>ราคาทุน<b>{{ "{:,.0f}".format(a.cost or 0) }} <small>บาท</small></b></span></div>
-  <div class="ad-kpi k2"><i><svg class="icon"><use href="#ic-calendar"/></svg></i><span>อายุใช้งาน<b>{{ life }} <small>ปี</small></b></span></div>
-  <div class="ad-kpi k3"><i><svg class="icon"><use href="#ic-refresh"/></svg></i><span>มูลค่าซาก<b>{{ "{:,.0f}".format(a.salvage_value or 0) }} <small>บาท</small></b></span></div>
-  <div class="ad-kpi k4"><i><svg class="icon"><use href="#ic-chart"/></svg></i><span>ค่าเสื่อมต่อปี<b>{{ "{:,.2f}".format(annual) }} <small>บาท</small></b></span></div>
+  <div class="ad-kpi k1"><img src="/static/images/home3d/f_bank.png" alt="" aria-hidden="true"><span>ราคาทุน<b>{{ "{:,.0f}".format(a.cost or 0) }} <small>บาท</small></b></span></div>
+  <div class="ad-kpi k2"><img src="/static/images/home3d/calendar.png" alt="" aria-hidden="true"><span>อายุใช้งาน<b>{{ life }} <small>ปี</small></b></span></div>
+  <div class="ad-kpi k3"><img src="/static/images/home3d/as_salvage.png" alt="" aria-hidden="true"><span>มูลค่าซาก<b>{{ "{:,.0f}".format(a.salvage_value or 0) }} <small>บาท</small></b></span></div>
+  <div class="ad-kpi k4"><img src="/static/images/home3d/as_dep.png" alt="" aria-hidden="true"><span>ค่าเสื่อมต่อปี<b>{{ "{:,.2f}".format(annual) }} <small>บาท</small></b></span></div>
 </div>
 <section class="ad-box ad-formula">
   <i><svg class="icon"><use href="#ic-calc"/></svg></i>

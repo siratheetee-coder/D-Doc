@@ -1,0 +1,15 @@
+{%- macro asset_icon(name) -%}
+{%- set n = (name or '')|lower -%}
+{%- if 'โน้ตบุ๊ก' in n or 'โน๊ตบุ๊ค' in n or 'โน้ตบุ๊ค' in n or 'notebook' in n or 'laptop' in n -%}cat_laptop
+{%- elif 'เครื่องพิมพ์' in n or 'ปริ้น' in n or 'ปริ๊น' in n or 'printer' in n -%}cat_printer
+{%- elif 'โปรเจกเตอร์' in n or 'โปรเจคเตอร์' in n or 'projector' in n -%}cat_projector
+{%- elif 'คอมพิวเตอร์' in n or 'คอมฯ' in n or 'computer' in n -%}cat_computer
+{%- elif 'เครื่องปรับอากาศ' in n or 'แอร์' in n -%}cat_aircon
+{%- elif 'ตู้' in n -%}cat_cabinet
+{%- elif 'โต๊ะ' in n or 'เก้าอี้' in n -%}cat_desk
+{%- elif 'พัดลม' in n -%}cat_fan
+{%- elif 'ลำโพง' in n or 'เครื่องเสียง' in n or 'เครื่องขยาย' in n -%}cat_speaker
+{%- elif 'โทรทัศน์' in n or 'ทีวี' in n or 'จอ' in n -%}cat_tv
+{%- else -%}cat_other
+{%- endif -%}.png
+{%- endmacro -%}

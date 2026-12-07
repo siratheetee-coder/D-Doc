@@ -14,8 +14,8 @@
 .ck-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px 16px;border-radius:16px;background:#fff;box-shadow:0 1px 8px rgba(30,40,90,.06)}
 .ck-row b{color:#0f172a}.ck-row small{display:block;color:#64748b}
 .ck-opts{display:flex;gap:6px;flex-wrap:wrap}
-.ck-opts label{margin:0;cursor:pointer}
-.ck-opts input{position:absolute;opacity:0;pointer-events:none}
+.ck-opts label{margin:0;cursor:pointer;position:relative}
+.ck-opts input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;min-width:0;left:0;top:0}
 .ck-opts span{display:inline-block;padding:7px 14px;border-radius:999px;font-weight:700;font-size:14px;background:#f1f5f9;color:#475569}
 .ck-opts input:focus-visible + span{outline:2px solid #2563eb;outline-offset:2px}
 .ck-opts input:checked + span.o-ok{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
@@ -29,7 +29,7 @@
 @media (max-width:640px){.ck-row{grid-template-columns:1fr}.ck-opts span{padding:6px 10px;font-size:13px}.ck-cnt{margin-left:0}}
 </style>
 <div class="ck-head">
-  <img src="/static/images/home3d/t_check.png" alt="" aria-hidden="true">
+  <img src="/static/images/home3d/as_inspect.png" alt="" aria-hidden="true">
   <div class="t"><div class="h" role="heading" aria-level="1">ตรวจสภาพครุภัณฑ์รายชิ้น</div>
     <p>เลือกสภาพที่พบจริงของแต่ละชิ้น ระบบจะอัปเดตสถานะในทะเบียนและบันทึกวันที่ตรวจไว้ในประวัติ</p></div>
   <a class="btn gray" href="/assets"><svg class="icon"><use href="#ic-arrow-left"/></svg> ทะเบียนครุภัณฑ์</a>

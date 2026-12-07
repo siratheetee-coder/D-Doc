@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}ทะเบียนครุภัณฑ์{% endblock %}
 {% block content %}
+{% from "_asset_icon.html" import asset_icon %}
 <style>
   .nowrap{ white-space:nowrap; }
   .st-chip{ display:inline-block; margin-left:7px; padding:1px 10px; border-radius:999px;
@@ -103,6 +104,7 @@
     .asset-tbl.view-dep td.c-dep:nth-child(6)::before{content:"ได้มา ";color:#64748b}
     .asset-tbl tr.ah-edit > td{display:block}
   }
+.asset-name{display:flex;align-items:center;gap:10px;min-width:0}.asset-name>div{min-width:0;overflow-wrap:anywhere}.asset-thumb{width:44px;height:44px;object-fit:contain;flex:none}@media(max-width:640px){.asset-thumb{width:40px;height:40px}}
 </style>
 <datalist id="cats">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
 
@@ -112,7 +114,7 @@
 {% set n_bad = assets|selectattr('status','in',['ชำรุด','เสื่อมสภาพ'])|list|length %}
 {% set n_lost = assets|selectattr('status','equalto','สูญไป')|list|length %}
 <div class="ah-head">
-  <img src="/static/images/home3d/p_asset.png" alt="" aria-hidden="true">
+  <img src="/static/images/home3d/as_head.png" alt="" aria-hidden="true">
   <div class="ah-tt"><div class="ah-h1" role="heading" aria-level="1">ทะเบียนครุภัณฑ์</div><p>จัดการข้อมูลครุภัณฑ์ของโรงเรียน</p></div>
   <div class="ah-acts">
     <a class="btn ah-add" href="#assetAdd" data-open-add><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มครุภัณฑ์</a>
@@ -133,14 +135,14 @@
   </div>
 </div>
 <div class="ah-cards">
-  <button type="button" class="ah-card c-all on" data-stf=""><img src="/static/images/home3d/st_asset.png" alt=""><span>ทั้งหมด<b>{{ n_all }} <small>รายการ</small></b></span></button>
-  <button type="button" class="ah-card c-ok" data-stf="ok"><img src="/static/images/home3d/t_check.png" alt=""><span>ใช้งาน<b>{{ n_ok }} <small>รายการ</small></b></span></button>
-  <button type="button" class="ah-card c-bad" data-stf="bad"><i class="ah-ic"><svg class="icon"><use href="#ic-tool"/></svg></i><span>ชำรุด/เสื่อมสภาพ<b>{{ n_bad }} <small>รายการ</small></b></span></button>
-  <button type="button" class="ah-card c-lost" data-stf="lost"><i class="ah-ic"><svg class="icon"><use href="#ic-alert"/></svg></i><span>สูญไป<b>{{ n_lost }} <small>รายการ</small></b></span></button>
+  <button type="button" class="ah-card c-all on" data-stf=""><img src="/static/images/home3d/st_asset.png" alt="" aria-hidden="true"><span>ทั้งหมด<b>{{ n_all }} <small>รายการ</small></b></span></button>
+  <button type="button" class="ah-card c-ok" data-stf="ok"><img src="/static/images/home3d/as_ok.png" alt="" aria-hidden="true"><span>ใช้งาน<b>{{ n_ok }} <small>รายการ</small></b></span></button>
+  <button type="button" class="ah-card c-bad" data-stf="bad"><img src="/static/images/home3d/as_broken.png" alt="" aria-hidden="true"><span>ชำรุด/เสื่อมสภาพ<b>{{ n_bad }} <small>รายการ</small></b></span></button>
+  <button type="button" class="ah-card c-lost" data-stf="lost"><img src="/static/images/home3d/as_lost.png" alt="" aria-hidden="true"><span>สูญไป<b>{{ n_lost }} <small>รายการ</small></b></span></button>
 </div>
 <div class="ah-val">
-  <div><img src="/static/images/home3d/f_bank.png" alt=""><span>ราคาทุนรวม<b>{{ "{:,.0f}".format(total_cost) }} <small>บาท</small></b></span></div>
-  <div><img src="/static/images/home3d/f_report.png" alt=""><span>มูลค่าสุทธิ<b>{{ "{:,.0f}".format(total_nbv) }} <small>บาท</small></b></span></div>
+  <div><img src="/static/images/home3d/f_bank.png" alt="" aria-hidden="true"><span>ราคาทุนรวม<b>{{ "{:,.0f}".format(total_cost) }} <small>บาท</small></b></span></div>
+  <div><img src="/static/images/home3d/f_report.png" alt="" aria-hidden="true"><span>มูลค่าสุทธิ<b>{{ "{:,.0f}".format(total_nbv) }} <small>บาท</small></b></span></div>
   <em><svg class="icon"><use href="#ic-calendar"/></svg> ณ {{ today_label }}</em>
 </div>
 
@@ -258,7 +260,7 @@
           data-q="{{ (a.asset_code or '') ~ ' ' ~ a.name ~ ' ' ~ (a.brand_model or '') ~ ' ' ~ (a.location or '') ~ ' ' ~ (a.category or '') }}">
         <td class="c-no muted"></td>
         <td class="c-code">{{ a.asset_code or "-" }}</td>
-        <td class="c-name"><b>{{ a.name }}</b>
+        <td class="c-name"><div class="asset-name"><img class="asset-thumb" src="/static/images/home3d/{{ asset_icon(a.name) }}" alt="" aria-hidden="true"><div><b>{{ a.name }}</b>
           {% if (a.quantity or 1) > 1 %}<span class="qty-warn" title="ครุภัณฑ์ควรลงทะเบียน 1 ชิ้น = 1 เลขครุภัณฑ์">{{ a.quantity|int }} {{ a.unit or 'หน่วย' }}</span>{% endif %}
           <span class="sub">{{ a.brand_model or a.category }}</span>
           {% if (a.quantity or 1) > 1 %}
@@ -271,7 +273,7 @@
             </select>
             <button class="btn sm split-btn" type="submit" onclick="return splitAsk(event, this)"><svg class="icon"><use href="#ic-file-plus"/></svg> แยกเป็นรายชิ้น</button>
           </form>
-          {% endif %}</td>
+          {% endif %}</div></div></td>
         <td class="c-reg c-loc">{% if a.location %}<svg class="icon"><use href="#ic-home"/></svg> {{ a.location }}{% else %}<span class="muted">-</span>{% endif %}</td>
         <td class="c-reg"><span class="st-chip st-{{ SC.get(st,'idle') }}">{{ st }}</span></td>
         <td class="nowrap c-dep">{{ thai_date_short(a.acquired_date) if a.acquired_date else "-" }}</td>
