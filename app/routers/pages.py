@@ -4051,28 +4051,57 @@ async def asset_import_preview(request: Request, db: Session = Depends(get_db), 
     if not file.filename or not file.filename.lower().endswith(".xlsx"):
         return RedirectResponse("/assets/import?err=" + quote("ใช้ไฟล์ Excel (.xlsx) เท่านั้น"), status_code=303)
     try:
-        res = parse(await file.read(), db)
+        content = await file.read()
+        res = parse(content, db)
     except ValueError as e:
         return RedirectResponse("/assets/import?err=" + quote(str(e)), status_code=303)
     except Exception:  # noqa: BLE001  ไฟล์เสีย/ไม่ใช่ Excel จริง
         return RedirectResponse("/assets/import?err=" + quote("อ่านไฟล์ไม่ได้ ลองบันทึกเป็น .xlsx ใหม่"), status_code=303)
     payload = json.dumps([r for r in res["rows"] if not r["errors"]], ensure_ascii=False)
     return templates.TemplateResponse("asset_import.html", {"request": request, "res": res, "payload": payload,
-                                                            "filename": file.filename, "err": ""})
+                                                            "filename": file.filename, "file_size": len(content), "uploaded_at": datetime.now().strftime("%H:%M"), "err": "",
+                                                            "category_life": CATEGORY_LIFE, "categories": CATEGORIES, "import_key": __import__("uuid").uuid4().hex})
+
+
+@router.post("/assets/import/review")
+async def asset_import_review(request: Request, db: Session = Depends(get_db)):
+    from app.services.asset_import import review
+    try:
+        body = await request.json()
+        return review(body.get("rows"), db, body.get("life_mode", "file"),
+                      body.get("default_life", 10), body.get("cost_mode", "unit"))
+    except (ValueError, TypeError, AttributeError) as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=400)
 
 
 @router.post("/assets/import/confirm")
-def asset_import_confirm(db: Session = Depends(get_db), payload: str = Form("[]")):
+def asset_import_confirm(db: Session = Depends(get_db), payload: str = Form("[]"),
+                         life_mode: str = Form("file"), default_life: str = Form("10"),
+                         cost_mode: str = Form("unit"), import_key: str = Form("")):
     import json
     from urllib.parse import quote
-    from app.services.asset_import import save
+    from app.services.asset_import import save, review
+    from app.services.asset_numbering import lock_numbers
     try:
-        rows = json.loads(payload or "[]")
-        n = save(db, rows if isinstance(rows, list) else [])
+        lock_numbers(db)
+        import hashlib, re
+        from app.models import AssetImportBatch
+        raw_rows = json.loads(payload or "[]")
+        if import_key and not re.fullmatch(r"[a-f0-9]{32}", import_key):
+            raise ValueError("รหัสการนำเข้าไม่ถูกต้อง กรุณาอัปโหลดใหม่")
+        batch_key = import_key or hashlib.sha256(json.dumps([raw_rows, life_mode, default_life, cost_mode], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        if db.get(AssetImportBatch, batch_key):
+            raise ValueError("นำเข้าชุดนี้แล้ว กรุณากลับไปดูทะเบียนครุภัณฑ์")
+        result = review(raw_rows, db, life_mode, default_life, cost_mode)
+        if not result["ok"]:
+            message = next((e for r in result["rows"] for e in r["errors"]), "ไม่มีรายการที่พร้อมนำเข้า")
+            raise ValueError(message)
+        n = save(db, [r for r in result["rows"] if not r["errors"]])
+        db.add(AssetImportBatch(key=batch_key, count=n))
         db.commit()
-    except ValueError as e:
+    except (ValueError, TypeError) as e:
         db.rollback()
-        return RedirectResponse("/assets/import?err=" + quote(str(e) + " ลองอัปโหลดไฟล์ใหม่อีกครั้ง"), status_code=303)
+        return RedirectResponse("/assets/import?err=" + quote(str(e) + " กรุณาตรวจข้อมูลแล้วลองใหม่"), status_code=303)
     return RedirectResponse(f"/assets?imported={n}", status_code=303)
 
 

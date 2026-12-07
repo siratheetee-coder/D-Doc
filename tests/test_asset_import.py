@@ -34,7 +34,7 @@ def test_preview_flags_problems_then_imports_only_good_rows(env):
     r = env.post('/assets/import', files={'file': ('ทะเบียน.xlsx', data)})
     assert r.status_code == 200
     html = r.text
-    assert 'นำเข้าได้<b>2 รายการ' in html and 'ไม่นำเข้า<b>3 รายการ' in html
+    assert 'id="aiReadyCount">2 รายการ' in html and 'id="aiBadCount">3 รายการ' in html
     assert 'เลขครุภัณฑ์ซ้ำกับแถวก่อนหน้าในไฟล์' in html and 'เลขครุภัณฑ์นี้มีในระบบแล้ว' in html
     import re, html as h
     payload = h.unescape(re.search(r'name="payload" value="([^"]*)"', html).group(1))

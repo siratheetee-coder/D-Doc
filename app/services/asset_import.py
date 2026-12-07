@@ -36,6 +36,7 @@ COLUMNS = [
     ("status", "สถานะ", ["สถานะ", "สภาพ"], 12),
     ("note", "หมายเหตุ", ["หมายเหตุ"], 24),
 ]
+COLUMNS.append(("file_total", "ยอดรวมในไฟล์ (บาท)", ["ยอดรวม", "รวมเงิน", "ราคารวม", "รวมเป็นเงิน"], 18))
 MAX_ROWS = 5000
 
 
@@ -178,7 +179,7 @@ def parse(content: bytes, db) -> dict:
             try:
                 r[f] = _num(get(f), integer)
             except ValueError as e:
-                r[f] = None
+                r[f] = str(get(f) or "")
                 r["errors"].append(f"{label}: {e}")
         r["quantity"] = r["quantity"] or 1
         r["cost"] = r["cost"] or 0
@@ -187,7 +188,7 @@ def parse(content: bytes, db) -> dict:
             r["acquired_date"] = d.strftime("%Y-%m-%d") if d else ""
             r["acquired_th"] = thai_date_short(d) if d else ""
         except ValueError as e:
-            r["acquired_date"] = ""
+            r["acquired_date"] = str(get("acquired_date") or "")
             r["errors"].append(f"วันที่ได้มา: {e}")
         for f, options, default in (("category", list(CATEGORY_LIFE), "ครุภัณฑ์สำนักงาน"),
                                     ("fund_type", FUND_TYPES, "เงินงบประมาณ"),
@@ -210,10 +211,15 @@ def parse(content: bytes, db) -> dict:
             r["warnings"].append("ไม่มีเลขครุภัณฑ์ (ใส่ภายหลังได้)")
         if not r["acquired_date"] and not r["errors"]:
             r["warnings"].append("ไม่มีวันที่ได้มา ค่าเสื่อมราคาจะคำนวณไม่ได้")
+        try:
+            r["file_total"] = _num(get("file_total"))
+        except ValueError:
+            r["file_total"] = str(get("file_total") or "")
         rows.append(r)
     ok = [r for r in rows if not r["errors"]]
     return {"rows": rows, "ok": len(ok), "bad": len(rows) - len(ok),
             "total_cost": round(sum(r["cost"] * r["quantity"] for r in ok), 2),
+            "mapping": [{"field": c[0], "label": c[1], "column": __import__("openpyxl").utils.get_column_letter(cmap[c[0]] + 1)} for c in COLUMNS if c[0] in cmap],
             "mapped": [c[1] for c in COLUMNS if c[0] in cmap], "missing": [c[1] for c in COLUMNS if c[0] not in cmap]}
 
 
@@ -241,3 +247,85 @@ def save(db, rows) -> int:
         db.add(a)
         n += 1
     return n
+
+
+def review(rows, db, life_mode="file", default_life=10, cost_mode="unit"):
+    """Revalidate editable import rows against current tenant data, never trust client errors."""
+    import math
+    from datetime import datetime
+    if not isinstance(rows, list) or len(rows) > MAX_ROWS:
+        raise ValueError("จำนวนรายการไม่ถูกต้อง (สูงสุด 5,000 รายการ)")
+    try:
+        life = int(default_life)
+    except (ValueError, TypeError):
+        raise ValueError("อายุการใช้งานต้องเป็นจำนวนเต็ม 1 ถึง 100 ปี")
+    if not 1 <= life <= 100:
+        raise ValueError("อายุการใช้งานต้องเป็นจำนวนเต็ม 1 ถึง 100 ปี")
+    if life_mode not in ("file", "category", "uniform") or cost_mode not in ("unit", "total"):
+        raise ValueError("รูปแบบการนำเข้าไม่ถูกต้อง")
+    taken = {c for c, in db.query(Asset.asset_code) if c} | {c for c, in db.query(AssetNumberUsed.code) if c}
+    seen, output = set(), []
+    for index, raw in enumerate(rows):
+        if not isinstance(raw, dict):
+            continue
+        r = {k: str(raw.get(k) or "").strip() for k in ("name", "asset_code", "brand_model", "unit", "vendor_name", "doc_ref", "location", "note")}
+        r.update(line=raw.get("line", index + 1), errors=[], warnings=[])
+        r["unit"] = r["unit"] or "หน่วย"
+        for field, opts, default in (("category", list(CATEGORY_LIFE), "ครุภัณฑ์สำนักงาน"), ("fund_type", FUND_TYPES, FUND_TYPES[0]), ("acquire_method", METHODS, "วิธีเฉพาะเจาะจง"), ("status", STATUSES, "ใช้งาน")):
+            r[field], warning = _pick(raw.get(field), opts, default)
+            if warning:
+                r["warnings"].append(warning)
+        for field, default, minimum, label in (("quantity", 1, 0.00001, "จำนวน"), ("cost", 0, 0, "ราคาต่อหน่วย"), ("useful_life", CATEGORY_LIFE.get(r["category"], 10), 1, "อายุการใช้งาน")):
+            try:
+                source = raw.get(field)
+                if field == "useful_life" and life_mode != "file":
+                    source = life if life_mode == "uniform" else CATEGORY_LIFE.get(r["category"], 10)
+                if field == "cost" and cost_mode == "total":
+                    source = 0
+                value = float(str(source if source not in (None, "") else default).replace(",", ""))
+                if not math.isfinite(value) or value < minimum or (field == "useful_life" and (value != int(value) or value > 100)):
+                    raise ValueError()
+                r[field] = value
+            except (ValueError, TypeError, OverflowError):
+                r[field] = default
+                r["errors"].append(label + "ไม่ถูกต้อง")
+        r["useful_life"] = int(r["useful_life"])
+        if life_mode == "category":
+            r["useful_life"] = CATEGORY_LIFE.get(r["category"], 10)
+        elif life_mode == "uniform":
+            r["useful_life"] = life
+        r["file_total"] = raw.get("file_total")
+        if cost_mode == "total":
+            try:
+                total = float(str(raw.get("file_total")).replace(",", ""))
+                if not math.isfinite(total) or total < 0:
+                    raise ValueError()
+                r["cost"] = total / r["quantity"]
+            except (ValueError, TypeError, ZeroDivisionError):
+                r["errors"].append("ไม่พบยอดรวมในไฟล์ หรือยอดรวมไม่ถูกต้อง")
+        value = str(raw.get("acquired_date") or "").strip()
+        try:
+            d = datetime.strptime(value, "%Y-%m-%d") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) else _date(value)
+            r["acquired_date"] = d.strftime("%Y-%m-%d") if d else ""
+            r["acquired_th"] = thai_date_short(d) if d else ""
+        except (ValueError, TypeError):
+            r["acquired_date"] = value
+            r["acquired_th"] = value
+            r["errors"].append("วันที่ได้มาไม่ถูกต้อง")
+        if not value:
+            r["warnings"].append("ไม่มีวันที่ได้มา ค่าเสื่อมจะยังคำนวณไม่ได้")
+        if not r["name"]:
+            r["errors"].append("ไม่มีชื่อครุภัณฑ์")
+        code = r["asset_code"]
+        if code in taken:
+            r["errors"].append("เลขครุภัณฑ์นี้มีในระบบแล้ว")
+        elif code and code in seen:
+            r["errors"].append("เลขครุภัณฑ์ซ้ำกับแถวก่อนหน้าในไฟล์")
+        if code:
+            seen.add(code)
+        else:
+            r["warnings"].append("ไม่มีเลขครุภัณฑ์ (ใส่ภายหลังได้)")
+        output.append(r)
+    good = [r for r in output if not r["errors"]]
+    return {"rows": output, "ok": len(good), "bad": len(output) - len(good),
+            "total_cost": round(sum(r["cost"] * r["quantity"] for r in good), 2)}

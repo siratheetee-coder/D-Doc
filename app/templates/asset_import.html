@@ -1,92 +1,19 @@
-{% extends "base.html" %}
-{% block title %}นำเข้าทะเบียนครุภัณฑ์{% endblock %}
-{% block content %}
-<style>
-  .ai-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
-  .ai-step { border-radius:16px; padding:18px 20px; background:linear-gradient(135deg,#eef2ff,#f5f3ff); }
-  .ai-step b.n { display:inline-flex; width:28px; height:28px; border-radius:50%; align-items:center; justify-content:center;
-    background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; margin-right:8px; }
-  .ai-step ul { margin:8px 0 12px; padding-left:20px; line-height:1.75; color:#334155; }
-  .ai-sum { display:flex; gap:12px; flex-wrap:wrap; margin:6px 0 4px; }
-  .ai-sum div { flex:1; min-width:150px; border-radius:14px; padding:12px 16px; background:#f1f5f9; }
-  .ai-sum div b { display:block; font-size:22px; }
-  .ai-sum .ok { background:linear-gradient(135deg,#dcfce7,#d1fae5); color:#166534; }
-  .ai-sum .bad { background:linear-gradient(135deg,#fee2e2,#fde4e4); color:#991b1b; }
-  .ai-row-bad td { background:#fff1f2; }
-  .ai-err { color:#b91c1c; font-size:13px; display:block; }
-  .ai-warn { color:#a16207; font-size:13px; display:block; }
-  .ai-tags span { display:inline-block; margin:2px 4px 2px 0; padding:2px 10px; border-radius:999px; font-size:12.5px; background:#e0e7ff; color:#3730a3; }
-  .ai-tags.miss span { background:#f1f5f9; color:#64748b; }
-</style>
-
-<div class="card">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-    <h1 style="margin:0;">นำเข้าทะเบียนครุภัณฑ์จาก Excel</h1>
-    <a class="btn gray sm" href="/assets">กลับทะเบียนครุภัณฑ์</a>
-  </div>
-  {% if err %}<div class="alert warn" style="margin-top:12px;">{{ err }}</div>{% endif %}
-</div>
-
-{% if res is none %}
-<div class="ai-steps">
-  <div class="ai-step">
-    <div><b class="n">1</b><b>เตรียมไฟล์</b></div>
-    <ul>
-      <li>ใช้แม่แบบของระบบ หรือไฟล์ทะเบียนเดิมของโรงเรียนก็ได้ ถ้าหัวตารางมีคำว่า ชื่อครุภัณฑ์ เลขครุภัณฑ์ ราคา วันที่ได้มา</li>
-      <li>จำเป็นเฉพาะชื่อครุภัณฑ์ ช่องอื่นเว้นว่างได้</li>
-      <li>วันที่ใช้ พ.ศ. เช่น 15/05/2565 ราคาเป็นราคาต่อหน่วย</li>
-      <li>ไม่ต้องใส่ของที่จำหน่ายไปแล้ว</li>
-    </ul>
-    <a class="btn sm" href="/assets/import/template.xlsx">โหลดแม่แบบ Excel</a>
-  </div>
-  <div class="ai-step">
-    <div><b class="n">2</b><b>อัปโหลดเพื่อตรวจ</b></div>
-    <ul><li>ระบบยังไม่บันทึก จะแสดงให้ตรวจก่อนว่าแถวไหนมีปัญหา</li></ul>
-    <form method="post" action="/assets/import" enctype="multipart/form-data">
-      <input type="file" name="file" accept=".xlsx" required>
-      <br><br><button class="btn" type="submit">ตรวจไฟล์</button>
-    </form>
-  </div>
-</div>
+{% extends "base.html" %}{% block title %}นำเข้าทะเบียนครุภัณฑ์{% endblock %}{% block content %}
+<link rel="stylesheet" href="/static/asset-workflow.css?v=4"><link rel="stylesheet" href="/static/asset-import.css?v=1">
+<div class="aw ai"><header class="aw-head"><img src="/static/images/home3d/as_head.png" alt="" aria-hidden="true"><div><h1>นำเข้าทะเบียนครุภัณฑ์จาก Excel</h1><p>ตรวจข้อมูลและแก้รายการก่อนนำเข้า</p></div></header>
+<div class="aw-stepper ai-steps"><span class="{{ 'done' if res else 'on' }}">1 อัปโหลด</span><span class="{{ 'on' if res }}">2 ตรวจสอบ</span><span>3 ยืนยัน</span></div>
+{% if err %}<p class="aw-error" role="alert">{{ err }}</p>{% endif %}
+{% if res is none %}<div class="aw-grid"><section class="aw-box"><h2>เลือกไฟล์ทะเบียนเดิม</h2><p>ใช้ไฟล์ .xlsx ที่มีคอลัมน์ชื่อครุภัณฑ์</p><form method="post" action="/assets/import" enctype="multipart/form-data" data-nodraft data-no-floating-save><label class="ai-upload" for="aiFile"><img src="/static/images/home3d/as_po.png" alt="" aria-hidden="true" width="72" height="72"><b>เลือกไฟล์ Excel เพื่อตรวจสอบ</b><input id="aiFile" type="file" name="file" accept=".xlsx" required></label><button class="btn aw-primary" type="submit" data-no-floating-save>อัปโหลดและตรวจสอบ</button></form></section><aside class="aw-box"><h2>เตรียมข้อมูล</h2><p>วันที่ พ.ศ. เช่น 15/05/2565</p><p>ราคาเป็นราคาต่อหน่วย แยกจากจำนวน</p><p>ระบบยังไม่บันทึกจนกว่าจะยืนยัน</p><a class="btn gray" href="/assets/import/template.xlsx">ดาวน์โหลดแม่แบบ</a></aside></div><a class="btn gray" href="/assets">กลับทะเบียนครุภัณฑ์</a>
 {% else %}
-<div class="card">
-  <h2 style="margin-top:0;">ตรวจก่อนนำเข้า: {{ filename }}</h2>
-  <div class="ai-sum">
-    <div class="ok">นำเข้าได้<b>{{ res.ok }} รายการ</b></div>
-    <div class="{{ 'bad' if res.bad }}">มีปัญหา ไม่นำเข้า<b>{{ res.bad }} รายการ</b></div>
-    <div>มูลค่ารวมที่นำเข้า<b>{{ '{:,.2f}'.format(res.total_cost) }}</b></div>
-  </div>
-  <p style="margin:12px 0 4px;">คอลัมน์ที่ระบบอ่านได้</p>
-  <div class="ai-tags">{% for c in res.mapped %}<span>{{ c }}</span>{% endfor %}</div>
-  {% if res.missing %}<p style="margin:10px 0 4px;" class="muted">ไม่พบในไฟล์ (ใช้ค่าเริ่มต้น)</p>
-  <div class="ai-tags miss">{% for c in res.missing %}<span>{{ c }}</span>{% endfor %}</div>{% endif %}
-  {% if res.bad %}<p class="muted">แถวสีแดงจะไม่ถูกนำเข้า ถ้าต้องการนำเข้า ให้แก้ในไฟล์แล้วอัปโหลดใหม่</p>{% endif %}
-  <form method="post" action="/assets/import/confirm" style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;"
-        onsubmit="return confirm('นำเข้าครุภัณฑ์ {{ res.ok }} รายการ?');">
-    <input type="hidden" name="payload" value="{{ payload }}">
-    <button class="btn" type="submit" {{ 'disabled' if not res.ok }}>ยืนยันนำเข้า {{ res.ok }} รายการ</button>
-    <a class="btn gray" href="/assets/import">เลือกไฟล์ใหม่</a>
-  </form>
-</div>
-<div class="card">
-  <div class="table-wrap"><table class="stack-sm">
-    <thead><tr><th>แถว</th><th>เลขครุภัณฑ์</th><th>ชื่อ</th><th>ประเภท</th><th class="right">จำนวน</th><th>วันที่ได้มา</th><th class="right">ราคา/หน่วย</th><th>ประเภทเงิน</th><th>สถานะ</th></tr></thead>
-    <tbody>{% for r in res.rows %}
-      <tr class="{{ 'ai-row-bad' if r.errors }}">
-        <td data-label="แถว">{{ r.line }}</td>
-        <td data-label="เลขครุภัณฑ์">{{ r.asset_code or '-' }}</td>
-        <td data-label="ชื่อ">{{ r.name or '-' }}{% if r.brand_model %}<div class="muted">{{ r.brand_model }}</div>{% endif %}
-          {% for e in r.errors %}<span class="ai-err">{{ e }}</span>{% endfor %}
-          {% for w in r.warnings %}<span class="ai-warn">{{ w }}</span>{% endfor %}</td>
-        <td data-label="ประเภท">{{ r.category }}</td>
-        <td data-label="จำนวน" class="right">{{ r.quantity|int if r.quantity == r.quantity|int else r.quantity }} {{ r.unit }}</td>
-        <td data-label="วันที่ได้มา">{{ r.acquired_th or '-' }}</td>
-        <td data-label="ราคา/หน่วย" class="right">{{ '{:,.2f}'.format(r.cost or 0) }}</td>
-        <td data-label="ประเภทเงิน">{{ r.fund_type }}</td>
-        <td data-label="สถานะ">{{ r.status }}</td>
-      </tr>{% endfor %}
-    </tbody>
-  </table></div>
-</div>
-{% endif %}
-{% endblock %}
+<form method="post" action="/assets/import/confirm" id="assetImport" data-nodraft data-no-floating-save>
+<input type="hidden" name="import_key" value="{{ import_key }}"><input type="hidden" name="payload" value="{{ payload }}"><div class="aw-grid"><div>
+<section class="aw-box ai-file"><svg class="icon"><use href="#ic-file"/></svg><div><b>{{ filename }}</b><p>{{ '{:,.1f}'.format((file_size or 0)/1024) }} กิโลไบต์ / อัปโหลด {{ uploaded_at }} น.</p></div><a class="btn gray" href="/assets/import/template.xlsx">ดาวน์โหลดแม่แบบ</a><a class="btn gray" href="/assets/import">เปลี่ยนไฟล์</a></section>
+<div class="aw-kpis ai-sum"><div>รายการทั้งหมด<b id="aiCount">{{ res.rows|length }} รายการ</b><small>นำเข้าได้<b id="aiReadyCount">{{ res.ok }} รายการ</b></small></div><div class="ai-bad">ต้องแก้ไข<b id="aiBadCount">{{ res.bad }} รายการ</b><small id="aiExcluded">ไม่นำเข้า {{ res.bad }} รายการ</small></div><div>มูลค่ารวมที่พร้อมนำเข้า<b id="aiTotal">{{ '{:,.2f}'.format(res.total_cost) }}</b><small>บาท</small></div></div>
+<section class="aw-box" style="margin-top:16px"><div class="ai-filters" role="group" aria-label="กรองรายการ"><button class="btn aw-primary" type="button" data-ai-filter="all">ทั้งหมด</button><button class="btn gray" type="button" data-ai-filter="bad">ต้องแก้</button><button class="btn gray" type="button" data-ai-filter="missing">ข้อมูลไม่ครบ</button></div>
+<p id="aiStatus" role="status" aria-live="polite">ตรวจรายการด้านล่างก่อนนำเข้า</p><div id="aiRows">{% for r in res.rows %}<article class="ai-row {{ 'bad' if r.errors }}"><b>{{ r.name or 'ไม่มีชื่อครุภัณฑ์' }}</b>{% for e in r.errors %}<p class="ai-error">{{ e }}</p>{% endfor %}{% for w in r.warnings %}<p class="ai-warning">{{ w }}</p>{% endfor %}</article>{% endfor %}</div><noscript><p>เปิด JavaScript เพื่อแก้รายแถวและตรวจสอบก่อนยืนยัน</p></noscript></section></div>
+<aside><section class="aw-box"><h2>การจับคู่คอลัมน์ ({{ res.mapped|length }} คอลัมน์)</h2><dl class="aw-summary">{% for m in res.mapping %}<dt>{{ m.label }}</dt><dd>คอลัมน์ {{ m.column }}</dd>{% endfor %}</dl>{% if res.missing %}<details><summary>คอลัมน์ที่ไม่พบ</summary><p>{{ res.missing|join(' / ') }}</p></details>{% endif %}</section>
+<section class="aw-box"><h2>ค่าตั้งต้นในการนำเข้า</h2><label for="aiLifeMode">อายุการใช้งาน</label><select id="aiLifeMode" name="life_mode"><option value="file">ใช้จากไฟล์ ถ้าไม่มีใช้ตามประเภท</option><option value="category">กำหนดตามประเภทครุภัณฑ์</option><option value="uniform">กำหนดเท่ากันทุกรายการ</option></select><label for="aiLife">จำนวนปี</label><input id="aiLife" name="default_life" type="number" min="1" max="100" value="10" disabled><details><summary>ดูอายุใช้งานตามประเภท</summary>{% for cat,life in category_life.items() %}<p>{{ cat }} {{ life }} ปี</p>{% endfor %}</details><label for="aiCostMode">การคำนวณมูลค่า</label><select id="aiCostMode" name="cost_mode"><option value="unit">ราคาต่อหน่วย × จำนวน</option><option value="total">ใช้ยอดรวมในไฟล์</option></select><p>แถวที่ไม่มีวันที่ยังนำเข้าได้ แต่ยังคำนวณค่าเสื่อมไม่ได้</p></section></aside></div>
+<p class="aw-error" role="alert" id="aiError"></p><div class="aw-footer"><a class="btn gray" href="/assets/import">ย้อนกลับ / เปลี่ยนไฟล์</a><div class="actions"><button type="submit" class="btn aw-primary" id="aiConfirm" data-no-floating-save disabled>นำเข้า {{ res.ok }} รายการที่พร้อม</button></div></div></form>
+<dialog id="aiEdit" class="ai-dialog"><form method="dialog" id="aiEditForm" data-nodraft data-no-floating-save><h2>แก้ไขรายการก่อนนำเข้า</h2><div class="aw-fields">{% for field,label in [('asset_code','เลขครุภัณฑ์'),('name','ชื่อครุภัณฑ์'),('quantity','จำนวน'),('cost','ราคาต่อหน่วย'),('file_total','ยอดรวมในไฟล์'),('acquired_date','วันที่ได้มา'),('useful_life','อายุการใช้งาน'),('location','สถานที่'),('brand_model','ยี่ห้อ / รุ่น'),('unit','หน่วยนับ')] %}<div><label for="aie-{{ field }}">{{ label }}</label><input id="aie-{{ field }}" data-edit-field="{{ field }}" {% if field=='acquired_date' %}data-date="1" placeholder="วว/ดด/ปปปป" inputmode="numeric"{% endif %}></div>{% endfor %}<div><label for="aie-category">ประเภทครุภัณฑ์</label><select id="aie-category" data-edit-field="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div></div><div class="actions"><button type="button" class="btn gray" id="aiEditCancel">ยกเลิก</button><button type="submit" class="btn aw-primary" data-no-floating-save>ตรวจรายการนี้</button></div></form></dialog>
+<script type="application/json" id="aiData">{{ res.rows|tojson }}</script><script src="/static/asset-import.js?v=1" defer></script>
+{% endif %}</div>{% endblock %}

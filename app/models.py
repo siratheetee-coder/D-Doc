@@ -3074,3 +3074,11 @@ class FormDraft(Base):
     data = Column(Text, default="{}")
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, default=datetime.now)
+
+
+class AssetImportBatch(Base):
+    """One confirmation per uploaded asset import, including rows without asset codes."""
+    __tablename__ = "asset_import_batch"
+    key = Column(String(80), primary_key=True)
+    count = Column(Integer, nullable=False)
+    created_at = Column(DateTime, default=datetime.now)
