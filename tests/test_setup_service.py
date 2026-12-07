@@ -248,7 +248,11 @@ def test_service_is_inside_support_without_extra_sidebar_entry(service):
     from app.services.setup_service import school_url
     page = user.get('/support')
     assert page.status_code == 200
-    assert 'support-setup-entry' in page.text and 'ติดต่อเจ้าหน้าที่' in page.text
+    assert 'data-support-choice="setup"' in page.text and 'data-support-choice="contact"' in page.text
+    assert 'id="support-channels"' not in page.text
+    channels = user.get('/support?contact=1')
+    assert channels.status_code == 200 and 'id="support-channels"' in channels.text
+    assert 'เปิดแชทติดต่อเจ้าหน้าที่' in channels.text and 'id="stars"' in channels.text
     sidebar = page.text.split('<aside class="sidebar"')[1].split('</aside>')[0]
     assert 'รับบริการตั้งค่าข้อมูลฟรี' not in sidebar
     page = user.get('/setup-service/new')
@@ -257,11 +261,12 @@ def test_service_is_inside_support_without_extra_sidebar_entry(service):
     assert 'class="ss-btn secondary ss-template-download"' in page.text
     assert 'data-no-draft' not in page.text
     assert '<form data-nodraft' in page.text
-    assert 'เปิดแชทติดต่อเจ้าหน้าที่' in page.text
+    assert 'href="/support?contact=1#support-channels"' in page.text
+    assert 'id="support-channels"' not in page.text
     rid, data = create(service)
     page = user.get(f'/setup-service/{rid}')
     assert page.url.path == '/support' and page.url.params.get('setup') == str(rid)
-    assert 'ข้อความและข้อมูลเพิ่มเติม' in page.text and 'เปิดแชทติดต่อเจ้าหน้าที่' in page.text
+    assert 'ข้อความและข้อมูลเพิ่มเติม' in page.text and 'href="/support?contact=1#support-channels"' in page.text
     assert f'href="/support?setup={rid}#setup-service"' in user.get('/support').text
     from app.setup_models import SetupMail
     staffact(admin, ac, rid, 'accept')
@@ -276,3 +281,16 @@ def test_service_is_inside_support_without_extra_sidebar_entry(service):
     assert 'data-floating-notice' in page.text
     assert f'data-nf-cta href="/support?setup={rid}#setup-service"' in page.text
     assert 'data-auto-open="0"' in user.get('/support').text
+
+
+def test_support_choices_are_available_to_staff_without_service_access(service):
+    user, ac, admin, sent, tid, uid = service
+    with ac.acc_session() as db:
+        db.get(ac.Account, uid).is_owner = False
+        db.commit()
+    page = user.get('/support')
+    assert page.status_code == 200
+    assert 'data-support-choice="setup"' in page.text and 'data-support-choice="contact"' in page.text
+    assert 'href="/support?setup=eligibility#setup-service"' in page.text
+    assert user.get('/support?contact=1').status_code == 200
+    assert user.post('/setup-service', data={'nonce':'not-owner'}).status_code == 403

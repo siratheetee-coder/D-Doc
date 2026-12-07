@@ -1,79 +1,27 @@
 {% extends "base.html" %}
 {% block title %}ติดต่อเจ้าหน้าที่{% endblock %}
 {% block content %}
-{% if not setup_panel %}<div class="hero">
-  <div>
-    <div class="hero-sub">แจ้งปัญหา สอบถามการใช้งาน หรือให้คะแนน</div>
-    <span class="hero-title">ติดต่อเจ้าหน้าที่</span>
-    <div class="hero-meta">ทีมงานยินดีช่วยเหลือ อ่านคำตอบได้ในแชทของระบบ</div>
-  </div>
-</div>
-
-{% endif %}
-{% if sent %}<div class="alert">✔ ส่งข้อความถึงเจ้าหน้าที่แล้ว ทีมงานจะติดต่อกลับโดยเร็ว</div>{% endif %}
-{% if rated %}<div class="alert">✔ ขอบคุณสำหรับคะแนนและรีวิว 🙏</div>{% endif %}
-
-<style>
-.support-setup-entry{display:flex;align-items:center;gap:22px;background:linear-gradient(120deg,#f2f7ff,#fff);border:0;border-radius:18px;box-shadow:0 4px 20px #1b4d8c0d;padding:24px;margin:20px 0}.support-setup-entry img{width:90px;height:90px;object-fit:contain}.support-setup-entry>div{flex:1;min-width:0}.support-setup-entry h2{background:none!important;border:0!important;padding:0!important;font-size:20px}.support-setup-entry p{color:#7184a2;margin:7px 0 0;line-height:1.8}.support-setup-entry a{flex:none;text-decoration:none}.support-setup-tag{color:#188564;background:#e8f8ee;display:inline-block;border-radius:7px;padding:4px 9px;font-size:12px;margin-bottom:9px}.ss-embedded>.ss-heading{margin-bottom:20px}.ss-embedded .ss-heading h2{font-size:25px}.ss-embedded{scroll-margin-top:90px}.ss-embedded .ss-savebar{bottom:12px}.support-contact-row{display:grid!important;grid-template-columns:1fr 1fr;gap:18px}.support-contact-row>.card{min-width:0!important}.ss-embedded+.support-contact-row{margin-top:24px}@media(max-width:640px){.support-setup-entry{flex-wrap:wrap;padding:18px;gap:12px}.support-setup-entry img{width:58px;height:58px}.support-setup-entry h2{font-size:17px}.support-setup-entry p{font-size:12px}.support-setup-entry a{width:100%;text-align:center}.support-contact-row{grid-template-columns:1fr}.ss-embedded .ss-heading h2{font-size:20px}.ss-embedded{scroll-margin-top:75px}}
-</style>
+<link rel="stylesheet" href="/static/support-choices.css?v=1">
+{% if sent %}<div class="alert" role="status">ส่งข้อความถึงเจ้าหน้าที่แล้ว อ่านคำตอบได้ในแชทของระบบ</div>{% endif %}
+{% if rated %}<div class="alert" role="status">ขอบคุณสำหรับคะแนนและรีวิว</div>{% endif %}
+{% set support_setup_offer = setup_offer(request.session) %}
 {% if setup_panel %}
+  <nav class="support-switch" aria-label="เลือกรูปแบบการติดต่อ"><a href="/support"><svg class="icon" aria-hidden="true"><use href="#ic-arrow-left"/></svg> เลือกเรื่องที่ต้องการให้ช่วย</a><a href="/support?contact=1#support-channels"><svg class="icon" aria-hidden="true"><use href="#ic-users"/></svg> ติดต่อเจ้าหน้าที่</a></nav>
   {% include '_setup_service_panel.html' %}
 {% else %}
-  {% set support_setup_offer = setup_offer(request.session) %}
-  {% if support_setup_offer %}<section class="support-setup-entry" id="setup-service"><img src="/static/images/home3d/a_setup.png" alt="" aria-hidden="true"><div><span class="support-setup-tag">บริการช่วยตั้งค่าข้อมูลเริ่มต้น</span><h2>ให้ทีมงานช่วยเตรียมข้อมูลโรงเรียน</h2><p>นักเรียน ครู ครุภัณฑ์ ยอดเงิน และตารางเรียน ส่งข้อมูลและติดตามคำขอได้ที่นี่</p></div><a class="btn" href="{{ support_setup_offer.href }}">{{ support_setup_offer.label }} <svg class="icon" aria-hidden="true"><use href="#ic-arrow-right"/></svg></a></section>{% endif %}
-{% endif %}
-{% if setup_panel %}<details class="ss-support-other"><summary><svg class="icon"><use href="#ic-bell"/></svg> ช่องทางติดต่ออื่นและรีวิว</summary>{% endif %}
-<div class="row support-contact-row">
-  <!-- 1. แจ้งปัญหา -->
-  <div class="card" style="flex:1; min-width:320px;">
-    <h2><svg class="icon"><use href="#ic-file"/></svg> แจ้งปัญหา / สอบถาม</h2>
-    <p class="muted">พิมพ์คำถามและอ่านคำตอบจากเจ้าหน้าที่ในแชท บทสนทนาใช้ร่วมกันในโรงเรียน</p><button class="btn" type="button" data-open-support-chat>เปิดแชทติดต่อเจ้าหน้าที่</button>
-  </div>
-
-  <!-- 2. Facebook -->
-  <div class="card" style="flex:1; min-width:320px;">
-    <h2>ติดต่อผ่าน Facebook</h2>
-    <p class="muted" style="margin-top:0;">แชทสอบถามแบบเรียลไทม์ผ่านเพจของเรา</p>
-    <a class="btn" href="{{ facebook or '#' }}" target="_blank" rel="noopener"
-       style="background:#1877f2; border-color:#1877f2;">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-3px;">
-        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-      เปิด Facebook Page
+  <header class="support-choice-heading"><img src="/static/logo-ekkasan-clear.png" alt="Easy Ekkasan"><div><h1>ติดต่อเจ้าหน้าที่</h1><p>ต้องการให้ทีมงานช่วยเรื่องใด เลือกได้เลย</p></div></header>
+  {% if not contact_open %}<section class="support-choices" aria-label="เลือกเรื่องที่ต้องการให้ช่วย">
+    <a class="support-choice setup" href="{{ support_setup_offer.href if support_setup_offer else '/support?setup=eligibility#setup-service' }}" data-support-choice="setup">
+      <div class="support-choice-top"><img src="/static/images/home3d/a_setup.png" alt="" aria-hidden="true"><span class="support-choice-tag">{{ 'มีคำขอให้ติดตาม' if support_setup_offer and support_setup_offer.state=='request' else 'ฟรีเมื่อซื้อครบทุกงาน' }}</span></div>
+      <h2>ส่งข้อมูลให้ทีมงาน</h2><p>ให้ทีมงานช่วยเตรียมและนำเข้าข้อมูลเริ่มต้นของโรงเรียน</p><div class="support-choice-chips"><span>นักเรียน</span><span>ครู</span><span>ครุภัณฑ์</span><span>ยอดเงิน</span><span>ตารางเรียน</span></div>
+      <span class="support-choice-action">{{ support_setup_offer.label if support_setup_offer else 'ดูบริการตั้งค่าข้อมูล' }}<svg class="icon" aria-hidden="true"><use href="#ic-arrow-right"/></svg></span>
     </a>
-    <div class="muted" style="font-size:13px; margin-top:12px;">เวลาทำการ จันทร์-ศุกร์ 08.30-17.00 น.</div>
-  </div>
-</div>
-
-<!-- 3. รีวิวให้ดาว -->
-<div class="card">
-  <h2>ให้คะแนนการใช้งาน</h2>
-  <p class="muted" style="margin-top:0;">รีวิวของคุณช่วยให้เราพัฒนาระบบให้ดีขึ้น</p>
-  <form method="post" action="/support/review">
-    <div class="stars" id="stars" style="font-size:38px; line-height:1; color:#e2e8f0; user-select:none;">
-      <span data-v="1">★</span><span data-v="2">★</span><span data-v="3">★</span><span data-v="4">★</span><span data-v="5">★</span>
-    </div>
-    <input type="hidden" name="stars" id="starVal" value="5">
-    <label style="display:block; margin:14px 0 5px; font-weight:600;">ความคิดเห็น (ไม่บังคับ)</label>
-    <textarea name="comment" rows="3" placeholder="สิ่งที่ชอบ / อยากให้เพิ่ม"
-              style="width:100%; max-width:560px; padding:11px 13px; border:1px solid #dfe3ea; border-radius:10px; font-family:inherit; font-size:15.5px; resize:vertical;"></textarea>
-    <br><br><button class="btn" type="submit"><svg class="icon"><use href="#ic-star"/></svg> ส่งรีวิว</button>
-  </form>
-</div>
-
-{% if setup_panel %}</details>{% endif %}
-<script>
-  (function(){
-    var wrap = document.getElementById('stars');
-    var val = document.getElementById('starVal');
-    var stars = [].slice.call(wrap.querySelectorAll('span'));
-    function paint(n){ stars.forEach(function(s){ s.style.color = (+s.dataset.v <= n) ? '#f59e0b' : '#e2e8f0'; }); }
-    stars.forEach(function(s){
-      s.style.cursor = 'pointer';
-      s.addEventListener('mouseenter', function(){ paint(+s.dataset.v); });
-      s.addEventListener('click', function(){ val.value = s.dataset.v; paint(+s.dataset.v); });
-    });
-    wrap.addEventListener('mouseleave', function(){ paint(+val.value); });
-    paint(5);
-  })();
-</script>
+    <a class="support-choice contact {{ 'selected' if contact_open }}" href="/support?contact=1#support-channels" data-support-choice="contact" {{ 'aria-current=page' if contact_open }}>
+      <div class="support-choice-top"><img src="/static/images/home3d/p_helper.png" alt="" aria-hidden="true"><span class="support-choice-tag">สอบถามและแจ้งปัญหา</span></div>
+      <h2>ติดต่อเจ้าหน้าที่</h2><p>สอบถามวิธีใช้งาน แจ้งปัญหาที่พบ หรือพูดคุยกับทีมงาน</p><div class="support-choice-chips"><span>แชทในระบบ</span><span>Facebook</span><span>ให้คะแนนและรีวิว</span></div>
+      <span class="support-choice-action">เลือกช่องทางติดต่อ<svg class="icon" aria-hidden="true"><use href="#ic-arrow-right"/></svg></span>
+    </a>
+  </section>{% else %}<nav class="support-switch" aria-label="เลือกรูปแบบการติดต่อ"><a href="/support"><svg class="icon" aria-hidden="true"><use href="#ic-arrow-left"/></svg> เลือกเรื่องที่ต้องการให้ช่วย</a><a href="{{ support_setup_offer.href if support_setup_offer else '/support?setup=eligibility#setup-service' }}"><svg class="icon" aria-hidden="true"><use href="#ic-upload"/></svg> ส่งข้อมูลให้ทีมงาน</a></nav>{% endif %}
+  {% if contact_open %}<section id="support-channels" class="support-channels" aria-label="ช่องทางติดต่อเจ้าหน้าที่"><div class="support-channel-heading"><h2>เลือกช่องทางติดต่อเจ้าหน้าที่</h2><a href="/support">กลับไปเลือกเรื่อง</a></div>{% include '_support_channels.html' %}</section>{% else %}<p class="support-choice-hint"><svg class="icon" aria-hidden="true"><use href="#ic-info"/></svg> คำขอตั้งค่าข้อมูลมีสถานะให้ติดตาม ส่วนการสอบถามใช้งานให้เลือกติดต่อเจ้าหน้าที่</p>{% endif %}
+{% endif %}
 {% endblock %}

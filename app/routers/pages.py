@@ -574,6 +574,7 @@ def support_page(request: Request):
     return templates.TemplateResponse("support.html", {
         "request": request, "facebook": SELLER.get("facebook", ""),
         "sent": request.query_params.get("sent"), "rated": request.query_params.get("rated"),
+        "contact_open": request.query_params.get("contact") == '1' or bool(request.query_params.get('sent') or request.query_params.get('rated')),
     })
 
 
