@@ -29,6 +29,48 @@
   <i class="kl-blob a"></i><i class="kl-blob b"></i>
 </header>
 
+{% if clips %}
+<section class="kc-wrap" id="clips">
+  <div class="kl-listhead"><h2>คลิปความรู้ 1 นาที</h2><a class="kc-ch" href="https://www.youtube.com/channel/UC9KeuU0VLuqhKvEIS6q2UVg/shorts" target="_blank" rel="noopener">ดูทั้งหมดบน YouTube</a></div>
+  <div class="kc-row">
+    {% for c in clips %}
+    <button type="button" class="kc-card" data-yt="{{ c.id }}" data-cat="{{ c.category }}" aria-label="เล่นคลิป {{ c.title }}">
+      <span class="kc-thumb"><img src="https://i.ytimg.com/vi/{{ c.id }}/oardefault.jpg" onerror="this.src='https://i.ytimg.com/vi/{{ c.id }}/hqdefault.jpg'" alt="" loading="lazy"><i class="kc-play"></i></span>
+      <span class="kc-cat">{{ c.category }}</span>
+      <b>{{ c.title }}</b>
+    </button>
+    {% endfor %}
+  </div>
+</section>
+<style>
+  .kc-wrap { margin-top:30px; }
+  .kc-wrap h2 { display:block; background:none; border:0; padding:0; box-shadow:none; }
+  .kc-ch { font-size:14.5px; font-weight:700; color:#dc2626; text-decoration:none; }
+  .kc-row { display:grid; grid-auto-flow:column; grid-auto-columns:200px; gap:16px; overflow-x:auto; padding:10px 2px 14px; scroll-snap-type:x mandatory; }
+  .kc-card { scroll-snap-align:start; display:flex; flex-direction:column; gap:6px; padding:8px 8px 12px; border:0; border-radius:20px; cursor:pointer; text-align:left; font:inherit;
+    background:var(--surface); box-shadow:0 2px 10px rgba(15,23,42,.05); color:var(--text); transition:transform .16s, box-shadow .16s; }
+  .kc-card:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(220,38,38,.13); }
+  .kc-thumb { position:relative; display:block; aspect-ratio:9/16; border-radius:14px; overflow:hidden; background:#0f172a; }
+  .kc-thumb img, .kc-thumb iframe { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border:0; }
+  .kc-play { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%; background:linear-gradient(135deg,#ef4444,#dc2626); box-shadow:0 8px 20px rgba(0,0,0,.3); }
+  .kc-play::after { content:""; position:absolute; left:21px; top:16px; border-style:solid; border-width:10px 0 10px 16px; border-color:transparent transparent transparent #fff; }
+  .kc-cat { padding:0 4px; font-size:12.5px; font-weight:700; color:#dc2626; }
+  .kc-card b { padding:0 4px; font-size:15px; line-height:1.5; }
+  .kc-card.on { cursor:default; }
+  @media (max-width:760px) { .kc-row { grid-auto-columns:160px; gap:12px; } }
+</style>
+<script>
+document.querySelectorAll('.kc-card').forEach(function (b) {
+  b.addEventListener('click', function () {
+    if (b.classList.contains('on')) return;
+    b.classList.add('on');
+    var t = b.querySelector('.kc-thumb');
+    t.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="คลิปความรู้"></iframe>';
+  });
+});
+</script>
+{% endif %}
+
 {% if not_found %}<div class="kl-msg warn">ไม่พบบทความนี้ ลองเลือกเรื่องอื่นด้านล่าง</div>{% endif %}
 {% if show_drafts %}<div class="kl-msg">คุณเห็นบทความร่างด้วยเพราะเป็นผู้ดูแลระบบ คนทั่วไปเห็นเฉพาะที่เผยแพร่แล้ว</div>{% endif %}
 
