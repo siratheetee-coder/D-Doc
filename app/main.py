@@ -180,7 +180,7 @@ async def tenant_auth(request: Request, call_next):
 
     # ผู้ดูแลระบบ (ผู้ขาย): ใช้เฉพาะหน้าคอนโซล ไม่มีฐานข้อมูลโรงเรียน
     if sess.get("role") == "superadmin":
-        if not path.startswith("/admin-console"):
+        if not path.startswith("/admin-console") and not (request.method in ('GET','HEAD') and path.startswith('/notice-media/')):
             return RedirectResponse("/admin-console", status_code=303)
         token = current_school_id.set(None)
         try:

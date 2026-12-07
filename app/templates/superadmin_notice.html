@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% from "_dmy.html" import date_input, time_input, dmy_script %}
-{% block title %}ประกาศถึงผู้ใช้<script type="application/json" id="noticePromoPreset">{{ promo_preset|tojson }}</script>
-<script src="/static/console-notice.js?v=1" defer></script>
-{% endblock %}
+{% block title %}ประกาศและอัปเดต{% endblock %}
 {% block content %}
 {% from "_floating_notice.html" import floating_notice %}
-<link rel="stylesheet" href="/static/floating-notice.css?v=2">
-<link rel="stylesheet" href="/static/console-notice.css?v=1">
+<link rel="stylesheet" href="/static/floating-notice.css?v=3">
+<link rel="stylesheet" href="/static/console-notice.css?v=2">
 <link rel="stylesheet" href="/static/console-ui.css?v=1">
+<script type="application/json" id="noticePromoPreset">{{ promo_preset|tojson }}</script>
+<script type="application/json" id="noticeEditorData">{{ values|tojson }}</script>
 <div class="hero" style="background:linear-gradient(120deg,#2563eb,#1d4ed8); box-shadow:0 10px 26px rgba(37,99,235,.18);">
   <div>
-    <div class="hero-sub">แจ้งผู้ใช้ทุกโรงเรียน ขึ้นการ์ดบนเว็บ + ส่งอีเมลถึงไอดีหลัก</div>
+    <div class="hero-sub">สร้างประกาศพร้อมรูป เลือกรูปแบบ และเผยแพร่ถึงทุกบัญชี</div>
     <span class="hero-title">ประกาศและอัปเดต</span>
-    <div class="hero-meta">ไอดีหลักที่จะได้รับอีเมล {{ targets|length }} โรงเรียน{% if skipped %}
+    <div class="hero-meta">อีเมลเป็นตัวเลือกเพิ่มเติมถึงไอดีหลัก {{ targets|length }} โรงเรียน{% if skipped %}
       ส่งไม่ได้ {{ skipped|length }} (ไอดีไม่ใช่อีเมล){% endif %}</div>
   </div>
   <a class="btn gray" href="/admin-console"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับคอนโซล</a>
@@ -25,34 +25,38 @@
   <span>ยังไม่ได้ตั้งค่า SMTP ประกาศขึ้นการ์ดบนเว็บได้ แต่ส่งอีเมลไม่ได้</span></div>
 {% endif %}
 
-<section class="notice-preset"><img src="/static/images/announcements/setup-gift.webp" alt="" aria-hidden="true"><div><span class="notice-preset-tag">ข้อความพร้อมใช้</span><h2>{{ promo_preset.title }}</h2><p>{{ promo_preset['items'] }}</p></div><button type="button" class="btn" id="useSetupNotice">ใช้ประกาศนี้ <svg class="icon"><use href="#ic-arrow-right"/></svg></button></section>
+<section class="notice-preset"><img src="{{ promo_preset.image_url }}?v=2" alt="" aria-hidden="true"><div><span class="notice-preset-tag">ข้อความพร้อมใช้</span><h2>{{ promo_preset.title }}</h2><p>{{ promo_preset['items'] }}</p></div><button type="button" class="btn" id="useSetupNotice">ใช้ประกาศนี้ <svg class="icon"><use href="#ic-arrow-right"/></svg></button></section>
 <div class="notice-editor-grid"><div class="card notice-form-panel">
-  <h2><svg class="icon"><use href="#ic-bell"/></svg> เขียนประกาศใหม่</h2>
-  <p class="muted" style="margin-top:0;">ตรวจตัวอย่างด้านขวา หรือบันทึกร่างไว้ก่อน ประกาศจะหายเองเมื่อพ้นวันสิ้นสุด</p>
+  <div class="notice-editor-heading"><h2><svg class="icon"><use href="#ic-bell"/></svg> {{ 'แก้ไขประกาศ' if edit_id else 'เขียนประกาศใหม่' }}</h2><a class="btn gray sm" href="/admin-console/notice">สร้างประกาศใหม่</a></div>
+  <p class="muted" style="margin-top:0;">แนบรูปและเขียนข้อความ ดูตัวอย่างก่อนเผยแพร่ หรือเก็บเป็นร่างไว้ทำต่อ ประกาศปิดปรับปรุงแสดงก่อนประกาศทั่วไปฉบับล่าสุด</p>
   <form method="post" action="/admin-console/notice" id="noticeForm" enctype="multipart/form-data" data-nodraft data-no-floating-save>
+    <input type="hidden" name="notice_id" value="{{ edit_id }}"><input type="hidden" name="source_notice_id" value="{{ source_id }}"><input type="hidden" name="remove_image" value="0">
+    <div class="notice-audience"><svg class="icon" aria-hidden="true"><use href="#ic-users"/></svg><span><b>ผู้รับประกาศ: ทุกบัญชีในโรงเรียน</b><small>ไอดีหลัก ครู บุคลากร และนักเรียน ปิดแล้วไม่เด้งซ้ำในประกาศเดิม</small></span></div>
+    {% if edit_id %}<p class="notice-edit-note">การเผยแพร่ฉบับแก้ไขจะให้ผู้ใช้เห็นประกาศนี้อีกครั้ง</p>{% endif %}
     <div class="row">
       <div><label>ประเภทประกาศ</label>
         <select name="kind" id="kindSel">
           {% for code, k in kinds.items() %}
           <option value="{{ code }}" data-title="{{ k.title_hint }}" data-sub="{{ k.sub }}"
                   data-items="{{ k.items_label }}" data-when="{{ k.when_label }}"
-                  data-note="{{ k.note_hint }}" {{ 'selected' if code=='update' }}>{{ k.label }}</option>
+                  data-note="{{ k.note_hint }}" {{ 'selected' if code==values.kind }}>{{ k.label }}</option>
           {% endfor %}
         </select>
         <div class="muted" id="kindHint" style="font-size:13px; margin-top:5px;"></div></div>
       <div style="flex:2;"><label>หัวข้อ</label>
-        <input name="title" id="titleBox" value="แจ้งปิดปรับปรุงระบบชั่วคราว" required></div>
+        <input name="title" id="titleBox" value="{{ values.title }}" maxlength="200" {{ 'data-touched=1' if values.title }} required></div>
     </div>
-    <div class="row"><div><label for="noticeDisplay">รูปแบบการแสดง</label><select name="display_mode" id="noticeDisplay"><option value="popup">ป๊อปอัปกลางจอ</option><option value="floating">แถบลอยด้านล่าง</option><option value="inline">การ์ดในเนื้อหาหน้า</option></select></div></div>
-    <input type="hidden" name="preset_image" value=""><section class="notice-image-field"><label for="noticeImage">รูปประกอบประกาศ</label><label class="notice-image-upload" for="noticeImage"><svg class="icon"><use href="#ic-upload"/></svg><span><b>เลือกรูปประกอบ</b><small>JPG, PNG หรือ WebP ไม่เกิน 5 MB แนะนำรูปแนวนอน</small></span><input id="noticeImage" name="image" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="notice-image-status"><span id="noticeImageName">ยังไม่เลือกรูป ระบบจะแสดงไอคอนแทน</span><button type="button" class="btn gray sm" id="noticeImageRemove" hidden>นำรูปออก</button></div></section>
-    <div class="row"><div><label for="noticeCtaLabel">ข้อความปุ่มในรายละเอียด (ถ้ามี)</label><input id="noticeCtaLabel" name="cta_label" maxlength="60" placeholder="เช่น ดูแพ็กเกจ"></div><div><label for="noticeCtaHref">หน้าที่ให้เปิดเมื่อกดปุ่ม</label><input id="noticeCtaHref" name="cta_href" list="pageList" placeholder="เช่น /checkout"></div></div>
+    <div class="row"><div><label for="noticeDisplay">รูปแบบการแสดง</label><select name="display_mode" id="noticeDisplay"><option value="popup" {{ 'selected' if values.display_mode=='popup' }}>ป๊อปอัปกลางจอ</option><option value="floating" {{ 'selected' if values.display_mode=='floating' }}>แถบลอยด้านล่าง</option><option value="inline" {{ 'selected' if values.display_mode=='inline' }}>การ์ดในเนื้อหาหน้า</option></select></div></div>
+    <input type="hidden" name="preset_image" value=""><section class="notice-image-field"><label for="noticeImage">รูปประกอบประกาศ</label><label class="notice-image-upload" for="noticeImage"><svg class="icon"><use href="#ic-upload"/></svg><span><b>เลือกรูปประกอบ</b><small>JPG, PNG หรือ WebP ไม่เกิน 5 MB ป๊อปอัปแนะนำภาพแนวตั้ง 4:5 หรือ 3:4</small></span><input id="noticeImage" name="image" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="notice-image-status"><span id="noticeImageName">ยังไม่เลือกรูป ระบบจะแสดงไอคอนแทน</span><button type="button" class="btn gray sm" id="noticeImageRemove" hidden>นำรูปออก</button></div></section>
+    <div class="row"><div><label for="noticeCtaLabel">ข้อความปุ่มหลัก (ไม่บังคับ)</label><input id="noticeCtaLabel" name="cta_label" value="{{ values.cta_label }}" maxlength="60" placeholder="เช่น ดูแพ็กเกจ"></div><div><label for="noticeCtaHref">หน้าที่ให้เปิดเมื่อกดปุ่ม</label><input id="noticeCtaHref" name="cta_href" value="{{ values.cta_href }}" list="pageList" placeholder="เช่น /checkout"></div></div>
+    <div class="notice-start-mode"><label for="noticeStartMode">เริ่มแสดงประกาศ</label><select name="start_mode" id="noticeStartMode"><option value="now" {{ 'selected' if values.start_mode=='now' }}>ทันทีเมื่อกดเผยแพร่</option><option value="schedule" {{ 'selected' if values.start_mode=='schedule' }}>ตั้งวันและเวลา</option></select><p id="noticeScheduleHint" class="notice-schedule-hint" role="status"></p></div>
     <div class="row">
-      <div><label><span class="lb-start">วันที่เริ่ม</span> * <span class="muted" style="font-size:13px;">พิมพ์ {{ today_digits }} ได้เลย</span></label>
-        {{ date_input('start_day', today) }}</div>
-      <div class="only-maint"><label>เวลาเริ่ม</label>{{ time_input('start_time', start_default) }}</div>
+      <div data-notice-start><label><span class="lb-start">วันที่เริ่ม</span> * <span class="muted" style="font-size:13px;">พิมพ์ {{ today_digits }} ได้เลย</span></label>
+        {{ date_input('start_day', start_default) }}</div>
+      <div data-notice-start><label>เวลาเริ่ม</label>{{ time_input('start_time', start_default) }}</div>
       <div><label><span class="lb-end">วันที่สิ้นสุด</span> <span class="muted" style="font-size:13px;">(ว่าง = วันเดียวกัน)</span></label>
-        {{ date_input('end_day', None) }}</div>
-      <div class="only-maint"><label>เวลาสิ้นสุด</label>{{ time_input('end_time', end_default) }}</div>
+        {{ date_input('end_day', end_default) }}</div>
+      <div><label>เวลาสิ้นสุด</label>{{ time_input('end_time', end_default) }}</div>
     </div>
     <div class="row">
       <div style="flex:1;"><label><span class="lb-items">สิ่งที่จะปรับปรุง</span> <span class="muted" style="font-size:13px;">(1 กล่อง = 1 ข้อ กด Enter ขึ้นบรรทัดใหม่ในข้อเดิมได้)</span></label>
@@ -64,7 +68,7 @@
     </div>
     <div class="row">
       <div style="flex:1;"><label>ข้อความท้ายการ์ด</label>
-        <input name="note" id="noteBox" value="ข้อมูลของท่านยังอยู่ครบ ไม่ต้องดำเนินการใด ๆ"></div>
+        <input name="note" id="noteBox" value="{{ values.note }}" {{ 'data-touched=1' if source_id }}></div>
     </div>
     <div class="row" style="align-items:center;">
       <label style="display:flex; gap:9px; align-items:center; font-weight:600; cursor:pointer;">
@@ -75,23 +79,21 @@
       </label>
     </div>
     <p id="noticeFormError" class="notice-form-error" role="alert"></p>
-    <div class="notice-save-bar"><span id="noticeSaveStatus">ตรวจรูปและข้อความก่อนเผยแพร่</span><div><button class="btn gray" type="submit" name="publish" value="0" data-no-floating-save>บันทึกร่างเพื่อทดสอบ</button><button class="btn" type="submit" name="publish" value="1" data-no-floating-save><svg class="icon"><use href="#ic-bell"/></svg> ประกาศให้ทุกโรงเรียน</button></div></div>
+    <div class="notice-save-bar"><span id="noticeSaveStatus">ตรวจรูปและข้อความก่อนเผยแพร่</span><div><button class="btn gray" type="submit" name="publish" value="0" data-no-floating-save>{{ 'บันทึกการแก้ไขเป็นร่าง' if edit_id else 'บันทึกร่าง' }}</button><button class="btn" type="submit" name="publish" value="1" data-no-floating-save><svg class="icon"><use href="#ic-bell"/></svg> {{ 'เผยแพร่ฉบับแก้ไข' if edit_id else 'เผยแพร่ให้ทุกบัญชี' }}</button></div></div>
   </form>
-</div><aside class="notice-preview-panel"><h2>ตัวอย่างประกาศ</h2><p>ป๊อปอัปแสดงภาพกลางจอ ปิดแล้วเปิดดูซ้ำจากกระดิ่งได้</p>{{ floating_notice(preview_notice,true) }}<p class="notice-preview-help">กดอ่านรายละเอียดเพื่อลองดูข้อความฉบับเต็ม</p></aside></div>
+</div><aside class="notice-preview-panel"><div class="notice-preview-title"><h2>ตัวอย่างก่อนเผยแพร่</h2><div class="notice-preview-width"><button type="button" data-preview-width="desktop" aria-pressed="true">คอม</button><button type="button" data-preview-width="mobile" aria-pressed="false">มือถือ</button></div></div><p>ป๊อปอัปแสดงภาพกลางจอ ปิดแล้วเปิดดูซ้ำจากกระดิ่งได้</p>{{ floating_notice(preview_notice,true) }}<p class="notice-preview-status" id="noticePreviewStatus" role="status"></p><p class="notice-preview-help">กดอ่านรายละเอียดเพื่อลองดูข้อความฉบับเต็ม</p></aside></div>
 
 <div class="card">
   <h2>ประกาศที่ผ่านมา</h2>
   {% if rows %}
-  <div class="table-wrap"><table>
+  <div class="table-wrap notice-history-table"><table>
     <thead><tr><th>หัวข้อ</th><th>ช่วงเวลา</th><th>รายการ</th><th>อีเมล</th><th>สถานะ</th><th></th></tr></thead>
     <tbody>
       {% for n in rows %}
       <tr id="notice-{{ n.id }}">
         <td>{% if n.image_url %}<img class="notice-history-image" src="{{ n.image_url }}" alt="" aria-hidden="true">{% endif %}<b>{{ n.title }}</b><br>
           <span class="muted" style="font-size:12.5px;">{{ kind_of(n.kind).label }}</span></td>
-        <td style="white-space:nowrap;">{{ thai_date(n.start_at) }}<br>
-          <span class="muted">{{ "%02d:%02d"|format(n.start_at.hour, n.start_at.minute) }}
-            - {{ "%02d:%02d"|format(n.end_at.hour, n.end_at.minute) }} น.</span></td>
+        <td><b>{{ thai_date(n.start_at) }}</b><br><span class="muted">เวลา {{ "%02d:%02d"|format(n.start_at.hour,n.start_at.minute) }} น.</span><br><span class="muted">ถึง {{ thai_date(n.end_at) }}<br>เวลา {{ "%02d:%02d"|format(n.end_at.hour,n.end_at.minute) }} น.</span></td>
         <td>{% if n.lines() %}<ul style="margin:0; padding-left:18px;">
             {% for it in n.lines() %}<li style="font-size:13.5px;">{{ it }}</li>{% endfor %}</ul>
           {% else %}<span class="muted">-</span>{% endif %}</td>
@@ -104,9 +106,9 @@
           {% else %}<span class="muted">ยังไม่ส่ง</span>{% endif %}</td>
         <td style="white-space:nowrap;">
           {% if live[n.id] == 'on' %}<span class="pill done">กำลังขึ้นให้ผู้ใช้</span>
-          {% elif live[n.id] == 'done' %}<span class="muted">พ้นกำหนดแล้ว การ์ดหายเอง</span>
+          {% elif live[n.id] == 'scheduled' %}<span class="pill">ตั้งเวลาไว้</span>{% elif live[n.id] == 'ready' %}<span class="muted">เปิดไว้ มีประกาศอื่นแสดงก่อน</span>{% elif live[n.id] == 'done' %}<span class="muted">พ้นกำหนดแล้ว การ์ดหายเอง</span>
           {% else %}<span class="muted">ยังไม่เผยแพร่ / หยุดแสดง</span>{% endif %}</td>
-        <td class="right" style="white-space:nowrap;">
+        <td class="right notice-history-actions"><div class="notice-history-links"><a class="btn sm gray" href="/admin-console/notice?edit={{ n.id }}#noticeForm">แก้ไข</a><a class="btn sm gray" href="/admin-console/notice?copy={{ n.id }}#noticeForm">คัดลอก</a></div>
           <form method="post" action="/admin-console/notice/{{ n.id }}/email" style="display:inline;">
             <button class="btn sm" {{ 'disabled' if not smtp_ok or busy[n.id] }}
                     onclick="return confirm('ส่งอีเมลแจ้งถึงไอดีหลัก {{ targets|length }} โรงเรียน?')">
@@ -134,8 +136,7 @@
 </script>
 {% endif %}
 <script>
-  /* เปลี่ยนประเภทประกาศ แล้วคำในฟอร์มเปลี่ยนตามให้ตรงกับที่ผู้ใช้จะเห็นบนการ์ด
-     ประกาศที่ไม่ใช่การปิดระบบ ไม่ต้องกรอกเวลา เพราะการ์ดบอกแค่วัน */
+  /* เปลี่ยนคำในฟอร์มตามประเภท โดยยังตั้งเวลาได้กับประกาศทุกรูปแบบ */
   (function(){
     var sel = document.getElementById('kindSel');
     if(!sel) return;
@@ -147,7 +148,7 @@
       txt('lb-items', o.dataset.items);
       txt('lb-start', o.dataset.when);
       txt('lb-end', maint ? 'วันที่สิ้นสุด' : 'แสดงการ์ดถึงวันที่');
-      document.querySelectorAll('.only-maint').forEach(function(el){ el.hidden = !maint; });
+      document.querySelector('.lb-start').textContent=document.getElementById('noticeDisplay').value==='popup'?'วันที่เริ่มแสดง':o.dataset.when;
       var t = document.getElementById('titleBox'), n = document.getElementById('noteBox');
       if(!t.dataset.touched) t.value = o.dataset.title;
       if(!n.dataset.touched) n.value = o.dataset.note;
@@ -156,7 +157,7 @@
       var el = document.getElementById(id);
       if(el) el.addEventListener('input', function(){ el.dataset.touched = '1'; });
     });
-    sel.addEventListener('change', apply);
+    sel.addEventListener('change', apply);document.getElementById('noticeDisplay').addEventListener('change',apply);
     apply();
   })();
 </script>
@@ -198,11 +199,13 @@
     r.querySelector('.nt-del').onclick = function(){ r.remove(); sync(); };
     rows.appendChild(r); sync(); return r;
   }
-  rows.addEventListener('notice:preset', function(e){ rows.replaceChildren(); add(e.detail.items, ''); sync(); });
+  rows.addEventListener('notice:preset', function(e){ rows.replaceChildren(); if(e.detail.entries){ e.detail.entries.forEach(function(v){add(v.text,v.href)}); }else add(e.detail.items,''); sync(); });
   rows.addEventListener('input', sync);
   document.getElementById('addItem').onclick = function(){ add().querySelector('textarea').focus(); };
-  add(); add();
+  var initial = JSON.parse(document.getElementById('noticeEditorData').textContent).entries;
+  if(initial.length) initial.forEach(function(e){ add(e.text,e.href); }); else add();
   rows.closest('form').addEventListener('submit', sync);
 })();
 </script>
+<script src="/static/console-notice.js?v=2" defer></script>
 {% endblock %}

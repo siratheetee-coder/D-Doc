@@ -12,7 +12,7 @@ from datetime import date
 from fastapi import APIRouter, Request, Form, Depends, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.accounts import (acc_session, Tenant, Account, hash_password, provision_tenant,
                           list_leads, set_lead_status, get_lead, issue_sale_doc,
@@ -804,7 +804,7 @@ def _parse_dt(day: str, time_: str, default_h=21, default_m=0):
 
 
 @router.get("/admin-console/notice", response_class=HTMLResponse)
-def notice_page(request: Request, msg: str = "", err: str = ""):
+def notice_page(request: Request, msg: str = "", err: str = "", edit: int = 0, copy: int = 0):
     """เขียนประกาศถึงผู้ใช้ทุกโรงเรียน (ปิดปรับปรุง / ของใหม่ / ทั่วไป) + ส่งอีเมลแจ้งไอดีหลัก"""
     from app.accounts import MaintenanceNotice, owner_emails, NOTICE_KINDS, notice_kind
     from app.services.mailer import smtp_configured
@@ -817,12 +817,28 @@ def notice_page(request: Request, msg: str = "", err: str = ""):
         # การ์ดขึ้นเมื่อ active และยังไม่พ้นเวลาสิ้นสุด (ตรรกะเดียวกับ accounts.active_notice)
         from app.thai_utils import thai_now
         now = thai_now().replace(tzinfo=None)
-        live = {n.id: ("on" if (n.active and n.end_at >= now)
-                       else "off" if not n.active else "done") for n in rows}
+        from app.accounts import active_notice
+        current = active_notice()
+        live = {n.id: ('off' if not n.active else 'done' if n.end_at < now
+                       else 'scheduled' if (n.display_after and n.display_after > now) or (n.display_mode == 'popup' and n.start_at > now)
+                       else 'on' if current and current['id'] == n.id else 'ready') for n in rows}
+        source = db.get(MaintenanceNotice, edit or copy) if (edit or copy) else None
+        if (edit or copy) and not source:
+            raise HTTPException(404, 'ไม่พบประกาศนี้')
+        values = {'kind': 'info', 'title': '', 'note': '', 'display_mode': 'popup',
+                  'cta_label': '', 'cta_href': '', 'image_url': '', 'entries': [],
+                  'start_mode': 'now'}
+        start_default, end_default = now, (now + timedelta(days=30)).replace(hour=23, minute=59)
+        if source:
+            values.update({key: getattr(source, key) or '' for key in
+                ('kind', 'title', 'note', 'display_mode', 'cta_label', 'cta_href', 'image_url')})
+            values['entries'] = source.entries()
+            if edit:
+                start_default, end_default = source.start_at, source.end_at
+                values['start_mode'] = 'schedule'
         today = now.date()
         # ส่งค้างเกินครึ่งชั่วโมง = เซิร์ฟเวอร์รีสตาร์ทกลางคัน เธรดหายไปแล้ว
         # ต้องไม่ขึ้นว่า "กำลังส่ง" ค้างไว้ตลอดกาล ให้บอกไปเลยว่าส่งค้าง กดส่งซ้ำได้
-        from datetime import timedelta
         stale = now - timedelta(minutes=30)
         busy = {n.id: bool(n.email_started_at and not n.emailed_at and n.email_started_at >= stale)
                 for n in rows}
@@ -836,12 +852,15 @@ def notice_page(request: Request, msg: str = "", err: str = ""):
             "busy": busy, "stuck": stuck,
             "kinds": NOTICE_KINDS, "kind_of": notice_kind,
             "promo_preset": PROMO,
-            "preview_notice": {**PROMO, "image_url": "", "lines": [PROMO["items"]],
-                "entries": [{"text": PROMO["items"], "href": ""}], "k": NOTICE_KINDS["promo"]},
+            'values': values, 'edit_id': edit, 'source_id': source.id if source else 0,
+            "preview_notice": {**PROMO, 'title': values['title'] or 'หัวข้อประกาศของคุณ',
+                "image_url": values['image_url'], 'note': values['note'],
+                'cta_label': values['cta_label'], 'cta_href': values['cta_href'],
+                "lines": [e['text'] for e in values['entries']],
+                "entries": values['entries'], "k": NOTICE_KINDS.get(values['kind'], NOTICE_KINDS['info'])},
             "pages": __import__("app.services.search", fromlist=["PAGES"]).PAGES,
             "today_digits": f"{today.day:02d}{today.month:02d}{today.year + 543}",
-            "start_default": datetime(today.year, today.month, today.day, 21, 0),
-            "end_default": datetime(today.year, today.month, today.day, 23, 0),
+            "start_default": start_default, "end_default": end_default,
             "admin_name": request.session.get("name", "ผู้ดูแลระบบ"),
         })
     finally:
@@ -857,12 +876,16 @@ async def notice_save(request: Request, kind: str = Form("maint"),
                 send_mail: str = Form(""), display_mode: str = Form("inline"),
                 image: UploadFile = File(None), cta_label: str = Form(""),
                 cta_href: str = Form(""), publish: str = Form("1"),
-                preset_image: str = Form("")):
+                preset_image: str = Form(""), notice_id: int = Form(0), source_notice_id: int = Form(0),
+                remove_image: str = Form(''), start_mode: str = Form('schedule')):
     """ประกาศ = ขึ้นการ์ดทันที · ติ๊กส่งอีเมลไว้ ระบบส่งให้เลยในขั้นตอนเดียว"""
     from app.accounts import MaintenanceNotice, owner_emails
     from app.services.mailer import smtp_configured
-    start = _parse_dt(start_day, start_time, 21, 0)
-    end = _parse_dt(end_day or start_day, end_time, 23, 0)
+    from app.thai_utils import thai_now
+    now = thai_now().replace(tzinfo=None)
+    start = now if start_mode == 'now' else _parse_dt(start_day, start_time, 21, 0)
+    fallback_day = f'{start.day:02d}/{start.month:02d}/{start.year+543}' if start else start_day
+    end = _parse_dt(end_day or fallback_day, end_time, 23, 59)
     if not start or not end:
         bad = (start_day if not start else (end_day or start_day)).strip()
         which = "วันที่เริ่ม" if not start else "วันที่สิ้นสุด"
@@ -885,13 +908,28 @@ async def notice_save(request: Request, kind: str = Form("maint"),
     try:
         from app.accounts import NOTICE_KINDS, DEFAULT_KIND
         k = kind if kind in NOTICE_KINDS else DEFAULT_KIND
-        n = MaintenanceNotice(kind=k,
-                              title=title.strip() or NOTICE_KINDS[k]["label"],
-                              start_at=start, end_at=end, items=items.strip(),
-                              note=note.strip(), active=live,
-                              display_mode=display_mode if display_mode in ("floating", "popup") else "inline",
-                              image_url=picture, cta_label=cta_label.strip()[:60], cta_href=href)
-        db.add(n)
+        source = db.get(MaintenanceNotice, notice_id or source_notice_id) if (notice_id or source_notice_id) else None
+        if (notice_id or source_notice_id) and not source:
+            raise HTTPException(404, 'ไม่พบประกาศต้นฉบับ')
+        update_existing = bool(notice_id and (live or not source.active)) if source else False
+        draft_from_live = bool(notice_id and source.active and not live) if source else False
+        if update_existing and source.email_started_at and not source.emailed_at and source.email_started_at >= now-timedelta(minutes=30):
+            return RedirectResponse('/admin-console/notice?err=' + quote('ประกาศนี้กำลังส่งอีเมล กรุณารอหรือคัดลอกเป็นประกาศใหม่'), 303)
+        if not picture and source and remove_image != '1':
+            picture = source.image_url or ''
+        n = source if update_existing else MaintenanceNotice()
+        for field, value in dict(kind=k, title=title.strip()[:200] or NOTICE_KINDS[k]['label'],
+            start_at=start, end_at=end, items=items.strip(), note=note.strip(), active=live,
+            display_after=start if start_mode == 'schedule' else None,
+            display_mode=display_mode if display_mode in ('floating','popup') else 'inline',
+            image_url=picture, cta_label=cta_label.strip()[:60], cta_href=href).items():
+            setattr(n, field, value)
+        if update_existing:
+            n.created_at = datetime.now()
+            n.emailed_at, n.email_started_at = None, None
+            n.email_count, n.email_total = 0, 0
+        else:
+            db.add(n)
         db.commit()
         if send_mail and live:
             if not smtp_configured():
@@ -904,7 +942,7 @@ async def notice_save(request: Request, kind: str = Form("maint"),
     finally:
         db.close()
     return RedirectResponse(
-        "/admin-console/notice?msg=" + quote(("ประกาศแล้ว การ์ดขึ้นให้ผู้ใช้ทุกโรงเรียนทันที" if live else "บันทึกร่างแล้ว ยังไม่แสดงให้ผู้ใช้") + mail_txt),
+        "/admin-console/notice?msg=" + quote(("ประกาศแล้ว เริ่มแสดงตามช่วงเวลาที่กำหนด" if live else "บันทึกร่างฉบับแก้ไขแล้ว ประกาศเดิมยังแสดงตามเดิม" if draft_from_live else "บันทึกร่างแล้ว ยังไม่แสดงให้ผู้ใช้") + mail_txt),
         status_code=303)
 
 

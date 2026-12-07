@@ -30,7 +30,7 @@ SHARED = {
 
 # ไอดีครู (ผูกกับรายชื่อบุคลากร) เข้าได้เฉพาะหน้าเหล่านี้ + งานที่ได้รับสิทธิ์
 TEACHER_OK = ("/", "/me", "/home", "/account", "/notices", "/system-updates", "/support", "/guide",
-              "/setup-service", "/knowledge", "/search", "/ai", "/logout", "/approvals/doc", "/approvals/result",
+              "/setup-service", "/notice-media", "/knowledge", "/search", "/ai", "/logout", "/approvals/doc", "/approvals/result",
               "/approvals/preview", "/email/stop", "/privacy", "/landing", "/login",
               "/signatures")   # ลายเซ็นในข้อสั่งการ ผอ. ที่ครูเห็นในหนังสือถึงฉัน (ชื่อไฟล์สุ่ม เดาไม่ได้)
 

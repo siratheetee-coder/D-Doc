@@ -299,6 +299,7 @@ class MaintenanceNotice(AccBase):
     note = Column(String, default="")               # ข้อความท้ายการ์ด (เช่น ข้อมูลอยู่ครบ)
     active = Column(Boolean, default=True)
     display_mode = Column(String, default="inline")
+    display_after = Column(DateTime, nullable=True)
     image_url = Column(String, default="")
     cta_label = Column(String, default="")
     cta_href = Column(String, default="")
@@ -453,6 +454,7 @@ def _ensure_engine():
                     "ALTER TABLE tenant ADD COLUMN member_notice_stage INTEGER DEFAULT 0",
                     "ALTER TABLE maintenance_notice ADD COLUMN kind VARCHAR DEFAULT 'maint'",
                     "ALTER TABLE maintenance_notice ADD COLUMN display_mode VARCHAR DEFAULT 'inline'",
+                    "ALTER TABLE maintenance_notice ADD COLUMN display_after DATETIME",
                     "ALTER TABLE maintenance_notice ADD COLUMN image_url VARCHAR DEFAULT ''",
                     "ALTER TABLE maintenance_notice ADD COLUMN cta_label VARCHAR DEFAULT ''",
                     "ALTER TABLE maintenance_notice ADD COLUMN cta_href VARCHAR DEFAULT ''",
@@ -2413,15 +2415,18 @@ def active_notice():
     """ประกาศที่ยังไม่พ้นกำหนด (ล่าสุดอันเดียว) · คืน dict ให้เทมเพลตใช้ หรือ None"""
     from app.thai_utils import thai_now
     from datetime import timezone, timedelta
-    from sqlalchemy import or_
+    from sqlalchemy import or_, case
     db = acc_session()
     try:
         now = thai_now().replace(tzinfo=None)
         n = (db.query(MaintenanceNotice)
              .filter(MaintenanceNotice.active.is_(True), MaintenanceNotice.end_at >= now)
+             .filter(or_(MaintenanceNotice.display_after.is_(None), MaintenanceNotice.display_after <= now))
              .filter(or_(MaintenanceNotice.display_mode.is_(None),
                          MaintenanceNotice.display_mode != 'popup', MaintenanceNotice.start_at <= now))
-             .order_by(MaintenanceNotice.start_at).first())
+             .order_by(case((or_(MaintenanceNotice.kind.is_(None), MaintenanceNotice.kind.in_(['','maint'])), 0), else_=1),
+                       case((or_(MaintenanceNotice.kind.is_(None), MaintenanceNotice.kind.in_(['','maint'])), MaintenanceNotice.start_at), else_=None),
+                       MaintenanceNotice.created_at.desc(), MaintenanceNotice.id.desc()).first())
         if not n:
             return None
         # ตั้งชื่อ lines ไม่ใช่ items เพราะ Jinja เรียก dict.items เป็นเมธอดของ dict
