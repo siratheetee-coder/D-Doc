@@ -188,10 +188,10 @@ _COPY_FIELDS = ("name", "category", "acquired_date", "useful_life", "salvage_val
                 "location", "funding_source", "vendor_name", "procurement_id", "note",
                 "status", "disposed_date", "dispose_method", "dispose_reason",
                 "dispose_value", "dispose_doc_ref", "brand_model", "vendor_address",
-                "fund_type", "acquire_method", "doc_ref", "unit")
+                "fund_type", "acquire_method", "doc_ref", "unit", "custodian")
 
 
-def split_asset(db, asset, cost_mode='each'):
+def split_asset(db, asset, cost_mode='each', copy_details=True):
     """แยกครุภัณฑ์แถวเดียวที่มีจำนวน > 1 ออกเป็นรายชิ้น ชิ้นละ 1 ระเบียน
 
     แถวเดิมเก็บเลขครุภัณฑ์เดิมไว้ (เหลือจำนวน 1) · ชิ้นที่เพิ่มรันเลขต่อในชุดเดียวกัน
@@ -204,6 +204,8 @@ def split_asset(db, asset, cost_mode='each'):
     คืนจำนวนชิ้นที่เพิ่ม
     """
     qty = int(asset.quantity or 1)
+    if qty != float(asset.quantity or 1):
+        raise ValueError('จำนวนต้องเป็นจำนวนเต็มก่อนแยกรายชิ้น')
     if qty <= 1:
         raise ValueError('รายการนี้มีจำนวน 1 อยู่แล้ว ไม่ต้องแยก')
     if qty > 200:
@@ -224,6 +226,9 @@ def split_asset(db, asset, cost_mode='each'):
         new = Asset(asset_code=code, quantity=1)
         for f in _COPY_FIELDS:
             setattr(new, f, getattr(asset, f))
+        if not copy_details:
+            for field in ("location", "custodian", "vendor_name", "vendor_address", "note", "doc_ref"):
+                setattr(new, field, "")
         new.cost = each_cost
         db.add(new)
         if code:

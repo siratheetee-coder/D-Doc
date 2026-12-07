@@ -4076,8 +4076,30 @@ def asset_import_confirm(db: Session = Depends(get_db), payload: str = Form("[]"
     return RedirectResponse(f"/assets?imported={n}", status_code=303)
 
 
+@router.get("/assets/{asset_id:int}/split", response_class=HTMLResponse)
+def asset_split_page(asset_id: int, request: Request, db: Session = Depends(get_db)):
+    from app.services.asset_numbering import next_codes_like, expand_lot
+    from app.models import AssetDisposal, AssetDisposalItem
+    a = db.get(Asset, asset_id)
+    if not a:
+        return RedirectResponse("/assets", status_code=303)
+    qty = int(a.quantity or 1)
+    error = "" if 1 < qty <= 200 else "แยกได้เฉพาะรายการที่มีจำนวน 2 ถึง 200 ชิ้น"
+    codes = []
+    if not error:
+        lot = expand_lot(a.asset_code)
+        codes = lot if len(lot) == qty else [a.asset_code or ""] + next_codes_like(db, a.asset_code, qty - 1)
+    pending = (db.query(AssetDisposalItem.asset_id).join(AssetDisposal)
+               .filter(AssetDisposal.written_off_date.is_(None)).distinct().count())
+    return templates.TemplateResponse("asset_split.html", {"request": request, "a": a,
+        "qty": qty, "codes": codes, "error": error,
+        "n_all": db.query(Asset).count(), "n_ok": db.query(Asset).filter(Asset.status == "ใช้งาน").count(),
+        "n_pending": pending})
+
+
 @router.post("/assets/{asset_id}/split")
-def asset_split(asset_id: int, db: Session = Depends(get_db), cost_mode: str = Form("each")):
+def asset_split(asset_id: int, db: Session = Depends(get_db), cost_mode: str = Form("each"),
+                split_cost: str = Form(None), copy_details: str = Form("yes")):
     """แยกครุภัณฑ์แถวที่มีจำนวนมากกว่า 1 ออกเป็นรายชิ้น (1 ชิ้น = 1 เลขครุภัณฑ์)
 
     cost_mode: each = ราคาทุนที่กรอกเป็นราคาต่อชิ้น · total = เป็นราคารวมทั้งหมด (หารเฉลี่ย)
@@ -4089,7 +4111,14 @@ def asset_split(asset_id: int, db: Session = Depends(get_db), cost_mode: str = F
         return RedirectResponse("/assets", status_code=303)
     try:
         lock_numbers(db)
-        added = split_asset(db, a, cost_mode="total" if cost_mode == "total" else "each")
+        if split_cost is not None:
+            import math
+            price = float(split_cost)
+            if not math.isfinite(price) or price < 0:
+                raise ValueError("ราคาต้องเป็นตัวเลขตั้งแต่ศูนย์ขึ้นไป")
+            a.cost = round(price, 2)
+        added = split_asset(db, a, cost_mode="total" if cost_mode == "total" else "each",
+                            copy_details=copy_details != "no")
         db.commit()
     except ValueError as exc:
         db.rollback()

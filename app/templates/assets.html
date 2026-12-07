@@ -225,15 +225,7 @@
           {% if (a.quantity or 1) > 1 %}<span class="qty-warn" title="ครุภัณฑ์ควรลงทะเบียน 1 ชิ้น = 1 เลขครุภัณฑ์">{{ a.quantity|int }} {{ a.unit or 'หน่วย' }}</span>{% endif %}
           <span class="sub">{{ a.brand_model or a.category }}</span>
           {% if (a.quantity or 1) > 1 %}
-          <form method="post" action="/assets/{{ a.id }}/split" class="split-form"
-                data-qty="{{ a.quantity|int }}" data-unit="{{ a.unit or 'หน่วย' }}"
-                data-cost="{{ '%.2f'|format(a.cost or 0) }}" data-code="{{ a.asset_code or '' }}">
-            <select name="cost_mode" class="cost-mode" title="ช่องราคาทุนของแถวนี้คือราคาอะไร" aria-label="ราคาทุนของแถวนี้">
-              <option value="each">ราคาทุนเป็นราคาต่อชิ้น</option>
-              <option value="total">ราคาทุนเป็นราคารวม</option>
-            </select>
-            <button class="btn sm split-btn" type="submit" onclick="return splitAsk(event, this)"><svg class="icon"><use href="#ic-file-plus"/></svg> แยกเป็นรายชิ้น</button>
-          </form>
+          <a class="btn sm split-btn" href="/assets/{{ a.id }}/split"><svg class="icon"><use href="#ic-file-plus"/></svg> แยกเป็นรายชิ้น</a>
           {% endif %}</div></div></td>
         <td class="c-reg c-loc">{% if a.location %}<svg class="icon"><use href="#ic-home"/></svg> {{ a.location }}{% else %}<span class="muted">-</span>{% endif %}</td>
         <td class="c-reg"><span class="st-chip st-{{ SC.get(st,'idle') }}">{{ st }}</span></td>
@@ -293,30 +285,6 @@
   }
 
   /* แยกเป็นรายชิ้น: ข้อความในการ์ดเปลี่ยนตามว่าราคาทุนที่กรอกเป็นต่อชิ้นหรือราคารวม */
-  function splitAsk(ev, btn){
-    var f = btn.form;
-    var n = parseInt(f.dataset.qty || '1', 10) || 1;
-    var unit = f.dataset.unit || 'หน่วย';
-    var cost = parseFloat(f.dataset.cost || '0') || 0;
-    var code = f.dataset.code || '';
-    var total = f.querySelector('[name=cost_mode]').value === 'total';
-    var money = function(x){ return x.toLocaleString('th-TH', {minimumFractionDigits:2, maximumFractionDigits:2}); };
-    var each = total ? cost / n : cost;
-    return ddocConfirm(ev, btn, {
-      key: 'ddoc_asset_split',
-      title: 'แยกครุภัณฑ์เป็นรายชิ้น',
-      msg: 'ระบบจะแตกรายการนี้ออกเป็น ' + n + ' ระเบียน ชิ้นละ 1 ' + unit +
-           ' เพื่อให้แต่ละชิ้นมีเลขครุภัณฑ์และสถานะของตัวเอง แจ้งชำรุดหรือจำหน่ายแยกกันได้',
-      detail: (total
-          ? 'ราคาทุน ' + money(cost) + ' บาท = ราคารวม → หารเป็นชิ้นละ ' + money(each) +
-            ' บาท (ราคาทุนรวมในทะเบียนเท่าเดิม)'
-          : 'ราคาทุนชิ้นละ ' + money(each) + ' บาท → ทะเบียนจะมีราคาทุนรวม ' +
-            money(each * n) + ' บาท') +
-        ' แถวเดิมเก็บเลข ' + (code || '(ยังไม่มีเลข)') +
-        ' ไว้ ชิ้นที่เพิ่มรันเลขต่อในชุดเดียวกัน',
-      ok: 'แยกเลย'});
-  }
-
   /* ครุภัณฑ์ควรลง 1 ชิ้น = 1 เลขครุภัณฑ์ จำนวนมากกว่า 1 ถูกต้องก็ต่อเมื่อหน่วยเป็น "ชุด"
      (เช่น ชุดรับแขก 1 ชุด) ไม่ใช่ = เตือนก่อน แต่ยังให้บันทึกได้ */
   function qtyOk(form){

@@ -45,6 +45,25 @@ def test_parse_code():
     assert _parse_code("") is None
 
 
+def test_split_can_clear_optional_details_and_preserves_total(db):
+    a = _asset(db, cost=100, quantity=3, custodian="ครูทดสอบ")
+    lock_numbers(db)
+    split_asset(db, a, cost_mode="total", copy_details=False)
+    db.commit()
+    rows = db.query(Asset).all()
+    assert round(sum(r.cost for r in rows), 2) == 100
+    assert a.custodian == "ครูทดสอบ"
+    assert all(not r.location and not r.custodian for r in rows if r.id != a.id)
+
+
+def test_split_keeps_custodian_when_copying(db):
+    a = _asset(db, quantity=2, custodian="ครูทดสอบ")
+    lock_numbers(db)
+    split_asset(db, a)
+    db.commit()
+    assert all(r.custodian == "ครูทดสอบ" for r in db.query(Asset).all())
+
+
 def test_next_codes_run_in_same_series(db):
     _asset(db)
     assert next_codes_like(db, "7440-001-0001/2569", 4) == [
