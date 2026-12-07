@@ -180,6 +180,7 @@ MIGRATIONS = [
     ("asset", "doc_ref",         "VARCHAR DEFAULT ''"),
     ("asset", "quantity",        "FLOAT DEFAULT 1"),
     ("asset", "unit",            "VARCHAR DEFAULT 'หน่วย'"),
+    ("asset", "custodian",       "VARCHAR DEFAULT ''"),
     ("project", "plan_year",     "INTEGER"),
     ("project", "responsible",   "VARCHAR DEFAULT ''"),
     ("project", "active",        "BOOLEAN DEFAULT 1"),

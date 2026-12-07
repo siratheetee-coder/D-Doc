@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}ตรวจสภาพครุภัณฑ์รายชิ้น{% endblock %}
+{% block content %}
+<style>
+.ck-head{display:flex;gap:16px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.ck-head img{width:72px;height:72px;object-fit:contain;transform:scale(1.18);clip-path:inset(9% round 22%)}
+.ck-head .t{flex:1;min-width:220px}.ck-head .h{font-size:26px;font-weight:800;color:#0f172a}.ck-head p{margin:2px 0 0;color:#64748b}
+.ck-bar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;padding:14px 18px;border-radius:18px;background:#fff;box-shadow:0 2px 12px rgba(30,40,90,.06);margin-bottom:12px}
+.ck-bar label{display:flex;flex-direction:column;gap:4px;font-weight:700;margin:0}
+.ck-bar input{min-width:160px}
+.ck-cnt{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.ck-cnt span{padding:6px 12px;border-radius:999px;font-weight:700;font-size:13.5px}
+.ck-list{display:grid;gap:8px}
+.ck-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px 16px;border-radius:16px;background:#fff;box-shadow:0 1px 8px rgba(30,40,90,.06)}
+.ck-row b{color:#0f172a}.ck-row small{display:block;color:#64748b}
+.ck-opts{display:flex;gap:6px;flex-wrap:wrap}
+.ck-opts label{margin:0;cursor:pointer}
+.ck-opts input{position:absolute;opacity:0;pointer-events:none}
+.ck-opts span{display:inline-block;padding:7px 14px;border-radius:999px;font-weight:700;font-size:14px;background:#f1f5f9;color:#475569}
+.ck-opts input:focus-visible + span{outline:2px solid #2563eb;outline-offset:2px}
+.ck-opts input:checked + span.o-ok{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+.ck-opts input:checked + span.o-bad{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.ck-opts input:checked + span.o-lost{background:linear-gradient(135deg,#f87171,#dc2626);color:#fff}
+.ck-opts input:checked + span.o-idle{background:linear-gradient(135deg,#94a3b8,#64748b);color:#fff}
+.ck-row.changed{box-shadow:0 0 0 2px #f59e0b,0 1px 8px rgba(30,40,90,.06)}
+.ck-loc{margin:14px 0 4px;font-weight:800;color:#1e3a8a}
+.ck-foot{position:sticky;bottom:10px;z-index:20;display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:14px;padding:12px 16px;border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(15,23,42,.16)}
+.ck-foot .btn{min-height:44px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:0}
+@media (max-width:640px){.ck-row{grid-template-columns:1fr}.ck-opts span{padding:6px 10px;font-size:13px}.ck-cnt{margin-left:0}}
+</style>
+<div class="ck-head">
+  <img src="/static/images/home3d/t_check.png" alt="" aria-hidden="true">
+  <div class="t"><div class="h" role="heading" aria-level="1">ตรวจสภาพครุภัณฑ์รายชิ้น</div>
+    <p>เลือกสภาพที่พบจริงของแต่ละชิ้น ระบบจะอัปเดตสถานะในทะเบียนและบันทึกวันที่ตรวจไว้ในประวัติ</p></div>
+  <a class="btn gray" href="/assets"><svg class="icon"><use href="#ic-arrow-left"/></svg> ทะเบียนครุภัณฑ์</a>
+</div>
+{% if request.query_params.get('checked') %}<div class="alert" role="status">บันทึกผลตรวจ {{ request.query_params.get('checked') }} รายการแล้ว เปลี่ยนสถานะ {{ request.query_params.get('changed') }} รายการ</div>{% endif %}
+<form method="post" action="/assets/check" id="ckForm" data-no-floating-save>
+  <div class="ck-bar">
+    <label>วันที่ตรวจ<input name="date" data-date="1" value="{{ today }}" placeholder="วว/ดด/ปปปป"></label>
+    <label>ค้นหา<input type="search" id="ckQ" placeholder="ชื่อ เลข หรือสถานที่"></label>
+    <div class="ck-cnt" id="ckCnt"></div>
+  </div>
+  <div class="ck-list">
+  {% set ns = namespace(loc=None) %}
+  {% for a in assets %}
+    {% if (a.location or '') != ns.loc %}{% set ns.loc = a.location or '' %}<div class="ck-loc">{{ ns.loc or 'ไม่ระบุสถานที่' }}</div>{% endif %}
+    {% set cur = a.status or 'ใช้งาน' %}
+    <div class="ck-row" data-cur="{{ cur }}" data-q="{{ a.name }} {{ a.asset_code or '' }} {{ a.location or '' }}">
+      <div><b>{{ a.name }}</b><small>{{ a.asset_code or 'ไม่มีเลข' }}{% if last.get(a.id) %} ตรวจล่าสุด {{ thai_date_short(last[a.id]) }}{% endif %}</small></div>
+      <div class="ck-opts" role="radiogroup" aria-label="สภาพ {{ a.name }}">
+        {% for s in statuses %}<label><input type="radio" name="s_{{ a.id }}" value="{{ s }}" {{ 'checked' if s == cur }}><span class="o-{{ {'ใช้งาน':'ok','ชำรุด':'bad','เสื่อมสภาพ':'bad','สูญไป':'lost','ไม่ใช้':'idle'}[s] }}">{{ s }}</span></label>{% endfor %}
+      </div>
+    </div>
+  {% else %}
+    <p class="muted">ยังไม่มีครุภัณฑ์ที่ต้องตรวจ</p>
+  {% endfor %}
+  </div>
+  {% if assets %}
+  <div class="ck-foot"><span id="ckMsg">ยังไม่มีการเปลี่ยนสถานะ</span>
+    <button class="btn" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึกผลตรวจ {{ assets|length }} รายการ</button></div>
+  {% endif %}
+</form>
+<script>
+(function(){
+  var rows=[].slice.call(document.querySelectorAll('.ck-row'));
+  function upd(){
+    var n=0,c={};rows.forEach(function(r){var v=(r.querySelector('input:checked')||{}).value;c[v]=(c[v]||0)+1;var ch=v!==r.dataset.cur;r.classList.toggle('changed',ch);if(ch)n++;});
+    document.getElementById('ckMsg').textContent=n?('เปลี่ยนสถานะ '+n+' รายการ'):'ยังไม่มีการเปลี่ยนสถานะ';
+    var col={'ใช้งาน':'#dcfce7;color:#166534','ชำรุด':'#fef3c7;color:#92400e','เสื่อมสภาพ':'#fef3c7;color:#92400e','สูญไป':'#fee2e2;color:#991b1b','ไม่ใช้':'#f1f5f9;color:#475569'};
+    document.getElementById('ckCnt').innerHTML=Object.keys(c).map(function(k){return '<span style="background:'+col[k]+'">'+k+' '+c[k]+'</span>';}).join('');
+    window.AT_DIRTY=n>0;
+  }
+  document.getElementById('ckForm').addEventListener('change',upd);
+  var q=document.getElementById('ckQ');
+  if(q)q.addEventListener('input',function(){var t=q.value.trim().toLowerCase();rows.forEach(function(r){r.style.display=!t||r.dataset.q.toLowerCase().indexOf(t)>=0?'':'none';});});
+  document.getElementById('ckForm').addEventListener('submit',function(){window.AT_DIRTY=false;});
+  window.addEventListener('beforeunload',function(e){if(window.AT_DIRTY){e.preventDefault();e.returnValue='';}});
+  document.querySelectorAll('input[data-date]').forEach(function(el){el.addEventListener('input',function(){var v=this.value.replace(/\D/g,'').slice(0,8),o=v;if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);if(v.length>4)o=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);if(this.value!==o)this.value=o;});});
+  if(rows.length)upd();
+})();
+</script>
+{% endblock %}

@@ -3969,6 +3969,8 @@ def _asset_from_form(asset: Asset, form) -> None:
     asset.doc_ref = (form.get("doc_ref") or "").strip()
     asset.quantity = _to_float(form.get("quantity"), 1) or 1
     asset.unit = (form.get("unit") or "หน่วย").strip() or "หน่วย"
+    if "custodian" in form:
+        asset.custodian = (form.get("custodian") or "").strip()
 
 
 @router.get("/assets/number-preview")
@@ -4109,7 +4111,9 @@ async def asset_update(asset_id: int, request: Request, db: Session = Depends(ge
         if a:
             old = a.asset_code
             manual_number(db, (form.get('asset_code') or '').strip(), old)
+            old_loc, old_st = a.location or "", a.status or "ใช้งาน"
             _asset_from_form(a, form)
+            _asset_log_changes(db, a, old_loc, old_st)
             db.commit()
     except ValueError as exc:
         db.rollback()
@@ -4123,6 +4127,8 @@ def asset_delete(asset_id: int, db: Session = Depends(get_db)):
     lock_numbers(db)
     a = db.get(Asset, asset_id)
     if a:
+        from app.models import AssetEvent
+        db.query(AssetEvent).filter(AssetEvent.asset_id == a.id).delete()
         db.delete(a)
     db.commit()
     return RedirectResponse('/assets', status_code=303)
@@ -4542,6 +4548,115 @@ def asset_schedule(asset_id: int, request: Request, db: Session = Depends(get_db
         "annual": annual_depreciation(a.cost, a.salvage_value, a.useful_life),
         "school": get_school(db),
     })
+
+
+def _asset_log_changes(db, a, old_loc, old_st, when=None, note=""):
+    """บันทึกประวัติเมื่อสถานที่หรือสถานะเปลี่ยน"""
+    from app.models import AssetEvent
+    when = when or datetime.now()
+    if (a.location or "") != (old_loc or ""):
+        db.add(AssetEvent(asset_id=a.id, date=when, kind="move",
+                          detail=f"{old_loc or '-'} → {a.location or '-'}" + (f" ({note})" if note else "")))
+    if (a.status or "ใช้งาน") != (old_st or "ใช้งาน"):
+        db.add(AssetEvent(asset_id=a.id, date=when, kind="status",
+                          detail=f"{old_st or 'ใช้งาน'} → {a.status or 'ใช้งาน'}" + (f" ({note})" if note else "")))
+
+
+ASSET_CHECK_STATUSES = ["ใช้งาน", "ชำรุด", "เสื่อมสภาพ", "สูญไป", "ไม่ใช้"]
+
+
+@router.get("/assets/{asset_id:int}", response_class=HTMLResponse)
+def asset_detail(asset_id: int, request: Request, db: Session = Depends(get_db)):
+    from app.models import AssetEvent
+    a = db.get(Asset, asset_id)
+    if not a:
+        return RedirectResponse("/assets", status_code=303)
+    tab = request.query_params.get("tab") or "info"
+    if tab not in ("info", "dep", "hist"):
+        tab = "info"
+    sched = depreciation_schedule(a.cost, a.salvage_value, a.useful_life, a.acquired_date)
+    events = (db.query(AssetEvent).filter(AssetEvent.asset_id == a.id)
+              .order_by(AssetEvent.date, AssetEvent.id).all())
+    proc = db.get(Procurement, a.procurement_id) if a.procurement_id else None
+    locs = sorted({(x or "").strip() for (x,) in db.query(Asset.location).all() if (x or "").strip()})
+    people = sorted({(x or "").strip() for (x,) in db.query(Asset.custodian).all() if (x or "").strip()}
+                    | {(p.name or "").strip() for p in db.query(Person).all() if (p.name or "").strip()})
+    return templates.TemplateResponse("asset_detail.html", {
+        "request": request, "a": a, "tab": tab, "schedule": sched, "events": events, "proc": proc,
+        "annual": annual_depreciation(a.cost, a.salvage_value, a.useful_life),
+        "nbv_now": net_book_value(a.cost, a.salvage_value, a.useful_life, a.acquired_date),
+        "locs": locs, "people": people, "statuses": ASSET_CHECK_STATUSES,
+        "fy_now": current_fiscal_year(),
+    })
+
+
+@router.post("/assets/{asset_id:int}/move")
+async def asset_move(asset_id: int, request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    a = db.get(Asset, asset_id)
+    if not a:
+        return RedirectResponse("/assets", status_code=303)
+    when = parse_be_date(form.get("date")) or datetime.now()
+    old_loc = a.location or ""
+    a.location = (form.get("location") or "").strip()
+    if "custodian" in form:
+        a.custodian = (form.get("custodian") or "").strip()
+    _asset_log_changes(db, a, old_loc, a.status, when, (form.get("note") or "").strip())
+    db.commit()
+    return RedirectResponse(f"/assets/{a.id}?saved=1", status_code=303)
+
+
+@router.post("/assets/{asset_id:int}/status")
+async def asset_status(asset_id: int, request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    a = db.get(Asset, asset_id)
+    if not a:
+        return RedirectResponse("/assets", status_code=303)
+    st = form.get("status") or ""
+    if st in ASSET_CHECK_STATUSES:
+        old = a.status or "ใช้งาน"
+        a.status = st
+        _asset_log_changes(db, a, a.location, old, parse_be_date(form.get("date")) or datetime.now(),
+                           (form.get("note") or "").strip())
+        db.commit()
+    return RedirectResponse(f"/assets/{a.id}?saved=1", status_code=303)
+
+
+@router.get("/assets/check", response_class=HTMLResponse)
+def asset_check_page(request: Request, db: Session = Depends(get_db)):
+    """ตรวจสภาพรายชิ้น (ใช้ตอนตรวจสอบพัสดุประจำปี) ผลที่บันทึกจะอัปเดตสถานะในทะเบียน"""
+    from app.models import AssetEvent
+    from app.thai_utils import thai_today
+    assets = (db.query(Asset).filter(Asset.status != "จำหน่ายแล้ว")
+              .order_by(Asset.location, Asset.asset_code, Asset.id).all())
+    last = {}
+    for e in db.query(AssetEvent).filter(AssetEvent.kind == "check").order_by(AssetEvent.date).all():
+        last[e.asset_id] = e.date
+    return templates.TemplateResponse("asset_check.html", {
+        "request": request, "assets": assets, "statuses": ASSET_CHECK_STATUSES, "last": last,
+        "today": be_date_input(thai_today()),
+    })
+
+
+@router.post("/assets/check")
+async def asset_check_save(request: Request, db: Session = Depends(get_db)):
+    from app.models import AssetEvent
+    form = await request.form()
+    when = parse_be_date(form.get("date")) or datetime.now()
+    changed = checked = 0
+    for a in db.query(Asset).filter(Asset.status != "จำหน่ายแล้ว").all():
+        st = form.get(f"s_{a.id}")
+        if st not in ASSET_CHECK_STATUSES:
+            continue
+        checked += 1
+        old = a.status or "ใช้งาน"
+        if st != old:
+            a.status = st
+            changed += 1
+        db.add(AssetEvent(asset_id=a.id, date=when, kind="check",
+                          detail=f"สภาพ{st}" + (f" (เดิม{old})" if st != old else "")))
+    db.commit()
+    return RedirectResponse(f"/assets/check?checked={checked}&changed={changed}", status_code=303)
 
 
 # ============================================================

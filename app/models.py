@@ -1420,6 +1420,19 @@ class Asset(Base):
     doc_ref = Column(String, default="")           # ที่เอกสาร (หลักฐานการได้มา)
     quantity = Column(Float, default=1)            # จำนวน
     unit = Column(String, default="หน่วย")         # หน่วย
+    custodian = Column(String, default="")         # ผู้รับผิดชอบ
+    created_at = Column(DateTime, default=datetime.now)
+
+
+class AssetEvent(Base):
+    """ประวัติรายชิ้นของครุภัณฑ์: ย้ายสถานที่ เปลี่ยนสถานะ ตรวจสภาพ"""
+    __tablename__ = "asset_event"
+
+    id = Column(Integer, primary_key=True)
+    asset_id = Column(Integer, ForeignKey("asset.id", ondelete="CASCADE"), index=True, nullable=False)
+    date = Column(DateTime, default=datetime.now)
+    kind = Column(String, default="")      # move / status / check
+    detail = Column(String, default="")
     created_at = Column(DateTime, default=datetime.now)
 
 

@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block title %}{{ a.name }} - ทะเบียนครุภัณฑ์{% endblock %}
+{% block content %}
+{% set SC = {'ใช้งาน':'ok','ชำรุด':'bad','เสื่อมสภาพ':'bad','สูญไป':'lost','ไม่ใช้':'idle','จำหน่ายแล้ว':'gone'} %}
+{% set st = a.status or "ใช้งาน" %}
+{% set money = "{:,.2f}" %}
+<style>
+.ad-crumb{display:flex;gap:8px;align-items:center;margin:0 0 12px;font-size:14px;color:#64748b;flex-wrap:wrap}
+.ad-crumb a{color:#1d4ed8;text-decoration:none;font-weight:600}.ad-crumb .icon{width:14px;height:14px}
+.ad-head{display:flex;gap:20px;align-items:center;padding:18px 22px;border-radius:20px;background:#fff;box-shadow:0 2px 12px rgba(30,40,90,.06);margin-bottom:14px;flex-wrap:wrap}
+.ad-head > img{width:92px;height:92px;object-fit:contain;flex:none;transform:scale(1.18);clip-path:inset(9% round 22%)}
+.ad-tt{flex:1;min-width:240px}
+.ad-tt .ad-h1{font-size:26px;font-weight:800;color:#0f172a;line-height:1.3}
+.ad-code{display:flex;gap:6px;align-items:center;margin:4px 0 8px;color:#334155;font-weight:600}.ad-code .icon{color:#2563eb;width:16px;height:16px}
+.st-chip{display:inline-flex;gap:6px;align-items:center;padding:4px 14px;border-radius:999px;font-size:14px;font-weight:700}
+.st-ok{background:#dcfce7;color:#15803d}.st-bad{background:#fef3c7;color:#b45309}.st-lost{background:#fee2e2;color:#b91c1c}
+.st-idle{background:#eef1f7;color:#516074}.st-gone{background:#ede9fe;color:#5b21b6}
+.ad-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ad-acts .btn{min-height:44px;border-radius:12px}
+.ad-main{background:linear-gradient(135deg,#2563eb,#1d4ed8)!important;color:#fff!important;border:0}
+.ad-soft{background:#fff!important;color:#1e3a8a!important;border:0!important;box-shadow:inset 0 0 0 1.5px #dbeafe}
+.ad-menu{position:relative}.ad-menu > summary{list-style:none;cursor:pointer}.ad-menu > summary::-webkit-details-marker{display:none}
+.ad-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;padding:6px;border-radius:14px;background:#fff;box-shadow:0 12px 32px rgba(15,23,42,.16)}
+.ad-pop a,.ad-pop button{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;border:0;border-radius:10px;background:none;color:#1e293b;text-decoration:none;font:inherit;font-weight:600;cursor:pointer;text-align:left}
+.ad-pop a:hover,.ad-pop button:hover{background:#eff6ff}.ad-pop .icon{color:#2563eb}
+.ad-tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:2px solid #e2e8f0;overflow-x:auto}
+.ad-tabs a{display:inline-flex;gap:8px;align-items:center;padding:11px 22px;color:#475569;font-weight:700;text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.ad-tabs a.on{color:#1d4ed8;border-color:#2563eb;background:linear-gradient(180deg,#fff,#eff6ff);border-radius:12px 12px 0 0}
+.ad-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}
+.ad-box{padding:18px 20px;border-radius:18px;background:#fff;box-shadow:0 2px 12px rgba(30,40,90,.06);margin-bottom:14px}
+.ad-box h3{display:flex;gap:10px;align-items:center;margin:0 0 12px;font-size:19px;color:#1e293b}.ad-box h3 .icon{color:#2563eb;width:22px;height:22px}
+.ad-dl{display:grid;grid-template-columns:auto 1fr;margin:0}
+.ad-dl dt,.ad-dl dd{padding:10px 4px;border-top:1px solid #eef2f7;margin:0}
+.ad-dl dt{display:flex;gap:10px;align-items:center;color:#334155;font-weight:700;white-space:nowrap;padding-right:22px}
+.ad-dl dt .icon{width:18px;height:18px;color:#64748b}
+.ad-dl dd{color:#0f172a}
+.ad-side-row{display:flex;gap:14px;align-items:center}
+.ad-side-row img{width:84px;height:84px;object-fit:contain;flex:none}
+.ad-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:15px}.ad-kv b{color:#334155}
+.ad-wide{width:100%;justify-content:center;margin-top:12px;min-height:42px}
+.ad-time{display:flex;justify-content:space-between;gap:10px;position:relative;padding:8px 0 4px;overflow-x:auto}
+.ad-time::before{content:"";position:absolute;left:40px;right:40px;top:19px;height:3px;background:linear-gradient(90deg,#22d3ee,#0ea5e9)}
+.ad-ev{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:150px;text-align:center;flex:1}
+.ad-ev > i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#06b6d4;color:#fff;box-shadow:0 0 0 4px #cffafe;z-index:1}
+.ad-ev > i .icon{width:14px;height:14px}
+.ad-ev b{color:#0f172a}.ad-ev span{padding:3px 12px;border-radius:10px;background:#e0f2fe;color:#075985;font-size:13px;font-weight:600}
+.ad-ev small{color:#64748b;font-size:12.5px}
+.ad-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.ad-kpi{display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:18px;font-weight:600;color:#334155}
+.ad-kpi i{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;color:#fff;flex:none}.ad-kpi i .icon{width:26px;height:26px}
+.ad-kpi span{display:flex;flex-direction:column}.ad-kpi b{font-size:26px;color:#0f172a;line-height:1.2}.ad-kpi small{font-size:14px;color:#475569}
+.k1{background:linear-gradient(135deg,#fffbeb,#fef3c7)}.k1 i{background:linear-gradient(135deg,#fbbf24,#d97706)}
+.k2{background:linear-gradient(135deg,#ecfeff,#cffafe)}.k2 i{background:linear-gradient(135deg,#22d3ee,#0891b2)}
+.k3{background:linear-gradient(135deg,#f0fdf4,#dcfce7)}.k3 i{background:linear-gradient(135deg,#4ade80,#16a34a)}
+.k4{background:linear-gradient(135deg,#eff6ff,#dbeafe)}.k4 i{background:linear-gradient(135deg,#60a5fa,#2563eb)}
+.ad-formula{display:flex;gap:14px;align-items:center}.ad-formula i{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#dbeafe;color:#1d4ed8;flex:none}
+.ad-formula b{display:block;color:#0f172a}.ad-formula span{color:#475569}
+.ad-dep{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.ad-tbl{width:100%;border-collapse:separate;border-spacing:0;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px #e2e8f0}
+.ad-tbl th{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;padding:10px;font-size:14px;text-align:right}
+.ad-tbl th:first-child,.ad-tbl td:first-child{text-align:center}
+.ad-tbl td{padding:9px 12px;text-align:right;border-top:1px solid #eef2f7}
+.ad-tbl tr.now td{background:#eff6ff;font-weight:700}
+.ad-chart svg{width:100%;height:auto;display:block}
+.ad-hist{list-style:none;margin:0;padding:0}
+.ad-hist li{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:11px 4px;border-top:1px solid #eef2f7}
+.ad-hist li:first-child{border-top:0}.ad-hist time{color:#475569;font-weight:600}
+.ad-hist .k{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:700;margin-right:6px}
+.k-move{background:#e0f2fe;color:#075985}.k-status{background:#fef3c7;color:#92400e}.k-check{background:#dcfce7;color:#166534}.k-recv{background:#ede9fe;color:#5b21b6}
+.ad-form .row > div{min-width:160px}
+dialog.ad-dlg{border:0;border-radius:18px;padding:22px;max-width:460px;width:calc(100% - 30px);box-shadow:0 24px 60px rgba(15,23,42,.3)}
+dialog.ad-dlg::backdrop{background:rgba(15,23,42,.4)}
+dialog.ad-dlg h3{margin:0 0 12px}
+dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
+.ad-dlg .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+@media (max-width:1000px){.ad-grid,.ad-dep{grid-template-columns:1fr}.ad-kpis{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+  .ad-head{padding:14px;gap:10px}.ad-head > img{width:60px;height:60px}.ad-tt .ad-h1{font-size:19px}
+  .ad-acts{width:100%;display:grid;grid-template-columns:1fr 1fr auto;gap:8px}.ad-acts .btn{width:100%;justify-content:center;font-size:13.5px;padding:8px}
+  .ad-tabs a{padding:10px 12px;font-size:14px}
+  .ad-box{padding:14px}.ad-dl dt{padding-right:10px;font-size:14px}.ad-dl dd{font-size:14px}
+  .ad-kpis{gap:8px}.ad-kpi{padding:10px;gap:8px}.ad-kpi i{width:38px;height:38px}.ad-kpi i .icon{width:20px;height:20px}.ad-kpi b{font-size:19px}
+  .ad-hist li{grid-template-columns:1fr;gap:2px}
+  .ad-time::before{display:none}.ad-time{flex-direction:column;align-items:stretch}.ad-ev{flex-direction:row;min-width:0;text-align:left;flex-wrap:wrap}
+}
+</style>
+
+<nav class="ad-crumb" aria-label="ตำแหน่ง"><a href="/assets"><svg class="icon"><use href="#ic-home"/></svg> ทะเบียนครุภัณฑ์</a><span>›</span><span>{{ a.name }}</span></nav>
+
+<div class="ad-head">
+  <img src="/static/images/home3d/p_asset.png" alt="" aria-hidden="true">
+  <div class="ad-tt">
+    <div class="ad-h1" role="heading" aria-level="1">{{ a.name }}{% if a.brand_model %} {{ a.brand_model }}{% endif %}</div>
+    <div class="ad-code"><svg class="icon"><use href="#ic-layers"/></svg> เลขครุภัณฑ์ : {{ a.asset_code or "ยังไม่มีเลข" }}</div>
+    <span class="st-chip st-{{ SC.get(st,'idle') }}">{% if st == 'ใช้งาน' %}<svg class="icon" style="width:15px;height:15px"><use href="#ic-check"/></svg>{% endif %}{{ st }}</span>
+  </div>
+  <div class="ad-acts">
+    <a class="btn ad-main" href="/assets#edit{{ a.id }}" data-edit-link><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขข้อมูล</a>
+    <a class="btn ad-soft" href="/assets/form.xlsx"><svg class="icon"><use href="#ic-download"/></svg> พิมพ์ทะเบียน</a>
+    <details class="ad-menu"><summary class="btn ad-soft" aria-label="เมนูเพิ่มเติม">⋯</summary>
+      <div class="ad-pop">
+        {% if st != 'จำหน่ายแล้ว' %}<button type="button" data-dlg="dlgStatus"><svg class="icon"><use href="#ic-refresh"/></svg> เปลี่ยนสถานะ</button>
+        <button type="button" data-dlg="dlgMove"><svg class="icon"><use href="#ic-home"/></svg> บันทึกย้ายสถานที่</button>{% endif %}
+        <a href="/assets/{{ a.id }}/schedule"><svg class="icon"><use href="#ic-chart"/></svg> พิมพ์ตารางค่าเสื่อม</a>
+      </div></details>
+  </div>
+</div>
+
+<nav class="ad-tabs" aria-label="แท็บ">
+  <a class="{{ 'on' if tab=='info' }}" href="/assets/{{ a.id }}"><svg class="icon"><use href="#ic-file"/></svg> ข้อมูลทั่วไป</a>
+  <a class="{{ 'on' if tab=='dep' }}" href="/assets/{{ a.id }}?tab=dep"><svg class="icon"><use href="#ic-chart"/></svg> ค่าเสื่อม</a>
+  <a class="{{ 'on' if tab=='hist' }}" href="/assets/{{ a.id }}?tab=hist"><svg class="icon"><use href="#ic-folder"/></svg> ประวัติและเอกสาร</a>
+</nav>
+
+{% if request.query_params.get('saved') %}<div class="alert" role="status">บันทึกแล้ว</div>{% endif %}
+
+{% if tab == 'info' %}
+<div class="ad-grid">
+  <div>
+    <section class="ad-box">
+      <h3><svg class="icon"><use href="#ic-file"/></svg> ข้อมูลครุภัณฑ์</h3>
+      <dl class="ad-dl">
+        <dt><svg class="icon"><use href="#ic-layers"/></svg> เลขครุภัณฑ์</dt><dd>{{ a.asset_code or "-" }}</dd>
+        <dt><svg class="icon"><use href="#ic-package"/></svg> ชื่อครุภัณฑ์</dt><dd>{{ a.name }}{% if a.brand_model %} {{ a.brand_model }}{% endif %}</dd>
+        <dt><svg class="icon"><use href="#ic-package"/></svg> ประเภท</dt><dd>{{ a.category or "-" }}</dd>
+        <dt><svg class="icon"><use href="#ic-calendar"/></svg> วันที่ได้มา</dt><dd>{{ thai_date(a.acquired_date) if a.acquired_date else "-" }}</dd>
+        <dt><svg class="icon"><use href="#ic-coins"/></svg> ราคาทุน</dt><dd>{{ money.format(a.cost or 0) }} บาท</dd>
+        <dt><svg class="icon"><use href="#ic-calc"/></svg> จำนวน</dt><dd>{{ (a.quantity or 1)|int }} {{ a.unit or "หน่วย" }}</dd>
+        <dt><svg class="icon"><use href="#ic-file-plus"/></svg> วิธีได้มา</dt><dd>{{ a.acquire_method or "-" }}</dd>
+        <dt><svg class="icon"><use href="#ic-coins"/></svg> แหล่งเงิน</dt><dd>{{ a.fund_type or "-" }}{% if a.funding_source %} ({{ a.funding_source }}){% endif %}</dd>
+        <dt><svg class="icon"><use href="#ic-store"/></svg> ผู้ขาย</dt><dd>{{ a.vendor_name or "-" }}</dd>
+        {% if a.doc_ref %}<dt><svg class="icon"><use href="#ic-file"/></svg> ที่เอกสาร</dt><dd>{{ a.doc_ref }}</dd>{% endif %}
+      </dl>
+    </section>
+  </div>
+  <div>
+    <section class="ad-box">
+      <h3><svg class="icon"><use href="#ic-home"/></svg> สถานที่ใช้งาน</h3>
+      <div class="ad-side-row">
+        <img src="/static/images/home3d/st_asset.png" alt="" aria-hidden="true">
+        <div class="ad-kv"><b>สถานที่ตั้ง</b><span>: {{ a.location or "ยังไม่ระบุ" }}</span>
+          <b>ผู้รับผิดชอบ</b><span>: {{ a.custodian or "ยังไม่ระบุ" }}</span></div>
+      </div>
+      {% if st != 'จำหน่ายแล้ว' %}<button type="button" class="btn ad-soft ad-wide" data-dlg="dlgMove"><svg class="icon"><use href="#ic-refresh"/></svg> บันทึกย้ายสถานที่</button>{% endif %}
+    </section>
+    <section class="ad-box">
+      <h3><svg class="icon"><use href="#ic-file"/></svg> เรื่องจัดซื้อที่เกี่ยวข้อง</h3>
+      {% if proc %}
+      <div class="ad-side-row">
+        <img src="/static/images/home3d/p_buy.png" alt="" aria-hidden="true">
+        <div class="ad-kv"><b>ปีงบประมาณ</b><span>: {{ proc.fiscal_year }}</span>
+          <b>รายการ</b><span>: {{ proc.subject }}</span>
+          {% if proc.total_amount %}<b>วงเงิน</b><span>: {{ money.format(proc.total_amount) }} บาท</span>{% endif %}</div>
+      </div>
+      <a class="btn ad-soft ad-wide" href="/procurement/{{ proc.id }}"><svg class="icon"><use href="#ic-link"/></svg> เปิดเรื่องจัดซื้อ</a>
+      {% else %}
+      <p class="muted" style="margin:0">ไม่ได้นำเข้าจากเรื่องจัดซื้อในระบบ{% if a.doc_ref %} (อ้างอิงเอกสาร {{ a.doc_ref }}){% endif %}</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+<section class="ad-box">
+  <h3><svg class="icon"><use href="#ic-clock"/></svg> ประวัติการดำเนินการ</h3>
+  {% set checks = events|selectattr('kind','equalto','check')|list %}
+  {% set moves = events|selectattr('kind','equalto','move')|list %}
+  <div class="ad-time">
+    <div class="ad-ev"><i><svg class="icon"><use href="#ic-check"/></svg></i><b>ได้รับครุภัณฑ์</b><span>{{ thai_date_short(a.acquired_date) if a.acquired_date else "ไม่ระบุวันที่" }}</span></div>
+    <div class="ad-ev"><i><svg class="icon"><use href="#ic-check"/></svg></i><b>ย้ายสถานที่</b><span>{{ thai_date_short(moves[-1].date) if moves else "ยังไม่เคยย้าย" }}</span></div>
+    <div class="ad-ev"><i><svg class="icon"><use href="#ic-check"/></svg></i><b>ตรวจสภาพล่าสุด</b><span>{{ thai_date_short(checks[-1].date) if checks else "ยังไม่เคยตรวจ" }}</span></div>
+  </div>
+</section>
+
+{% elif tab == 'dep' %}
+{% set life = a.useful_life or 0 %}
+<div class="ad-kpis">
+  <div class="ad-kpi k1"><i><svg class="icon"><use href="#ic-coins"/></svg></i><span>ราคาทุน<b>{{ "{:,.0f}".format(a.cost or 0) }} <small>บาท</small></b></span></div>
+  <div class="ad-kpi k2"><i><svg class="icon"><use href="#ic-calendar"/></svg></i><span>อายุใช้งาน<b>{{ life }} <small>ปี</small></b></span></div>
+  <div class="ad-kpi k3"><i><svg class="icon"><use href="#ic-refresh"/></svg></i><span>มูลค่าซาก<b>{{ "{:,.0f}".format(a.salvage_value or 0) }} <small>บาท</small></b></span></div>
+  <div class="ad-kpi k4"><i><svg class="icon"><use href="#ic-chart"/></svg></i><span>ค่าเสื่อมต่อปี<b>{{ "{:,.2f}".format(annual) }} <small>บาท</small></b></span></div>
+</div>
+<section class="ad-box ad-formula">
+  <i><svg class="icon"><use href="#ic-calc"/></svg></i>
+  <div><b>วิธีคำนวณค่าเสื่อม (แบบเส้นตรง)</b>
+    <span>ค่าเสื่อมต่อปี = ราคาทุน ÷ อายุใช้งาน = {{ money.format(a.cost or 0) }} ÷ {{ life }} = {{ money.format(annual) }} บาท คิดตามจำนวนวันในปีแรก และหยุดเมื่อเหลือมูลค่าซาก {{ money.format(a.salvage_value or 0) }} บาท ขณะนี้มูลค่าสุทธิ {{ money.format(nbv_now) }} บาท</span></div>
+</section>
+{% if schedule %}
+<div class="ad-dep">
+  <section class="ad-box" style="padding:10px">
+    <div class="table-wrap"><table class="ad-tbl">
+      <thead><tr><th>ปีงบประมาณ</th><th>ค่าเสื่อมประจำปี (บาท)</th><th>ค่าเสื่อมสะสม (บาท)</th><th>มูลค่าคงเหลือ (บาท)</th></tr></thead>
+      <tbody>{% for r in schedule %}<tr class="{{ 'now' if r.fy == fy_now }}"><td>{{ r.fy }}</td><td>{{ money.format(r.dep) }}</td><td>{{ money.format(r.acc) }}</td><td>{{ money.format(r.nbv) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  <section class="ad-box ad-chart">
+    <h3>มูลค่าคงเหลือของครุภัณฑ์ (บาท)</h3>
+    {% set n = schedule|length %}{% set top = (a.cost or 1) %}
+    {% set W = 560 %}{% set H = 280 %}{% set L = 70 %}{% set R = 20 %}{% set T = 20 %}{% set B = 40 %}
+    {% set step = (W - L - R) / ([n - 1, 1]|max) %}
+    <svg viewBox="0 0 {{ W }} {{ H }}" role="img" aria-label="กราฟมูลค่าคงเหลือรายปี">
+      {% for k in range(5) %}{% set yv = top * k / 4 %}{% set y = T + (H - T - B) * (1 - k / 4) %}
+      <line x1="{{ L }}" x2="{{ W - R }}" y1="{{ y }}" y2="{{ y }}" stroke="#e2e8f0"/>
+      <text x="{{ L - 8 }}" y="{{ y + 4 }}" text-anchor="end" font-size="12" fill="#64748b">{{ "{:,.0f}".format(yv) }}</text>{% endfor %}
+      {% set pts = [] %}
+      {% for r in schedule %}{% set x = L + step * loop.index0 if n > 1 else (L + W - R) / 2 %}{% set y = T + (H - T - B) * (1 - (r.nbv / top)) %}{% set _ = pts.append(x ~ ',' ~ y) %}{% endfor %}
+      <polygon points="{{ L }},{{ H - B }} {{ pts|join(' ') }} {{ L + step * (n - 1) if n > 1 else (L + W - R) / 2 }},{{ H - B }}" fill="#dbeafe" opacity=".55"/>
+      <polyline points="{{ pts|join(' ') }}" fill="none" stroke="#2563eb" stroke-width="3"/>
+      {% for r in schedule %}{% set x = L + step * loop.index0 if n > 1 else (L + W - R) / 2 %}{% set y = T + (H - T - B) * (1 - (r.nbv / top)) %}
+      <circle cx="{{ x }}" cy="{{ y }}" r="4.5" fill="#fff" stroke="#2563eb" stroke-width="2.5"/>
+      {% if n <= 12 or loop.index0 % ((n // 10) + 1) == 0 or loop.last %}<text x="{{ x }}" y="{{ H - B + 18 }}" text-anchor="middle" font-size="12" fill="#334155">{{ r.fy }}</text>{% endif %}{% endfor %}
+    </svg>
+  </section>
+</div>
+{% else %}
+<section class="ad-box"><p class="muted" style="margin:0">ยังคำนวณค่าเสื่อมไม่ได้ ต้องมีวันที่ได้มา ราคาทุน และอายุการใช้งาน</p></section>
+{% endif %}
+
+{% else %}
+<div class="ad-grid">
+  <section class="ad-box">
+    <h3><svg class="icon"><use href="#ic-clock"/></svg> ประวัติทั้งหมด</h3>
+    <ul class="ad-hist">
+      <li><time>{{ thai_date_short(a.acquired_date) if a.acquired_date else "-" }}</time><div><span class="k k-recv">ได้รับ</span>{{ a.acquire_method or "" }}{% if a.vendor_name %} จาก {{ a.vendor_name }}{% endif %}</div></li>
+      {% for e in events %}
+      <li><time>{{ thai_date_short(e.date) }}</time><div><span class="k k-{{ e.kind }}">{{ {'move':'ย้ายสถานที่','status':'เปลี่ยนสถานะ','check':'ตรวจสภาพ'}.get(e.kind, e.kind) }}</span>{{ e.detail }}</div></li>
+      {% endfor %}
+      {% if a.disposed_date %}<li><time>{{ thai_date_short(a.disposed_date) }}</time><div><span class="k k-status">จำหน่าย</span>{{ a.dispose_method or "" }}{% if a.dispose_reason %} เหตุผล {{ a.dispose_reason }}{% endif %}{% if a.dispose_doc_ref %} ({{ a.dispose_doc_ref }}){% endif %}</div></li>{% endif %}
+    </ul>
+  </section>
+  <section class="ad-box">
+    <h3><svg class="icon"><use href="#ic-folder"/></svg> เอกสาร</h3>
+    <dl class="ad-dl">
+      <dt>ที่เอกสารการได้มา</dt><dd>{{ a.doc_ref or "-" }}</dd>
+      <dt>เรื่องจัดซื้อ</dt><dd>{% if proc %}<a href="/procurement/{{ proc.id }}">{{ proc.subject }}</a>{% else %}-{% endif %}</dd>
+      <dt>ตารางค่าเสื่อม</dt><dd><a href="/assets/{{ a.id }}/schedule">เปิดเพื่อพิมพ์</a></dd>
+      <dt>ทะเบียนคุมทรัพย์สิน</dt><dd><a href="/assets/form.xlsx">ดาวน์โหลด Excel</a></dd>
+    </dl>
+  </section>
+</div>
+{% endif %}
+
+<datalist id="adLocs">{% for l in locs %}<option value="{{ l }}">{% endfor %}</datalist>
+<datalist id="adPeople">{% for p in people %}<option value="{{ p }}">{% endfor %}</datalist>
+<dialog class="ad-dlg" id="dlgMove"><form method="post" action="/assets/{{ a.id }}/move" data-no-floating-save>
+  <h3>บันทึกย้ายสถานที่</h3>
+  <label for="mvLoc">สถานที่ใหม่</label><input id="mvLoc" name="location" list="adLocs" value="{{ a.location or '' }}" required>
+  <label for="mvWho">ผู้รับผิดชอบ</label><input id="mvWho" name="custodian" list="adPeople" value="{{ a.custodian or '' }}">
+  <label for="mvDate">วันที่ย้าย</label><input id="mvDate" name="date" data-date="1" placeholder="วว/ดด/ปปปป" value="{{ be_date(now) if now is defined else '' }}">
+  <label for="mvNote">หมายเหตุ</label><input id="mvNote" name="note" placeholder="ไม่บังคับ">
+  <div class="foot"><button type="button" class="btn gray" data-close>ยกเลิก</button><button class="btn ad-main" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึก</button></div>
+</form></dialog>
+<dialog class="ad-dlg" id="dlgStatus"><form method="post" action="/assets/{{ a.id }}/status" data-no-floating-save>
+  <h3>เปลี่ยนสถานะ</h3>
+  <label for="stSel">สถานะ</label><select id="stSel" name="status">{% for s in statuses %}<option {{ 'selected' if s == st }}>{{ s }}</option>{% endfor %}</select>
+  <label for="stDate">วันที่</label><input id="stDate" name="date" data-date="1" placeholder="วว/ดด/ปปปป">
+  <label for="stNote">หมายเหตุ</label><input id="stNote" name="note" placeholder="เช่น เปิดไม่ติด">
+  <p class="muted" style="font-size:13px;margin:10px 0 0">จำหน่ายพัสดุให้ทำผ่านเมนูจำหน่ายในหน้าทะเบียน</p>
+  <div class="foot"><button type="button" class="btn gray" data-close>ยกเลิก</button><button class="btn ad-main" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> บันทึก</button></div>
+</form></dialog>
+<script>
+document.querySelectorAll('[data-dlg]').forEach(function(b){b.addEventListener('click',function(){
+  document.querySelectorAll('details.ad-menu').forEach(function(m){m.open=false;});
+  document.getElementById(b.dataset.dlg).showModal();});});
+document.querySelectorAll('dialog [data-close]').forEach(function(b){b.addEventListener('click',function(){b.closest('dialog').close();});});
+document.querySelectorAll('input[data-date]').forEach(function(el){el.addEventListener('input',function(){
+  var v=this.value.replace(/\D/g,'').slice(0,8),o=v;if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);if(v.length>4)o=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);if(this.value!==o)this.value=o;});});
+document.addEventListener('click',function(e){document.querySelectorAll('details.ad-menu[open]').forEach(function(m){if(!m.contains(e.target))m.open=false;});});
+</script>
+{% endblock %}

@@ -124,6 +124,7 @@
       </div></details>
     <details class="ah-menu"><summary class="btn ah-soft"><svg class="icon"><use href="#ic-tool"/></svg> เครื่องมือเพิ่มเติม <svg class="icon ah-dd"><use href="#ic-arrow-right"/></svg></summary>
       <div class="ah-pop">
+        <a href="/assets/check"><svg class="icon"><use href="#ic-check"/></svg> ตรวจสภาพรายชิ้น</a>
         <a href="/assets/audit"><svg class="icon"><use href="#ic-clipboard"/></svg> ตรวจสอบพัสดุประจำปี</a>
         <a href="/assets/disposal"><svg class="icon"><use href="#ic-trash"/></svg> จำหน่ายพัสดุ (สำนวนเต็ม)</a>
         <a href="/assets/dispose"><svg class="icon"><use href="#ic-file"/></svg> ขออนุมัติจำหน่ายอย่างย่อ</a>
@@ -280,7 +281,7 @@
         <td class="right c-dep"><b>{{ "{:,.2f}".format(nbv(a.cost, a.salvage_value, a.useful_life, a.acquired_date)) }}</b></td>
         <td class="right c-act">
           <a class="btn sm gray c-dep" href="/assets/{{ a.id }}/schedule" title="ตารางค่าเสื่อม" aria-label="ตารางค่าเสื่อม"><svg class="icon"><use href="#ic-chart"/></svg><span class="t"> ตารางค่าเสื่อม</span></a>
-          <button class="btn sm ah-open" type="button" title="เปิดรายละเอียด" aria-label="เปิดรายละเอียด" onclick="toggleEdit('edit{{ a.id }}')"><svg class="icon"><use href="#ic-file"/></svg><span class="t"> เปิดรายละเอียด</span> <svg class="icon"><use href="#ic-arrow-right"/></svg></button>
+          <a class="btn sm ah-open" href="/assets/{{ a.id }}" title="เปิดรายละเอียด" aria-label="เปิดรายละเอียด {{ a.name }}"><svg class="icon"><use href="#ic-file"/></svg><span class="t"> เปิดรายละเอียด</span> <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
         </td>
       </tr>
       <tr id="edit{{ a.id }}" class="ah-edit" style="display:none;">
@@ -471,6 +472,7 @@
     try{ if(localStorage.getItem('ddoc_asset_view')==='dep') document.querySelector('[data-view="dep"]').click(); }catch(e){}
     apply();
   })();
+  if(/^#edit\d+$/.test(location.hash)){ var er=document.getElementById(location.hash.slice(1)); if(er){ var row=er.previousElementSibling; row&&(row.hidden=false); toggleEdit(er.id); er.scrollIntoView({block:'center'}); } }
   document.querySelectorAll('[data-open-add]').forEach(function(a){a.addEventListener('click',function(e){
     e.preventDefault(); var c=document.getElementById('assetAdd'); if(!c) return;
     if(!c.classList.contains('open')){ var h=c.querySelector('h2'); if(h) h.click(); }
