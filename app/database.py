@@ -235,6 +235,8 @@ MIGRATIONS = [
     ("lunch_program", "finance_account_id", "INTEGER"),
     ("lunch_program", "finance_item_id", "INTEGER"),   # บัญชีเงินอาหารกลางวันในทะเบียนคุมเงิน
     ("finance_txn", "lunch_year", "INTEGER"),             # รับเงินอาหารกลางวัน ใช้กับปีการศึกษาไหน
+    ("finance_txn", "fund_borrow_id", "INTEGER"),         # ยืมเงินระหว่างหมวด/บัญชี
+    ("finance_txn", "fund_return_id", "INTEGER"),
     ("lunch_menu", "groups", "VARCHAR DEFAULT ''"),   # หมู่อาหารครบ 5 หมู่ (1-5 คั่นจุลภาค)
     # ---- งานบุคคล: ข้อมูลเพิ่มใน Person ----
     ("person", "person_type", "VARCHAR DEFAULT 'ครู'"),

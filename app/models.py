@@ -1140,6 +1140,8 @@ class FinanceTxn(Base):
     linked_existing = Column(Boolean, default=False)  # Keep original ledger entry when unlinking/deleting its memo.
     lunch_year = Column(Integer, nullable=True)      # รายการรับเงินอาหารกลางวัน: ใช้กับโครงการปีการศึกษาไหน (เว้นว่าง = ตามวันที่รับ)
     eb_code = Column(String, default="")             # หมวด e-Budget (จ่าย = ส่วนที่ 4 · รับ = ส่วนที่ 3)
+    fund_borrow_id = Column(Integer, nullable=True)  # ยืมเงินระหว่างหมวด/บัญชี (services/fund_borrow.py)
+    fund_return_id = Column(Integer, nullable=True)  # คืนเงินยืมระหว่างหมวด/บัญชี
     # โอนเงินภายในโรงเรียน (ฝากเงินสดเข้าธนาคาร / ถอนเงิน / โอนระหว่างบัญชี): ยอดคงเหลือขยับ
     # แต่ไม่นับเป็นรายรับ/รายจ่าย (e-Budget ส่วน 3/4 และยอดรับ-จ่ายรวม) ไม่งั้นรับ-จ่ายบวมเกินจริง
     no_count = Column(Boolean, default=False)
@@ -1246,6 +1248,45 @@ class LoanReturn(Base):
     note = Column(String, default="")
 
     loan = relationship("MoneyLoan", back_populates="returns")
+
+
+class FundBorrow(Base):
+    """ยืมเงินระหว่างหมวดหรือระหว่างบัญชีของโรงเรียน (ไม่ใช่สัญญายืมเงินของบุคคล)
+    เช่น ยืมเงินกิจกรรมพัฒนาผู้เรียนไปจ่ายค่าอุปกรณ์การเรียนระหว่างรอเงินโอน
+    ยอดย้ายเป็นรายการ no_count (ไม่นับเป็นรายรับ-รายจ่าย) คืนได้ทีละส่วน"""
+    __tablename__ = "fund_borrow"
+    staff_snapshot = Column(Text, default="")
+
+    id = Column(Integer, primary_key=True)
+    fiscal_year = Column(Integer, nullable=False)
+    memo_no = Column(String, default="")              # เลขบันทึกขอยืมเงิน (ชุดเลข memo)
+    date = Column(DateTime, nullable=True)
+    from_account_id = Column(Integer, nullable=False)  # ยืมจาก (ผู้ให้ยืม)
+    from_item_id = Column(Integer, nullable=True)
+    to_account_id = Column(Integer, nullable=False)    # ไปใช้ใน (ผู้ยืม)
+    to_item_id = Column(Integer, nullable=True)
+    amount = Column(Float, default=0.0)
+    purpose = Column(Text, default="")                # เพื่อจ่ายเป็นค่าอะไร
+    reason = Column(Text, default="")                 # เหตุที่ต้องยืม (เช่น ยังไม่ได้รับเงินโอน)
+    note = Column(String, default="")
+    created_at = Column(DateTime, default=datetime.now)
+
+    returns = relationship("FundReturn", back_populates="borrow",
+                           cascade="all, delete-orphan", order_by="FundReturn.id")
+
+
+class FundReturn(Base):
+    """คืนเงินยืมระหว่างหมวด/บัญชี (ทีละส่วนได้) พร้อมเลขบันทึกส่งคืน (ไม่บังคับ)"""
+    __tablename__ = "fund_return"
+
+    id = Column(Integer, primary_key=True)
+    borrow_id = Column(Integer, ForeignKey("fund_borrow.id"), nullable=False)
+    date = Column(DateTime, nullable=True)
+    amount = Column(Float, default=0.0)
+    memo_no = Column(String, default="")
+    note = Column(String, default="")
+
+    borrow = relationship("FundBorrow", back_populates="returns")
 
 
 class CheckPayment(Base):

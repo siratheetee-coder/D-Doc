@@ -1,0 +1,59 @@
+from tests.test_subsidy import db, env
+from datetime import datetime
+import pytest
+from app.models import AccountItem, FinanceAccount, FinanceTxn, FundBorrow
+from app.services import fund_borrow as fb
+
+
+def seed(db):
+    a = FinanceAccount(name='เงินอุดหนุน'); b = FinanceAccount(name='เรียนฟรี 15 ปี'); db.add_all([a, b]); db.flush()
+    act = AccountItem(account_id=a.id, fiscal_year=2570, name='กิจกรรมพัฒนาผู้เรียน')
+    eq = AccountItem(account_id=a.id, fiscal_year=2570, name='ค่าอุปกรณ์การเรียน')
+    db.add_all([act, eq]); db.commit()
+    return a, b, act, eq
+
+
+def _bal(db, aid, iid):
+    q = db.query(FinanceTxn).filter_by(account_id=aid, item_id=iid)
+    return round(sum(t.amount if t.kind == 'in' else -t.amount for t in q), 2)
+
+
+def test_borrow_between_items_and_partial_return(db):
+    a, _, act, eq = seed(db)
+    b = fb.create(db, fiscal_year=2570, from_account_id=a.id, from_item_id=act.id, to_account_id=a.id,
+                  to_item_id=eq.id, amount=5000, date=datetime(2026, 11, 1), memo_no='5/2569', purpose='อุปกรณ์การเรียน')
+    db.commit()
+    assert _bal(db, a.id, act.id) == -5000 and _bal(db, a.id, eq.id) == 5000
+    assert all(t.no_count for t in db.query(FinanceTxn))          # ไม่นับเป็นรายรับ-รายจ่าย
+    out = db.query(FinanceTxn).filter_by(kind='out').one()
+    assert 'ยืมเงิน' in out.note and 'ค่าอุปกรณ์การเรียน' in out.note
+    fb.add_return(db, b, amount=2000, date=datetime(2026, 12, 1)); db.commit()
+    assert fb.remaining(b) == 3000 and _bal(db, a.id, act.id) == -3000
+    with pytest.raises(ValueError):
+        fb.add_return(db, b, amount=3000.5, date=None)
+    fb.add_return(db, b, amount=3000, date=None); db.commit()
+    assert fb.remaining(b) == 0 and _bal(db, a.id, act.id) == 0 and _bal(db, a.id, eq.id) == 0
+    assert fb.outstanding(db) == []
+    fb.delete_return(db, b.returns[-1]); db.commit(); db.refresh(b)
+    assert fb.remaining(b) == 3000
+    fb.delete(db, b); db.commit()
+    assert db.query(FinanceTxn).count() == 0
+
+
+def test_borrow_across_accounts_and_same_fund_rejected(db):
+    a, b2, act, _ = seed(db)
+    b = fb.create(db, fiscal_year=2570, from_account_id=a.id, from_item_id=act.id, to_account_id=b2.id,
+                  to_item_id=None, amount=100, date=None); db.commit()
+    assert _bal(db, b2.id, None) == 100
+    with pytest.raises(ValueError):
+        fb.create(db, fiscal_year=2570, from_account_id=a.id, from_item_id=act.id, to_account_id=a.id,
+                  to_item_id=act.id, amount=1, date=None)
+    with pytest.raises(ValueError):
+        fb.create(db, fiscal_year=2570, from_account_id=a.id, from_item_id=None, to_account_id=b2.id,
+                  to_item_id=None, amount=0, date=None)
+    assert fb.render(db, __import__('app.routers.pages', fromlist=['get_school']).get_school(db), b).endswith('.docx')
+
+
+def test_fund_borrow_routes(env):
+    page = env.get('/finance/fund-borrow?year=2570')
+    assert page.status_code == 200 and 'ยืมเงินระหว่างหมวด' in page.text
