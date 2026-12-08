@@ -17,12 +17,19 @@
       {# การเงินลงรับเงินอาหารกลางวันในบัญชีนี้ก่อนเสมอ หน้าอาหารกลางวันดึงรายการรับมาแสดงเอง
          รายการจ่ายจากรอบ/งวดก็ลงบัญชีนี้ (app/services/lunch_finance.py) #}
       <div style="flex:1.4;"><label title="บัญชีในทะเบียนคุมเงิน">บัญชีเงินอาหารกลางวัน</label>
-        <select name="finance_account_id">
+        <select name="finance_account_id" id="lfAcc">
           <option value="">- ยังไม่เลือก -</option>
           {% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if a.id == account_pre }}>{{ a.name }}</option>{% endfor %}
         </select>
         <div class="muted" style="font-size:12.5px; margin-top:3px;">การเงินลงรับเงินในบัญชีนี้ แล้วรายการรับจะขึ้นที่หน้าอาหารกลางวันเอง
           {% if not accounts %} ยังไม่มีบัญชี <a href="/finance/accounts">สร้างบัญชีที่ทะเบียนคุมเงิน</a>{% endif %}</div></div>
+      <div><label>หมวดเงิน</label>
+        <select name="finance_item_id" id="lfItem" data-sel="{{ item_pre or '' }}"><option value="">- เลือกบัญชีก่อน -</option></select>
+        <div class="muted" style="font-size:12.5px; margin-top:3px;">รายการจ่าย เงินยืม และบันทึกขอเบิกจากงานนี้ลงหมวดนี้ให้</div>
+        <script>(function(){var M={{ items_map|tojson }},a=document.getElementById('lfAcc'),it=document.getElementById('lfItem'),sel=it.dataset.sel;
+          function fill(){var l=M[a.value]||[];it.innerHTML=!a.value?'<option value="">- เลือกบัญชีก่อน -</option>':l.length?'<option value="">- ไม่ระบุหมวด -</option>':'<option value="">- บัญชีนี้ยังไม่มีหมวด -</option>';
+            l.forEach(function(x){var o=document.createElement('option');o.value=x.id;o.textContent=x.name;if(String(x.id)===String(sel))o.selected=true;it.appendChild(o);});}
+          a.addEventListener('change',function(){sel='';fill();});fill();})();</script></div>
       <div><label>เจ้าหน้าที่โครงการ</label>
         <input name="lunch_officer" list="persons_dl" value="{{ p.lunch_officer if p else '' }}" placeholder="เลือกบุคลากร หรือพิมพ์ชื่อ (เว้นว่าง = ใช้ จนท.พัสดุ)">
         <datalist id="persons_dl">{% for ps in persons %}<option value="{{ ps.name }}">{{ ps.position }}</option>{% endfor %}</datalist>

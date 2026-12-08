@@ -9,3 +9,6 @@ body.has-save-dock main input,body.has-save-dock main select,body.has-save-dock 
 .save-dock-original{position:static!important;right:auto!important;bottom:auto!important;box-shadow:none!important}
 @media(max-width:640px){#floating-save-dock{padding:10px 76px calc(10px + env(safe-area-inset-bottom,0px)) 10px;gap:6px}#floating-save-dock label{display:none}#floating-save-dock select{flex:1;width:0;font-size:12px;padding:8px}#floating-save-action{padding:10px 15px;font-size:14px}body.has-save-dock{padding-bottom:110px!important}}
 @media print{#floating-save-dock{display:none!important}body.has-save-dock{padding-bottom:0!important}}
+
+/* ปุ่มบันทึกร่าง (form-draft.js) ลอยเหนือแถบบันทึก ไม่ทับปุ่มบันทึก */
+body.has-save-dock .ddraft-pill{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}

@@ -106,3 +106,16 @@ def thai_short(d) -> str:
     if not d:
         return "-"
     return f"{d.day} {_MS[d.month]} {d.year + 543}"
+
+
+def item_for(db, prog, account_id, fy):
+    """หมวดเงินอาหารกลางวันที่ตั้งไว้ ในปีงบ fy (ปีการศึกษาคาบ 2 ปีงบ ใช้หมวดชื่อเดียวกันของปีงบนั้น)
+    ไม่ตั้ง/ไม่พบ/คนละบัญชี = None"""
+    from app.models import AccountItem
+    it = db.get(AccountItem, prog.finance_item_id) if prog and prog.finance_item_id else None
+    if not it or not account_id or it.account_id != account_id:
+        return None
+    if it.fiscal_year == fy:
+        return it.id
+    same = db.query(AccountItem).filter_by(account_id=account_id, fiscal_year=fy, name=it.name).first()
+    return same.id if same else None

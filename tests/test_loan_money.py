@@ -110,3 +110,14 @@ def test_return_voucher_and_cash_in_one_go(env):
     import html as _h; t=_h.unescape(res.text); assert '150.00' in t and '850.00' in t and 'บันทึกส่งใช้แล้ว' in t
     over=env.post(f'/finance/loans/{lid}/return',data={'date':'21/10/2569','voucher_amount':'1'})
     assert 'ยอดส่งใช้รวมเกิน' in over.text
+
+
+def test_lunch_item_for_follows_name_across_years(db):
+    from app.models import AccountItem, LunchProgram
+    from app.services.lunch_finance import item_for
+    a,_=seed(db)
+    i1=AccountItem(account_id=a.id,fiscal_year=2570,name='อาหารกลางวัน'); i2=AccountItem(account_id=a.id,fiscal_year=2571,name='อาหารกลางวัน')
+    db.add_all([i1,i2]); db.flush()
+    p=LunchProgram(year=2569,finance_account_id=a.id,finance_item_id=i1.id); db.add(p); db.commit()
+    assert item_for(db,p,a.id,2570)==i1.id and item_for(db,p,a.id,2571)==i2.id
+    assert item_for(db,p,a.id,2572) is None and item_for(db,p,a.id+99,2570) is None

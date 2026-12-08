@@ -1030,7 +1030,8 @@ def disburse_page(request: Request, db: Session = Depends(get_db), proc: int | N
         src=lunch_source;rnd=src['rnd'];v=rnd.vendor
         prefill=dict(subject=src['title'],payee=v.name if v else '',amount=src['amount'],wht=src['wht'],fine=src['fine'],
             budget_source='เงินอาหารกลางวัน',procurement_id=rnd.procurement_id,project_id=db.get(Procurement,rnd.procurement_id).project_id if rnd.procurement_id and db.get(Procurement,rnd.procurement_id) else None,
-            proc_kind='จัดจ้าง',memo_no='',date=src['date'],item_id=None,account_id=src['program'].finance_account_id)
+            proc_kind='จัดจ้าง',memo_no='',date=src['date'],account_id=src['program'].finance_account_id,
+            item_id=__import__('app.services.lunch_finance',fromlist=['x']).item_for(db,src['program'],src['program'].finance_account_id,fy))
     elif proc:
         p = source
         if p and p.fiscal_year != fy:

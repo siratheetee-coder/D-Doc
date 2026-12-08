@@ -182,6 +182,8 @@ def save(db, rnd, school, *, contract_no, date, receive_date, amount, borrower):
     loan.items = json.dumps([{"name": loan.purpose, "amount": amount}], ensure_ascii=False)
     loan.amount = amount
     loan.account_id = prog.finance_account_id
+    from app.services.lunch_finance import item_for
+    loan.item_id = item_for(db, prog, loan.account_id, loan.fiscal_year)
     loan.note = f"สร้างจากงานอาหารกลางวัน รอบที่ {rnd.seq}"
     db.flush()
     rnd.loan_id = loan.id

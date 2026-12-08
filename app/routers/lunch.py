@@ -142,6 +142,8 @@ def _setup_form(request, db, prog):
     pre = prog.finance_account_id if prog and prog.finance_account_id else (getattr(default_account(db), "id", None))
     return templates.TemplateResponse("lunch_setup.html", {
         "accounts": accounts, "account_pre": pre,
+        "items_map": __import__("app.routers.finance", fromlist=["x"])._items_tree_map(db, current_fiscal_year()),
+        "item_pre": prog.finance_item_id if prog else None,
         "request": request, "school": get_school(db), "p": prog,
         "levels": levels, "modes": OPERATE_MODES, "from_roster": from_roster,
         "default_year": prog.year if prog else _current_academic_year(),
@@ -177,6 +179,9 @@ async def lunch_save(request: Request, db: Session = Depends(get_db)):
             move_to = new_acc
         else:
             prog.finance_account_id = new_acc
+    from app.models import AccountItem
+    _it = db.get(AccountItem, _to_int(form.get("finance_item_id"), 0) or 0)
+    prog.finance_item_id = _it.id if _it and _it.account_id == (move_to or prog.finance_account_id) else None
 
     # ระดับชั้น (ล้างของเดิม สร้างใหม่ตามที่กรอก)
     prog.classes.clear()
@@ -490,6 +495,10 @@ def _mirror_finance(db: Session, ledger: LunchLedger) -> None:
             memo.status = 'อนุมัติ'
         txn.disburse_id = None
         txn.linked_existing = False
+    from app.services.lunch_finance import item_for
+    iid = item_for(db, prog, acc.id, current_fiscal_year(d))
+    if iid or txn.account_id != acc.id or txn.fiscal_year != current_fiscal_year(d):
+        txn.item_id = iid
     txn.account_id = acc.id
     txn.fiscal_year = current_fiscal_year(d)
     txn.date = d

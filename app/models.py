@@ -1661,6 +1661,7 @@ class LunchProgram(Base):
     note = Column(Text, default="")
     pool = Column(Integer, default=0)               # 1 = โปรแกรมพิเศษเก็บทะเบียนภาวะโภชนาการรวมของโรงเรียน (ซ่อนจากรายการโครงการ)
     finance_account_id = Column(Integer, ForeignKey("finance_account.id"), nullable=True)  # บัญชีเงินอาหารกลางวันในทะเบียนคุมเงิน (เลือกเอง)
+    finance_item_id = Column(Integer, nullable=True)  # หมวดเงินในบัญชีนั้น (ปีงบอื่นใช้หมวดชื่อเดียวกัน) ดู lunch_finance.item_for
     created_at = Column(DateTime, default=datetime.now)
 
     classes = relationship("LunchClass", back_populates="program",
