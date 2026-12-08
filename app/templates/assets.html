@@ -237,7 +237,6 @@
         <td class="right c-dep">{{ "{:,.2f}".format(accum_dep(a.cost, a.salvage_value, a.useful_life, a.acquired_date)) }}</td>
         <td class="right c-dep"><b>{{ "{:,.2f}".format(nbv(a.cost, a.salvage_value, a.useful_life, a.acquired_date)) }}</b></td>
         <td class="right c-act">
-          <a class="btn sm gray c-dep" href="/assets/{{ a.id }}/schedule" title="ตารางค่าเสื่อม" aria-label="ตารางค่าเสื่อม"><svg class="icon"><use href="#ic-chart"/></svg><span class="t"> ตารางค่าเสื่อม</span></a>
           <a class="btn sm ah-open" href="/assets/{{ a.id }}" title="เปิดรายละเอียด" aria-label="เปิดรายละเอียด {{ a.name }}"><svg class="icon"><use href="#ic-file"/></svg><span class="t"> เปิดรายละเอียด</span> <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
         </td>
       </tr>
@@ -387,6 +386,7 @@
       var v=b.dataset.view; tbl.classList.toggle('view-reg',v==='reg'); tbl.classList.toggle('view-dep',v==='dep');
       document.querySelectorAll('[data-view]').forEach(function(x){x.classList.toggle('on',x===b);});
       try{localStorage.setItem('ddoc_asset_view',v);}catch(e){}
+      document.querySelectorAll('a.ah-open').forEach(function(a){a.href=a.href.split('?')[0]+(v==='dep'?'?tab=dep':'');});
     });});
     try{ if(localStorage.getItem('ddoc_asset_view')==='dep') document.querySelector('[data-view="dep"]').click(); }catch(e){}
     apply();
