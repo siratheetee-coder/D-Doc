@@ -191,22 +191,24 @@ dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
     <span>ค่าเสื่อมต่อปี = ราคาทุน ÷ อายุใช้งาน = {{ money.format(a.cost or 0) }} ÷ {{ life }} = {{ money.format(annual) }} บาท คิดตามจำนวนวันในปีแรก และหยุดเมื่อเหลือมูลค่าซาก {{ money.format(a.salvage_value or 0) }} บาท ขณะนี้มูลค่าสุทธิ {{ money.format(nbv_now) }} บาท</span></div>
 </section>
 {% if schedule %}
-<div class="ad-print-bar"><button type="button" class="btn ad-main" onclick="window.print()"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์ตารางค่าเสื่อม</button></div>
+<div class="ad-print-bar"><button type="button" class="btn ad-main" onclick="adPrintDep()"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์ตารางค่าเสื่อม</button></div>
 <div class="ad-print-head"><b>ตารางค่าเสื่อมราคา {{ a.name }}</b><span>รหัส {{ a.asset_code or "-" }} ราคาทุน {{ money.format(a.cost or 0) }} บาท อายุใช้งาน {{ life }} ปี ค่าเสื่อมต่อปี {{ money.format(annual) }} บาท</span></div>
-<style>
-.ad-print-bar{display:flex;justify-content:flex-end;margin:0 0 10px}
-.ad-print-head{display:none}
-@media print{
-  body *{visibility:hidden}
-  .ad-print-head,.ad-print-head *,.ad-dep,.ad-dep *{visibility:visible}
-  .ad-print-head{display:block;position:absolute;left:0;top:0;width:100%;font-size:16px}
-  .ad-print-head span{display:block;margin-top:4px;font-size:13px}
-  .ad-dep{position:absolute;left:0;top:70px;width:100%;display:block}
-  .ad-dep .ad-chart{margin-top:14px;break-inside:avoid}
-  .ad-dep .ad-box{box-shadow:none;background:#fff}
+<style>.ad-print-bar{display:flex;justify-content:flex-end;margin:0 0 10px}.ad-print-head{display:none}</style>
+<script>
+function adPrintDep(){
+  var head=document.querySelector('.ad-print-head'),tbl=document.querySelector('.ad-dep .ad-tbl'),ch=document.querySelector('.ad-dep .ad-chart svg');
+  var f=document.getElementById('adPrintFrame');if(f)f.remove();f=document.createElement('iframe');f.id='adPrintFrame';f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(f);var w=f.contentWindow;
+  w.document.write('<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ตารางค่าเสื่อมราคา</title><style>'+
+    'body{font-family:"Sarabun","Tahoma",sans-serif;font-size:12pt;margin:16mm;color:#000}'+
+    'h1{font-size:15pt;margin:0 0 4px;text-align:center}p{margin:0 0 12px;text-align:center}'+
+    'table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:3px 8px;text-align:right}th{text-align:center;background:#eee}td:first-child{text-align:center}'+
+    'tr.now td{font-weight:bold}.ch{margin-top:16px;break-inside:avoid}.ch svg{display:block;width:70%;max-height:75mm;margin:6px auto 0}</style></head><body>'+
+    '<h1>'+head.querySelector('b').textContent+'</h1><p>'+head.querySelector('span').textContent+'</p>'+
+    tbl.outerHTML+'<div class="ch"><b>มูลค่าคงเหลือ (บาท)</b>'+(ch?ch.outerHTML:'')+'</div></body></html>');
+  w.document.close();w.focus();setTimeout(function(){w.print()},300);
 }
-</style>
-<script>if(/[?&]print=1/.test(location.search))addEventListener('load',function(){setTimeout(function(){window.print()},300)});</script>
+if(/[?&]print=1/.test(location.search))addEventListener('load',function(){setTimeout(adPrintDep,300)});
+</script>
 <div class="ad-dep">
   <section class="ad-box" style="padding:10px">
     <div class="table-wrap"><table class="ad-tbl">
