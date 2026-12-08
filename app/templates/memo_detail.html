@@ -31,7 +31,7 @@
   <h2>แก้ไขข้อมูลทะเบียน</h2>
   <form method="post" action="/admin/memos/{{ m.id }}/update">
     <div class="row">
-      <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ m.memo_no }}"></div>
+      <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ m.memo_no }}" data-no-check="memo" data-src="admin" data-ref="{{ m.id }}" data-fy="{{ m.fiscal_year }}" data-orig="{{ m.memo_no or '' }}"></div>
       <div><label>วันที่</label><input name="date" value="{{ be_date(m.date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       <div style="flex:2;"><label>ส่วนราชการ/ฝ่าย</label><input name="from_dept" list="departments" value="{{ m.from_dept }}"></div>
     </div>

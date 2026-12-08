@@ -1042,6 +1042,7 @@
   <script src="/static/no-wheel-number.js?v=1"></script>
   <script src="/static/table-scroll-hint.js?v=1"></script>
   <script src="/static/combo-pick.js?v=4"></script>
+  <script src="/static/memo-no-check.js?v=3" defer></script>
   {% if request.session.get('tid') and request.session.get('uid') %}<script src="/static/form-draft.js?v=6" data-srv="{{ '0' if request.session.get('director') and not request.session.get('owner') else '1' }}" data-who="{{ request.session.get('tid') }}-{{ request.session.get('uid') }}" defer></script>{% endif %}
   {% if not request.session.get('sandbox') and request.session.get('tid') and not request.session.get('student_id') and (request.session.get('pilot') or ux_on()) %}<script src="/static/active-time.js?v=5" data-full="{{ '1' if request.session.get('pilot') else '0' }}" defer></script>{% endif %}
   <link rel="stylesheet" href="/static/doc-preview.css?v=3">

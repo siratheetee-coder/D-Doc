@@ -344,6 +344,29 @@ def docnos_peek(request: Request, db: Session = Depends(get_db), year: int | Non
     return JSONResponse({"year": fy, "items": items})
 
 
+@router.get("/docnos/check")
+def docnos_check(db: Session = Depends(get_db), type: str = "memo", no: str = "", fy: str = "",
+                 date: str = "", source: str = "", ref: str = ""):
+    """เช็กเลขซ้ำระหว่างกรอก ใช้กับทุกฟอร์มที่ออกเลข (memo-no-check.js)"""
+    from app.services.doc_number import used_by_other, doc_year, parse_outgoing_seq, COUNTER_TYPES
+    no = no.strip()
+    if not no or type not in COUNTER_TYPES:
+        return JSONResponse({"ok": True})
+    try: year = int(fy)
+    except ValueError: year = current_fiscal_year()
+    seq = parse_outgoing_seq(no) if type == "outgoing" else parse_seq(no)
+    if not seq:
+        return JSONResponse({"ok": True})
+    try: ref_id = int(ref) if ref.strip() else None
+    except ValueError: ref_id = None
+    d = parse_be_date(date) if date.strip() else None
+    used = used_by_other(db, type, doc_year(type, year, no, d), seq, source if ref_id else "", ref_id)
+    if not used:
+        return JSONResponse({"ok": True})
+    return JSONResponse({"ok": False, "no": used.full_no, "subject": used.subject or "ไม่ระบุเรื่อง",
+                         "href": getattr(used, "href", "") or "", "next": suggest_doc_no(db, type, year)})
+
+
 @router.post("/docnos/{did}/update")
 def docno_update(did: int, request: Request, db: Session = Depends(get_db), subject: str = Form(""),
                  date: str = Form("")):

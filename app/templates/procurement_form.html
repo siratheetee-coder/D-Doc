@@ -45,7 +45,7 @@
       {% set _memo_lbl = 'เลขที่รายงานขอความเห็นชอบ' if _case in ['w119t1','w119t2','clause79']
                          else ('เลขที่รายงานขอ' ~ _ptype if is_special else 'เลขที่บันทึกรายงานขอซื้อ/จ้าง') %}
       <div><label>{{ _memo_lbl }}</label>
-        <input name="memo_no" value="{{ (p.memo_no if is_edit else (prefill_memo|default('') or sug_memo)) }}" placeholder="เช่น 1/2569">
+        <input name="memo_no" data-no-check="memo" data-src="procurement" data-ref="{{ p.id if is_edit else '' }}" data-date="none" value="{{ (p.memo_no if is_edit else (prefill_memo|default('') or sug_memo)) }}" placeholder="เช่น 1/2569">
       </div>
       <div><label>ลงวันที่</label>
         <input name="request_date" value="{{ be_date(p.request_date) if is_edit else (prefill_date|default('') or today_input|default('')) }}" placeholder="วว/ดด/ปปปป" data-date="1">
@@ -100,7 +100,7 @@
             <input name="budget_owner" list="bm_persons" value="{{ p.budget_owner if is_edit else '' }}" placeholder="เลือกหรือพิมพ์ชื่อ">
             <datalist id="bm_persons">{% for ps in persons %}<option value="{{ ps.name }}">{% endfor %}</datalist></div>
           <div style="max-width:200px;"><label>เลขที่บันทึก</label>
-            <input name="budget_memo_no" value="{{ p.budget_memo_no if is_edit and p.budget_memo_no else '' }}" placeholder="เว้นว่าง = รันให้เอง"></div>
+            <input name="budget_memo_no" data-no-check="memo" data-src="procurement" data-ref="{{ p.id if is_edit else '' }}" data-date="none" value="{{ p.budget_memo_no if is_edit and p.budget_memo_no else '' }}" placeholder="เว้นว่าง = รันให้เอง"></div>
           <div><label>วันที่จัดกิจกรรม <span class="muted" style="font-weight:400;">(ไม่บังคับ)</span></label>
             <input name="budget_activity_date" data-date="1" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป"
               value="{{ be_date(p.budget_activity_date) if is_edit and p.budget_activity_date else '' }}"></div>

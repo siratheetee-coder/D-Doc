@@ -28,7 +28,7 @@
   <h2>แก้ไขข้อมูลทะเบียน</h2>
   <form method="post" action="/admin/orders/{{ o.id }}/update">
     <div class="row">
-      <div><label>เลขที่คำสั่ง</label><input name="order_no" value="{{ o.order_no }}"></div>
+      <div><label>เลขที่คำสั่ง</label><input name="order_no" value="{{ o.order_no }}" data-no-check="command" data-src="admin" data-ref="{{ o.id }}" data-fy="{{ o.fiscal_year }}" data-orig="{{ o.order_no or '' }}"></div>
       <div><label>วันที่</label><input name="date" value="{{ be_date(o.date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       <div style="flex:2;"><label>เรื่อง</label><input name="subject" required value="{{ o.subject }}"></div>
     </div>

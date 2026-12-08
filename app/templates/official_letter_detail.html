@@ -16,7 +16,7 @@
   <h2><svg class="icon"><use href="#ic-edit"/></svg> รายละเอียด</h2>
   <form method="post" action="/admin/letters/{{ lt.id }}/update">
     <div class="row">
-      <div><label>เลขที่หนังสือ</label><input name="doc_no" value="{{ lt.doc_no }}"></div>
+      <div><label>เลขที่หนังสือ</label><input name="doc_no" value="{{ lt.doc_no }}" data-no-check="outgoing" data-src="admin" data-ref="{{ lt.id }}" data-fy="{{ lt.fiscal_year }}" data-orig="{{ lt.doc_no or '' }}"></div>
       <div><label>ลงวันที่</label><input name="date" value="{{ be_date(lt.date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
     </div>
     <label>เรื่อง</label><input name="subject" value="{{ lt.subject }}">

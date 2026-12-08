@@ -54,7 +54,7 @@
   <form method="post" action="/admin/outgoing">
     <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
     <div class="ad-4" style="grid-template-columns:1fr 1fr 2fr;">
-      <div><label>เลขที่ส่ง</label><input name="send_no" value="{{ sug_no }}"></div>
+      <div><label>เลขที่ส่ง</label><input name="send_no" value="{{ sug_no }}" data-no-check="outgoing"></div>
       <div><label>ลงวันที่</label><input name="date" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       <div><label>ถึง (หน่วยงาน)</label><input name="to_org"></div>
     </div>

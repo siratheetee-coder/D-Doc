@@ -28,6 +28,7 @@
   document.head.appendChild(css);
 
   function esc(t){var d=document.createElement('div');d.textContent=t==null?'':t;return d.innerHTML;}
+  function markForm(f){var any=[].some.call(f.querySelectorAll('input[data-no-check]'),function(i){return i.classList.contains('mnc-dup');});var a=f.getAttribute('action')||location.pathname+location.search;a=a.replace(/([?&])allow_dup=1(&|$)/,function(m,p1,p2){return p2?p1:'';});if(any)a+=(a.indexOf('?')<0?'?':'&')+'allow_dup=1';f.setAttribute('action',a);}
   function hidden(inp){var f=inp.form,h=f.querySelector('input[name=allow_dup]');if(!h){h=document.createElement('input');h.type='hidden';h.name='allow_dup';f.appendChild(h);}return h;}
   function card(inp){
     var c=inp._mnc;if(c)return c;
@@ -35,9 +36,9 @@
     var row=inp.closest('.row')||inp.parentNode;row.parentNode.insertBefore(c,row.nextSibling);
     inp._mnc=c;return c;
   }
-  function clear(inp){if(inp._mnc){inp._mnc.remove();inp._mnc=null;}inp.classList.remove('mnc-bad','mnc-dup');hidden(inp).value='';}
+  function clear(inp){if(inp._mnc){inp._mnc.remove();inp._mnc=null;}inp.classList.remove('mnc-bad','mnc-dup');hidden(inp).value='';markForm(inp.form);}
   function showBad(inp,j){
-    var c=card(inp);c.className='mnc bad';inp.classList.add('mnc-bad');inp.classList.remove('mnc-dup');hidden(inp).value='';
+    var c=card(inp);c.className='mnc bad';inp.classList.add('mnc-bad');inp.classList.remove('mnc-dup');hidden(inp).value='';markForm(inp.form);
     c.innerHTML='<div class="mnc-ic">!</div><div class="mnc-body">'+
       '<div class="mnc-t">เลข '+esc(j.no)+' ถูกใช้แล้ว</div>'+
       '<div class="mnc-s">ใช้กับเรื่อง '+(j.href?'<a href="'+esc(j.href)+'" target="_blank" rel="noopener">'+esc(j.subject)+'</a>':esc(j.subject))+'</div>'+
@@ -48,7 +49,7 @@
       if(a==='dup')showDup(inp,j);};
   }
   function showDup(inp,j){
-    var c=card(inp);c.className='mnc ok';inp.classList.remove('mnc-bad');inp.classList.add('mnc-dup');hidden(inp).value='1';
+    var c=card(inp);c.className='mnc ok';inp.classList.remove('mnc-bad');inp.classList.add('mnc-dup');hidden(inp).value='1';markForm(inp.form);
     inp.dataset.bad='';
     c.innerHTML='<div class="mnc-ic">✓</div><div class="mnc-body">'+
       '<div class="mnc-t">ใช้เลข '+esc(j.no)+' ซ้ำกับเรื่องเดิม</div>'+
@@ -57,10 +58,13 @@
     c.onclick=function(e){if(e.target.getAttribute('data-a')==='undo'){inp.dataset.bad='1';showBad(inp,j);}};
   }
   function check(inp){
-    var f=inp.form,d=f&&f.querySelector('[name=date]');
-    var q='no='+encodeURIComponent(inp.value)+'&fy='+encodeURIComponent(inp.dataset.fy||'')+'&mid='+encodeURIComponent(inp.dataset.mid||'')+'&date='+encodeURIComponent(d?d.value:'');
+    var f=inp.form,d=f&&f.querySelector(inp.dataset.date?'[name="'+inp.dataset.date+'"]':'[name=date]'),fyEl=f&&f.querySelector('[name=fiscal_year]');
+    var fy=inp.dataset.fy||(fyEl?fyEl.value:''),typ=inp.getAttribute('data-no-check');
+    var q='no='+encodeURIComponent(inp.value)+'&fy='+encodeURIComponent(fy)+'&date='+encodeURIComponent(d?d.value:'');
+    var url=typ?'/docnos/check?type='+encodeURIComponent(typ)+'&source='+encodeURIComponent(inp.dataset.src||'')+'&ref='+encodeURIComponent(inp.dataset.ref||'')+'&'+q
+               :'/finance/disburse-check-no?mid='+encodeURIComponent(inp.dataset.mid||'')+'&'+q;
     inp.dataset.checked=inp.value;
-    return fetch('/finance/disburse-check-no?'+q,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
+    return fetch(url,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
       if(j.ok){inp.dataset.bad='';clear(inp);return true;}
       // เลขเดิมของบันทึกที่ยืนยันซ้ำไว้แล้ว ไม่ต้องให้ยืนยันใหม่ทุกครั้งที่แก้
       if(inp.dataset.orig&&inp.value===inp.dataset.orig){showDup(inp,j);return true;}
@@ -72,11 +76,18 @@
   document.addEventListener('input',function(e){var t=e.target;if(t.matches&&t.matches('input[data-no-check]')&&t._mnc){clear(t);t.dataset.checked='';}},true);
   document.addEventListener('change',function(e){var t=e.target;if(t.matches&&t.matches('input[data-no-check]'))check(t);},true);
   document.addEventListener('submit',function(e){
-    var inp=e.target.querySelector&&e.target.querySelector('input[data-no-check]');if(!inp)return;
-    if(inp.dataset.checked===inp.value&&!inp.dataset.bad)return;
+    var f=e.target;if(!f.querySelectorAll)return;
+    var list=[].slice.call(f.querySelectorAll('input[data-no-check]')).filter(function(i){return !i.disabled&&i.value.trim();});
+    if(!list.length)return;
+    var pending=list.filter(function(i){return i.dataset.checked!==i.value;});
+    var bad=list.filter(function(i){return i.dataset.checked===i.value&&i.dataset.bad;});
+    if(!pending.length&&!bad.length)return;
     e.preventDefault();e.stopImmediatePropagation();
-    var go=function(){(inp._mnc||inp).scrollIntoView({block:'center',behavior:'smooth'});};
-    if(inp.dataset.checked===inp.value&&inp.dataset.bad){go();return;}
-    check(inp).then(function(ok){if(ok){e.target.requestSubmit?e.target.requestSubmit(e.submitter||undefined):e.target.submit();}else go();});
+    var go=function(i){(i._mnc||i).scrollIntoView({block:'center',behavior:'smooth'});};
+    if(bad.length){go(bad[0]);return;}
+    Promise.all(pending.map(check)).then(function(r){
+      var idx=r.indexOf(false);
+      if(idx<0){f.requestSubmit?f.requestSubmit(e.submitter||undefined):f.submit();}else go(pending[idx]);
+    });
   },true);
 })();

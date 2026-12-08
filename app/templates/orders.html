@@ -49,7 +49,7 @@
   <form method="post" action="/admin/orders">
     <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
     <div class="row">
-      <div><label>เลขที่คำสั่ง</label><input name="order_no" value="{{ sug_order }}"></div>
+      <div><label>เลขที่คำสั่ง</label><input name="order_no" value="{{ sug_order }}" data-no-check="command"></div>
       <div><label>วันที่</label><input name="date" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       <div style="flex:2;"><label>เรื่อง *</label><input id="o_subject" name="subject" required placeholder="เช่น แต่งตั้งคณะกรรมการดำเนินงาน..."></div>
     </div>

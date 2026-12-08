@@ -22,9 +22,9 @@
     </div>
     <p class="muted" style="font-size:13px; margin:-4px 0 10px;">ระเบียบให้เริ่มตรวจ<b>วันเปิดทำการวันแรกของเดือนตุลาคม</b> รายงานผลจึงต้องลงวันที่หลังจากนั้น (ห้ามใช้วันเดียวกับคำสั่ง)</p>
     <div class="row">
-      <div><label>เลขที่บันทึกขอแต่งตั้ง</label><input name="memo_no" value="{{ sug_memo }}"></div>
-      <div><label>เลขที่คำสั่งแต่งตั้ง</label><input name="order_no" value="{{ sug_command }}"></div>
-      <div><label>เลขที่บันทึกรายงานผล</label><input name="result_memo_no" placeholder="เว้นว่าง = ไม่ระบุ"></div>
+      <div><label>เลขที่บันทึกขอแต่งตั้ง</label><input name="memo_no" value="{{ sug_memo }}" data-no-check="memo" data-src="asset_audit" data-ref="{{ year }}" data-fy="{{ year }}" data-date="none"></div>
+      <div><label>เลขที่คำสั่งแต่งตั้ง</label><input name="order_no" value="{{ sug_command }}" data-no-check="command" data-src="asset_audit" data-ref="{{ year }}" data-fy="{{ year }}" data-date="none"></div>
+      <div><label>เลขที่บันทึกรายงานผล</label><input name="result_memo_no" data-no-check="memo" data-src="asset_audit" data-ref="{{ year }}" data-fy="{{ year }}" data-date="none" placeholder="เว้นว่าง = ไม่ระบุ"></div>
     </div>
     <p class="muted" style="font-size:13px; margin:-4px 0 0;">เลขที่เสนอให้เป็นเลขถัดไปจากทะเบียนเลขหนังสือของโรงเรียน เลขที่กรอกจะถูกบันทึกลงทะเบียนกลางให้ (กันเลขซ้ำ)</p>
   </div>

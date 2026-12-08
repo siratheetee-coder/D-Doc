@@ -50,7 +50,7 @@
       <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
       <input type="hidden" name="pending_file" value="{{ pending_file }}">
       <div class="row">
-        <div><label>เลขที่ส่ง</label><input name="send_no" value="{{ fields.letter_no or sug_no }}"></div>
+        <div><label>เลขที่ส่ง</label><input name="send_no" value="{{ fields.letter_no or sug_no }}" data-no-check="outgoing"></div>
         <div><label>ลงวันที่</label><input name="date" value="{{ letter_date_be }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       </div>
       <label>ถึง (หน่วยงาน)</label><input name="to_org" value="{{ fields.addressee }}">
@@ -63,7 +63,7 @@
       <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
       <input type="hidden" name="pending_file" value="{{ pending_file }}">
       <div class="row">
-        <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ fields.letter_no or sug_memo }}"></div>
+        <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ fields.letter_no or sug_memo }}" data-no-check="memo"></div>
         <div><label>ลงวันที่</label><input name="date" value="{{ letter_date_be }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       </div>
       <label>ส่วนราชการ/ฝ่ายที่ออก</label><input name="from_dept" value="{{ fields.from_org or school.name or '' }}">
@@ -77,7 +77,7 @@
       <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
       <input type="hidden" name="pending_file" value="{{ pending_file }}">
       <div class="row">
-        <div><label>เลขที่คำสั่ง</label><input name="order_no" value="{{ fields.letter_no or sug_order }}"></div>
+        <div><label>เลขที่คำสั่ง</label><input name="order_no" value="{{ fields.letter_no or sug_order }}" data-no-check="command"></div>
         <div><label>ลงวันที่</label><input name="date" value="{{ letter_date_be }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       </div>
       <label>เรื่อง *</label><input name="subject" required value="{{ fields.subject }}">

@@ -55,7 +55,7 @@
   <form method="post" action="/admin/memos">
     <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
     <div class="row">
-      <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ sug_memo }}"></div>
+      <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ sug_memo }}" data-no-check="memo"></div>
       <div><label>วันที่</label><input name="date" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       <div style="flex:2;"><label>ส่วนราชการ/ฝ่ายที่ออก</label><input id="m_from" name="from_dept" list="departments" value="{{ school.name or '' }}"></div>
     </div>

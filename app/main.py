@@ -101,6 +101,9 @@ def _director_write_ok(path: str) -> bool:
 @app.middleware("http")
 async def tenant_auth(request: Request, call_next):
     """บังคับล็อกอิน + ตั้งฐานข้อมูลของโรงเรียนที่ล็อกอิน + ตรวจหมดอายุ/ระงับ"""
+    if request.method == "POST" and b"allow_dup=1" in request.scope.get("query_string", b""):
+        from app.services.doc_number import ALLOW_DUP
+        ALLOW_DUP.set(True)
     # ตัดพารามิเตอร์ query ที่ค่าว่าง (เช่น ?cid= จาก dropdown ที่เลือกตัวเลือกว่าง)
     # กัน error 422 ของพารามิเตอร์ชนิด int | None ที่ไม่รับสตริงว่าง -> ให้ถือว่า "ไม่ส่งค่า"
     qs = request.scope.get("query_string", b"")

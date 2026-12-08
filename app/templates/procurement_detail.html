@@ -196,7 +196,7 @@
     <div class="docgrp">
       <div class="docgrp-h">รายงานขอ{{ p.proc_type }}</div>
       <div class="row">
-        <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ p.memo_no }}"></div>
+        <div><label>เลขที่บันทึก</label><input name="memo_no" data-no-check="memo" data-src="procurement" data-ref="{{ p.id }}" data-fy="{{ p.fiscal_year }}" data-date="none" data-orig="{{ p.memo_no or '' }}" value="{{ p.memo_no }}"></div>
         <div><label>ลงวันที่</label><input name="request_date" value="{{ be_date(p.request_date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       </div>
     </div>
@@ -205,12 +205,12 @@
       <div class="docgrp-h">แต่งตั้ง กก.กำหนดคุณลักษณะ/ราคากลาง</div>
       {% if has_spec %}
       <div class="row">
-        <div><label>เลขที่บันทึก</label><input name="spec_memo_no" value="{{ p.spec_memo_no }}" placeholder="ไม่บังคับ"></div>
+        <div><label>เลขที่บันทึก</label><input name="spec_memo_no" data-no-check="memo" data-src="procurement" data-ref="{{ p.id }}" data-fy="{{ p.fiscal_year }}" data-date="none" data-orig="{{ p.spec_memo_no or '' }}" value="{{ p.spec_memo_no }}" placeholder="ไม่บังคับ"></div>
         <div><label>ลงวันที่</label><input name="spec_memo_date" value="{{ be_date(p.spec_memo_date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       </div>
       <div class="docgrp-sub">คำสั่งแต่งตั้ง กก.กำหนดคุณลักษณะ (TOR) <span class="muted">(ถ้าโรงเรียนออกเป็นคำสั่ง)</span></div>
       <div class="row">
-        <div><label>เลขที่คำสั่ง</label><input name="spec_cmd_no" value="{{ p.spec_cmd_no or '' }}"></div>
+        <div><label>เลขที่คำสั่ง</label><input name="spec_cmd_no" data-no-check="command" data-src="procurement" data-ref="{{ p.id }}" data-fy="{{ p.fiscal_year }}" data-date="none" data-orig="{{ p.spec_cmd_no or '' }}" value="{{ p.spec_cmd_no or '' }}"></div>
         <div><label>ลงวันที่</label><input name="spec_cmd_date" value="{{ be_date(p.spec_cmd_date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       </div>
       {% else %}
@@ -225,7 +225,7 @@
       <div class="docgrp-h">คำสั่งแต่งตั้งคณะกรรมการจัดซื้อและตรวจรับพัสดุ</div>
       <div class="docnote"><svg class="icon"><use href="#ic-info"/></svg> การจัดซื้อหนังสือเรียนออกคำสั่งฉบับเดียว มีทั้งคณะกรรมการจัดซื้อโดยวิธีเฉพาะเจาะจงและคณะกรรมการตรวจรับพัสดุ จึงใช้เลขที่คำสั่งชุดเดียว</div>
       <div class="row">
-        <div><label>เลขที่คำสั่ง</label><input name="command_no" value="{{ p.command_no }}"></div>
+        <div><label>เลขที่คำสั่ง</label><input name="command_no" data-no-check="command" data-src="procurement" data-ref="{{ p.id }}" data-fy="{{ p.fiscal_year }}" data-date="none" data-orig="{{ p.command_no or '' }}" value="{{ p.command_no }}"></div>
         <div><label>ลงวันที่</label><input name="command_date" value="{{ be_date(p.command_date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       </div>
     </div>
@@ -234,7 +234,7 @@
     <div class="docgrp">
       <div class="docgrp-h">คำสั่งแต่งตั้งคณะกรรมการซื้อ/จ้าง</div>
       <div class="row">
-        <div><label>เลขที่คำสั่ง</label><input name="purchase_cmd_no" value="{{ p.purchase_cmd_no or '' }}"></div>
+        <div><label>เลขที่คำสั่ง</label><input name="purchase_cmd_no" data-no-check="command" data-src="procurement" data-ref="{{ p.id }}" data-fy="{{ p.fiscal_year }}" data-date="none" data-orig="{{ p.purchase_cmd_no or '' }}" value="{{ p.purchase_cmd_no or '' }}"></div>
         <div><label>ลงวันที่</label><input name="purchase_cmd_date" value="{{ be_date(p.purchase_cmd_date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       </div>
     </div>
@@ -246,7 +246,7 @@
       <div class="docnote"><svg class="icon"><use href="#ic-info"/></svg> โดยปกติใช้ผู้ตรวจรับคนเดียว (โดยอนุโลม) จึงไม่จำเป็นต้องมีคำสั่งนี้ แต่กรอกได้หากต้องการออกคำสั่ง</div>
       {% endif %}
       <div class="row">
-        <div><label>เลขที่คำสั่ง</label><input name="command_no" value="{{ p.command_no }}"></div>
+        <div><label>เลขที่คำสั่ง</label><input name="command_no" data-no-check="command" data-src="procurement" data-ref="{{ p.id }}" data-fy="{{ p.fiscal_year }}" data-date="none" data-orig="{{ p.command_no or '' }}" value="{{ p.command_no }}"></div>
         <div><label>ลงวันที่</label><input name="command_date" value="{{ be_date(p.command_date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       </div>
     </div>
@@ -267,7 +267,7 @@
     <div class="docgrp">
       <div class="docgrp-h">รายงานผลการพิจารณา</div>
       <div class="row">
-        <div><label>เลขที่บันทึก</label><input name="result_memo_no" value="{{ p.result_memo_no }}"></div>
+        <div><label>เลขที่บันทึก</label><input name="result_memo_no" data-no-check="memo" data-src="procurement" data-ref="{{ p.id }}" data-fy="{{ p.fiscal_year }}" data-date="none" data-orig="{{ p.result_memo_no or '' }}" value="{{ p.result_memo_no }}"></div>
         <div><label>ลงวันที่</label><input name="result_memo_date" value="{{ be_date(p.result_memo_date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       </div>
     </div>
@@ -285,7 +285,7 @@
     <div class="docgrp" id="dn-order">
       <div class="docgrp-h">ใบสั่ง{{ p.proc_type }}</div>
       <div class="row">
-        <div><label>เลขที่ใบสั่ง</label><input name="order_no" value="{{ p.order_no }}"></div>
+        <div><label>เลขที่ใบสั่ง</label><input name="order_no" data-no-check="{{ 'purchase_order' if p.proc_type=='ซื้อ' else 'hire_order' }}" data-src="procurement" data-ref="{{ p.id }}" data-fy="{{ p.fiscal_year }}" data-date="none" data-orig="{{ p.order_no or '' }}" value="{{ p.order_no }}"></div>
         <div><label>ลงวันที่</label><input name="order_date" id="order_date" value="{{ be_date(p.order_date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
         <div>
           <label>ครบกำหนดส่งมอบ</label>
@@ -308,7 +308,7 @@
           <input name="delivery_date" value="{{ be_date(p.delivery_date) }}" placeholder="วว/ดด/ปปปป" data-date="1">
         </div>
         <div><label>วันที่ตรวจรับ</label><input name="inspect_date" value="{{ be_date(p.inspect_date) }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-        <div><label>เลขที่บันทึกเสนอผลตรวจรับ</label><input name="inspect_memo_no" value="{{ p.inspect_memo_no }}"></div>
+        <div><label>เลขที่บันทึกเสนอผลตรวจรับ</label><input name="inspect_memo_no" data-no-check="memo" data-src="procurement" data-ref="{{ p.id }}" data-fy="{{ p.fiscal_year }}" data-date="none" data-orig="{{ p.inspect_memo_no or '' }}" value="{{ p.inspect_memo_no }}"></div>
       </div>
       <div class="row">
         <div><label>ใบส่งของ เล่มที่</label><input name="delivery_note_book" value="{{ p.delivery_note_book }}"></div>

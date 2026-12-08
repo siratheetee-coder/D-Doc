@@ -16,11 +16,15 @@ doc_number.py
   hire_order     = ใบสั่งจ้าง
 """
 import re
+import contextvars
 from datetime import datetime
 
 from sqlalchemy.orm import Session
 
 from app.models import DocNumberCounter, IssuedDocNo
+
+# ผู้ใช้กดยืนยันใช้เลขซ้ำในฟอร์ม (ฟอร์มส่ง ?allow_dup=1 มากับ POST, main.py ตั้งค่าให้ทั้งคำขอ)
+ALLOW_DUP = contextvars.ContextVar("allow_dup", default=False)
 
 # หนังสือราชการ (ระเบียบงานสารบรรณ) เรียงเลขตามปีปฏิทิน เริ่ม 1 ทุกวันที่ 1 มกราคม
 # ส่วนใบสั่งซื้อ/สั่งจ้าง และเอกสารอื่นที่ไม่อยู่ในชุดนี้ เรียงตามปีงบประมาณเหมือนเดิม
@@ -153,7 +157,7 @@ def log_issued(db: Session, doc_type: str, fiscal_year: int, seq: int,
     from fastapi import HTTPException
     from app.services.doc_number_links import same_document
     used = used_by_other(db, doc_type, fiscal_year, seq, source, ref_id)
-    if used and allow_dup:
+    if used and (allow_dup or ALLOW_DUP.get()):
         # ผู้ใช้ยืนยันใช้เลขซ้ำ: ไม่ทับแถวของเรื่องเดิม ทะเบียนเลขยังเห็นเรื่องนี้จากต้นทางพร้อมป้ายเลขซ้ำ
         return
     if used:
