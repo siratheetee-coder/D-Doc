@@ -105,7 +105,7 @@ function check(){if(!out)return true;const parents=[...f.querySelectorAll('[data
 f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e.preventDefault();err.scrollIntoView({block:'center'});}});check();})();
 </script>
 
-<div class="card">
+<div class="card" data-fold="items" data-fold-default="closed" data-fold-sum="{{ items|length }} หมวด{% if items %} คงเหลือรวม {{ '{:,.2f}'.format(item_remain_total or 0) }} บาท{% endif %}">
   <h2><svg class="icon"><use href="#ic-coins"/></svg> งบรายหมวด (ปีงบ {{ fiscal_year }})</h2>
   <p class="muted" style="margin-top:0;">แบ่งบัญชีนี้เป็นหมวด/รายการย่อย งบที่ตั้งไว้แสดงแยกจากเงินคงเหลือจริง ซึ่งคำนวณจากยอดยกมา + รับ − จ่าย</p>
   <form method="post" action="/finance/accounts/{{ account.id }}/item">
@@ -239,7 +239,7 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
   {% else %}<p class="muted" style="margin-bottom:0;">ยังไม่มีหมวดในปีงบนี้ (จะลงรับ-จ่ายโดยไม่เลือกหมวดก็ได้)</p>{% endif %}
 </div>
 
-<div class="card">
+<div class="card" data-fold="entry" data-fold-default="open" data-fold-sum="ลงรายการรับหรือจ่ายใหม่">
   <h2 id="txn-entry" style="scroll-margin-top:90px;"><svg class="icon"><use href="#ic-plus"/></svg> บันทึกรับ / จ่าย</h2>
   {% if request.query_params.get('txn_err') %}<div class="alert warn" role="alert">ยังไม่ได้บันทึก: {{ request.query_params.get('txn_err') }}</div>{% endif %}
   {% if request.query_params.get('moved') %}<div class="alert">✔ ย้ายรายการไปปีงบ {{ request.query_params.get('moved') }} ตามวันที่แล้ว</div>{% endif %}
@@ -347,7 +347,7 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
   </form>
 </div>
 
-<div class="card" id="move" style="scroll-margin-top:90px;">
+<div class="card" id="move" style="scroll-margin-top:90px;" data-fold="move" data-fold-default="closed" data-fold-sum="ย้ายเงินระหว่างธนาคาร เงินสด และที่เก็บอื่น">
   <h2><svg class="icon"><use href="#ic-coins"/></svg> ถอน / ฝากเงิน (ย้ายเงินในบัญชีนี้)</h2>
   {% if request.query_params.get('moved_place') %}<p class="mp-ok">✔ บันทึกการย้ายเงินแล้ว ยอดแต่ละที่อัปเดตแล้ว</p>{% endif %}
   <p class="muted" style="margin-top:0;">เช่น ถอนเงินจากธนาคารมาเก็บเป็นเงินสดไว้จ่าย หรือนำเงินสดที่เหลือฝากคืนธนาคาร ยอดรวมของบัญชีเท่าเดิม ไม่นับเป็นรายรับ-รายจ่าย</p>
@@ -418,7 +418,18 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
   })();
 </script>
 <style>.txn-row{scroll-margin-top:90px;} .txn-row:target td{background:linear-gradient(120deg,#fef9c3,#fef3c7);}</style>
-<div class="card" id="txn-history">
+<div class="card" id="fund-borrow-sec" data-fold="fb" data-fold-default="{{ 'open' if fb_open_n else 'closed' }}" data-fold-sum="{% if fb_open_n %}ค้างคืน {{ fb_open_n }} รายการ {{ '{:,.2f}'.format(fb_open_total) }} บาท{% elif fb_rows %}{{ fb_rows|length }} รายการ คืนครบแล้ว{% else %}ยังไม่มีการยืมในปีงบนี้{% endif %}">
+  <h2><svg class="icon"><use href="#ic-coins"/></svg> ยืมระหว่างหมวด</h2>
+  <p class="muted" style="margin-top:0">ยืมเงินหมวดหนึ่งหรือบัญชีหนึ่งไปสำรองจ่ายอีกหมวด ระบบย้ายยอดให้โดยไม่นับเป็นรายรับรายจ่าย</p>
+  {% for r in fb_rows %}<div class="fbs-row">
+    <span class="fbs-route"><span class="a">{{ r.src }}</span> ➜ <span class="b">{{ r.dst }}</span></span>
+    <span class="fbs-amt">{{ '{:,.2f}'.format(r.o.amount) }} บาท</span>
+    {% if r.left > 0.004 %}<span class="fb-pill open">ค้างคืน {{ '{:,.2f}'.format(r.left) }}</span>{% else %}<span class="fb-pill ok">คืนครบแล้ว</span>{% endif %}
+    <button type="button" class="btn sm gray" data-fb-open="{{ r.o.id }}" data-no-floating-save>ดู / คืนเงิน</button>
+  </div>{% endfor %}
+  <button type="button" class="btn sm" data-fb-open="new" data-no-floating-save style="margin-top:10px"><svg class="icon"><use href="#ic-plus"/></svg> ยืมระหว่างหมวดใหม่</button>
+</div>
+<div class="card" id="txn-history" data-fold="history" data-fold-default="open" data-fold-sum="{{ rows|length }} รายการ คงเหลือ {{ '{:,.2f}'.format(balance) }} บาท">
   <h2>ประวัติรับ-จ่าย-คงเหลือ</h2>
   {% if txn_saved %}<div class="alert info" role="status">บันทึกการแก้ไขแล้ว ยอดคงเหลือคำนวณใหม่จากรายการล่าสุด</div>{% endif %}
   <p class="muted">วันที่ในตารางคือวันที่รับ/จ่ายเงินจริง แยกจากวันที่เอกสาร · กดแก้ไขเพื่อปรับรายการเดิม หากเชื่อมกับงานอื่น ระบบจะแสดงทางไปงานต้นทาง</p>
@@ -600,6 +611,53 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
   d.addEventListener('click',function(e){ if(e.target===d) d.close(); });
   var q=new URLSearchParams(location.search).get('fb');
   if(q){ open(q); var u=new URL(location.href); ['fb','fbmsg','fberr'].forEach(function(k){u.searchParams.delete(k);}); history.replaceState(null,'',u); }
+})();
+</script>
+<style>
+.fold-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;cursor:pointer;margin:-4px 0 0}
+.fold-head h2{margin:0;flex:1;min-width:180px}
+.fold-sum{font-size:13px;color:#64748b;flex-basis:100%;order:3;margin-top:-4px}
+.fold-btn{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:inherit;font-size:14px;font-weight:700;padding:10px 16px;border-radius:12px;
+  color:#fff;background:linear-gradient(120deg,#2563eb,#4f46e5);box-shadow:0 4px 14px rgba(37,99,235,.28)}
+.fold-btn:hover{filter:brightness(1.07)}
+.fold-btn svg{transition:transform .15s}
+.fold-card.is-open .fold-btn{background:linear-gradient(120deg,#e2e8f0,#cbd5e1);color:#334155;box-shadow:none}
+.fold-card.is-open .fold-btn svg{transform:rotate(180deg)}
+.fold-card:not(.is-open) .fold-body{display:none}
+.fold-card.is-open .fold-sum{display:none}
+.fold-body{margin-top:12px}
+.fbs-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#fffaf3,#f3fbf6);margin:0 0 8px}
+.fbs-route{flex:1;min-width:220px;font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fbs-route .a{padding:3px 10px;border-radius:999px;background:#fff0dc;color:#8a4500}
+.fbs-route .b{padding:3px 10px;border-radius:999px;background:#ddf4e6;color:#13693a}
+.fbs-amt{font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.fold-btn{width:100%;justify-content:center}}
+</style>
+<script>
+(function(){
+  var KEY='ledgerFold:';
+  document.querySelectorAll('.card[data-fold]').forEach(function(card){
+    var h=card.querySelector(':scope > h2'); if(!h) return;
+    var k=card.dataset.fold, head=document.createElement('div'), body=document.createElement('div');
+    head.className='fold-head'; body.className='fold-body'; card.classList.add('fold-card');
+    while(h.nextSibling) body.appendChild(h.nextSibling);
+    var btn=document.createElement('button'); btn.type='button'; btn.className='fold-btn'; btn.setAttribute('data-no-floating-save','');
+    btn.innerHTML='<span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    var sum=document.createElement('div'); sum.className='fold-sum'; sum.textContent=card.dataset.foldSum||'';
+    card.insertBefore(head,h); head.appendChild(h); head.appendChild(btn); head.appendChild(sum); card.appendChild(body);
+    function set(open,save){card.classList.toggle('is-open',open); btn.firstChild.textContent=open?'ซ่อน':'ดู / แก้ไข'; btn.setAttribute('aria-expanded',open);
+      if(save){try{localStorage.setItem(KEY+k,open?'1':'0');}catch(e){}}}
+    var st=null; try{st=localStorage.getItem(KEY+k);}catch(e){}
+    var open = st===null ? card.dataset.foldDefault!=='closed' : st==='1';
+    if(body.querySelector('.alert,[role=alert],.mp-ok')) open=true;
+    set(open,false);
+    head.addEventListener('click',function(e){ if(e.target.closest('a,input,select,form')) return; set(!card.classList.contains('is-open'),true); });
+    card._foldOpen=function(){set(true,false);};
+  });
+  function reveal(){ if(!location.hash) return; var t; try{t=document.querySelector(location.hash);}catch(e){return;} if(!t) return;
+    var c=t.closest('.fold-card'); if(c&&c._foldOpen){c._foldOpen(); requestAnimationFrame(function(){t.scrollIntoView({block:'start'});});} }
+  reveal(); window.addEventListener('hashchange',reveal);
+  document.addEventListener('click',function(e){ var a=e.target.closest('a[href^="#"]'); if(a){ setTimeout(reveal,0); } });
 })();
 </script>
 {% endblock %}
