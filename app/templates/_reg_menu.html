@@ -1,5 +1,5 @@
 {# ปุ่มเดียว "ทะเบียนคุม ▾" เลือกทั้งปีหรือรายเดือน ตั้ง reg_url (ไม่มี ?) และ reg_item (id รายการย่อย หรือว่าง) ก่อน include #}
-<details class="reg-menu" onclick="event.stopPropagation()">
+<details class="reg-menu">
   <summary class="btn sm gray"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม <span aria-hidden="true">▾</span></summary>
   <div class="reg-pop">
     <a href="{{ reg_url }}?year={{ fiscal_year }}{% if reg_item %}&item={{ reg_item }}{% endif %}"><b>ทั้งปีงบประมาณ</b><small>ทุกเดือนต่อกันในชุดเดียว</small></a>
@@ -19,13 +19,25 @@
 </style>
 <script>
 (function(){
-  // เมนูวางแบบ fixed ตามตำแหน่งปุ่ม ไม่ถูกกล่องตาราง (overflow) ตัด
-  function place(m){ var r=m.querySelector('summary').getBoundingClientRect(), pop=m.querySelector('.reg-pop');
-    pop.style.position='fixed'; pop.style.top=(r.bottom+6)+'px'; pop.style.right=Math.max(8, window.innerWidth-r.right)+'px';
-    var ph=pop.offsetHeight; if(r.bottom+6+ph>window.innerHeight-8) pop.style.top=Math.max(8, r.top-6-ph)+'px'; }
-  document.addEventListener('toggle',function(e){ if(e.target.classList && e.target.classList.contains('reg-menu') && e.target.open) place(e.target); },true);
-  document.addEventListener('click',function(e){document.querySelectorAll('.reg-menu[open]').forEach(function(m){if(!m.contains(e.target))m.open=false;});});
-  window.addEventListener('scroll',function(){document.querySelectorAll('.reg-menu[open]').forEach(function(m){m.open=false;});},true);
+  if (window.__regMenu) return; window.__regMenu = 1;   // include ซ้ำหลายแถว ผูกครั้งเดียว
+  // ย้ายเมนูไปไว้ที่ body ตอนเปิด ไม่ถูกกล่องตาราง (overflow) หรือการ์ดที่มี transform ตัด/เลื่อนตำแหน่ง
+  function close(m){ if(!m) return; m.open=false; if(m._pop){ m.appendChild(m._pop); m._pop.removeAttribute('style'); } }
+  function open(m){
+    document.querySelectorAll('.reg-menu[open]').forEach(function(x){ if(x!==m) close(x); });
+    var pop=m._pop||(m._pop=m.querySelector('.reg-pop')); if(!pop) return;
+    document.body.appendChild(pop); pop._owner=m;
+    var r=m.querySelector('summary').getBoundingClientRect();
+    pop.style.cssText='position:fixed;z-index:1000;top:'+(r.bottom+6)+'px;right:'+Math.max(8,window.innerWidth-r.right)+'px';
+    var ph=pop.offsetHeight; if(r.bottom+6+ph>window.innerHeight-8) pop.style.top=Math.max(8,r.top-6-ph)+'px';
+  }
+  document.addEventListener('click',function(e){
+    var sm=e.target.closest && e.target.closest('.reg-menu > summary');
+    if(sm){ e.preventDefault(); e.stopPropagation(); var m=sm.parentNode; if(m.open) close(m); else { m.open=true; open(m); } return; }
+    if(e.target.closest && e.target.closest('.reg-pop')) return;
+    document.querySelectorAll('.reg-menu[open]').forEach(close);
+  },true);
+  window.addEventListener('scroll',function(e){ if(e.target.closest && e.target.closest('.reg-pop')) return; document.querySelectorAll('.reg-menu[open]').forEach(close); },true);
+  window.addEventListener('resize',function(){ document.querySelectorAll('.reg-menu[open]').forEach(close); });
 })();
 </script>
 {% endif %}
