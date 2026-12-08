@@ -11,4 +11,4 @@ body.has-save-dock main input,body.has-save-dock main select,body.has-save-dock 
 @media print{#floating-save-dock{display:none!important}body.has-save-dock{padding-bottom:0!important}}
 
 /* ปุ่มบันทึกร่าง (form-draft.js) ลอยเหนือแถบบันทึก ไม่ทับปุ่มบันทึก */
-body.has-save-dock .ddraft-pill{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+
