@@ -43,9 +43,11 @@
       <div style="flex:1.4;"><label>ยื่นต่อ</label><input name="submit_to" placeholder="เช่น ผู้อำนวยการโรงเรียน"></div>
       <div style="flex:1.4;"><label>ขอยืมเงินจาก (ประเภทเงิน)</label><input name="fund_from" placeholder="เช่น เงินรายได้สถานศึกษา"></div>
       <div><label>บัญชีที่จ่ายเงินยืม</label>
-        <select name="account_id"><option value=""> ไม่ระบุ </option>
+        <select name="account_id" id="loanAcc"><option value=""> ไม่ระบุ </option>
           {% for a in accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
         </select></div>
+      <div><label>หมวดเงิน</label>
+        <select name="item_id" id="loanItem"><option value="">- เลือกบัญชีก่อน -</option></select></div>
     </div>
     <label>เพื่อเป็นค่าใช้จ่ายในการ</label>
     <input name="purpose" placeholder="เช่น ไปราชการอบรมครูผู้สอน ระหว่างวันที่ ..." value="{{ br.pre.purpose if br else '' }}">
@@ -128,11 +130,11 @@
         </div>
       </div>
       <div class="lnc-acts loan-actions"><a class="btn sm soft" href="/finance/staff/loans/{{ r.o.id }}">ผู้รับผิดชอบ</a>
-          <a class="btn sm green" href="/finance/loans/{{ r.o.id }}/money">จ่ายเงินยืม / รับคืนเงินสด</a>
+          <a class="btn sm soft" href="/finance/loans/{{ r.o.id }}/money">ลงทะเบียนคุมเงิน</a>
           <a class="btn sm" href="/finance/loans/{{ r.o.id }}/contract.docx"><svg class="icon"><use href="#ic-download"/></svg> สัญญา 8500</a>
           {% if r.o.returns %}<a class="btn sm green" href="/finance/loans/{{ r.o.id }}/returns.docx">เอกสารส่งใช้ (Word)</a>{% endif %}
           {% if r.ap %}{% from "_approval_box.html" import approval_box %}{{ approval_box(r.ap, '/finance/approval', '/finance/loans?year=' ~ fiscal_year ~ '#loan-' ~ r.o.id, {'ref_id': r.o.id}, True) }}{% endif %}
-          <button class="btn sm gray" type="button" onclick="var x=document.getElementById('ret{{ r.o.id }}'); x.hidden=!x.hidden">ส่งใช้</button>
+          <button class="btn sm gray" type="button" onclick="var x=document.getElementById('ret{{ r.o.id }}'); x.hidden=!x.hidden; var f=x.querySelector('.ret-form'); if(!x.hidden&&f) f.scrollIntoView({block:'center',behavior:'smooth'})">{{ 'บันทึกส่งใช้' if open else 'ดูการส่งใช้' }}</button>
           <form method="post" action="/finance/loans/{{ r.o.id }}/delete" style="display:inline" onsubmit="return confirm('ลบสัญญายืมนี้และประวัติการส่งใช้?')"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
         </div>
       <div class="lnc-ret" id="ret{{ r.o.id }}" hidden>
@@ -158,13 +160,21 @@
               <select name="activity_id" data-activity-for="#loanProj{{ r.o.id }}" data-selected="{{ r.o.activity_id or '' }}"><option value="">- ไม่ระบุกิจกรรม -</option></select></div>
             <div><button class="btn sm" type="submit">บันทึกโครงการ</button></div>
           </form>
-          <form method="post" action="/finance/loans/{{ r.o.id }}/return" class="row" style="align-items:flex-end; margin-top:8px;">
-            <div><label>วันที่ส่งใช้</label><input name="date" value="{{ today_be }}" data-date="1"></div>
-            <div><label>ส่งใช้เป็น</label><select name="kind"><option>เงินสด</option><option>ใบสำคัญ</option></select></div>
-            <div><label>จำนวนเงิน</label><input name="amount" type="number" step="0.01" min="0" required></div>
-            <div><label>ใบรับเลขที่</label><input name="receipt_no"></div>
-            <div><button class="btn sm green" type="submit">บันทึกส่งใช้</button></div>
+          {% if open %}
+          <form method="post" action="/finance/loans/{{ r.o.id }}/return" class="ret-form" data-left="{{ '%.2f'|format(r.left) }}">
+            <div class="ret-head"><b>บันทึกส่งใช้</b><span>คงค้าง {{ "{:,.2f}".format(r.left) }} บาท</span></div>
+            <div class="row" style="align-items:flex-end;">
+              <div><label>วันที่ส่งใช้</label><input name="date" value="{{ today_be }}" placeholder="วว/ดด/ปปปป" data-date="1" required></div>
+              <div><label>ใบสำคัญ (บาท)</label><input name="voucher_amount" type="number" step="0.01" min="0" placeholder="0.00"></div>
+              <div><label>เงินสดคืน (บาท)</label><input name="cash_amount" type="number" step="0.01" min="0" placeholder="0.00"></div>
+              <div><label>ใบรับเลขที่</label><input name="receipt_no"></div>
+            </div>
+            <div class="ret-foot"><span class="ret-sum">รวมส่งใช้ 0.00 บาท</span>
+              <button type="button" class="btn sm soft ret-fill">เงินสดคืนเท่ายอดที่เหลือ</button>
+              <button class="btn sm green" type="submit" data-no-floating-save>บันทึกส่งใช้</button></div>
+            <small class="muted">ใช้ไปบางส่วนแล้วคืนเงินที่เหลือ กรอกทั้ง 2 ช่องได้ ระบบแยกเป็น 2 รายการตามแบบ 8500 ถ้ามีเงินสดคืน จะพาไปลงรับเงินเข้าทะเบียนคุมเงินต่อ</small>
           </form>
+          {% endif %}
 </div>
     </div>
   {% endfor %}
@@ -191,12 +201,38 @@
   .loan-dates > div { min-width:0; }
   tr[id^="ret"][hidden] { display:none !important; }
   .loan-actions .btn { margin:2px; }
+  .ret-form { margin-top:12px; padding:14px 16px; border-radius:16px; background:linear-gradient(135deg,#f0fdf4,#ecfeff); }
+  .ret-head, .ret-foot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .ret-head { justify-content:space-between; margin-bottom:6px; }
+  .ret-head span { font-weight:700; color:#b45309; }
+  .ret-foot { margin:8px 0 4px; }
+  .ret-sum { margin-right:auto; font-weight:700; color:#065f46; }
+  .ret-sum.over { color:#dc2626; }
   .loan-settled { display:inline-flex; white-space:nowrap; align-items:center; }
   .loan-pj { display:block; margin-top:3px; font-size:12.5px; }
   .loan-pj a { color:#7c3aed; text-decoration:none; font-weight:600; }
   @media(max-width:480px) { .loan-dates { grid-template-columns:1fr; } }
 </style>
 <script>
+  (function(){
+    var ITEMS = {{ items_map|tojson }}, acc = document.getElementById('loanAcc'), it = document.getElementById('loanItem');
+    function fill(){ if(!acc||!it) return; var list = ITEMS[acc.value]||[];
+      it.innerHTML = !acc.value ? '<option value="">- เลือกบัญชีก่อน -</option>' : list.length ? '<option value="">- ไม่ระบุหมวด -</option>' : '<option value="">- บัญชีนี้ยังไม่มีหมวด -</option>';
+      list.forEach(function(x){ var o=document.createElement('option'); o.value=x.id; o.textContent=x.name; it.appendChild(o); }); }
+    if(acc){ acc.addEventListener('change', fill); fill(); }
+    document.querySelectorAll('.ret-form').forEach(function(f){
+      var left = parseFloat(f.dataset.left)||0, v=f.elements.voucher_amount, c=f.elements.cash_amount, s=f.querySelector('.ret-sum');
+      function tot(){ return (parseFloat(v.value)||0)+(parseFloat(c.value)||0); }
+      function upd(){ var t=tot();
+        s.textContent='รวมส่งใช้ '+t.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})+' บาท'+(t-left>0.004?' เกินยอดคงค้าง':'');
+        s.classList.toggle('over', t-left>0.004); }
+      v.addEventListener('input',upd); c.addEventListener('input',upd);
+      f.querySelector('.ret-fill').addEventListener('click',function(){ var r=Math.max(0,left-(parseFloat(v.value)||0)); c.value=r?r.toFixed(2):''; upd(); });
+      f.addEventListener('submit',function(e){ var t=tot();
+        if(!t){ e.preventDefault(); alert('กรอกยอดใบสำคัญหรือเงินสดคืนอย่างน้อย 1 ช่อง'); } else if(t-left>0.004){ e.preventDefault(); alert('ยอดส่งใช้รวมเกินยอดคงค้าง'); } });
+      upd();
+    });
+  })();
   document.querySelectorAll('input[data-date]').forEach(function(el){
     el.addEventListener('input', function(){
       var v=this.value.replace(/[^0-9]/g,'').slice(0,8), o=v;

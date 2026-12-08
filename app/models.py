@@ -1223,6 +1223,7 @@ class MoneyLoan(Base):
     amount = Column(Float, default=0.0)              # รวมเงินที่ยืม
     within_days = Column(Integer, default=15)        # ส่งใช้ภายใน ... วัน นับแต่วันที่ได้รับเงิน
     account_id = Column(Integer, ForeignKey("finance_account.id"), nullable=True)
+    item_id = Column(Integer, nullable=True)         # หมวดเงินที่จ่ายเงินยืม (เติมให้ตอนลงทะเบียนคุมเงิน)
     project_id = Column(Integer, nullable=True)      # โครงการที่ใช้เงินยืมนี้ (หักงบตามใบสำคัญที่ส่งใช้)
     activity_id = Column(Integer, nullable=True)     # กิจกรรมในโครงการ
     note = Column(String, default="")

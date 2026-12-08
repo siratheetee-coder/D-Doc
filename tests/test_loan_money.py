@@ -86,3 +86,27 @@ def test_old_schema_and_cash_before_payout(db):
     with pytest.raises(ValueError):lm.unlink(db,l.id,0)
     lm.unlink(db,l.id,ret.id);lm.unlink(db,l.id,0);db.commit()
     assert db.query(FinanceTxn).count()==2
+
+
+def test_item_tree_and_loan_item_check(db):
+    from app.models import AccountItem
+    from app.routers.finance import _items_tree_map, _loan_item
+    a,_=seed(db); b=FinanceAccount(name='other'); db.add(b); db.flush()
+    p=AccountItem(account_id=a.id,fiscal_year=2570,name='ก แม่'); db.add(p); db.flush()
+    k=AccountItem(account_id=a.id,fiscal_year=2570,name='ข ลูก',parent_id=p.id)
+    o=AccountItem(account_id=b.id,fiscal_year=2570,name='อื่น'); db.add_all([k,o]); db.commit()
+    names=[x['name'] for x in _items_tree_map(db,2570)[a.id]]
+    assert names==['ก แม่','└ ข ลูก']
+    assert _loan_item(db,{'item_id':str(k.id)},a.id,2570)==k.id
+    assert _loan_item(db,{'item_id':str(o.id)},a.id,2570) is None   # หมวดของบัญชีอื่น
+    assert _loan_item(db,{'item_id':str(k.id)},a.id,2571) is None   # คนละปีงบ
+
+
+def test_return_voucher_and_cash_in_one_go(env):
+    r=env.post('/finance/loans',data={'fiscal_year':'2570','borrower':'ก','amount':'1000','date':'20/10/2569','receive_date':'20/10/2569'})
+    import re
+    lid=re.search(r'id="loan-(\d+)"',env.get('/finance/loans?year=2570').text).group(1)
+    res=env.post(f'/finance/loans/{lid}/return',data={'date':'21/10/2569','voucher_amount':'850','cash_amount':'150'})
+    import html as _h; t=_h.unescape(res.text); assert '150.00' in t and '850.00' in t and 'บันทึกส่งใช้แล้ว' in t
+    over=env.post(f'/finance/loans/{lid}/return',data={'date':'21/10/2569','voucher_amount':'1'})
+    assert 'ยอดส่งใช้รวมเกิน' in over.text

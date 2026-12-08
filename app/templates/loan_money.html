@@ -2,7 +2,7 @@
 {% block title %}จ่ายเงินยืม / รับคืนเงินสด{% endblock %}
 {% block content %}
 <div class="card">
-  <h1>จ่ายเงินยืม / รับคืนเงินสด</h1>
+  <h1>ลงทะเบียนคุมเงิน: จ่ายเงินยืม / รับคืนเงินสด</h1>
   <p>สัญญา {{ loan.contract_no or '-' }} {{ loan.borrower }} {{ '{:,.2f}'.format(loan.amount or 0) }} บาท</p>
   <a class="btn gray sm" href="/finance/loans?year={{ loan.fiscal_year }}">กลับทะเบียนเงินยืม</a>
   {% if request.query_params.get('message') %}<div class="alert">{{ request.query_params.get('message') }}</div>{% endif %}
@@ -24,8 +24,8 @@
     <p>วันที่ {{ be_date(e.date) }} ปีงบประมาณ {{ e.fy }} ยังไม่เชื่อมทะเบียนคุมเงิน</p>
     <form method="post" action="/finance/loans/{{ loan.id }}/money/{{ e.rid }}" onsubmit="return confirm('ตรวจบัญชี หมวด และยอดแล้ว ยืนยันบันทึกรายการนี้?')">
       <div class="row">
-        <div><label>บัญชีที่{{ 'รับคืน' if e.ret else 'จ่าย' }}เงินจริง</label><select name="account_id" required><option value="">— เลือกบัญชี —</option>{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if loan.account_id==a.id }}>{{ a.name }}</option>{% endfor %}</select></div>
-        <div><label>หมวดเงิน</label><select name="item_id"><option value="">— ไม่ระบุหมวด —</option>{% for i in items if i.fiscal_year==e.fy %}<option value="{{ i.id }}">{{ i.account.name }} / {{ i.name }}</option>{% endfor %}</select><small class="muted">ถ้าไม่ระบุ ยอดจะอยู่ในรายการยังไม่แยกหมวด</small></div>
+        <div><label>บัญชีที่{{ 'รับคืน' if e.ret else 'จ่าย' }}เงินจริง</label><select name="account_id" required data-lm-acc><option value="">— เลือกบัญชี —</option>{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if loan.account_id==a.id }}>{{ a.name }}</option>{% endfor %}</select></div>
+        <div><label>หมวดเงิน</label><select name="item_id" data-lm-item data-items="{{ items_maps[e.fy]|tojson|forceescape }}" data-sel="{{ loan.item_id or '' }}"><option value="">- เลือกบัญชีก่อน -</option></select><small class="muted">ถ้าไม่ระบุ ยอดจะอยู่ในรายการยังไม่แยกหมวด</small></div>
       </div>
       <p><button class="btn green" name="mode" value="new">{{ 'ลงรับคืนเงินสดเข้าทะเบียนคุมเงิน' if e.ret else 'ลงจ่ายเงินยืมเข้าทะเบียนคุมเงิน' }}</button></p>
       <hr>
@@ -37,5 +37,14 @@
   {% endif %}
 </div>
 {% endfor %}
-<div class="card"><p>เพิ่มประวัติคืนเงินสดหรือส่งใช้ใบสำคัญได้จากปุ่ม “ส่งใช้” ในทะเบียนเงินยืม แล้วกลับมาลงรับคืนเงินสดในหน้านี้</p></div>
+<script>
+document.querySelectorAll('[data-lm-item]').forEach(function(it){
+  var acc = it.form.querySelector('[data-lm-acc]'), map = JSON.parse(it.dataset.items||'{}'), sel = it.dataset.sel;
+  function fill(){ var list = map[acc.value]||[];
+    it.innerHTML = !acc.value ? '<option value="">- เลือกบัญชีก่อน -</option>' : list.length ? '<option value="">- ไม่ระบุหมวด -</option>' : '<option value="">- บัญชีนี้ยังไม่มีหมวด -</option>';
+    list.forEach(function(x){ var o=document.createElement('option'); o.value=x.id; o.textContent=x.name; if(String(x.id)===String(sel)) o.selected=true; it.appendChild(o); }); }
+  acc.addEventListener('change', function(){ sel=''; fill(); }); fill();
+});
+</script>
+<div class="card"><p>เพิ่มประวัติคืนเงินสดหรือส่งใช้ใบสำคัญได้จากปุ่ม “บันทึกส่งใช้” ในทะเบียนเงินยืม แล้วกลับมาลงรับคืนเงินสดในหน้านี้</p></div>
 {% endblock %}

@@ -896,6 +896,31 @@ def _items_map(db, fy) -> dict:
     return out
 
 
+def _items_tree_map(db, fy) -> dict:
+    """เหมือน _items_map แต่เรียงหมวดแม่ตามด้วยหมวดย่อย (ชื่อหมวดย่อยมี └ นำหน้า)"""
+    rows = db.query(AccountItem).filter_by(fiscal_year=fy).order_by(AccountItem.name).all()
+    kids: dict = {}
+    for it in rows:
+        kids.setdefault(it.parent_id, []).append(it)
+    ids = {it.id for it in rows}
+    out: dict = {}
+
+    def walk(it, level):
+        out.setdefault(it.account_id, []).append({"id": it.id, "name": ("  " * (level - 1) + "└ " if level else "") + it.name})
+        for k in kids.get(it.id, []):
+            walk(k, level + 1)
+    for it in rows:
+        if not it.parent_id or it.parent_id not in ids:
+            walk(it, 0)
+    return out
+
+
+def _loan_item(db, form, account_id, fy):
+    """หมวดที่เลือกในฟอร์มเงินยืม ต้องอยู่ในบัญชีและปีงบเดียวกัน ไม่ตรง = ไม่ระบุ"""
+    it = db.get(AccountItem, _to_int(form.get("item_id"), 0))
+    return it.id if it and account_id and (it.account_id, it.fiscal_year) == (account_id, fy) else None
+
+
 @router.get("/finance/project-sources/{pid}")
 def project_sources_json(pid: int, fy: int = 0, db: Session = Depends(get_db)):
     """หมวดที่โครงการนี้ใช้ ในปีงบ fy (ให้ฟอร์มเบิกจ่ายเติมบัญชี+หมวดให้เอง)"""
@@ -2220,7 +2245,7 @@ def loans_page(request: Request, db: Session = Depends(get_db), year: int | None
         "request": request, "school": get_school(db), "fiscal_year": fy,
         "years": _finance_years(db, fy), "rows": rows,
         "accounts": _fin_accounts(db), "today_be": be_date_input(datetime.now()), "now_dt": datetime.now(),
-        "persons": _fin_persons(db),
+        "persons": _fin_persons(db), "items_map": _items_tree_map(db, fy),
         "projects": list(projects.values()), "pj_acts": activity_maps(db),
         "pre_project": pre_pj,
         "pre_activity": valid_activity(db, br["req"].activity_id if br else request.query_params.get("activity"), pre_pj) or "",
@@ -2251,6 +2276,9 @@ async def loan_add(request: Request, db: Session = Depends(get_db)):
         within_days=within_days,
         account_id=_to_int(form.get("account_id"), 0) or None,
         note=(form.get("note") or "").strip())
+    from app.models import AccountItem as _AI
+    _it = db.get(_AI, _to_int(form.get("item_id"), 0) or 0)   # หมวดต้องอยู่บัญชีและปีงบเดียวกัน
+    ln.item_id = _it.id if _it and ln.account_id and (_it.account_id, _it.fiscal_year) == (ln.account_id, fy) else None
     from app.services.project_activity import valid_activity as _valid_activity
     ln.project_id = _to_int(form.get("project_id"), 0) or None
     ln.activity_id = _valid_activity(db, form.get("activity_id"), ln.project_id)
@@ -2290,19 +2318,33 @@ async def loan_return_add(lid: int, request: Request, db: Session = Depends(get_
     ln = db.get(MoneyLoan, lid)
     if ln:
         try:
-            amount = _to_float(form.get('amount'), 0)
-            payments.validate_amount(amount)
-            kind = (form.get('kind') or '').strip()
-            if kind not in ('เงินสด', 'ใบสำคัญ'):
-                raise ValueError('เลือกส่งใช้เป็นเงินสดหรือใบสำคัญ')
-            if round(sum(r.amount or 0 for r in ln.returns) + amount - ln.amount, 2) > 0:
+            # ฟอร์มใหม่: ใบสำคัญ + เงินสดคืน ในครั้งเดียว (แยกเป็น 2 รายการตามแบบ 8500)
+            if 'voucher_amount' in form or 'cash_amount' in form:
+                parts = [('ใบสำคัญ', round(_to_float(form.get('voucher_amount'), 0), 2)),
+                         ('เงินสด', round(_to_float(form.get('cash_amount'), 0), 2))]
+                parts = [(k, a) for k, a in parts if a]
+                if not parts:
+                    raise ValueError('กรอกยอดใบสำคัญหรือเงินสดคืนอย่างน้อย 1 ช่อง')
+            else:
+                kind = (form.get('kind') or '').strip()
+                if kind not in ('เงินสด', 'ใบสำคัญ'):
+                    raise ValueError('เลือกส่งใช้เป็นเงินสดหรือใบสำคัญ')
+                parts = [(kind, _to_float(form.get('amount'), 0))]
+            for _, a in parts:
+                payments.validate_amount(a)
+            total = sum(a for _, a in parts)
+            if round(sum(r.amount or 0 for r in ln.returns) + total - ln.amount, 2) > 0:
                 raise ValueError('ยอดส่งใช้รวมเกินจำนวนเงินยืม')
             date = parse_be_date(form.get('date'))
             if not date:
                 raise ValueError('กรุณาระบุวันที่ส่งใช้')
-            db.add(LoanReturn(loan_id=lid, date=date, kind=kind, amount=amount,
-                receipt_no=(form.get('receipt_no') or '').strip(), note=(form.get('note') or '').strip()))
+            for k, a in parts:
+                db.add(LoanReturn(loan_id=lid, date=date, kind=k, amount=a,
+                    receipt_no=(form.get('receipt_no') or '').strip(), note=(form.get('note') or '').strip()))
             db.commit()
+            if any(k == 'เงินสด' for k, _ in parts):
+                return RedirectResponse(f"/finance/loans/{lid}/money?message={quote('บันทึกส่งใช้แล้ว ลงรับคืนเงินสดเข้าทะเบียนคุมเงินต่อได้ที่หน้านี้')}", status_code=303)
+            return RedirectResponse(f"/finance/loans?year={ln.fiscal_year}#loan-{lid}", status_code=303)
         except ValueError as exc:
             db.rollback()
             return RedirectResponse(f"/finance/loans/{lid}/money?message={quote(str(exc))}", status_code=303)
@@ -2341,7 +2383,7 @@ def loan_money_page(lid: int, request: Request, db: Session = Depends(get_db)):
         entries.append(dict(rid=rid, ret=ret, amount=amount, date=date, fy=fy, error=err,
                             txn=lm.linked(db,lid,rid), candidates=txns))
     return templates.TemplateResponse('loan_money.html', dict(request=request, loan=loan, entries=entries,
-        accounts=_fin_accounts(db), items=db.query(AccountItem).order_by(AccountItem.fiscal_year,AccountItem.name).all()))
+        accounts=_fin_accounts(db), items_maps={e['fy']: _items_tree_map(db, e['fy']) for e in entries}))
 
 
 @router.post('/finance/loans/{lid}/money/{rid}')

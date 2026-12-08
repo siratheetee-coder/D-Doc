@@ -165,6 +165,7 @@ MIGRATIONS = [
     ("material_item",   "location",     "VARCHAR DEFAULT ''"),
     ("material_txn",    "party",        "VARCHAR DEFAULT ''"),
     ("money_loan",      "project_id",   "INTEGER"),
+    ("money_loan",      "item_id",      "INTEGER"),
     ("money_loan",      "activity_id",  "INTEGER"),
     ("finance_txn",     "remark",       "VARCHAR DEFAULT ''"),
     ("finance_txn",     "place",        "VARCHAR DEFAULT ''"),
