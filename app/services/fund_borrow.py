@@ -165,7 +165,7 @@ def _render_borrow(doc, db, school, b):
             + f" แต่{why}", align="justify", indent=1.25, after=2)
     _p(doc, f"งานการเงินจึงขออนุมัติยืม{src} จำนวน {amt:,.2f} บาท ({bahttext(amt)}) "
             f"ไปสำรองจ่ายเป็นค่าใช้จ่ายของ{dst}ก่อน และเมื่อได้รับเงินโอนหรือเงินจัดสรรแล้ว "
-            f"จะดำเนินการส่งคืน{src} ทันที", align="justify", indent=1.25, after=2)
+            f"จะดำเนินการส่งคืน{src}ทันที", align="justify", indent=1.25, after=2)
     _p(doc, "จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ", align="justify", indent=1.25, after=10)
     _sign(doc, _officer(school), "เจ้าหน้าที่การเงิน")
     head = (getattr(school, "finance_head_name", "") or "").strip()
