@@ -78,3 +78,18 @@ def test_fund_borrow_from_ledger_dialog(env):
     bad = env.post('/finance/fund-borrow', data={'fiscal_year': '2570', 'from_account_id': str(a1), 'to_account_id': str(a1),
                                                  'amount': '1', 'back': 'https://evil.example'}, follow_redirects=False)
     assert bad.headers['location'].startswith('/finance/fund-borrow?')
+
+
+def test_asset_bulk_delete(env):
+    import app.tenancy as tn
+    from app.models import Asset
+    env.get('/assets')
+    with tn.session_for(next(iter(tn._engines))) as s:
+        ids = [a.id for a in s.query(Asset).limit(3)]
+        total = s.query(Asset).count()
+    page = env.get('/assets')
+    assert 'id="ahBulk"' in page.text and 'ah-pick' in page.text
+    r = env.post('/assets/bulk-delete', data={'ids': [str(i) for i in ids[:2]]}, follow_redirects=False)
+    assert r.headers['location'] == '/assets?deleted=2'
+    with tn.session_for(next(iter(tn._engines))) as s:
+        assert s.query(Asset).count() == total - 2 and s.get(Asset, ids[2])

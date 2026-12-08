@@ -107,10 +107,7 @@ dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
         <a href="/assets/{{ a.id }}/schedule"><svg class="icon"><use href="#ic-chart"/></svg> พิมพ์ตารางค่าเสื่อม</a>
       </div></details>
     <form method="post" action="/assets/{{ a.id }}/delete" style="margin:0" data-nodraft data-no-floating-save
-          onsubmit="return confirm('ลบครุภัณฑ์ {{ (a.asset_code or a.name)|e }} ออกจากทะเบียน?
-ประวัติของรายการนี้จะถูกลบด้วย และกู้คืนไม่ได้
-
-ถ้าเลิกใช้งานแล้ว ให้ทำเรื่องจำหน่ายแทนการลบ')">
+          onsubmit="return confirm('ลบครุภัณฑ์ {{ (a.asset_code or a.name)|e }} ออกจากทะเบียน?\nประวัติของรายการนี้จะถูกลบด้วย และกู้คืนไม่ได้\n\nถ้าเลิกใช้งานแล้ว ให้ทำเรื่องจำหน่ายแทนการลบ')">
       <button class="btn ad-del" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-trash"/></svg> ลบรายการ</button></form>
   </div>
 </div>

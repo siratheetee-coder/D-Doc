@@ -4231,6 +4231,22 @@ async def asset_update(asset_id: int, request: Request, db: Session = Depends(ge
     return RedirectResponse(f'/assets/{asset_id}?saved=1', status_code=303)
 
 
+@router.post("/assets/bulk-delete")
+async def asset_bulk_delete(request: Request, db: Session = Depends(get_db)):
+    from app.services.asset_numbering import lock_numbers
+    from app.models import AssetEvent
+    form = await request.form()
+    ids = {int(x) for x in form.getlist("ids") if str(x).isdigit()}
+    n = 0
+    if ids:
+        lock_numbers(db)
+        for a in db.query(Asset).filter(Asset.id.in_(ids)).all():
+            db.query(AssetEvent).filter(AssetEvent.asset_id == a.id).delete()
+            db.delete(a); n += 1
+        db.commit()
+    return RedirectResponse(f"/assets?deleted={n}", status_code=303)
+
+
 @router.post("/assets/{asset_id}/delete")
 def asset_delete(asset_id: int, db: Session = Depends(get_db)):
     from app.services.asset_numbering import lock_numbers

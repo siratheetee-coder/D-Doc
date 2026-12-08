@@ -113,8 +113,9 @@
     });
     it.addEventListener('change', check);
   }
-  bind('fbFromAcc','fbFromItem'); if(fbFromAcc.value) fbFromAcc.dispatchEvent(new Event('change')); bind('fbToAcc','fbToItem');
+  bind('fbFromAcc','fbFromItem'); bind('fbToAcc','fbToItem');
   var err=document.getElementById('fbErr');
+  if(fbFromAcc.value) fbFromAcc.dispatchEvent(new Event('change'));
   function check(){
     var fa=fbFromAcc.value,fi=fbFromItem.value,ta=fbToAcc.value,ti=fbToItem.value;
     err.textContent=(fa&&ta&&fa===ta&&fi===ti)?'ยืมจากและนำไปใช้ต้องเป็นคนละหมวด หรือคนละบัญชี':'';

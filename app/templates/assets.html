@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}ทะเบียนครุภัณฑ์{% endblock %}
 {% block content %}
+{% if request.query_params.get('deleted') %}<div class="alert">✔ ลบครุภัณฑ์แล้ว {{ request.query_params.get('deleted')|int }} รายการ</div>{% endif %}
 {% from "_asset_icon.html" import asset_icon %}
 <style>
   .nowrap{ white-space:nowrap; }
@@ -209,7 +210,7 @@
   <div class="table-wrap">
   <table class="asset-tbl view-reg" id="ahTbl">
     <thead>
-      <tr><th class="c-no">#</th><th>เลขครุภัณฑ์</th><th>ชื่อ / รุ่น</th><th class="c-reg">สถานที่</th><th class="c-reg">สถานะ</th>
+      <tr><th class="c-sel"><input type="checkbox" id="ahAll" aria-label="เลือกทั้งหมดที่แสดงอยู่"></th><th class="c-no">#</th><th>เลขครุภัณฑ์</th><th>ชื่อ / รุ่น</th><th class="c-reg">สถานที่</th><th class="c-reg">สถานะ</th>
           <th class="c-dep">ได้มา</th><th class="right">ราคาทุน (บาท)</th><th class="right c-dep">ค่าเสื่อม/ปี</th>
           <th class="right c-dep">ค่าเสื่อมสะสม</th><th class="right c-dep">มูลค่าสุทธิ</th><th></th></tr>
     </thead>
@@ -219,6 +220,7 @@
       <tr class="ah-row" data-st="{{ st }}" data-stg="{{ SC.get(st,'idle') }}" data-cat="{{ a.category }}" data-loc="{{ a.location or '' }}"
           data-yr="{{ a.acquired_date.year+543 if a.acquired_date else '' }}"
           data-q="{{ (a.asset_code or '') ~ ' ' ~ a.name ~ ' ' ~ (a.brand_model or '') ~ ' ' ~ (a.location or '') ~ ' ' ~ (a.category or '') }}">
+        <td class="c-sel"><input type="checkbox" class="ah-pick" value="{{ a.id }}" data-label="{{ a.asset_code or a.name }}" aria-label="เลือก {{ a.name }}"></td>
         <td class="c-no muted"></td>
         <td class="c-code">{{ a.asset_code or "-" }}</td>
         <td class="c-name"><div class="asset-name"><img class="asset-thumb" src="/static/images/home3d/{{ asset_icon(a.name) }}" alt="" aria-hidden="true"><div><b>{{ a.name }}</b>
@@ -243,6 +245,44 @@
     </tbody>
   </table>
   </div>
+  <form method="post" action="/assets/bulk-delete" id="ahBulk" class="ah-bulk" hidden data-nodraft data-no-floating-save>
+    <span id="ahBulkN"></span>
+    <button type="button" class="btn sm gray" id="ahBulkClear" data-no-floating-save>ยกเลิกที่เลือก</button>
+    <button type="submit" class="btn sm ah-bulk-del" data-no-floating-save><svg class="icon"><use href="#ic-trash"/></svg> ลบที่เลือก</button>
+  </form>
+  <style>
+  .asset-tbl .c-sel{width:34px;text-align:center}.asset-tbl .c-sel input{width:18px;height:18px;cursor:pointer}
+  .ah-bulk{position:fixed;left:50%;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));bottom:24px;z-index:60;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0;padding:12px 16px;border-radius:16px;
+    background:linear-gradient(120deg,#fff1f2,#ffe4e6);box-shadow:0 8px 24px rgba(190,18,60,.18)}
+  .ah-bulk[hidden]{display:none}
+  .ah-bulk #ahBulkN{flex:1;font-weight:700;color:#9f1239}
+  .ah-bulk-del{background:linear-gradient(120deg,#e11d48,#be123c);color:#fff;border:0;font-weight:700}
+  .asset-tbl tr.ah-row.picked > td{background:#fff1f2!important}
+  @media(max-width:640px){.asset-tbl tr.ah-row > td.c-sel{grid-column:2;grid-row:3;text-align:right}.asset-tbl tr.ah-row.picked{background:#fff1f2}.ah-bulk{bottom:16px}}
+  </style>
+  <script>
+  (function(){
+    var f=document.getElementById('ahBulk'), all=document.getElementById('ahAll'); if(!f) return;
+    var picks=function(){return [...document.querySelectorAll('.ah-pick')];};
+    function vis(c){return c.closest('tr').style.display!=='none' && !c.closest('tr').hidden;}
+    function sync(){
+      var on=picks().filter(function(c){return c.checked;});
+      picks().forEach(function(c){c.closest('tr').classList.toggle('picked',c.checked);});
+      f.hidden=!on.length; document.getElementById('ahBulkN').textContent='เลือกไว้ '+on.length+' รายการ';
+      var v=picks().filter(vis); all.checked=v.length>0&&v.every(function(c){return c.checked;});
+    }
+    all.addEventListener('change',function(){ picks().filter(vis).forEach(function(c){c.checked=all.checked;}); sync(); });
+    document.addEventListener('change',function(e){ if(e.target.classList&&e.target.classList.contains('ah-pick')) sync(); });
+    document.getElementById('ahBulkClear').addEventListener('click',function(){ picks().forEach(function(c){c.checked=false;}); sync(); });
+    f.addEventListener('submit',function(e){
+      var on=picks().filter(function(c){return c.checked;});
+      var names=on.slice(0,8).map(function(c){return '- '+c.dataset.label;}).join('\n')+(on.length>8?'\nและอีก '+(on.length-8)+' รายการ':'');
+      if(!on.length||!confirm('ลบครุภัณฑ์ '+on.length+' รายการออกจากทะเบียน?\n'+names+'\n\nประวัติของรายการเหล่านี้จะถูกลบด้วย และกู้คืนไม่ได้\nถ้าเลิกใช้งานแล้ว ให้ทำเรื่องจำหน่ายแทนการลบ')){e.preventDefault();return;}
+      f.querySelectorAll('input[name=ids]').forEach(function(x){x.remove();});
+      on.forEach(function(c){var i=document.createElement('input'); i.type='hidden'; i.name='ids'; i.value=c.value; f.appendChild(i);});
+    });
+  })();
+  </script>
   <p class="muted ah-none" id="ahNone" hidden>ไม่พบครุภัณฑ์ที่ตรงกับการค้นหา</p>
   {% else %}
   <p class="muted">ยังไม่มีครุภัณฑ์ โปรดกดเพิ่มครุภัณฑ์ หรือ<a href="/assets/import">นำเข้าทะเบียนเดิมจาก Excel</a> หรือนำเข้าจากเรื่องจัดซื้อ (ปุ่ม "นำเข้าทะเบียน" ในหน้ารายละเอียดเรื่อง)</p>
