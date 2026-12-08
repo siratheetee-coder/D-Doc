@@ -104,7 +104,7 @@ dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
       <div class="ad-pop">
         {% if st != 'จำหน่ายแล้ว' %}<button type="button" data-dlg="dlgStatus"><svg class="icon"><use href="#ic-refresh"/></svg> เปลี่ยนสถานะ</button>
         <button type="button" data-dlg="dlgMove"><svg class="icon"><use href="#ic-home"/></svg> บันทึกย้ายสถานที่</button>{% endif %}
-        <a href="/assets/{{ a.id }}/schedule"><svg class="icon"><use href="#ic-chart"/></svg> พิมพ์ตารางค่าเสื่อม</a>
+        <a href="/assets/{{ a.id }}?tab=dep&print=1"><svg class="icon"><use href="#ic-chart"/></svg> พิมพ์ตารางค่าเสื่อม</a>
       </div></details>
     <form method="post" action="/assets/{{ a.id }}/delete" style="margin:0" data-nodraft data-no-floating-save
           onsubmit="return confirm('ลบครุภัณฑ์ {{ (a.asset_code or a.name)|e }} ออกจากทะเบียน?\nประวัติของรายการนี้จะถูกลบด้วย และกู้คืนไม่ได้\n\nถ้าเลิกใช้งานแล้ว ให้ทำเรื่องจำหน่ายแทนการลบ')">
@@ -191,6 +191,22 @@ dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
     <span>ค่าเสื่อมต่อปี = ราคาทุน ÷ อายุใช้งาน = {{ money.format(a.cost or 0) }} ÷ {{ life }} = {{ money.format(annual) }} บาท คิดตามจำนวนวันในปีแรก และหยุดเมื่อเหลือมูลค่าซาก {{ money.format(a.salvage_value or 0) }} บาท ขณะนี้มูลค่าสุทธิ {{ money.format(nbv_now) }} บาท</span></div>
 </section>
 {% if schedule %}
+<div class="ad-print-bar"><button type="button" class="btn ad-main" onclick="window.print()"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์ตารางค่าเสื่อม</button></div>
+<div class="ad-print-head"><b>ตารางค่าเสื่อมราคา {{ a.name }}</b><span>รหัส {{ a.asset_code or "-" }} ราคาทุน {{ money.format(a.cost or 0) }} บาท อายุใช้งาน {{ life }} ปี ค่าเสื่อมต่อปี {{ money.format(annual) }} บาท</span></div>
+<style>
+.ad-print-bar{display:flex;justify-content:flex-end;margin:0 0 10px}
+.ad-print-head{display:none}
+@media print{
+  body *{visibility:hidden}
+  .ad-print-head,.ad-print-head *,.ad-dep,.ad-dep *{visibility:visible}
+  .ad-print-head{display:block;position:absolute;left:0;top:0;width:100%;font-size:16px}
+  .ad-print-head span{display:block;margin-top:4px;font-size:13px}
+  .ad-dep{position:absolute;left:0;top:70px;width:100%;display:block}
+  .ad-dep .ad-chart{margin-top:14px;break-inside:avoid}
+  .ad-dep .ad-box{box-shadow:none;background:#fff}
+}
+</style>
+<script>if(/[?&]print=1/.test(location.search))addEventListener('load',function(){setTimeout(function(){window.print()},300)});</script>
 <div class="ad-dep">
   <section class="ad-box" style="padding:10px">
     <div class="table-wrap"><table class="ad-tbl">
@@ -238,7 +254,7 @@ dialog.ad-dlg label{display:block;margin:10px 0 4px;font-weight:700}
     <dl class="ad-dl">
       <dt>ที่เอกสารการได้มา</dt><dd>{{ a.doc_ref or "-" }}</dd>
       <dt>เรื่องจัดซื้อ</dt><dd>{% if proc %}<a href="/procurement/{{ proc.id }}">{{ proc.subject }}</a>{% else %}-{% endif %}</dd>
-      <dt>ตารางค่าเสื่อม</dt><dd><a href="/assets/{{ a.id }}/schedule">เปิดเพื่อพิมพ์</a></dd>
+      <dt>ตารางค่าเสื่อม</dt><dd><a href="/assets/{{ a.id }}?tab=dep&print=1">พิมพ์</a></dd>
       <dt>ทะเบียนคุมทรัพย์สิน</dt><dd><a href="/assets/form.xlsx">ดาวน์โหลด Excel</a></dd>
     </dl>
   </section>

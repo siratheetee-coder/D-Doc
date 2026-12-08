@@ -4663,17 +4663,10 @@ def disposal_bundle(did: int, stage: str, db: Session = Depends(get_db)):
         path, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
 
-@router.get("/assets/{asset_id}/schedule", response_class=HTMLResponse)
-def asset_schedule(asset_id: int, request: Request, db: Session = Depends(get_db)):
-    a = db.get(Asset, asset_id)
-    if not a:
-        return RedirectResponse("/assets", status_code=303)
-    sched = depreciation_schedule(a.cost, a.salvage_value, a.useful_life, a.acquired_date)
-    return templates.TemplateResponse("asset_schedule.html", {
-        "request": request, "a": a, "schedule": sched,
-        "annual": annual_depreciation(a.cost, a.salvage_value, a.useful_life),
-        "school": get_school(db),
-    })
+@router.get("/assets/{asset_id}/schedule")
+def asset_schedule(asset_id: int):
+    # หน้าเดิมย้ายไปรวมในแท็บค่าเสื่อมของหน้ารายละเอียดแล้ว
+    return RedirectResponse(f"/assets/{asset_id}?tab=dep", status_code=303)
 
 
 def _asset_log_changes(db, a, old_loc, old_st, when=None, note=""):
