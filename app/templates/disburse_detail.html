@@ -50,7 +50,7 @@
   <form method="post" action="/finance/disburse/{{ m.id }}/update" id="disburseEditForm">
 {{ case_staff(request, m, False) }}
     <div class="row">
-      <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ m.memo_no }}" data-no-check data-fy="{{ m.fiscal_year }}" data-mid="{{ m.id }}"><script src="/static/memo-no-check.js?v=1" defer></script></div>
+      <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ m.memo_no }}" data-no-check data-fy="{{ m.fiscal_year }}" data-mid="{{ m.id }}" data-orig="{{ m.memo_no or '' }}"><script src="/static/memo-no-check.js?v=2" defer></script></div>
       <div><label>วันที่บันทึกขอเบิก</label><input name="date" value="{{ be_date(m.date) }}" placeholder="วว/ดด/ปปปป" data-date="1"><small class="dm-hint">วันที่บนเอกสาร · แก้วันที่จ่ายเงินจริงที่หัวข้อ “ตรวจยอดจ่าย” ด้านล่าง</small></div>
       <div><label>สถานะ</label>
         {% if posted %}

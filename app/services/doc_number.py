@@ -144,7 +144,7 @@ def used_by_other(db: Session, doc_type: str, fiscal_year: int, seq: int, source
 
 def log_issued(db: Session, doc_type: str, fiscal_year: int, seq: int,
                full_no: str = "", source: str = "", ref_id=None, subject: str = "",
-               date=None) -> None:
+               date=None, allow_dup: bool = False) -> None:
     """บันทึก/อัปเดตเลขที่ใช้จริงลงทะเบียนเลขกลาง (upsert ตาม doc_type+ปีงบ+seq)
     date = วันที่บนเอกสาร (ที่ผู้ใช้กรอก) · ถ้าไม่ส่งมาจึงใช้วันที่ปัจจุบัน"""
     if not seq:
@@ -153,6 +153,9 @@ def log_issued(db: Session, doc_type: str, fiscal_year: int, seq: int,
     from fastapi import HTTPException
     from app.services.doc_number_links import same_document
     used = used_by_other(db, doc_type, fiscal_year, seq, source, ref_id)
+    if used and allow_dup:
+        # ผู้ใช้ยืนยันใช้เลขซ้ำ: ไม่ทับแถวของเรื่องเดิม ทะเบียนเลขยังเห็นเรื่องนี้จากต้นทางพร้อมป้ายเลขซ้ำ
+        return
     if used:
         raise HTTPException(409, f"เลข {used.full_no} ถูกใช้แล้ว: {used.subject or 'ไม่ระบุเรื่อง'} กรุณาเลือกเลขใหม่ ข้อมูลเดิมยังไม่ถูกเปลี่ยน")
     row = (db.query(IssuedDocNo)
@@ -189,7 +192,8 @@ def remove_issued(db: Session, source: str, ref_id, doc_type: str | None = None)
 
 
 def commit_doc_no(db: Session, doc_type: str, fiscal_year: int, doc_no: str,
-                  source: str = "", ref_id=None, subject: str = "", date=None) -> None:
+                  source: str = "", ref_id=None, subject: str = "", date=None,
+                  allow_dup: bool = False) -> None:
     """แยกเลขลำดับจากข้อความเลขที่ แล้ว bump counter + บันทึกลงทะเบียนเลขกลาง
     date = วันที่บนเอกสาร (ที่ผู้ใช้กรอก) เพื่อให้ทะเบียนตรงกับเอกสารจริง"""
     seq = parse_outgoing_seq(doc_no) if doc_type == "outgoing" else parse_seq(doc_no)
@@ -197,7 +201,7 @@ def commit_doc_no(db: Session, doc_type: str, fiscal_year: int, doc_no: str,
     _commit_number(db, doc_type, fiscal_year, seq)
     if seq:
         log_issued(db, doc_type, fiscal_year, seq, full_no=(doc_no or "").strip(),
-                   source=source, ref_id=ref_id, subject=subject, date=date)
+                   source=source, ref_id=ref_id, subject=subject, date=date, allow_dup=allow_dup)
 
 
 def check_doc_no(db: Session, doc_type: str, fiscal_year: int, doc_no: str,

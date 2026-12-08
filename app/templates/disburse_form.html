@@ -38,7 +38,7 @@
     {% if prefill and prefill.from_br %}<input type="hidden" name="from_br" value="{{ prefill.from_br }}"><input type="hidden" name="from_br_m" value="เบิกจ่ายตรง">
     <div class="alert" style="background:#eef2ff">สร้างจากคำขอใช้งบประมาณ {{ prefill.from_br_no }} บันทึกแล้วรายการเบิกจ่ายตรงในคำขอจะผูกกับบันทึกนี้ให้</div>{% endif %}
     <div class="row">
-      <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ prefill.memo_no if prefill and prefill.memo_no else sug_memo }}" data-no-check data-fy="{{ fiscal_year }}"><script src="/static/memo-no-check.js?v=1" defer></script></div>
+      <div><label>เลขที่บันทึก</label><input name="memo_no" value="{{ prefill.memo_no if prefill and prefill.memo_no else sug_memo }}" data-no-check data-fy="{{ fiscal_year }}"><script src="/static/memo-no-check.js?v=2" defer></script></div>
       <div><label>วันที่บันทึกขอเบิก</label><input name="date" value="{{ be_date(prefill.date) if prefill and prefill.date else '' }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       <div style="flex:2;"><label title="ไม่บังคับ">ดึงจากเรื่องจัดซื้อ/จัดจ้าง</label>
         <select {{ 'disabled' if lunch_source }} id="procSel" onchange="if(this.value)location.href='/finance/disburse?year={{ fiscal_year }}&proc='+this.value;">

@@ -1112,13 +1112,15 @@ def disburse_check_no(db: Session = Depends(get_db), no: str = "", fy: str = "",
         return JSONResponse({"ok": True})
     dup = payments.duplicate_number(db, no, year, exclude=ref)
     if dup:
-        return JSONResponse({"ok": False, "msg": f"เลข {no} ใช้กับบันทึกขอเบิกอื่นแล้ว: {(dup.subject or '').strip() or 'ไม่ระบุเรื่อง'}"})
+        return JSONResponse({"ok": False, "no": no, "subject": (dup.subject or '').strip() or 'ไม่ระบุเรื่อง',
+                             "href": f"/finance/disburse/{dup.id}", "next": suggest_doc_no(db, "memo", year)})
     seq = parse_seq(no)
     if seq:
         d = parse_be_date(date) if date.strip() else None
         used = used_by_other(db, "memo", doc_year("memo", year, no, d), seq, "finance" if ref else "", ref)
         if used:
-            return JSONResponse({"ok": False, "msg": f"เลข {used.full_no} ถูกใช้แล้ว: {used.subject or 'ไม่ระบุเรื่อง'}"})
+            return JSONResponse({"ok": False, "no": used.full_no, "subject": used.subject or 'ไม่ระบุเรื่อง',
+                                 "href": getattr(used, 'href', '') or '', "next": suggest_doc_no(db, "memo", year)})
     return JSONResponse({"ok": True})
 
 
@@ -1133,7 +1135,7 @@ def disburse_create(db: Session = Depends(get_db), fiscal_year: str = Form(""),
                     travel_request_id: str = Form(""), activity_id: str = Form(""), staff_selection: str | None = Form(None), after_save: str = Form(""),
                     split_account: list[str] = Form([]), split_item: list[str] = Form([]), split_amount: list[str] = Form([]),
                     eb_code: str = Form(""), lunch_inst: str = Form(""), lunch_round: str = Form(""), claim_version: str = Form(""), more: str = Form(""),
-                    from_br: str = Form(""), from_br_m: str = Form("")):
+                    from_br: str = Form(""), from_br_m: str = Form(""), allow_dup: str = Form("")):
     lunch_source=None
     if lunch_inst.strip() or lunch_round.strip():
         payments.lock(db)
@@ -1167,7 +1169,7 @@ def disburse_create(db: Session = Depends(get_db), fiscal_year: str = Form(""),
         try:procurement_claims.validate(db,claim_proc,_to_float(amount,0.0))
         except ValueError as exc:raise HTTPException(409,str(exc))
     no = memo_no.strip() or suggest_doc_no(db, "memo", fy)
-    dup = payments.duplicate_number(db, no, fy)
+    dup = None if allow_dup == "1" else payments.duplicate_number(db, no, fy)
     if dup:
         raise HTTPException(409, f"เลขบันทึก {no} ปีงบ {fy} ใช้กับบันทึกขอเบิกอื่นแล้ว (รหัส #{dup.id}) กรุณาเปิดบันทึกเดิมหรือใช้เลขใหม่")
     m = DisburseMemo(
@@ -1200,7 +1202,7 @@ def disburse_create(db: Session = Depends(get_db), fiscal_year: str = Form(""),
     elif m.travel_request_id:
         from app.services.budget_request import link_travel_memo
         link_travel_memo(db, m)
-    commit_doc_no(db, "memo", fy, no, source="finance", ref_id=m.id, date=m.date,
+    commit_doc_no(db, "memo", fy, no, source="finance", ref_id=m.id, date=m.date, allow_dup=allow_dup == "1",
                   subject=((m.subject or "").strip() if (m.subject or "").strip().startswith("ขออนุมัติเบิกจ่าย")
                            else f"ขออนุมัติเบิกจ่าย {(m.subject or '').strip()}".strip()))
     # แยกจ่ายหลายบัญชี ยอดไม่ครบก็ยังเก็บบันทึกไว้ แล้วให้แก้ต่อในหน้ารายละเอียด ข้อมูลที่กรอกจะได้ไม่หาย
@@ -1320,7 +1322,7 @@ def disburse_update(mid: int, db: Session = Depends(get_db), memo_no: str = Form
                     item_id: str = Form(""), receiver_name: str = Form(""), register_note: str = Form(""),
                     activity_id: str = Form(""), staff_selection: str | None = Form(None), after_save: str = Form(""),
                     split_account: list[str] = Form([]), split_item: list[str] = Form([]), split_amount: list[str] = Form([]),
-                    eb_code: str = Form("")):
+                    eb_code: str = Form(""), allow_dup: str = Form("")):
     payments.lock(db)
     m = db.get(DisburseMemo, mid)
     if m:
@@ -1339,7 +1341,7 @@ def disburse_update(mid: int, db: Session = Depends(get_db), memo_no: str = Form
                 except ValueError as exc:
                     db.rollback()
                     return RedirectResponse(f"/finance/disburse/{mid}?payment_message={quote(str(exc))}",303)
-        dup = payments.duplicate_number(db, memo_no, m.fiscal_year, exclude=m.id)
+        dup = None if allow_dup == "1" else payments.duplicate_number(db, memo_no, m.fiscal_year, exclude=m.id)
         if dup:
             db.rollback()
             return RedirectResponse(f"/finance/disburse/{mid}?payment_message="+quote(f"เลขบันทึก {memo_no.strip()} ใช้กับบันทึกขอเบิกอื่นแล้ว (รหัส #{dup.id}) กรุณาใช้เลขอื่น"),303)
@@ -1405,7 +1407,7 @@ def disburse_update(mid: int, db: Session = Depends(get_db), memo_no: str = Form
         if txn and not multi and m.eb_code:
             txn.eb_code = m.eb_code                  # หมวด e-Budget ตามบันทึก (รวมรายการที่เชื่อมยอดเดิม)
         remove_issued(db, "finance", m.id, "memo")   # ล้างเลขเก่า (กันค้างเมื่อเปลี่ยนเลข)
-        commit_doc_no(db, "memo", m.fiscal_year, m.memo_no, source="finance", ref_id=m.id, date=m.date,
+        commit_doc_no(db, "memo", m.fiscal_year, m.memo_no, source="finance", ref_id=m.id, date=m.date, allow_dup=allow_dup == "1",
                   subject=((m.subject or "").strip() if (m.subject or "").strip().startswith("ขออนุมัติเบิกจ่าย")
                            else f"ขออนุมัติเบิกจ่าย {(m.subject or '').strip()}".strip()))
         db.commit()
