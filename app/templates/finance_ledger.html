@@ -22,9 +22,12 @@
       <a class="btn sm" href="/finance/accounts/{{ account.id }}/money-register.docx?monthly=1&year={{ fiscal_year }}" title="เดือนละหน้า เดือนใหม่ขึ้นหน้าใหม่"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม รายเดือน</a>
       {% endif %}
       {% if special_key %}<a class="btn sm gray" href="/finance/accounts/{{ account.id }}/register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> {{ special_label[special_key] }}</a>{% endif %}
+      <button class="btn sm fb-open-btn" type="button" data-fb-open="new" data-no-floating-save><svg class="icon"><use href="#ic-plus"/></svg> ยืมระหว่างหมวด</button>
       <a class="btn gray sm" href="/finance/accounts"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับ</a>
     </div>
   </div>
+  {% if fb_open_n %}<button type="button" class="fb-banner" data-fb-open="list" data-no-floating-save>ยืมระหว่างหมวดค้างคืน {{ fb_open_n }} รายการ รวม {{ '{:,.2f}'.format(fb_open_total) }} บาท <b>ดูรายการ</b></button>
+  {% elif fb_rows %}<button type="button" class="fb-banner done" data-fb-open="list" data-no-floating-save>ยืมระหว่างหมวดปีงบนี้ {{ fb_rows|length }} รายการ คืนครบแล้ว <b>ดูรายการ</b></button>{% endif %}
   <div style="margin-top:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
     <span class="muted">ประเภทเงินตามงบ (สำหรับสมุดเงินสด):</span>
     <form method="post" action="/finance/accounts/{{ account.id }}/fund-type" style="margin:0;">
@@ -428,7 +431,7 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
       {% for r in rows %}
       <tr id="t{{ r.t.id }}" class="txn-row">
         <td><span data-payment-date-label="{{ r.t.id }}" data-date-style="long">{{ thai_date(r.t.date) }}</span>{% if r.t.kind=='out' and not r.t.no_count and not r.t.loan_id and not r.t.loan_return_id and r.t.id not in lunch_mirror %}<button class="quick-pay-date" type="button" data-payment-date-edit="{{ r.t.id }}" aria-label="แก้วันที่จ่าย {{ r.t.ref or r.t.id }}" data-no-floating-save><svg class="icon"><use href="#ic-edit"/></svg> แก้วันที่</button>{% endif %}</td>
-        <td>{% if txn_display_notes.get(r.t.id) %}{% set description = txn_display_notes[r.t.id] %}<span style="color:#dc2626;">จ่าย</span> {{ description[5:] if description.startswith('จ่าย ') else description }}{% else %}{% if r.t.kind=="in" %}<span style="color:#16a34a;">รับ</span>{% else %}<span style="color:#dc2626;">จ่าย</span>{% endif %}{% if r.t.note %} {{ r.t.note }}{% endif %}{% endif %}{% if r.t.remark %} <small class="muted">({{ r.t.remark }})</small>{% endif %}{% if places_used|length > 1 %}<span class="mp-tag">{{ deposit_types[txn_places[r.t.id]] }}</span>{% endif %}{% if receipt_map.get(r.t.id) %} <span class="pill" style="background:#dcfce7; color:#15803d;">ใบเสร็จ {{ receipt_map.get(r.t.id) }}</span>{% endif %}{% set pj = txn_project.get(r.t.id) %}{% if pj %} <a class="pill" href="/projects/{{ pj.id }}" title="ไปหน้าโครงการ" style="background:#eef2ff; color:#3730a3; text-decoration:none;">โครงการ{{ pj.name }}</a>{% endif %}</td>
+        <td>{% if txn_display_notes.get(r.t.id) %}{% set description = txn_display_notes[r.t.id] %}<span style="color:#dc2626;">จ่าย</span> {{ description[5:] if description.startswith('จ่าย ') else description }}{% else %}{% if r.t.kind=="in" %}<span style="color:#16a34a;">รับ</span>{% else %}<span style="color:#dc2626;">จ่าย</span>{% endif %}{% if r.t.note %} {{ r.t.note }}{% endif %}{% endif %}{% if r.t.remark %} <small class="muted">({{ r.t.remark }})</small>{% endif %}{% if txn_fb.get(r.t.id) %} <button type="button" class="pill fb-row-pill" data-fb-open="{{ txn_fb[r.t.id] }}" data-no-floating-save>ยืมระหว่างหมวด</button>{% endif %}{% if places_used|length > 1 %}<span class="mp-tag">{{ deposit_types[txn_places[r.t.id]] }}</span>{% endif %}{% if receipt_map.get(r.t.id) %} <span class="pill" style="background:#dcfce7; color:#15803d;">ใบเสร็จ {{ receipt_map.get(r.t.id) }}</span>{% endif %}{% set pj = txn_project.get(r.t.id) %}{% if pj %} <a class="pill" href="/projects/{{ pj.id }}" title="ไปหน้าโครงการ" style="background:#eef2ff; color:#3730a3; text-decoration:none;">โครงการ{{ pj.name }}</a>{% endif %}</td>
         <td>{{ r.t.item.name if r.t.item else (r.t.category or "-") }}</td>
         <td>{{ r.t.ref or "-" }}</td>
         <td class="right">{{ "{:,.2f}".format(r.t.amount) if r.t.kind=="in" else "" }}</td>
@@ -556,5 +559,47 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
       if (!check()) { e.preventDefault(); e.stopImmediatePropagation(); inp.focus(); }
     }, true);
   })();
+</script>
+<dialog id="fbDlg" class="fb-dlg">
+  <div class="fb-dlg-head"><b>ยืมเงินระหว่างหมวด</b><button type="button" class="fb-x" data-fb-close aria-label="ปิด">✕</button></div>
+  <div class="fb-dlg-body">
+    {% if request.query_params.get('fbmsg') %}<div class="alert">✔ {{ request.query_params.get('fbmsg') }}</div>{% endif %}
+    {% if request.query_params.get('fberr') %}<div class="alert warn">{{ request.query_params.get('fberr') }}</div>{% endif %}
+    {% set rows_bak = rows %}{% set rows = fb_rows %}
+    {% include "_fund_borrow_ui.html" %}
+    {% set rows = rows_bak %}
+    <p class="muted" style="margin-top:6px">ดูการยืมทุกบัญชีได้ที่ <a href="/finance/fund-borrow?year={{ fiscal_year }}">รายการยืมระหว่างหมวดทั้งหมด</a></p>
+  </div>
+</dialog>
+<style>
+.fb-banner{display:block;width:100%;text-align:left;margin-top:10px;border:0;border-radius:14px;padding:10px 14px;cursor:pointer;font:inherit;
+  background:linear-gradient(135deg,#fff4e8,#ffe3c2);color:#8a4500}
+.fb-banner.done{background:linear-gradient(135deg,#e9f7ef,#d4f1e0);color:#13693a}
+.fb-banner b{float:right}
+.fb-row-pill{border:0;cursor:pointer;background:#fff0dc;color:#8a4500;font:inherit;font-size:12px}
+.fb-dlg{border:0;border-radius:20px;padding:0;width:min(860px,96vw);max-height:92vh;box-shadow:0 20px 60px rgba(15,23,42,.3)}
+.fb-dlg::backdrop{background:rgba(15,23,42,.45)}
+.fb-dlg-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;
+  background:linear-gradient(120deg,#fff4e8,#e9f7ef);font-size:17px}
+.fb-x{border:0;background:rgba(255,255,255,.7);border-radius:999px;width:34px;height:34px;cursor:pointer;font-size:16px}
+.fb-dlg-body{padding:14px 18px 18px}
+.fb-dlg-body .card{box-shadow:none;padding:0;margin:0}
+</style>
+<script>
+(function(){
+  var d=document.getElementById('fbDlg'); if(!d) return;
+  function open(what){
+    if(!d.open) d.showModal();
+    var t = what==='new' ? document.getElementById('new') : what==='list' ? document.getElementById('fbList') : document.getElementById('fb-'+what);
+    if(t) setTimeout(function(){ t.scrollIntoView({block:'start'}); if(what!=='new'&&what!=='list'){t.style.outline='3px solid #f59e0b'; setTimeout(function(){t.style.outline='';},1800);} },30);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-fb-open]'); if(b){e.preventDefault(); open(b.getAttribute('data-fb-open'));}
+    if(e.target.closest('[data-fb-close]')) d.close();
+  });
+  d.addEventListener('click',function(e){ if(e.target===d) d.close(); });
+  var q=new URLSearchParams(location.search).get('fb');
+  if(q){ open(q); var u=new URL(location.href); ['fb','fbmsg','fberr'].forEach(function(k){u.searchParams.delete(k);}); history.replaceState(null,'',u); }
+})();
 </script>
 {% endblock %}

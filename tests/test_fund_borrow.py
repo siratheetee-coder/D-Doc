@@ -57,3 +57,24 @@ def test_borrow_across_accounts_and_same_fund_rejected(db):
 def test_fund_borrow_routes(env):
     page = env.get('/finance/fund-borrow?year=2570')
     assert page.status_code == 200 and 'ยืมเงินระหว่างหมวด' in page.text
+
+
+def test_fund_borrow_from_ledger_dialog(env):
+    import app.tenancy as tn
+    env.get('/finance/accounts')
+    with tn.session_for(next(iter(tn._engines))) as s:
+        x = FinanceAccount(name='บัญชีทดสอบยืม'); y = FinanceAccount(name='บัญชีทดสอบให้ยืม')
+        s.add_all([x, y]); s.commit(); a1, a2 = y.id, x.id
+    led = env.get(f'/finance/accounts/{a1}?year=2570')
+    assert led.status_code == 200 and 'data-fb-open="new"' in led.text and 'id="fbDlg"' in led.text
+    r = env.post('/finance/fund-borrow', data={'fiscal_year': '2570', 'from_account_id': str(a1), 'to_account_id': str(a2),
+                                               'amount': '1500', 'date': '01/12/2569', 'back': f'/finance/accounts/{a1}'},
+                 follow_redirects=False)
+    loc = r.headers['location']
+    assert loc.startswith(f'/finance/accounts/{a1}?year=2570') and '&fb=' in loc and 'fbmsg=' in loc
+    led = env.get(f'/finance/accounts/{a1}?year=2570')
+    assert 'fb-row-pill' in led.text and 'ค้างคืน 1 รายการ' in led.text
+    # back ที่ไม่ใช่หน้าทะเบียนคุมเงิน กลับไปหน้ารวมตามเดิม
+    bad = env.post('/finance/fund-borrow', data={'fiscal_year': '2570', 'from_account_id': str(a1), 'to_account_id': str(a1),
+                                                 'amount': '1', 'back': 'https://evil.example'}, follow_redirects=False)
+    assert bad.headers['location'].startswith('/finance/fund-borrow?')

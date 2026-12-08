@@ -494,7 +494,28 @@ def account_ledger(aid: int, request: Request, db: Session = Depends(get_db), ye
                  .order_by(FinanceTxn.id.desc()).limit(300)):
         if n and n not in recent_notes:
             recent_notes.append(n)
+    # ยืมระหว่างหมวดที่เกี่ยวกับบัญชีนี้ (เปิดเป็นหน้าต่างซ้อนในหน้านี้)
+    from app.models import FundBorrow, FundReturn
+    from app.services import fund_borrow as _fb
+    fb_rows = []
+    for b in (db.query(FundBorrow).filter(FundBorrow.fiscal_year == fy)
+              .filter((FundBorrow.from_account_id == a.id) | (FundBorrow.to_account_id == a.id))
+              .order_by(FundBorrow.date.desc(), FundBorrow.id.desc())):
+        fb_rows.append({"o": b, "src": _fb.fund_label(db, b.from_account_id, b.from_item_id),
+                        "dst": _fb.fund_label(db, b.to_account_id, b.to_item_id),
+                        "back": _fb.returned(b), "left": _fb.remaining(b)})
+    fb_open = [r for r in fb_rows if r["left"] > 0.004]
+    ret_ids = {t.fund_return_id for t in txns if t.fund_return_id}
+    ret_borrow = ({r.id: r.borrow_id for r in db.query(FundReturn).filter(FundReturn.id.in_(ret_ids))}
+                  if ret_ids else {})
+    txn_fb = {t.id: (t.fund_borrow_id or ret_borrow.get(t.fund_return_id)) for t in txns
+              if t.fund_borrow_id or t.fund_return_id}
     return templates.TemplateResponse("finance_ledger.html", {
+        "fb_rows": fb_rows, "fb_open_n": len(fb_open), "fb_open_total": round(sum(r["left"] for r in fb_open), 2),
+        "txn_fb": txn_fb, "fb_back": f"/finance/accounts/{a.id}", "fb_pre_acc": a.id,
+        "fb_list_title": "รายการยืมที่เกี่ยวกับบัญชีนี้ ปีงบ " + str(fy),
+        "accounts": _fin_accounts(db), "items_map": _items_tree_map(db, fy),
+        "today_be": be_date_input(datetime.now()), "sug_memo": suggest_doc_no(db, "memo", fy),
         "recent_notes": recent_notes[:60],
         "place_bal": place_bal, "places_used": places_used, "txn_places": txn_places,
         "deposit_types": DEPOSIT_TYPES,
@@ -3353,8 +3374,13 @@ def fund_borrow_page(request: Request, db: Session = Depends(get_db), year: int 
     })
 
 
-def _fb_back(fy, msg="", err="", anchor=""):
+def _fb_back(fy, msg="", err="", anchor="", back=""):
     q = f"?year={fy}" + (f"&msg={quote(msg)}" if msg else "") + (f"&err={quote(err)}" if err else "")
+    import re
+    if re.fullmatch(r"/finance/accounts/\d+", back or ""):
+        # มาจากหน้าทะเบียนคุมเงิน: กลับไปที่เดิมแล้วเปิดหน้าต่างยืมระหว่างหมวดค้างไว้
+        q = q.replace("&msg=", "&fbmsg=").replace("&err=", "&fberr=") + "&fb=" + (anchor[4:] if anchor.startswith("#fb-") else ("new" if err else "list"))
+        return RedirectResponse(f"{back}{q}", status_code=303)
     return RedirectResponse(f"/finance/fund-borrow{q}{anchor}", status_code=303)
 
 
@@ -3362,7 +3388,7 @@ def _fb_back(fy, msg="", err="", anchor=""):
 def fund_borrow_add(db: Session = Depends(get_db), fiscal_year: str = Form(""), memo_no: str = Form(""),
                     date: str = Form(""), from_account_id: str = Form(""), from_item_id: str = Form(""),
                     to_account_id: str = Form(""), to_item_id: str = Form(""), amount: str = Form("0"),
-                    purpose: str = Form(""), reason: str = Form(""), note: str = Form("")):
+                    purpose: str = Form(""), reason: str = Form(""), note: str = Form(""), back: str = Form("")):
     from app.services import fund_borrow as fb
     fy = _to_int(fiscal_year, current_fiscal_year())
     no = memo_no.strip()
@@ -3373,60 +3399,60 @@ def fund_borrow_add(db: Session = Depends(get_db), fiscal_year: str = Form(""), 
                       date=parse_be_date(date), memo_no=no, purpose=purpose, reason=reason, note=note)
     except ValueError as exc:
         db.rollback()
-        return _fb_back(fy, err=str(exc), anchor="#new")
+        return _fb_back(fy, err=str(exc), anchor="#new", back=back)
     if no:
         commit_doc_no(db, "memo", fy, no, source="fund_borrow", ref_id=b.id, date=b.date,
                       subject="ขออนุมัติยืมเงินระหว่างหมวดเงิน")
     db.commit()
-    return _fb_back(fy, msg="บันทึกการยืมแล้ว ยอดในทะเบียนคุมเงินย้ายให้แล้ว", anchor=f"#fb-{b.id}")
+    return _fb_back(fy, msg="บันทึกการยืมแล้ว ยอดในทะเบียนคุมเงินย้ายให้แล้ว", anchor=f"#fb-{b.id}", back=back)
 
 
 @router.post("/finance/fund-borrow/{bid}/return")
 def fund_borrow_return(bid: int, db: Session = Depends(get_db), amount: str = Form("0"), date: str = Form(""),
-                       memo_no: str = Form(""), note: str = Form("")):
+                       memo_no: str = Form(""), note: str = Form(""), back: str = Form("")):
     from app.models import FundBorrow
     from app.services import fund_borrow as fb
     b = db.get(FundBorrow, bid)
     if not b:
-        return _fb_back(current_fiscal_year())
+        return _fb_back(current_fiscal_year(), back=back)
     try:
         r = fb.add_return(db, b, amount=_to_float(amount, 0.0), date=parse_be_date(date), memo_no=memo_no, note=note)
     except ValueError as exc:
         db.rollback()
-        return _fb_back(b.fiscal_year, err=str(exc), anchor=f"#fb-{bid}")
+        return _fb_back(b.fiscal_year, err=str(exc), anchor=f"#fb-{bid}", back=back)
     if r.memo_no:
         commit_doc_no(db, "memo", b.fiscal_year, r.memo_no, source="fund_return", ref_id=r.id, date=r.date,
                       subject="ขออนุมัติส่งคืนเงินยืมระหว่างหมวดเงิน")
     db.commit()
-    return _fb_back(b.fiscal_year, msg="บันทึกการคืนเงินแล้ว", anchor=f"#fb-{bid}")
+    return _fb_back(b.fiscal_year, msg="บันทึกการคืนเงินแล้ว", anchor=f"#fb-{bid}", back=back)
 
 
 @router.post("/finance/fund-borrow/{bid}/return/{rid}/delete")
-def fund_borrow_return_delete(bid: int, rid: int, db: Session = Depends(get_db)):
+def fund_borrow_return_delete(bid: int, rid: int, db: Session = Depends(get_db), back: str = Form("")):
     from app.models import FundReturn
     from app.services import fund_borrow as fb
     r = db.get(FundReturn, rid)
     if not r or r.borrow_id != bid:
-        return _fb_back(current_fiscal_year())
+        return _fb_back(current_fiscal_year(), back=back)
     fy = r.borrow.fiscal_year
     remove_issued(db, "fund_return", r.id, "memo")
     fb.delete_return(db, r); db.commit()
-    return _fb_back(fy, msg="ลบรายการคืนเงินแล้ว", anchor=f"#fb-{bid}")
+    return _fb_back(fy, msg="ลบรายการคืนเงินแล้ว", anchor=f"#fb-{bid}", back=back)
 
 
 @router.post("/finance/fund-borrow/{bid}/delete")
-def fund_borrow_delete(bid: int, db: Session = Depends(get_db)):
+def fund_borrow_delete(bid: int, db: Session = Depends(get_db), back: str = Form("")):
     from app.models import FundBorrow
     from app.services import fund_borrow as fb
     b = db.get(FundBorrow, bid)
     if not b:
-        return _fb_back(current_fiscal_year())
+        return _fb_back(current_fiscal_year(), back=back)
     fy = b.fiscal_year
     for r in b.returns:
         remove_issued(db, "fund_return", r.id, "memo")
     remove_issued(db, "fund_borrow", b.id, "memo")
     fb.delete(db, b); db.commit()
-    return _fb_back(fy, msg="ลบการยืมและรายการในทะเบียนคุมเงินแล้ว")
+    return _fb_back(fy, msg="ลบการยืมและรายการในทะเบียนคุมเงินแล้ว", back=back)
 
 
 @router.get("/finance/fund-borrow/{bid}/borrow.docx")
