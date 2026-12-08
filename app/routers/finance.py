@@ -1101,6 +1101,27 @@ def disburse_page(request: Request, db: Session = Depends(get_db), proc: int | N
     })
 
 
+@router.get("/finance/disburse-check-no")
+def disburse_check_no(db: Session = Depends(get_db), no: str = "", fy: str = "", date: str = "", mid: str = ""):
+    """เช็กเลขบันทึกซ้ำระหว่างกรอก (ฟอร์มเตือนก่อนกดบันทึก ไม่ต้องเด้งไปหน้า 409)"""
+    from app.services.doc_number import used_by_other, doc_year
+    no = no.strip()
+    year = _to_int(fy, current_fiscal_year())
+    ref = _to_int(mid, 0) or None
+    if not no:
+        return JSONResponse({"ok": True})
+    dup = payments.duplicate_number(db, no, year, exclude=ref)
+    if dup:
+        return JSONResponse({"ok": False, "msg": f"เลข {no} ใช้กับบันทึกขอเบิกอื่นแล้ว: {(dup.subject or '').strip() or 'ไม่ระบุเรื่อง'}"})
+    seq = parse_seq(no)
+    if seq:
+        d = parse_be_date(date) if date.strip() else None
+        used = used_by_other(db, "memo", doc_year("memo", year, no, d), seq, "finance" if ref else "", ref)
+        if used:
+            return JSONResponse({"ok": False, "msg": f"เลข {used.full_no} ถูกใช้แล้ว: {used.subject or 'ไม่ระบุเรื่อง'}"})
+    return JSONResponse({"ok": True})
+
+
 @router.post("/finance/disburse")
 def disburse_create(db: Session = Depends(get_db), fiscal_year: str = Form(""),
                     memo_no: str = Form(""), date: str = Form(""), subject: str = Form(""),

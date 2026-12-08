@@ -127,16 +127,9 @@ def suggest_doc_no(db: Session, doc_type: str, fiscal_year: int) -> str:
     return format_doc_no(suggest_next(db, doc_type, fiscal_year), doc_year(doc_type, fiscal_year))
 
 
-def log_issued(db: Session, doc_type: str, fiscal_year: int, seq: int,
-               full_no: str = "", source: str = "", ref_id=None, subject: str = "",
-               date=None) -> None:
-    """บันทึก/อัปเดตเลขที่ใช้จริงลงทะเบียนเลขกลาง (upsert ตาม doc_type+ปีงบ+seq)
-    date = วันที่บนเอกสาร (ที่ผู้ใช้กรอก) · ถ้าไม่ส่งมาจึงใช้วันที่ปัจจุบัน"""
-    if not seq:
-        return
-    fiscal_year = doc_year(doc_type, fiscal_year, full_no, date)
+def used_by_other(db: Session, doc_type: str, fiscal_year: int, seq: int, source: str = "", ref_id=None):
+    """เลขนี้ (ปีตาม doc_year แล้ว) เป็นของเอกสารอื่นในทะเบียนกลางหรือไม่ คืนแถวที่ชน หรือ None"""
     from app.services.doc_register import records
-    from fastapi import HTTPException
     from app.services.doc_number_links import same_document
     for used in records(db):
         if (used.doc_type, used.fiscal_year, used.seq) != (doc_type, fiscal_year, seq):
@@ -145,7 +138,23 @@ def log_issued(db: Session, doc_type: str, fiscal_year: int, seq: int,
         unclaimed = not used.source and used.ref_id is None
         shared = same_document(db,doc_type,fiscal_year,seq,source,ref_id,used.source,used.ref_id)
         if not same_owner and not unclaimed and not shared:
-            raise HTTPException(409, f"เลข {used.full_no} ถูกใช้แล้ว: {used.subject or 'ไม่ระบุเรื่อง'} กรุณาเลือกเลขใหม่ ข้อมูลเดิมยังไม่ถูกเปลี่ยน")
+            return used
+    return None
+
+
+def log_issued(db: Session, doc_type: str, fiscal_year: int, seq: int,
+               full_no: str = "", source: str = "", ref_id=None, subject: str = "",
+               date=None) -> None:
+    """บันทึก/อัปเดตเลขที่ใช้จริงลงทะเบียนเลขกลาง (upsert ตาม doc_type+ปีงบ+seq)
+    date = วันที่บนเอกสาร (ที่ผู้ใช้กรอก) · ถ้าไม่ส่งมาจึงใช้วันที่ปัจจุบัน"""
+    if not seq:
+        return
+    fiscal_year = doc_year(doc_type, fiscal_year, full_no, date)
+    from fastapi import HTTPException
+    from app.services.doc_number_links import same_document
+    used = used_by_other(db, doc_type, fiscal_year, seq, source, ref_id)
+    if used:
+        raise HTTPException(409, f"เลข {used.full_no} ถูกใช้แล้ว: {used.subject or 'ไม่ระบุเรื่อง'} กรุณาเลือกเลขใหม่ ข้อมูลเดิมยังไม่ถูกเปลี่ยน")
     row = (db.query(IssuedDocNo)
            .filter_by(doc_type=doc_type, fiscal_year=fiscal_year, seq=seq).first())
     if row is None:
