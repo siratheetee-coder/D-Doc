@@ -572,7 +572,8 @@ def render_w119_t2(proc, school) -> str:
 # ข้อ 79 วรรค 2 - กรณีจำเป็นเร่งด่วน (ดำเนินการไปก่อน) - บันทึกเดียวจบ
 # ============================================================
 def render_clause79(proc, school) -> str:
-    """ข้อ 79 วรรคสอง - รายงานขอความเห็นชอบ (จำเป็นเร่งด่วน) อนุมัติโดยหัวหน้าเจ้าหน้าที่"""
+    """ข้อ 79 วรรคสอง - รายงานขอความเห็นชอบ (จำเป็นเร่งด่วน)
+    เจ้าหน้าที่รายงาน ผ่านหัวหน้าเจ้าหน้าที่ ต่อหัวหน้าหน่วยงานของรัฐ (ผอ.) ผู้ให้ความเห็นชอบ"""
     from app.services.staff import school_for
     school = school_for(proc, school)
     doc = _font_doc()
@@ -588,7 +589,8 @@ def render_clause79(proc, school) -> str:
         purpose = purpose[len("เพื่อ"):].strip()
     purpose_txt = ("เพื่อ" + purpose + " ") if purpose else ""
     _header(doc, subject_line="รายงานขอความเห็นชอบการจัดซื้อจัดจ้างตามระเบียบฯ ข้อ 79 วรรคสอง",
-            school=school, doc_no=(proc.memo_no or "").strip(), doc_date=proc.request_date)
+            school=school, doc_no=(proc.memo_no or "").strip(), doc_date=proc.request_date,
+            via_head=True)
     _p(doc, f"ด้วย {who} มีความจำเป็นต้องซื้อ{(proc.subject or '').strip()} {purpose_txt}"
             f"จำนวน {n} รายการ เป็นจำนวนเงิน {_money(total)} บาท ({bahttext(total)}) "
             f"จาก {vendor} ตาม (ใบเสร็จรับเงิน/ใบส่งของ) เล่มที่ {_x(ex,'receipt_book')} "
@@ -597,21 +599,18 @@ def render_clause79(proc, school) -> str:
             "ดำเนินการตามปกติได้ทัน จึงได้ดำเนินการจัดซื้อ/จัดจ้างไปก่อน ทั้งนี้ตามระเบียบกระทรวง"
             "การคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ข้อ 79 วรรคสอง",
        align="justify", indent=1.25, after=2)
-    _p(doc, "จึงเรียนมาเพื่อโปรดพิจารณาให้ความเห็นชอบ และให้ถือรายงานนี้เป็นหลักฐานการตรวจรับพัสดุ"
-            "ตามระเบียบฯ ข้อ 79 วรรคสอง", align="justify", indent=1.25, after=10)
+    _p(doc, "จึงเรียนมาเพื่อโปรดพิจารณา หากเห็นชอบได้โปรด", align="justify", indent=1.25, after=2)
+    _p(doc, "๑. ให้ความเห็นชอบการจัดซื้อ/จัดจ้างดังกล่าวข้างต้น และให้ถือรายงานนี้เป็นหลักฐาน"
+            "การตรวจรับพัสดุโดยอนุโลม ตามระเบียบฯ ข้อ 79 วรรคสอง", align="justify", indent=1.25, after=2)
+    _p(doc, f"๒. อนุมัติให้จ่ายเงินจำนวน {_money(total)} บาท ({bahttext(total)})",
+       align="justify", indent=1.25, after=6)
     _sign_table(doc, [[
-        ("ลงชื่อ ...................................... เจ้าหน้าที่ผู้รับผิดชอบ", "center"),
+        ("ลงชื่อ.........................................", "center"),
         (f"( {who} )", "center"),
+        ("เจ้าหน้าที่", "center"),
     ]])
-    _p(doc, "เรียน หัวหน้าเจ้าหน้าที่", indent=1.25, after=1)
-    _p(doc, "โปรดพิจารณา", indent=1.25, after=1)
-    _p(doc, "๑. ให้ความเห็นชอบการจัดซื้อ/จัดจ้างดังกล่าวข้างต้น", indent=1.5, after=1)
-    _p(doc, f"๒. อนุมัติให้จ่ายเงินจำนวน {_money(total)} บาท ({bahttext(total)})", indent=1.5, after=10)
-    _sign_table(doc, [[
-        ("ลงชื่อ .........................................", "center"),
-        (f"( {head or _BLANK} )", "center"),
-        ("หัวหน้าเจ้าหน้าที่", "center"),
-    ]])
+    director = (getattr(school, "director_name", "") or "").strip() or _BLANK
+    _opinion_box(doc, head or _BLANK, director)
     return _save(doc, f"ข้อ79วรรค2_{(proc.memo_no or proc.id)}_{(proc.subject or '').strip()}")
 
 

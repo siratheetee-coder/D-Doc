@@ -231,13 +231,13 @@ def lookup_current(kind: str, ref_id: int) -> dict:
 
 
 KINDS["proc_alt"] = dict(
-    label="อนุมัติจัดซื้อแบบพิเศษ", step="เอกสารของเรื่องนี้ทั้งชุด (ว.804 / ว.119)",
-    docs=["w804", "w119t1", "w119t2", "w119_borrow"],      # กรองตามรูปแบบของเรื่องใน alt_docs()
+    label="อนุมัติจัดซื้อแบบพิเศษ", step="เอกสารของเรื่องนี้ทั้งชุด (ว.804 / ว.119 / ข้อ 79)",
+    docs=["w804", "w119t1", "w119t2", "w119_borrow", "clause79"],      # กรองตามรูปแบบของเรื่องใน alt_docs()
     get=_proc, fp=_fp_proc, title=_PROC_TITLE, amount=lambda p: p.total_amount,
     link=lambda rid: f"/procurement/{rid}", group="พัสดุ")
 PROC_STAGES = ["proc_request", "proc_order", "proc_pay"]
-# รูปแบบพิเศษที่ ผอ. ลงนาม (ข้อ 79 วรรคสอง หัวหน้าเจ้าหน้าที่อนุมัติ ไม่ผ่าน ผอ.)
-ALT_CASES = ("w804", "w119t1", "w119t2")
+# รูปแบบพิเศษที่ ผอ. ลงนาม (ข้อ 79 วรรคสอง รายงานขอความเห็นชอบต่อหัวหน้าหน่วยงานของรัฐ)
+ALT_CASES = ("w804", "w119t1", "w119t2", "clause79")
 
 
 def alt_docs(proc) -> list:
@@ -294,7 +294,7 @@ def state(db, kind: str, ref_id: int, obj=None) -> dict:
 
 
 def proc_states(db, proc) -> list:
-    """กล่องส่ง ผอ. ของเรื่องจัดซื้อ แบบปกติ 3 ขั้น แบบพิเศษ 1 ครั้งทั้งชุด ข้อ 79 ไม่มี"""
+    """กล่องส่ง ผอ. ของเรื่องจัดซื้อ แบบปกติ 3 ขั้น แบบพิเศษ (รวมข้อ 79) 1 ครั้งทั้งชุด"""
     case = proc.proc_case or "normal"
     if case == "normal":
         return [state(db, k, proc.id, proc) for k in PROC_STAGES]

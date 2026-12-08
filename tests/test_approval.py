@@ -193,11 +193,14 @@ def test_special_case_w804_signed_with_ellipsis_dots(env):
     _approve(c, tid, f"/procurement/{pid}/approval", "proc_alt", pid)
     xml, has_img = _docx(c.get(f"/procurement/{pid}/altdoc/w804"))
     assert has_img and "☑" in xml
-    # ข้อ 79 วรรคสอง หัวหน้าเจ้าหน้าที่อนุมัติ ไม่มีกล่องส่ง ผอ.
+    # ข้อ 79 วรรคสอง รายงานต่อ ผอ. มีกล่องส่ง ผอ. และแปะลายเซ็นในรายงาน
     db = session_for(tid)
     db.get(Procurement, pid).proc_case = "clause79"
     db.commit(); db.close()
-    assert "ส่ง ผอ. อนุมัติ" not in c.get(f"/procurement/{pid}").text
+    assert "ส่ง ผอ. อนุมัติ" in c.get(f"/procurement/{pid}").text
+    _approve(c, tid, f"/procurement/{pid}/approval", "proc_alt", pid)
+    xml, has_img = _docx(c.get(f"/procurement/{pid}/altdoc/clause79"))
+    assert has_img and "☑" in xml and "หัวหน้าเจ้าหน้าที่" in xml
 
 
 def test_admin_docs_sign_only_after_approval(env):
