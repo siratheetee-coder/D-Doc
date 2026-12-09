@@ -49,7 +49,7 @@
   {% set lp_part = 'pager' %}{% include "_req_list.html" %}
 </div>
 
-<details class="lp-box" id="limit" style="margin-top:16px;">
+<details class="lp-box" id="limit" style="margin-top:16px;scroll-margin-top:90px;">
   <summary style="cursor:pointer; font-weight:700;"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่าวันลา: เกณฑ์ลาป่วยและลากิจต่อครึ่งปี ({{ times_limit }} ครั้ง หรือ 23 วัน)</summary>
   <form method="post" action="/hr/leave-limit" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px;">
     <span class="muted">ระบบเตือนเมื่อใกล้หรือเกินเกณฑ์ รอบ 1 ต.ค. ถึง 31 มี.ค. และ 1 เม.ย. ถึง 30 ก.ย.</span>
