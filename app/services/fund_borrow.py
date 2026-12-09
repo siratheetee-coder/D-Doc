@@ -159,7 +159,7 @@ def _render_borrow(doc, db, school, b):
     amt = float(b.amount or 0)
     src, dst = doc_names(db, b)
     _memo_header(doc, school, "ขออนุมัติยืมเงินระหว่างหมวดเงิน", b.memo_no, _d(b.date))
-    why = b.reason or "ยังไม่ได้รับเงินโอนจัดสรร หรือเงินในหมวดนี้มีไม่เพียงพอ"
+    why = b.reason or "." * 70
     _p(doc, f"ด้วย{_sname(school)} มีความจำเป็นต้องจ่าย{dst}"
             + (f" เพื่อเป็นค่า{b.purpose}" if b.purpose else "")
             + f" แต่{why}", align="justify", indent=1.25, after=2)
