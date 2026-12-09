@@ -77,6 +77,10 @@ def support_panel(request: Request, selector: str):
     if selector == 'new':
         return _new_panel(request)
     if selector == 'eligibility':
+        # ลิงก์จากแบนเนอร์/ประกาศชี้มาหน้านี้เสมอ ถ้าโรงเรียนมีสิทธิ์แล้วหรือมีคำขออยู่ ให้ไปหน้าที่ใช่เลย
+        o = ss.offer(request.session)
+        if o and o.get('state') in ('request', 'eligible'):
+            return RedirectResponse(o['href'], 303)
         with ac.acc_session() as db:
             return _render(request, user, db, view='eligibility')
     if selector.isdecimal() and len(selector) < 12:
