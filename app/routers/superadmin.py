@@ -1071,8 +1071,19 @@ def banners_page(request: Request, msg: str = "", err: str = ""):
     items = load() if has_saved() else []
     return templates.TemplateResponse("superadmin_banners.html", {
         "request": request, "items": items, "msg": msg, "err": err,
-        "pages": __import__("app.services.search", fromlist=["PAGES"]).PAGES,
+        "pages": BANNER_EXTRA_PAGES + __import__("app.services.search", fromlist=["PAGES"]).PAGES,
     })
+
+
+# หน้าที่ไม่อยู่ในเมนูค้นหา แต่แบนเนอร์มักลิงก์ไป
+BANNER_EXTRA_PAGES = [
+    ("ติดต่อเจ้าหน้าที่", "/support", None, ""),
+    ("ติดต่อเจ้าหน้าที่ (เลือกช่องทาง)", "/support?contact=1#support-channels", None, ""),
+    ("บริการตั้งค่าข้อมูลเริ่มต้น", "/support?setup=eligibility#setup-service", None, ""),
+    ("แพ็กเกจและชำระเงิน", "/checkout", None, ""),
+    ("คลังความรู้", "/knowledge", None, ""),
+    ("อัปเดตระบบทั้งหมด", "/system-updates", None, ""),
+]
 
 
 @router.post("/admin-console/banners")
