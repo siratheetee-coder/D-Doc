@@ -9,7 +9,7 @@
 {% if not _reg_css_done %}{% set _reg_css_done = true %}
 <style>
   .reg-menu { position:relative; display:inline-block; vertical-align:middle; }
-  .reg-menu summary { list-style:none; cursor:pointer; }
+  .reg-menu summary { list-style:none; cursor:pointer; white-space:nowrap; }
   .reg-menu summary::-webkit-details-marker { display:none; }
   .reg-pop { position:absolute; right:0; top:calc(100% + 6px); z-index:40; min-width:230px; background:#fff; border-radius:14px;
     box-shadow:0 12px 32px rgba(15,23,42,.18); padding:6px; display:grid; text-align:left; }
