@@ -1,6 +1,6 @@
 {# ปุ่มเดียว "ทะเบียนคุม ▾" เลือกทั้งปีหรือรายเดือน ตั้ง reg_url (ไม่มี ?) และ reg_item (id รายการย่อย หรือว่าง) ก่อน include #}
 <details class="reg-menu">
-  <summary class="btn sm gray"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม <span aria-hidden="true">▾</span></summary>
+  <summary class="btn sm {{ reg_btn_class if reg_btn_class is defined else 'gray' }}"><svg class="icon"><use href="#ic-download"/></svg> {{ reg_label if reg_label is defined else 'ทะเบียนคุม' }} <span aria-hidden="true">▾</span></summary>
   <div class="reg-pop">
     <a href="{{ reg_url }}?year={{ fiscal_year }}{% if reg_item %}&item={{ reg_item }}{% endif %}"><b>ทั้งปีงบประมาณ</b><small>ทุกเดือนต่อกันในชุดเดียว</small></a>
     <a href="{{ reg_url }}?monthly=1&year={{ fiscal_year }}{% if reg_item %}&item={{ reg_item }}{% endif %}"><b>รายเดือน</b><small>เดือนละหน้า เดือนใหม่ขึ้นหน้าใหม่</small></a>

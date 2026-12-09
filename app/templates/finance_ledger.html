@@ -18,8 +18,7 @@
          บัญชีที่แบ่งเป็นรายการย่อย ไม่มีทะเบียนคุมของตัวเอง - คุมแยกทีละประเภทย่อย
          (ปุ่มอยู่ในตารางงบรายหมวดข้างล่าง) #}
       {% if not item_rows %}
-      <a class="btn sm" href="/finance/accounts/{{ account.id }}/money-register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุมเงิน (Word)</a>
-      <a class="btn sm" href="/finance/accounts/{{ account.id }}/money-register.docx?monthly=1&year={{ fiscal_year }}" title="เดือนละหน้า เดือนใหม่ขึ้นหน้าใหม่"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุม รายเดือน</a>
+      {% set reg_url = '/finance/accounts/' ~ account.id ~ '/money-register.docx' %}{% set reg_item = '' %}{% set reg_btn_class = '' %}{% set reg_label = 'ทะเบียนคุมเงิน' %}{% include '_reg_menu.html' %}{% set reg_btn_class = 'gray' %}{% set reg_label = 'ทะเบียนคุม' %}
       {% endif %}
       {% if special_key %}<a class="btn sm gray" href="/finance/accounts/{{ account.id }}/register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> {{ special_label[special_key] }}</a>{% endif %}
       <button class="btn sm fb-open-btn" type="button" data-fb-open="new" data-no-floating-save><svg class="icon"><use href="#ic-plus"/></svg> ยืมระหว่างหมวด</button>

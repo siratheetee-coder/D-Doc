@@ -12,12 +12,7 @@
        title="คำนวณเงินอุดหนุนที่ควรได้รับแต่ละงวด แล้วตั้งเป็นงบของรายการย่อยได้เลย">
       <svg class="icon"><use href="#ic-coins"/></svg> คำนวณเงินอุดหนุน</a>
     {% if accounts %}
-    <a class="btn sm" href="/finance/registers.docx?year={{ fiscal_year }}"
-       title="ทะเบียนคุมทุกบัญชีและทุกรายการย่อย รวมเป็นไฟล์เดียว">
-      <svg class="icon"><use href="#ic-download"/></svg> ออกทะเบียนคุมทั้งหมด</a>
-    <a class="btn sm" href="/finance/registers.docx?year={{ fiscal_year }}&monthly=1"
-       title="ทะเบียนคุมทุกบัญชี แยกเดือน เดือนใหม่ขึ้นหน้าใหม่">
-      <svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุมทั้งหมด รายเดือน</a>
+    {% set reg_url = '/finance/registers.docx' %}{% set reg_item = '' %}{% set reg_btn_class = '' %}{% set reg_label = 'ออกทะเบียนคุมทั้งหมด' %}{% include '_reg_menu.html' %}{% set reg_btn_class = 'gray' %}{% set reg_label = 'ทะเบียนคุม' %}
     {% endif %}
     <form method="get" action="/finance/accounts" style="margin:0;">
       <select name="year" onchange="submitReplace(this.form)" style="color:var(--text);">
