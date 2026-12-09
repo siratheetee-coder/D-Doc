@@ -65,15 +65,8 @@
   </div>
 </div>
 
-{% if setup and not setup.complete %}
-<div class="ho-setup">
-  <svg class="icon" style="color:#10b981;"><use href="#ic-check"/></svg>
-  <b>ตั้งค่าพร้อมใช้งาน {{ setup.done }}/{{ setup.total }} ขั้นตอน</b>
-  <div class="bar"><span style="width:{{ (setup.done / setup.total * 100)|round(0) }}%"></span></div>
-  {% if setup.next %}<span class="muted" style="font-size:14px;">ถัดไป: {{ setup.next.title }}</span><a href="{{ setup.next.href }}">ทำต่อ →</a>{% endif %}
-  <a href="/guide#video-hr"><span aria-hidden="true">▶</span> ดูวิดีโอสอนใช้งาน</a>
-</div>
-{% endif %}
+{% set setup_key = 'hr' %}{% set setup_title = 'เริ่มต้นงานบุคคล' %}{% set setup_video = '' %}
+{% if setup %}{% include '_setup_checklist.html' %}{% endif %}
 
 <div class="ho-stats">
   <a class="ho-stat" href="/hr/staff" style="background:linear-gradient(135deg,#eff6ff,#f5f9ff);"><img src="/static/images/home3d/mod_hr.png" alt=""><div><div class="l">บุคลากรปฏิบัติงาน</div><div class="n" style="color:#1d4ed8;">{{ n_staff }}<small>คน</small></div></div><span class="go">›</span></a>
