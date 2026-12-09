@@ -40,6 +40,14 @@ def _cur_year() -> int:
     return datetime.now().year + 543
 
 
+def _director_person(school, persons):
+    """บุคลากรที่ชื่อตรงกับผู้อำนวยการในตั้งค่าโรงเรียน (จับคู่แบบเดียวกับไกด์เริ่มต้นงานบุคคล)"""
+    director = " ".join((school.director_name or "").split())
+    if not director:
+        return None
+    return next((p for p in persons if " ".join((p.name or "").split()) == director), None)
+
+
 # ==================== หน้าหลัก ====================
 @router.get("/hr", response_class=HTMLResponse)
 def hr_home(request: Request, db: Session = Depends(get_db), year: int | None = None):
@@ -56,6 +64,7 @@ def hr_home(request: Request, db: Session = Depends(get_db), year: int | None = 
         "days_leaves": sum(l.days or 0 for l in leaves_year),
         "setup": _hr_setup(db), **overview(db, persons),
         "times_limit": (getattr(get_school(db), "leave_times_limit", None) or 6),
+        "director_person": _director_person(get_school(db), persons),
     })
 
 

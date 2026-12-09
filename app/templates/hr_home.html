@@ -68,7 +68,7 @@
         <a href="/hr/leave-requests#limit"><b>เกณฑ์ลาป่วยและลากิจ</b><small>เตือนเมื่อลาเกิน {{ times_limit }} ครั้งต่อครึ่งปี</small></a>
         <a href="/hr/leave#ent"><b>สิทธิ์วันลาต่อปี</b><small>จำนวนวันลาแต่ละประเภทที่แต่ละคนมีสิทธิ์</small></a>
         <a href="/settings#notify-emails"><b>อีเมลผู้อนุมัติ</b><small>{{ 'ตั้งแล้ว' if st|length > 2 and st[2].done else 'ยังไม่ได้ตั้ง' }} ใช้แจ้งเมื่อมีใบลาหรือขอไปราชการ</small></a>
-        <a href="/masters"><b>ลายเซ็นผู้อำนวยการ</b><small>{{ 'มีแล้ว' if st|length > 3 and st[3].done else 'ยังไม่มี' }} ระบบแปะลงเอกสารที่อนุมัติ</small></a>
+        {% set dp = director_person %}<a href="{{ '/masters/person/' ~ dp.id ~ '?tab=sig' if dp else '/masters' }}"><b>ลายเซ็นผู้อำนวยการ</b><small>{% if not school.director_name %}ยังไม่ได้กรอกชื่อ ผอ. ในตั้งค่าโรงเรียน{% elif not dp %}ยังไม่มีชื่อ ผอ. ในรายชื่อบุคลากร{% elif dp.signature %}มีแล้ว ระบบแปะลงเอกสารที่อนุมัติ{% else %}ยังไม่มี กดเพื่ออัปโหลดลายเซ็น{% endif %}</small></a>
       </div>
     </details>
   </div>
