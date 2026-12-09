@@ -120,7 +120,9 @@
     head.appendChild(x);
     var body = el("div", "dpv-body");
     box.appendChild(head); box.appendChild(body); ov.appendChild(box);
-    document.body.appendChild(ov);
+    // ถ้ามีกล่อง dialog เปิดอยู่ (อยู่ชั้นบนสุด) ต้องใส่ตัวอย่างไว้ในนั้น ไม่งั้นโดนบัง
+    var dlgs = [].slice.call(document.querySelectorAll("dialog[open]"));
+    (dlgs.length ? dlgs[dlgs.length - 1] : document.body).appendChild(ov);
     document.body.classList.add("dpv-lock");
     function close() { ov.remove(); document.body.classList.remove("dpv-lock"); document.removeEventListener("keydown", esc); }
     function esc(e) { if (e.key === "Escape") close(); }
