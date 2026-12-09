@@ -65,11 +65,11 @@
 {% if not home.actions and not home.alerts %}<p class="home-empty">ไม่มีงานค้างที่ตรวจพบในงานที่คุณมีสิทธิ์</p>{% endif %}
 <small class="muted">อนุมัติแล้ว ยังไม่ถือว่าบันทึกจ่ายแล้ว</small>
 {% endif %}
-</section>{% if home.teacher and home.ta %}{% include '_teacher_acad_widgets.html' %}{% endif %}{% if home.teacher %}{% include '_teacher_home_followups.html' %}{% endif %}</div>
+</section>{% if home.teacher and home.ta %}{% include '_teacher_acad_widgets.html' %}{% endif %}{% if home.teacher %}{% include '_teacher_home_followups.html' %}{% endif %}{% if hub_cards is defined %}<div class="home-hub-cards">{{ hub_cards }}</div>{% endif %}</div>
 <div class="home-right-column">
 {% if home.teacher and home.ta %}{% include "teacher_calendar.html" %}{% endif %}
 {% if not home.teacher %}<style>
-.home-update summary{list-style:none;cursor:pointer}
+.home-hub-cards .hub-cards-title{margin-top:18px!important}.home-hub-cards .hub-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}@media(max-width:1250px){.home-hub-cards .hub-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}@media(max-width:480px){.home-hub-cards .hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}.home-update summary{list-style:none;cursor:pointer}
 .home-update summary::-webkit-details-marker{display:none}
 .home-update p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}
 .home-update[open] p{display:block}
@@ -78,7 +78,7 @@
 .home-update[open] .hu-ar{transform:rotate(180deg)}
 .home-update .hu-c,.home-update[open] .hu-o{display:none}
 .home-update[open] .hu-c{display:inline}
-</style><aside class="home-panel home-updates"><h2><img class="h3d" src="/static/images/home3d/updates.png" alt=""> อัปเดตระบบล่าสุด <span class="home-new-tag">ใหม่</span></h2>{% for item in home.updates[:2] %}<details class="home-update"><summary><small>{{ item.date }}</small><br><b>{{ item.title }}</b><p>{{ item.text }}</p><span class="hu-more"><span class="hu-o">อ่านต่อ</span><span class="hu-c">ย่อ</span></span></summary></details>{% endfor %}<a class="btn gray sm" href="/system-updates" style="margin-top:14px">ดูอัปเดตทั้งหมด →</a></aside>
+</style><aside class="home-panel home-updates"><h2><img class="h3d" src="/static/images/home3d/updates.png" alt=""> อัปเดตระบบล่าสุด <span class="home-new-tag">ใหม่</span></h2>{% for item in home.updates[:1] %}<details class="home-update"><summary><small>{{ item.date }}</small><br><b>{{ item.title }}</b><p>{{ item.text }}</p><span class="hu-more"><span class="hu-o">อ่านต่อ</span><span class="hu-c">ย่อ</span></span></summary></details>{% endfor %}<a class="btn gray sm" href="/system-updates" style="margin-top:14px">ดูอัปเดตทั้งหมด →</a></aside>
 {% endif %}
 {% if qs is defined and request.session.get('owner') %}
 <div class="home-setup-card"><img class="row-3d" src="/static/images/home3d/a_setup.png" alt=""><div class="home-setup-main"><div class="home-setup-title">{% if qs.complete %}<svg class="icon" aria-hidden="true"><use href="#ic-check"/></svg> {% endif %}ตั้งค่าระบบแล้ว <b>{{ qs.done }}/{{ qs.total }}</b> ขั้น</div><div class="home-setup-track" role="progressbar" aria-label="ความคืบหน้าการตั้งค่า" aria-valuemin="0" aria-valuemax="{{ qs.total }}" aria-valuenow="{{ qs.done }}"><span style="width:{{ (qs.done / qs.total * 100)|round(0,'floor') if qs.total else 0 }}%"></span></div></div><a href="/start" class="home-setup-link">{{ 'ตรวจสอบ' if qs.complete else 'ทำต่อ' }} <svg class="icon" aria-hidden="true"><use href="#ic-arrow-right"/></svg></a></div>

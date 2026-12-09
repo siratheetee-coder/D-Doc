@@ -103,52 +103,8 @@
 
   {% if msg %}<div class="alert" style="margin-bottom:16px;">✔ {{ msg }}</div>{% endif %}
 
-  {% include '_home_dashboard.html' %}
-  {% if request.session.get('owner') %}
-  <dialog id="homeYearDialog" class="home-year-dialog" aria-labelledby="homeYearTitle"><div class="home-dialog-head"><h2 id="homeYearTitle">จัดการปีการศึกษา</h2><button class="btn gray sm" type="button" onclick="document.getElementById('homeYearDialog').close()" aria-label="ปิด">✕</button></div>
-  <div class="ay-bar">
-    <div class="ay-info">
-      <span class="ay-ic"><svg class="icon"><use href="#ic-calendar"/></svg></span>
-      <div>
-        <div class="ay-lbl">ปีการศึกษาปัจจุบัน</div>
-        <div class="ay-year">{{ acad_year }}
-          <span class="ay-tag">{% if acad_year_auto %}คำนวณอัตโนมัติ{% else %}ตั้งเอง{% endif %}</span>
-        </div>
-      </div>
-    </div>
-    {% if request.session.get('owner') %}
-    <div class="ay-actions">
-      {% if not acad_year_auto and acad_year != acad_year_calc %}
-      <form method="post" action="/academic-year/reset" style="margin:0;"
-            onsubmit="return confirm('คืนค่าให้ระบบคำนวณปีการศึกษาเองตามปฏิทิน (ปัจจุบันคำนวณได้ {{ acad_year_calc }})?');">
-        <button class="btn soft sm" type="submit">คืนค่าอัตโนมัติ</button>
-      </form>
-      {% endif %}
-      <form method="post" action="/academic-year/advance" style="margin:0;"
-            onsubmit="return confirm('ขึ้นปีการศึกษา {{ acad_year }} → {{ acad_year + 1 }} ?\n\nงานวิชาการทุกส่วนจะตั้งค่าเริ่มต้นเป็นปีใหม่ ข้อมูลปีเก่ายังอยู่ครบ เลือกดูย้อนหลังได้');">
-        <button class="btn sm" type="submit"><svg class="icon"><use href="#ic-arrow-right"/></svg> ขึ้นปีการศึกษาใหม่</button>
-      </form>
-    </div>
-    {% else %}
-    <span class="muted" style="font-size:12.5px;">ครูแอดมินเท่านั้นที่ขึ้นปีใหม่ได้</span>
-    {% endif %}
-  </div>
-
-  <p class="muted" style="margin:0;font-size:13px">ปีงบประมาณแสดงตามวันที่ปัจจุบัน ส่วนปีการศึกษาใช้ค่าที่โรงเรียนกำหนด</p></dialog>
-  {% endif %}
-  {% if new_mod_labels %}
-  <div class="alert info">
-    <svg class="icon"><use href="#ic-info"/></svg>
-    <span>โรงเรียนของคุณเปิดใช้งานเพิ่ม: <b>{{ new_mod_labels|join(' ') }}</b> ไปเปิดสิทธิ์ให้เจ้าหน้าที่ที่เมนู "จัดการผู้ใช้"</span>
-    <a class="btn sm" href="/users"><svg class="icon"><use href="#ic-users"/></svg> เปิดสิทธิ์ให้ทีม</a>
-    <button class="btn sm gray" type="button" onclick="modulesSeen(this)">รับทราบ</button>
-  </div>
-  <script>
-    function modulesSeen(btn){ fetch('/modules/seen',{method:'POST',headers:{'X-Requested-With':'fetch'}}).catch(function(){}); var b=btn.closest('.alert'); if(b) b.remove(); }
-  </script>
-  {% endif %}
-
-  <h2>เข้าใช้งานแต่ละฝ่าย</h2>
+  {% set hub_cards %}
+  <h2 class="home-section-title hub-cards-title">เข้าใช้งานแต่ละฝ่าย</h2>
   <div class="hub-grid">
     <!-- งานธุรการ -->
     {% set _tid = request.session.get('tid') %}
@@ -246,6 +202,52 @@
       <span class="hub-go">เข้าใช้งาน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
     </a>
   </div>
+  {% endset %}
+  {% include '_home_dashboard.html' %}
+  {% if request.session.get('owner') %}
+  <dialog id="homeYearDialog" class="home-year-dialog" aria-labelledby="homeYearTitle"><div class="home-dialog-head"><h2 id="homeYearTitle">จัดการปีการศึกษา</h2><button class="btn gray sm" type="button" onclick="document.getElementById('homeYearDialog').close()" aria-label="ปิด">✕</button></div>
+  <div class="ay-bar">
+    <div class="ay-info">
+      <span class="ay-ic"><svg class="icon"><use href="#ic-calendar"/></svg></span>
+      <div>
+        <div class="ay-lbl">ปีการศึกษาปัจจุบัน</div>
+        <div class="ay-year">{{ acad_year }}
+          <span class="ay-tag">{% if acad_year_auto %}คำนวณอัตโนมัติ{% else %}ตั้งเอง{% endif %}</span>
+        </div>
+      </div>
+    </div>
+    {% if request.session.get('owner') %}
+    <div class="ay-actions">
+      {% if not acad_year_auto and acad_year != acad_year_calc %}
+      <form method="post" action="/academic-year/reset" style="margin:0;"
+            onsubmit="return confirm('คืนค่าให้ระบบคำนวณปีการศึกษาเองตามปฏิทิน (ปัจจุบันคำนวณได้ {{ acad_year_calc }})?');">
+        <button class="btn soft sm" type="submit">คืนค่าอัตโนมัติ</button>
+      </form>
+      {% endif %}
+      <form method="post" action="/academic-year/advance" style="margin:0;"
+            onsubmit="return confirm('ขึ้นปีการศึกษา {{ acad_year }} → {{ acad_year + 1 }} ?\n\nงานวิชาการทุกส่วนจะตั้งค่าเริ่มต้นเป็นปีใหม่ ข้อมูลปีเก่ายังอยู่ครบ เลือกดูย้อนหลังได้');">
+        <button class="btn sm" type="submit"><svg class="icon"><use href="#ic-arrow-right"/></svg> ขึ้นปีการศึกษาใหม่</button>
+      </form>
+    </div>
+    {% else %}
+    <span class="muted" style="font-size:12.5px;">ครูแอดมินเท่านั้นที่ขึ้นปีใหม่ได้</span>
+    {% endif %}
+  </div>
+
+  <p class="muted" style="margin:0;font-size:13px">ปีงบประมาณแสดงตามวันที่ปัจจุบัน ส่วนปีการศึกษาใช้ค่าที่โรงเรียนกำหนด</p></dialog>
+  {% endif %}
+  {% if new_mod_labels %}
+  <div class="alert info">
+    <svg class="icon"><use href="#ic-info"/></svg>
+    <span>โรงเรียนของคุณเปิดใช้งานเพิ่ม: <b>{{ new_mod_labels|join(' ') }}</b> ไปเปิดสิทธิ์ให้เจ้าหน้าที่ที่เมนู "จัดการผู้ใช้"</span>
+    <a class="btn sm" href="/users"><svg class="icon"><use href="#ic-users"/></svg> เปิดสิทธิ์ให้ทีม</a>
+    <button class="btn sm gray" type="button" onclick="modulesSeen(this)">รับทราบ</button>
+  </div>
+  <script>
+    function modulesSeen(btn){ fetch('/modules/seen',{method:'POST',headers:{'X-Requested-With':'fetch'}}).catch(function(){}); var b=btn.closest('.alert'); if(b) b.remove(); }
+  </script>
+  {% endif %}
+
 
   <!-- ภาพรวมปีงบ -->
   <div class="card" style="margin-top:22px;">
