@@ -595,11 +595,22 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
 .fb-x{border:0;background:rgba(255,255,255,.7);border-radius:999px;width:34px;height:34px;cursor:pointer;font-size:16px}
 .fb-dlg-body{padding:14px 18px 18px}
 .fb-dlg-body .card{box-shadow:none;padding:0;margin:0}
+.fb-dlg-body .card[hidden]{display:none}
+.fb-new-tg{margin:0 0 6px}
 </style>
 <script>
 (function(){
   var d=document.getElementById('fbDlg'); if(!d) return;
+  var nf=document.getElementById('new'), tg=null;
+  if(nf){
+    tg=document.createElement('button'); tg.type='button'; tg.className='btn sm fb-new-tg'; tg.setAttribute('data-no-floating-save','');
+    tg.innerHTML='<svg class="icon"><use href="#ic-plus"/></svg> ยืมระหว่างหมวดใหม่';
+    tg.addEventListener('click',function(){ showNew(true); nf.scrollIntoView({block:'start'}); });
+    nf.parentNode.insertBefore(tg,nf);
+  }
+  function showNew(on){ if(!nf) return; nf.hidden=!on; tg.hidden=on; }
   function open(what){
+    showNew(what==='new');
     if(!d.open) d.showModal();
     var t = what==='new' ? document.getElementById('new') : what==='list' ? document.getElementById('fbList') : document.getElementById('fb-'+what);
     if(t) setTimeout(function(){ t.scrollIntoView({block:'start'}); if(what!=='new'&&what!=='list'){t.style.outline='3px solid #f59e0b'; setTimeout(function(){t.style.outline='';},1800);} },30);
