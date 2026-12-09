@@ -2,3 +2,21 @@
 @media(max-width:900px){.support-choice{padding:23px}.support-choice h2{font-size:21px}.support-choice-top>img{width:72px;height:72px}.support-choice-top{gap:9px}.support-choice-tag{font-size:10px}}
 @media(max-width:640px){.support-choice-heading{gap:10px;margin:5px 0 19px}.support-choice-heading>img{width:36px;height:42px}.support-choice-heading h1{font-size:22px}.support-choice-heading p{font-size:11px;line-height:1.7}.support-choices{grid-template-columns:1fr;gap:15px}.support-choice{padding:19px 20px;border-radius:18px}.support-choice-top{margin-bottom:11px;align-items:center}.support-choice-top>img{width:63px;height:63px}.support-choice h2{font-size:21px;margin-bottom:6px!important}.support-choice p{font-size:12px;min-height:0;margin-bottom:12px}.support-choice-chips{margin-bottom:17px;gap:5px}.support-choice-chips span{font-size:10px;padding:4px 7px}.support-choice-action{font-size:13px;min-height:44px;padding:11px 13px}.support-choice:before{width:145px;height:145px}.support-choice-hint{font-size:11px;padding:12px;margin-top:15px}.support-contact-row{grid-template-columns:1fr}.support-channels{margin-top:22px;scroll-margin-top:78px}.support-channel-heading{align-items:flex-start;flex-direction:column;gap:8px}.support-channel-heading h2{font-size:18px}.support-switch{margin-bottom:13px;gap:7px;align-items:stretch}.support-switch>a{font-size:10px;padding:8px;line-height:1.6}.support-switch .icon{width:16px;height:16px;flex:none}}
 @media(prefers-reduced-motion:reduce){.support-choice{transition:none}.support-choice:hover{transform:none}}
+
+/* v2: การ์ดเรียบขึ้น ไม่มีวงกลมมุม พื้นไล่สีอ่อน ปุ่มเล็กลง */
+.support-choice{padding:26px 28px;border-radius:20px;background:linear-gradient(160deg,#ffffff 55%,#eef4ff);box-shadow:0 6px 22px #1837600f}
+.support-choice.contact{background:linear-gradient(160deg,#ffffff 55%,#f4efff)}
+.support-choice:before{display:none}
+.support-choice-top{align-items:center;margin-bottom:18px}
+.support-choice-top>img{width:72px;height:72px;filter:drop-shadow(0 8px 14px #1e3a8a22)}
+.support-choice-tag{font-size:12px;padding:5px 12px;border-radius:999px;background:#fff;box-shadow:0 2px 8px #0f172a12;white-space:nowrap}
+.support-choice.contact .support-choice-tag{background:#fff}
+.support-choice h2{font-size:22px;margin-bottom:6px!important}
+.support-choice p{min-height:0;margin-bottom:16px;line-height:1.75}
+.support-choice-chips{gap:6px;margin-bottom:22px}
+.support-choice-chips span{font-size:12px;background:#fff;color:#3b5f99;padding:5px 11px;border-radius:999px;box-shadow:0 1px 4px #0f172a12}
+.support-choice.contact .support-choice-chips span{background:#fff;color:#7048c2}
+.support-choice-action{align-self:flex-start;justify-content:flex-start;gap:10px;min-height:0;padding:11px 20px;border-radius:999px;box-shadow:0 6px 16px #2563eb33;transition:gap .18s}
+.support-choice.contact .support-choice-action{box-shadow:0 6px 16px #7c3aed33}
+.support-choice:hover .support-choice-action{gap:16px}
+@media(max-width:640px){.support-choice{padding:20px}.support-choice-top>img{width:58px;height:58px}.support-choice-action{align-self:stretch;justify-content:space-between}}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}ติดต่อเจ้าหน้าที่{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/support-choices.css?v=1">
+<link rel="stylesheet" href="/static/support-choices.css?v=2">
 {% if sent %}<div class="alert" role="status">ส่งข้อความถึงเจ้าหน้าที่แล้ว อ่านคำตอบได้ในแชทของระบบ</div>{% endif %}
 {% if rated %}<div class="alert" role="status">ขอบคุณสำหรับคะแนนและรีวิว</div>{% endif %}
 {% set support_setup_offer = setup_offer(request.session) %}
