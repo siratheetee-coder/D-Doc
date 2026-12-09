@@ -5,10 +5,10 @@
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
     <h1 style="margin:0;">{{ account.name }}
-      <span style="font-size:14px; font-weight:600; vertical-align:middle; color:#fff; padding:3px 12px; border-radius:999px;
+      <span style="font-size:14px; font-weight:600; vertical-align:middle; color:#fff; padding:3px 12px; border-radius:999px; white-space:nowrap; display:inline-block;
                    background:linear-gradient(120deg,{{ fund_c.g1 }},{{ fund_c.g2 }});">{{ account.fund_type or 'เงินนอกงบประมาณ' }}</span>
       <span class="muted" style="font-size:16px;">ปีงบ {{ fiscal_year }}</span></h1>
-    <div style="display:flex; gap:8px; align-items:center;">
+    <div class="led-acts" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
       <form method="get" action="/finance/accounts/{{ account.id }}">
         <select name="year" onchange="submitReplace(this.form)">
           {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>ปีงบ {{ y }}</option>{% endfor %}
@@ -435,21 +435,21 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
   {% if txn_saved %}<div class="alert info" role="status">บันทึกการแก้ไขแล้ว ยอดคงเหลือคำนวณใหม่จากรายการล่าสุด</div>{% endif %}
   <p class="muted">วันที่ในตารางคือวันที่รับ/จ่ายเงินจริง แยกจากวันที่เอกสาร · กดแก้ไขเพื่อปรับรายการเดิม หากเชื่อมกับงานอื่น ระบบจะแสดงทางไปงานต้นทาง</p>
   {% if rows %}
-  <div class="table-wrap"><table>
+  <div class="table-wrap"><table class="stack-sm led-hist">
     <thead><tr><th>วันที่รับ/จ่ายเงินจริง</th><th>รายการ</th><th>หมวด</th><th>อ้างอิง</th>
         <th class="right">รับ</th><th class="right">จ่าย</th><th class="right">คงเหลือ</th><th></th></tr></thead>
     <tbody>
-      <tr><td colspan="6"><span class="muted">ยอดยกมา (ปีงบ {{ fiscal_year }})</span></td><td class="right"><b>{{ "{:,.2f}".format(opening) }}</b></td><td></td></tr>
+      <tr class="led-open"><td colspan="6"><span class="muted">ยอดยกมา (ปีงบ {{ fiscal_year }})</span></td><td class="right"><b>{{ "{:,.2f}".format(opening) }}</b></td><td></td></tr>
       {% for r in rows %}
       <tr id="t{{ r.t.id }}" class="txn-row">
-        <td><span data-payment-date-label="{{ r.t.id }}" data-date-style="long">{{ thai_date(r.t.date) }}</span>{% if r.t.kind=='out' and not r.t.no_count and not r.t.loan_id and not r.t.loan_return_id and r.t.id not in lunch_mirror %}<button class="quick-pay-date" type="button" data-payment-date-edit="{{ r.t.id }}" aria-label="แก้วันที่จ่าย {{ r.t.ref or r.t.id }}" data-no-floating-save><svg class="icon"><use href="#ic-edit"/></svg> แก้วันที่</button>{% endif %}</td>
-        <td>{% if txn_display_notes.get(r.t.id) %}{% set description = txn_display_notes[r.t.id] %}<span style="color:#dc2626;">จ่าย</span> {{ description[5:] if description.startswith('จ่าย ') else description }}{% else %}{% if r.t.kind=="in" %}<span style="color:#16a34a;">รับ</span>{% else %}<span style="color:#dc2626;">จ่าย</span>{% endif %}{% if r.t.note %} {{ r.t.note }}{% endif %}{% endif %}{% if r.t.remark %} <small class="muted">({{ r.t.remark }})</small>{% endif %}{% if txn_fb.get(r.t.id) %} <button type="button" class="pill fb-row-pill" data-fb-open="{{ txn_fb[r.t.id] }}" data-no-floating-save>ยืมระหว่างหมวด</button>{% endif %}{% if places_used|length > 1 %}<span class="mp-tag">{{ deposit_types[txn_places[r.t.id]] }}</span>{% endif %}{% if receipt_map.get(r.t.id) %} <span class="pill" style="background:#dcfce7; color:#15803d;">ใบเสร็จ {{ receipt_map.get(r.t.id) }}</span>{% endif %}{% set pj = txn_project.get(r.t.id) %}{% if pj %} <a class="pill" href="/projects/{{ pj.id }}" title="ไปหน้าโครงการ" style="background:#eef2ff; color:#3730a3; text-decoration:none;">โครงการ{{ pj.name }}</a>{% endif %}</td>
-        <td>{{ r.t.item.name if r.t.item else (r.t.category or "-") }}</td>
-        <td>{{ r.t.ref or "-" }}</td>
-        <td class="right">{{ "{:,.2f}".format(r.t.amount) if r.t.kind=="in" else "" }}</td>
-        <td class="right">{{ "{:,.2f}".format(r.t.amount) if r.t.kind=="out" else "" }}</td>
-        <td class="right"><b>{{ "{:,.2f}".format(r.balance) }}</b></td>
-        <td class="right" style="white-space:nowrap;">
+        <td data-label="วันที่"><span data-payment-date-label="{{ r.t.id }}" data-date-style="long">{{ thai_date(r.t.date) }}</span>{% if r.t.kind=='out' and not r.t.no_count and not r.t.loan_id and not r.t.loan_return_id and r.t.id not in lunch_mirror %}<button class="quick-pay-date" type="button" data-payment-date-edit="{{ r.t.id }}" aria-label="แก้วันที่จ่าย {{ r.t.ref or r.t.id }}" data-no-floating-save><svg class="icon"><use href="#ic-edit"/></svg> แก้วันที่</button>{% endif %}</td>
+        <td data-label="รายการ" class="stack-full">{% if txn_display_notes.get(r.t.id) %}{% set description = txn_display_notes[r.t.id] %}<span style="color:#dc2626;">จ่าย</span> {{ description[5:] if description.startswith('จ่าย ') else description }}{% else %}{% if r.t.kind=="in" %}<span style="color:#16a34a;">รับ</span>{% else %}<span style="color:#dc2626;">จ่าย</span>{% endif %}{% if r.t.note %} {{ r.t.note }}{% endif %}{% endif %}{% if r.t.remark %} <small class="muted">({{ r.t.remark }})</small>{% endif %}{% if txn_fb.get(r.t.id) %} <button type="button" class="pill fb-row-pill" data-fb-open="{{ txn_fb[r.t.id] }}" data-no-floating-save>ยืมระหว่างหมวด</button>{% endif %}{% if places_used|length > 1 %}<span class="mp-tag">{{ deposit_types[txn_places[r.t.id]] }}</span>{% endif %}{% if receipt_map.get(r.t.id) %} <span class="pill" style="background:#dcfce7; color:#15803d;">ใบเสร็จ {{ receipt_map.get(r.t.id) }}</span>{% endif %}{% set pj = txn_project.get(r.t.id) %}{% if pj %} <a class="pill" href="/projects/{{ pj.id }}" title="ไปหน้าโครงการ" style="background:#eef2ff; color:#3730a3; text-decoration:none;">โครงการ{{ pj.name }}</a>{% endif %}</td>
+        <td data-label="หมวด">{{ r.t.item.name if r.t.item else (r.t.category or "-") }}</td>
+        <td data-label="อ้างอิง">{{ r.t.ref or "-" }}</td>
+        <td data-label="รับ" class="right">{{ "{:,.2f}".format(r.t.amount) if r.t.kind=="in" else "" }}</td>
+        <td data-label="จ่าย" class="right">{{ "{:,.2f}".format(r.t.amount) if r.t.kind=="out" else "" }}</td>
+        <td data-label="คงเหลือ" class="right"><b>{{ "{:,.2f}".format(r.balance) }}</b></td>
+        <td class="right stack-full led-act" style="white-space:nowrap;">
           <form method="post" action="/finance/txn/{{ r.t.id }}/no-count" style="display:inline; margin:0;">
             <input type="hidden" name="value" value="{{ '' if r.t.no_count else '1' }}">
             <button class="nc-pill {{ 'on' if r.t.no_count }}" type="submit" data-no-floating-save
@@ -591,6 +591,16 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
   });
 })();
 </script>
+<style>
+@media (max-width:560px){
+  .led-hist td[data-label="รับ"]:empty,.led-hist td[data-label="จ่าย"]:empty{display:none}
+  .led-hist td.led-act{white-space:normal!important;flex-direction:row!important;flex-wrap:wrap;gap:6px;align-items:center!important;justify-content:flex-start}
+  .led-hist td.led-act>*{width:auto!important;flex:0 0 auto}
+  .led-hist .led-act::before{display:none}
+  .led-hist tr.led-open td{display:flex;justify-content:space-between}
+  .led-hist tr.led-open td:empty{display:none}
+}
+</style>
 <dialog id="fbDlg" class="fb-dlg">
   <div class="fb-dlg-head"><b>ยืมเงินระหว่างหมวด</b><button type="button" class="fb-x" data-fb-close aria-label="ปิด">✕</button></div>
   <div class="fb-dlg-body">
