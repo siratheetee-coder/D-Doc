@@ -24,5 +24,5 @@
 .home-update[open] .hu-ar{transform:rotate(180deg)}
 .home-update .hu-c,.home-update[open] .hu-o{display:none}
 .home-update[open] .hu-c{display:inline}
-</style><aside class="home-panel home-updates"><h2><img class="h3d" src="/static/images/home3d/updates.png" alt=""> อัปเดตระบบล่าสุด <span class="home-new-tag">ใหม่</span></h2>{% for item in home.updates[:2] %}<details class="home-update"><summary><small>{{ item.date }}</small><br><b>{{ item.title }}</b><p>{{ item.text }}</p><span class="hu-more"><span class="hu-o">อ่านต่อ</span><span class="hu-c">ย่อ</span> <b class="hu-ar">⌄</b></span></summary></details>{% endfor %}<a class="btn gray sm" href="/system-updates" style="margin-top:14px">ดูอัปเดตทั้งหมด →</a></aside>
+</style><aside class="home-panel home-updates"><h2><img class="h3d" src="/static/images/home3d/updates.png" alt=""> อัปเดตระบบล่าสุด <span class="home-new-tag">ใหม่</span></h2>{% for item in home.updates[:2] %}<details class="home-update"><summary><small>{{ item.date }}</small><br><b>{{ item.title }}</b><p>{{ item.text }}</p><span class="hu-more"><span class="hu-o">อ่านต่อ</span><span class="hu-c">ย่อ</span></span></summary></details>{% endfor %}<a class="btn gray sm" href="/system-updates" style="margin-top:14px">ดูอัปเดตทั้งหมด →</a></aside>
 </div>
