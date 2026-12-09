@@ -55,7 +55,7 @@
       {% for r in rows %}
       <tr data-did="{{ r.id }}" data-no="{{ r.full_no }}" data-source="{{ r.source or '' }}">
         <td><b>{{ r.full_no }}</b></td>
-        <td>{% if not r.source and r.id %}<input name="subject" value="{{ r.subject }}">{% else %}{{ r.subject or '(ไม่ระบุเรื่อง)' }}{% endif %}{% if r.conflict %}<br><span class="pill" style="background:#fef2f2;color:#b91c1c">เลขซ้ำกับเอกสารอื่น กรุณาตรวจสอบ</span>{% endif %}</td>
+        <td>{% if not r.source and r.id %}<input name="subject" value="{{ r.subject }}">{% else %}{{ r.subject or '(ไม่ระบุเรื่อง)' }}{% endif %}{% if r.conflict %}<br><span class="pill" style="background:#fef2f2;color:#b91c1c;font-size:13px;margin-top:4px">⚠ เลขซ้ำกับเอกสารอื่น กรุณาตรวจสอบ</span>{% endif %}</td>
         <td>{{ {'procurement':'พัสดุ','admin':'ธุรการ','finance':'การเงิน','lunch':'อาหารกลางวัน','incoming_register':'ทะเบียนหนังสือรับ','outgoing_register':'ทะเบียนหนังสือส่ง','asset_audit':'ตรวจพัสดุประจำปี'}.get(r.source,r.source or '-') }}</td>
         <td>{% if not r.source and r.id %}<input name="date" value="{{ be_date(r.date) if r.date else '' }}" data-date="1">{% else %}{{ thai_date(r.date) if r.date else '-' }}{% endif %}</td>
         <td>{% if r.href %}<a class="btn sm gray" href="{{ r.href }}">ดู/แก้ต้นทาง →</a>{% elif not r.source and r.id %}<button class="btn sm" type="button" onclick="saveDocno(this)">บันทึก</button> <button class="btn sm gray" type="button" onclick="delDocno(this)">ลบ</button>{% else %}<span class="muted">ดูงานต้นทาง</span>{% endif %}</td>

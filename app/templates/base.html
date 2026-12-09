@@ -1076,5 +1076,23 @@
   </script>
   {% endif %}
 
+<script>
+(function(){
+  var SEL='.pill,[class*="pill"],[class*="badge"],[class*="chip"],[class*="tag"],.k';
+  function fix(){
+    document.querySelectorAll(SEL).forEach(function(el){
+      if(el.closest('svg'))return;
+      var cs=getComputedStyle(el);if(cs.display==='none')return;
+      var r=parseFloat(cs.borderTopLeftRadius)||0,h=el.offsetHeight,lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.4;
+      var wrapped=h>lh*1.9+parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
+      if(el.classList.contains('pill-wrap')){if(!wrapped)el.classList.remove('pill-wrap');return}
+      if(wrapped&&r>=14)el.classList.add('pill-wrap');
+    });
+  }
+  var t;function later(){clearTimeout(t);t=setTimeout(fix,150)}
+  addEventListener('load',fix);addEventListener('resize',later);
+  if(document.readyState!=='loading')fix();else document.addEventListener('DOMContentLoaded',fix);
+})();
+</script>
 </body>
 </html>

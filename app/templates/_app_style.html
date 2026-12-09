@@ -454,8 +454,10 @@
     /* ===== Pills / Badges ===== */
     .pill {
       display: inline-block; padding: 4px 13px; border-radius: 999px; font-size: 14px;
-      font-weight: 700; background: #eef0f4; color: #5a6a85;
+      font-weight: 700; background: #eef0f4; color: #5a6a85; line-height: 1.45; max-width: 100%; vertical-align: middle;
     }
+    /* ป้ายกลมที่ข้อความยาวจนขึ้นหลายบรรทัด เปลี่ยนเป็นกรอบมุมมนธรรมดา (ใส่ class โดย script ใน base) */
+    .pill-wrap { border-radius: 12px !important; padding-top: 6px !important; padding-bottom: 6px !important; text-align: left; }
     .pill.approve { background: #e3f9ee; color: #0e9152; }
     .pill.done { background: var(--brand-soft); color: var(--brand-dark); }
     .pill.danger { background: var(--danger); color: #fff; }
