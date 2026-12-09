@@ -733,10 +733,32 @@ def _place_short_warn(db, account, fy, txn) -> str:
     return f"&short={p}&short_amt={-bal:.2f}" if bal < -0.005 else ""
 
 
+@router.post("/finance/txn/{tid}/remark")
+def txn_remark(tid: int, db: Session = Depends(get_db), remark: str = Form("")):
+    """แก้หมายเหตุ (ช่องท้ายทะเบียนคุม) ได้ทุกรายการ ไม่กระทบยอดเงิน ยืมระหว่างหมวดแก้ทั้งคู่"""
+    t = db.get(FinanceTxn, tid)
+    if not t:
+        return RedirectResponse("/finance/accounts", status_code=303)
+    val = remark.strip()[:300]
+    rows = [t]
+    if t.fund_borrow_id:
+        rows = db.query(FinanceTxn).filter_by(fund_borrow_id=t.fund_borrow_id, fund_return_id=t.fund_return_id).all()
+    for x in rows:
+        x.remark = val
+    if t.fund_borrow_id:          # ให้ข้อมูลในรายการยืมตรงกับทะเบียน
+        from app.models import FundBorrow, FundReturn
+        src = db.get(FundReturn, t.fund_return_id) if t.fund_return_id else db.get(FundBorrow, t.fund_borrow_id)
+        if src:
+            src.note = val
+    db.commit()
+    return RedirectResponse(f"/finance/accounts/{t.account_id}?year={t.fiscal_year}#t{t.id}", status_code=303)
+
+
 @router.post("/finance/accounts/{aid}/move")
 def account_move_money(aid: int, db: Session = Depends(get_db), fiscal_year: str = Form(""),
                        src: str = Form(""), dst: str = Form(""), amount: str = Form("0"),
-                       date: str = Form(""), item_id: str = Form(""), ref: str = Form(""), note: str = Form("")):
+                       date: str = Form(""), item_id: str = Form(""), ref: str = Form(""), note: str = Form(""),
+                       remark: str = Form("")):
     """ถอน/ฝากเงินระหว่างที่เก็บในบัญชีเดียวกัน เช่น ถอนจากธนาคารมาเป็นเงินสด
     = รายการจ่ายจากที่หนึ่ง + รับเข้าอีกที่ ไม่นับเป็นรายรับ-รายจ่าย (ยอดรวมบัญชีเท่าเดิม)"""
     a = db.get(FinanceAccount, aid)
@@ -758,7 +780,7 @@ def account_move_money(aid: int, db: Session = Depends(get_db), fiscal_year: str
     iid = _to_int(item_id, 0) or None
     for kind, place in (("out", src), ("in", dst)):
         db.add(FinanceTxn(account_id=a.id, fiscal_year=fy, item_id=iid, kind=kind, amount=amt, date=dt,
-                          ref=ref.strip(), note=desc, place=place, no_count=True))
+                          ref=ref.strip(), note=desc, place=place, no_count=True, remark=remark.strip()[:300]))
     db.commit()
     return RedirectResponse(f"/finance/accounts/{aid}?year={fy}&moved_place=1#move", status_code=303)
 

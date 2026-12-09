@@ -93,3 +93,13 @@ def test_asset_bulk_delete(env):
     assert r.headers['location'] == '/assets?deleted=2'
     with tn.session_for(next(iter(tn._engines))) as s:
         assert s.query(Asset).count() == total - 2 and s.get(Asset, ids[2])
+
+
+def test_borrow_remark_goes_to_both_ledgers(db):
+    a, _, act, eq = seed(db)
+    b = fb.create(db, fiscal_year=2570, from_account_id=a.id, from_item_id=act.id, to_account_id=a.id,
+                  to_item_id=eq.id, amount=100, date=datetime(2026, 11, 1), note='รอโอนงวด 2')
+    db.commit()
+    assert [t.remark for t in db.query(FinanceTxn)] == ['รอโอนงวด 2', 'รอโอนงวด 2']
+    fb.add_return(db, b, amount=100, date=None, note='คืนครบ'); db.commit()
+    assert db.query(FinanceTxn).filter_by(remark='คืนครบ').count() == 2

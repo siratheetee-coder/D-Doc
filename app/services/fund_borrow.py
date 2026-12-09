@@ -49,7 +49,7 @@ def _pair(db, b, amount, date, note, *, back=False, ret_id=None):
     ref = (b.memo_no or "").strip()
     for kind, (aid, iid) in (("out", src), ("in", dst)):
         db.add(FinanceTxn(account_id=aid, item_id=iid, fiscal_year=b.fiscal_year, date=date, kind=kind,
-                          amount=amount, ref=ref, note=note[:200], no_count=True,
+                          amount=amount, ref=ref, note=note[:200], no_count=True, remark=(b.note or "")[:300],
                           fund_borrow_id=b.id, fund_return_id=ret_id))
 
 
@@ -100,7 +100,7 @@ def add_return(db, b, *, amount, date, memo_no="", note=""):
     for kind, aid, iid, text in (("out", b.to_account_id, b.to_item_id, f"คืนเงินยืมให้ {from_n}"),
                                  ("in", b.from_account_id, b.from_item_id, f"รับคืนเงินยืมจาก {to_n}")):
         db.add(FinanceTxn(account_id=aid, item_id=iid, fiscal_year=b.fiscal_year, date=r.date, kind=kind,
-                          amount=amount, ref=r.memo_no or b.memo_no or "", note=text[:200], no_count=True,
+                          amount=amount, ref=r.memo_no or b.memo_no or "", note=text[:200], no_count=True, remark=r.note or "",
                           fund_borrow_id=b.id, fund_return_id=r.id))
     return r
 

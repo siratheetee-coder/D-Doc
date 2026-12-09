@@ -365,6 +365,7 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
           {% for r in item_rows %}<option value="{{ r.it.id }}">{{ '　└ ' if r.level==1 }}{{ r.it.name }}</option>{% endfor %}</select></div>
       <div><label>เลขที่เอกสาร</label><input name="ref" placeholder="เช่น เลขที่ใบถอนเงิน"></div>
       <div style="flex:2;"><label>รายการ</label><input name="note" id="mvNote" placeholder="ถอนเงินจากธนาคารมาเป็นเงินสด"></div>
+      <div style="flex:2;"><label>หมายเหตุ</label><input name="remark" maxlength="300" placeholder="ไม่บังคับ ลงในช่องหมายเหตุของทะเบียน"></div>
     </div>
     <br><button class="btn sm" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึกการย้ายเงิน</button>
   </form>
@@ -456,6 +457,7 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
               {% if r.t.no_count %}โอนภายใน (ไม่นับรับ-จ่าย) <span class="nc-x">ยกเลิก</span>{% else %}ตั้งเป็นโอนภายใน{% endif %}</button>
           </form>
           <a class="btn sm gray" href="/finance/txn/{{ r.t.id }}/edit"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไข</a>
+          <button type="button" class="btn sm gray rm-btn" data-rm="{{ r.t.id }}" data-rm-val="{{ r.t.remark or '' }}" data-no-floating-save title="แก้หมายเหตุ ช่องท้ายทะเบียนคุม">หมายเหตุ</button>
           {% if r.t.id in lunch_mirror %}<a class="pill" href="/lunch/{{ lunch_mirror[r.t.id] }}#ledger" title="รายการนี้มาจากหน้าอาหารกลางวัน" style="background:#fff7ed; color:#c2410c; text-decoration:none; white-space:nowrap;">แก้ที่หน้าอาหารกลางวัน</a>{% else %}<form method="post" action="/finance/txn/{{ r.t.id }}/delete" style="display:inline" onsubmit="return confirm('ลบรายการนี้?')"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form>{% endif %}</td>
       </tr>
       {% endfor %}
@@ -570,6 +572,24 @@ f.addEventListener('input',check);f.addEventListener('submit',e=>{if(!check()){e
       if (!check()) { e.preventDefault(); e.stopImmediatePropagation(); inp.focus(); }
     }, true);
   })();
+</script>
+<form method="post" id="rmForm" class="rm-pop" hidden data-nodraft data-no-floating-save>
+  <b>หมายเหตุ</b><small>ลงในช่องหมายเหตุท้ายทะเบียนคุม ไม่กระทบยอดเงิน</small>
+  <input name="remark" maxlength="300" id="rmInput">
+  <div class="rm-acts"><button class="btn sm" type="submit">บันทึก</button><button class="btn sm gray" type="button" id="rmCancel">ยกเลิก</button></div>
+</form>
+<style>.rm-pop{position:absolute;z-index:50;width:min(340px,92vw);background:#fff;border-radius:14px;padding:12px;box-shadow:0 12px 36px rgba(15,23,42,.22);display:grid;gap:6px;text-align:left;white-space:normal}
+.rm-pop[hidden]{display:none}.rm-pop small{color:#64748b}.rm-acts{display:flex;gap:8px}</style>
+<script>
+(function(){
+  var f=document.getElementById('rmForm'),inp=document.getElementById('rmInput');
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-rm]');
+    if(b){e.preventDefault();f.action='/finance/txn/'+b.dataset.rm+'/remark';inp.value=b.dataset.rmVal||'';f.hidden=false;
+      var r=b.getBoundingClientRect();f.style.top=(scrollY+r.bottom+6)+'px';f.style.left=Math.max(8,Math.min(scrollX+r.right-340,innerWidth-350))+'px';inp.focus();return}
+    if(e.target.id==='rmCancel'||(!f.hidden&&!e.target.closest('#rmForm')))f.hidden=true;
+  });
+})();
 </script>
 <dialog id="fbDlg" class="fb-dlg">
   <div class="fb-dlg-head"><b>ยืมเงินระหว่างหมวด</b><button type="button" class="fb-x" data-fb-close aria-label="ปิด">✕</button></div>

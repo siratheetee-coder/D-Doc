@@ -64,6 +64,7 @@
       <div style="flex:2"><label>ยืมไปเพื่อเป็นค่า <small style="font-weight:400;color:#64748b">(ข้อความนี้ลงในทะเบียนคุมทั้ง 2 ฝั่ง)</small></label><input name="purpose" id="fbPurpose" placeholder="เช่น อุปกรณ์การเรียนนักเรียน ภาคเรียนที่ 2"></div>
       <div style="flex:2"><label>เหตุที่ต้องยืม <small style="font-weight:400;color:#64748b">(ขึ้นในบันทึกขอยืม ต่อจากคำว่า "แต่")</small></label><input name="reason" placeholder="เช่น ยังไม่ได้รับเงินโอนจัดสรร (เว้นว่าง = จุดไข่ปลาไว้เขียนเอง)"></div>
     </div>
+    <div><label>หมายเหตุ <small style="font-weight:400;color:#64748b">(ไม่บังคับ ลงช่องหมายเหตุในทะเบียนคุมทั้ง 2 ฝั่ง)</small></label><input name="note" maxlength="300"></div>
     <div class="fb-prev" id="fbPrev" hidden>
       <b>ข้อความที่จะลงในทะเบียนคุมเงิน</b>
       <div><span class="fb-tag out">ฝั่งให้ยืม</span><span id="fbPrevOut"></span></div>
@@ -100,6 +101,7 @@
       <div><label>จำนวนเงินที่คืน</label><input name="amount" value="{{ '%.2f'|format(r.left) }}" inputmode="decimal" data-max="{{ '%.2f'|format(r.left) }}"></div>
       <div><label>วันที่คืน</label><input name="date" value="{{ today_be }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
       <div><label>เลขที่บันทึกส่งคืน (ไม่บังคับ)</label><input name="memo_no" data-no-check="memo" data-fy="{{ b.fiscal_year }}"></div>
+      <div style="flex-basis:100%"><label>หมายเหตุ (ไม่บังคับ ลงในทะเบียนคุมทั้ง 2 ฝั่ง)</label><input name="note" maxlength="300"></div>
     </div>
     <button class="btn sm" type="submit">บันทึกการคืนเงิน</button>
   </form>
