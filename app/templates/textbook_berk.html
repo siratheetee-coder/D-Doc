@@ -109,7 +109,7 @@
   }
   var rn = document.getElementById('reqName');
   if (rn) rn.addEventListener('input', function(){ this.dataset.touched = '1'; });
-  document.querySelectorAll('input[data-date]').forEach(function(el){
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){
     el.addEventListener('input', function(){
       var v=this.value.replace(/\D/g,'').slice(0,8), o=v;
       if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);

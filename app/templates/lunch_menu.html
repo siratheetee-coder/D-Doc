@@ -49,6 +49,6 @@
 <script>
 const menuPairs={ {% for pm in past_menus %}{{ pm.main|tojson }}:{{ pm.dessert|tojson }}{{ ',' if not loop.last }}{% endfor %} };
 document.getElementById('m_main').addEventListener('input',function(){const v=document.getElementById('m_dessert');if(!v.value&&menuPairs[this.value])v.value=menuPairs[this.value];});
-document.querySelectorAll('input[data-date]').forEach(el=>el.addEventListener('input',()=>{let v=el.value.replace(/\D/g,'').slice(0,8);el.value=v.length>4?v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4):v.length>2?v.slice(0,2)+'/'+v.slice(2):v;}));
+document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(el=>el.addEventListener('input',()=>{let v=el.value.replace(/\D/g,'').slice(0,8);el.value=v.length>4?v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4):v.length>2?v.slice(0,2)+'/'+v.slice(2):v;}));
 </script>
 {% endblock %}

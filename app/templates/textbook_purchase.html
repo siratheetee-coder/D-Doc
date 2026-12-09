@@ -665,7 +665,7 @@
   const labelOf=field=>fieldLabels[field.name] || field.closest('div')?.querySelector('label')?.textContent || field.getAttribute('aria-label') || 'ข้อมูล';
   form.addEventListener('input',event=>{for(const field of [...issues.keys()]) if(field===event.target || field.contains(event.target)) clearIssue(field);});
   form.addEventListener('change',event=>{for(const field of [...issues.keys()]) if(field===event.target || field.contains(event.target)) clearIssue(field);});
-  form.querySelectorAll('input[data-date]').forEach(field=>{
+  form.querySelectorAll('input[data-date]:not([data-no-check])').forEach(field=>{
     field.inputMode='numeric'; field.maxLength=10;
     field.addEventListener('input',()=>{
       const old=field.value, cursor=field.selectionStart ?? old.length;
@@ -975,7 +975,7 @@
       const field=form.elements.namedItem(name);
       if(field && !field.value.trim()) flag(field,'กรุณากรอก '+labelOf(field));
     }
-    form.querySelectorAll('input[data-date]').forEach(field=>{
+    form.querySelectorAll('input[data-date]:not([data-no-check])').forEach(field=>{
       if(!field.value.trim())return;
       const match=field.value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
       let valid=false;

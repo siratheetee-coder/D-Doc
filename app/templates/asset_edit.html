@@ -21,4 +21,4 @@
 <div class="aw-footer"><button class="btn aw-del" form="assetDelete" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-trash"/></svg> ลบครุภัณฑ์</button><style>.aw-del{background:linear-gradient(120deg,#fee2e2,#fecaca);color:#b91c1c;border:0;font-weight:700}</style><div class="aw-dirty"><span id="awChanged">ยังไม่มีการแก้ไข</span><small id="awUnsaved"></small></div><div class="actions"><a class="btn gray" href="/assets/{{ a.id }}">ยกเลิก</a><button class="btn aw-primary" type="submit" data-no-floating-save><svg class="icon"><use href="#ic-save"/></svg> ตรวจสอบและบันทึก</button></div></div>
 </form>
 <form id="assetDelete" method="post" action="/assets/{{ a.id }}/delete" data-nodraft data-no-floating-save onsubmit="return confirm('ลบครุภัณฑ์นี้ออกจากทะเบียน?\nประวัติของรายการนี้จะถูกลบด้วย และกู้คืนไม่ได้\n\nถ้าเลิกใช้งานแล้ว ให้ทำเรื่องจำหน่ายแทนการลบ')"></form>
-</div><script src="/static/asset-workflow.js?v=1" defer></script>{% endblock %}
+</div><script src="/static/asset-workflow.js?v=2" defer></script>{% endblock %}

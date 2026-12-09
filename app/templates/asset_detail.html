@@ -286,7 +286,7 @@ document.querySelectorAll('[data-dlg]').forEach(function(b){b.addEventListener('
   document.querySelectorAll('details.ad-menu').forEach(function(m){m.open=false;});
   document.getElementById(b.dataset.dlg).showModal();});});
 document.querySelectorAll('dialog [data-close]').forEach(function(b){b.addEventListener('click',function(){b.closest('dialog').close();});});
-document.querySelectorAll('input[data-date]').forEach(function(el){el.addEventListener('input',function(){
+document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){el.addEventListener('input',function(){
   var v=this.value.replace(/\D/g,'').slice(0,8),o=v;if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);if(v.length>4)o=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);if(this.value!==o)this.value=o;});});
 document.addEventListener('click',function(e){document.querySelectorAll('details.ad-menu[open]').forEach(function(m){if(!m.contains(e.target))m.open=false;});});
 </script>

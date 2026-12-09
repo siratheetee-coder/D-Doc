@@ -517,7 +517,7 @@
       if (this.value !== out) this.value = out;
     });
   }
-  document.querySelectorAll('input[data-date]').forEach(_attachDateMask);
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(_attachDateMask);
 
   // ===== เตือนเมื่อวันที่ตรงวันหยุด (เสาร์/อาทิตย์/นักขัตฤกษ์) =====
   var HOLIDAYS = {{ holidays_json | tojson }};
@@ -553,7 +553,7 @@
       el.parentNode.appendChild(div);
     }
   }
-  document.querySelectorAll('input[data-date]').forEach(function(el){
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){
     el.addEventListener('input', function(){ _checkHoliday(el); });
     el.addEventListener('change', function(){ _checkHoliday(el); });
     _checkHoliday(el);   // ตรวจค่าเริ่มต้นตอนโหลดหน้า

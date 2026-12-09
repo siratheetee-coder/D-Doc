@@ -106,7 +106,7 @@
       msg.textContent = 'เพิ่ม ' + items.length + ' รายการแล้ว - โปรดตรวจ/แก้ก่อนบันทึก';
     }).catch(function(){ input.value=''; msg.textContent = 'อ่านรูปไม่สำเร็จ ลองใหม่อีกครั้ง'; });
   }
-  document.querySelectorAll('input[data-date]').forEach(function(el){
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){
     el.addEventListener('input', function(){
       var v=this.value.replace(/\D/g,'').slice(0,8), o=v;
       if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);

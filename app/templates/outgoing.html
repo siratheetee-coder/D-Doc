@@ -118,7 +118,7 @@
     var p=document.getElementById('panel-'+id); if(p){ p.scrollIntoView({behavior:'smooth',block:'start'}); var i=p.querySelector('input:not([type=hidden])'); if(i) setTimeout(function(){i.focus();},250); } }
   document.querySelectorAll('[data-open-panel]').forEach(function(b){ b.addEventListener('click',function(){ b.closest('details').open=false; panel(b.dataset.openPanel); }); });
   document.querySelectorAll('[data-close-panel]').forEach(function(b){ b.addEventListener('click',function(){ b.closest('.ad-panel').hidden=true; }); });
-  document.querySelectorAll('input[data-date]').forEach(function(el){
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){
     el.addEventListener('input', function(){
       var v=this.value.replace(/\D/g,'').slice(0,8), o=v;
       if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);

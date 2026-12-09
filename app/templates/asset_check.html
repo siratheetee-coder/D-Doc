@@ -76,7 +76,7 @@
   if(q)q.addEventListener('input',function(){var t=q.value.trim().toLowerCase();rows.forEach(function(r){r.style.display=!t||r.dataset.q.toLowerCase().indexOf(t)>=0?'':'none';});});
   document.getElementById('ckForm').addEventListener('submit',function(){window.AT_DIRTY=false;});
   window.addEventListener('beforeunload',function(e){if(window.AT_DIRTY){e.preventDefault();e.returnValue='';}});
-  document.querySelectorAll('input[data-date]').forEach(function(el){el.addEventListener('input',function(){var v=this.value.replace(/\D/g,'').slice(0,8),o=v;if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);if(v.length>4)o=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);if(this.value!==o)this.value=o;});});
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){el.addEventListener('input',function(){var v=this.value.replace(/\D/g,'').slice(0,8),o=v;if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);if(v.length>4)o=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);if(this.value!==o)this.value=o;});});
   if(rows.length)upd();
 })();
 </script>

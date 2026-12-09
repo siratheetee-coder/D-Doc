@@ -104,7 +104,7 @@
   document.querySelectorAll('[data-open-manual]').forEach(a=>a.addEventListener('click',()=>document.getElementById('contract-manual').open=true));
   document.querySelectorAll('[data-contract-filter]').forEach(b=>b.addEventListener('click',()=>{filter.value=b.dataset.contractFilter;refresh();}));
   search.addEventListener('input',refresh);filter.addEventListener('change',refresh);
-  document.querySelectorAll('input[data-date]').forEach(el=>el.addEventListener('input',()=>{
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(el=>el.addEventListener('input',()=>{
     const v=el.value.replace(/\D/g,'').slice(0,8);el.value=v.slice(0,2)+(v.length>2?'/'+v.slice(2,4):'')+(v.length>4?'/'+v.slice(4):'');
   }));
   window.addEventListener('beforeunload',e=>{if(!allowLeave&&forms.some(f=>f.dataset.dirty==='true')){e.preventDefault();e.returnValue='';}});

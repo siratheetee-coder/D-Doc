@@ -67,5 +67,5 @@
     <tr data-contract-edit="{{ it.c.id }}" class="ct-edit-row" hidden><td colspan="6"><form action="/procurement/contracts/{{ it.c.id }}/update" method="post" data-edit-form="{{ it.c.id }}">{{ fields(it) }}<p data-error class="ct-form-error" role="alert" hidden></p><div class="ct-edit-actions"><button class="btn sm" type="submit">บันทึกรายการนี้</button><button class="btn gray sm" type="button" data-cancel-contract="{{ it.c.id }}">ยกเลิก</button><span data-dirty-hint class="muted"></span></div></form></td></tr>
   {% endfor %}</tbody></table></div><p class="ct-empty" data-contract-empty {% if items %}hidden{% endif %}>{{ 'ไม่พบสัญญาที่ตรงกับคำค้นหรือตัวกรอง' if items else 'ยังไม่มีสัญญาในปีนี้ เริ่มจากนำเข้ารายการด้านบน หรือเพิ่มสัญญาเอง' }}</p>
 </section>
-<script src="/static/contracts.js?v=1" defer></script>
+<script src="/static/contracts.js?v=2" defer></script>
 {% endblock %}

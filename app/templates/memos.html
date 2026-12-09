@@ -97,7 +97,7 @@
       msg.textContent='AI เขียนให้แล้ว - ตรวจ/แก้ด้านล่างก่อนบันทึก';
     }).catch(function(){ btn.disabled=false; msg.textContent='เชื่อมต่อ AI ไม่สำเร็จ'; });
   }
-  document.querySelectorAll('input[data-date]').forEach(function(el){
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){
     el.addEventListener('input', function(){
       var v=this.value.replace(/\D/g,'').slice(0,8), o=v;
       if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);

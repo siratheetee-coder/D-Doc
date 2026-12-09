@@ -844,7 +844,7 @@
   function autoPreview(){ var el=$('autoPreview'); if(!el)return; var r=autoRanges();
     el.innerHTML = (r&&r.length) ? r.map(function(x,i){return 'งวด '+(i+1)+': <b>'+_bBE(x[0])+'</b> ถึง <b>'+_bBE(x[1])+'</b>';}).join(' &emsp; ') : ''; }
   ['ausd','anin','ade'].forEach(function(id){ var e=$(id); if(e) e.addEventListener('input', autoPreview); });
-  document.querySelectorAll('input[data-date]').forEach(function(el){
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){
     el.addEventListener('input', function(){
       var v=this.value.replace(/\D/g,'').slice(0,8), o=v;
       if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);

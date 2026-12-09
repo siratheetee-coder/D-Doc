@@ -215,7 +215,7 @@
     el.innerHTML='แนะนำวงเงิน = '+days+' วัน × '+STUDENTS+' คน × '+RATE+' บาท = '+sugStr+' บาท'
       + (mismatch ? ' <a href="#" onclick="applySug('+sug+');return false;" style="color:var(--brand-dark);font-weight:600;">[ใช้ค่านี้]</a>' : '');
   }
-  document.querySelectorAll('input[data-date]').forEach(function(el){
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){
     el.addEventListener('input', function(){
       var v=this.value.replace(/\D/g,'').slice(0,8), o=v;
       if(v.length>2)o=v.slice(0,2)+'/'+v.slice(2);

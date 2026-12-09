@@ -694,7 +694,7 @@
       if(this.value!==o)this.value=o;
     });
   }
-  document.querySelectorAll('input[data-date]').forEach(_attachDateMask);
+  document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(_attachDateMask);
 
   // ===== ถ่ายรูป/อัพโหลดรูปรายการพัสดุ -> OCR เติมในตาราง =====
   function _esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
