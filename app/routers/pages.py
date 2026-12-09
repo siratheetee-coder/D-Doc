@@ -233,7 +233,29 @@ def hub(request: Request, db: Session = Depends(get_db), msg: str = ""):
         "new_mod_labels": new_mod_labels,
         "acad_year": acad_year, "acad_year_auto": not school.academic_year,
         "acad_year_calc": current_academic_year(), "msg": msg,
+        "banners": _home_banners(request),
     })
+
+
+def _home_banners(request):
+    """แบนเนอร์เลื่อนหน้าภาพรวม อ่านจาก app/content/home_banners.json
+    รายการที่ยังไม่มีภาพ (img ว่าง) เป็นกรอบตัวอย่าง เห็นเฉพาะตอนเปิดในเครื่อง"""
+    import json
+    from pathlib import Path
+    try:
+        items = json.loads((Path(__file__).resolve().parent.parent / "content" / "home_banners.json").read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    local = (request.url.hostname or "") in ("localhost", "127.0.0.1")
+    out = []
+    for it in items if isinstance(items, list) else []:
+        img = (it.get("img") or "").strip()
+        href = (it.get("href") or "").strip()
+        if href and not href.startswith("/"):
+            href = ""   # ลิงก์ภายในระบบเท่านั้น
+        if img or local:
+            out.append({"img": img, "href": href, "alt": (it.get("alt") or "").strip()})
+    return out
 
 
 @router.get("/start", response_class=HTMLResponse)

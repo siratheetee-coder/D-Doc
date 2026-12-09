@@ -1,0 +1,51 @@
+{% if banners %}
+<style>
+.hb{flex:1 1 360px;max-width:720px;min-width:0;position:relative;border-radius:14px;overflow:hidden;aspect-ratio:8/1;box-shadow:0 4px 14px #0f172a12;background:#eef2ff}
+.hb-track{display:flex;height:100%;transition:transform .5s ease}
+.hb-slide{flex:0 0 100%;height:100%;display:block;text-decoration:none}
+.hb-slide img{width:100%;height:100%;object-fit:cover;display:block}
+.hb-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(100deg,#e0e7ff,#f5f3ff);color:#4f46e5;font-weight:700;font-size:15px;text-align:center}
+.hb-ph small{font-weight:500;color:#6366f1}
+.hb-dots{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+.hb-dots button{width:7px;height:7px;border-radius:9px;border:0;padding:0;background:#ffffff99;box-shadow:0 0 0 1px #0f172a22;cursor:pointer;transition:width .2s}
+.hb-dots button.on{width:18px;background:#fff}
+.hb-nav{position:absolute;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;border:0;background:#ffffffd9;color:#0f172a;font-size:15px;line-height:26px;cursor:pointer;opacity:0;transition:opacity .2s;padding:0}
+.hb:hover .hb-nav{opacity:1}.hb-prev{left:8px}.hb-next{right:8px}
+@media(max-width:850px){.hb{flex-basis:100%;max-width:none;order:3}}
+</style>
+<div class="hb" id="homeBanner" aria-roledescription="carousel">
+  <div class="hb-track">
+  {% for b in banners %}
+    {% set tag = 'a' if b.href else 'div' %}
+    <{{ tag }} class="hb-slide"{% if b.href %} href="{{ b.href }}"{% endif %}>
+      {% if b.img %}<img src="{{ b.img }}" alt="{{ b.alt }}" loading="lazy">
+      {% else %}<span class="hb-ph">กรอบแบนเนอร์ {{ loop.index }} <small>ภาพ 1600 x 200 px (8:1) ลิงก์ไป {{ b.href or '-' }}</small></span>{% endif %}
+    </{{ tag }}>
+  {% endfor %}
+  </div>
+  {% if banners|length > 1 %}
+  <button type="button" class="hb-nav hb-prev" aria-label="ก่อนหน้า">‹</button>
+  <button type="button" class="hb-nav hb-next" aria-label="ถัดไป">›</button>
+  <div class="hb-dots">{% for b in banners %}<button type="button" aria-label="ภาพที่ {{ loop.index }}"></button>{% endfor %}</div>
+  {% endif %}
+</div>
+{% if banners|length > 1 %}
+<script>
+(function(){
+  var el=document.getElementById('homeBanner'); if(!el) return;
+  var tr=el.querySelector('.hb-track'), dots=el.querySelectorAll('.hb-dots button'), n=dots.length, i=0, t=null, x0=null;
+  function go(k){ i=(k+n)%n; tr.style.transform='translateX('+(-100*i)+'%)'; dots.forEach(function(d,j){d.classList.toggle('on',j===i);}); }
+  function play(){ stop(); t=setInterval(function(){ go(i+1); },5000); }
+  function stop(){ if(t){clearInterval(t);t=null;} }
+  dots.forEach(function(d,j){ d.onclick=function(){ go(j); play(); }; });
+  el.querySelector('.hb-prev').onclick=function(){ go(i-1); play(); };
+  el.querySelector('.hb-next').onclick=function(){ go(i+1); play(); };
+  el.addEventListener('mouseenter',stop); el.addEventListener('mouseleave',play);
+  el.addEventListener('touchstart',function(e){ x0=e.touches[0].clientX; stop(); },{passive:true});
+  el.addEventListener('touchend',function(e){ if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>40) go(i+(dx<0?1:-1)); x0=null; play(); });
+  document.addEventListener('visibilitychange',function(){ document.hidden?stop():play(); });
+  go(0); play();
+})();
+</script>
+{% endif %}
+{% endif %}
