@@ -238,24 +238,14 @@ def hub(request: Request, db: Session = Depends(get_db), msg: str = ""):
 
 
 def _home_banners(request):
-    """แบนเนอร์เลื่อนหน้าภาพรวม อ่านจาก app/content/home_banners.json
-    รายการที่ยังไม่มีภาพ (img ว่าง) เป็นกรอบตัวอย่าง เห็นเฉพาะตอนเปิดในเครื่อง"""
-    import json
-    from pathlib import Path
-    try:
-        items = json.loads((Path(__file__).resolve().parent.parent / "content" / "home_banners.json").read_text(encoding="utf-8"))
-    except Exception:
-        return []
+    """แบนเนอร์เลื่อนหน้าภาพรวม จัดการที่ /admin-console/banners
+    ยังไม่เคยตั้งในคอนโซล = กรอบตัวอย่าง (เห็นเฉพาะตอนเปิดในเครื่อง)"""
+    from app.services.home_banners import load, has_saved
     local = (request.url.hostname or "") in ("localhost", "127.0.0.1")
-    out = []
-    for it in items if isinstance(items, list) else []:
-        img = (it.get("img") or "").strip()
-        href = (it.get("href") or "").strip()
-        if href and not href.startswith("/"):
-            href = ""   # ลิงก์ภายในระบบเท่านั้น
-        if img or local:
-            out.append({"img": img, "href": href, "alt": (it.get("alt") or "").strip()})
-    return out
+    items = load()
+    if not has_saved():
+        return items if local else []
+    return [b for b in items if b.get("img") and b.get("on", True)]
 
 
 @router.get("/start", response_class=HTMLResponse)

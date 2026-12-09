@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}แบนเนอร์หน้าแรก{% endblock %}
+{% block content %}
+<style>
+.bn-list{display:grid;gap:14px}
+.bn-item{display:grid;grid-template-columns:minmax(0,360px) 1fr;gap:16px;align-items:start;background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 8px #0f172a0d}
+.bn-item.off{opacity:.55}
+.bn-thumb{aspect-ratio:8/1;width:100%;border-radius:10px;overflow:hidden;background:#eef2ff}
+.bn-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bn-form{display:grid;gap:8px}
+.bn-form label{font-size:13px;color:#475569;font-weight:600}
+.bn-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bn-tag{font-size:12px;padding:2px 9px;border-radius:9px;background:#dcfce7;color:#166534;font-weight:700;white-space:nowrap}
+.bn-tag.off{background:#f1f5f9;color:#64748b}
+.bn-hint{font-size:13px;color:#64748b;margin:4px 0 0}
+#bnNewPrev{display:none;margin-top:6px}
+@media(max-width:760px){.bn-item{grid-template-columns:1fr}}
+</style>
+<div class="hero" style="background:linear-gradient(120deg,#4f46e5,#7c3aed);">
+  <div>
+    <div class="hero-sub">ภาพเลื่อนอัตโนมัติข้างหัวข้อ "ภาพรวมโรงเรียน" แสดงทุกโรงเรียน</div>
+    <span class="hero-title">แบนเนอร์หน้าแรก</span>
+  </div>
+  <a class="btn gray" href="/admin-console"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับคอนโซล</a>
+</div>
+{% if msg %}<div class="alert">✔ {{ msg }}</div>{% endif %}
+{% if err %}<div class="alert danger">{{ err }}</div>{% endif %}
+
+<datalist id="bnPages">{% for t,u,m,k in pages %}<option value="{{ u }}">{{ t }}</option>{% endfor %}</datalist>
+
+<div class="card">
+  <h2>เพิ่มแบนเนอร์</h2>
+  <p class="bn-hint">ขนาดภาพ 1600 x 200 px (8:1) ไฟล์ JPG, PNG หรือ WebP ไม่เกิน 5 MB วางเนื้อหาสำคัญไว้กลางภาพ บนมือถือภาพสูงแค่ราว 45 px ตัวหนังสือต้องใหญ่</p>
+  <form class="bn-form" method="post" action="/admin-console/banners" enctype="multipart/form-data">
+    <input type="hidden" name="action" value="add">
+    <label>ไฟล์ภาพ</label>
+    <input type="file" name="image" accept="image/png,image/jpeg,image/webp" required id="bnNewFile">
+    <div class="bn-thumb" id="bnNewPrev"><img alt=""></div>
+    <label>กดแล้วไปหน้า (หน้าในระบบ เว้นว่างได้)</label>
+    <input name="href" list="bnPages" placeholder="เช่น /finance">
+    <label>คำอธิบายภาพ</label>
+    <input name="alt" maxlength="120" placeholder="เช่น โปรโมชันแพ็กเกจ 3 ปี">
+    <div><button class="btn" type="submit">เพิ่มแบนเนอร์</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>แบนเนอร์ทั้งหมด ({{ items|length }})</h2>
+  {% if not items %}<p class="muted">ยังไม่มีแบนเนอร์ หน้าภาพรวมของโรงเรียนจะไม่แสดงกรอบนี้</p>{% endif %}
+  <div class="bn-list">
+  {% for b in items %}{% set i = loop.index0 %}
+    <div class="bn-item{{ '' if b.on else ' off' }}">
+      <div>
+        <div class="bn-thumb">{% if b.img %}<img src="{{ b.img }}" alt="{{ b.alt }}">{% endif %}</div>
+        <div class="bn-row" style="margin-top:8px">
+          <span class="bn-tag{{ '' if b.on else ' off' }}">{{ 'แสดงอยู่' if b.on else 'ซ่อนอยู่' }}</span>
+          <span class="muted" style="font-size:13px">ลำดับที่ {{ loop.index }}</span>
+        </div>
+      </div>
+      <div>
+        <form class="bn-form" method="post" action="/admin-console/banners" enctype="multipart/form-data">
+          <input type="hidden" name="action" value="update"><input type="hidden" name="idx" value="{{ i }}">
+          <label>กดแล้วไปหน้า</label>
+          <input name="href" list="bnPages" value="{{ b.href }}">
+          <label>คำอธิบายภาพ</label>
+          <input name="alt" maxlength="120" value="{{ b.alt }}">
+          <label>เปลี่ยนภาพ (ถ้าต้องการ)</label>
+          <input type="file" name="image" accept="image/png,image/jpeg,image/webp">
+          <div><button class="btn sm" type="submit">บันทึก</button></div>
+        </form>
+        <div class="bn-row" style="margin-top:8px">
+          {% for act,label in [('up','เลื่อนขึ้น'),('down','เลื่อนลง'),('toggle','ซ่อน' if b.on else 'แสดง')] %}
+          <form method="post" action="/admin-console/banners" style="margin:0"><input type="hidden" name="action" value="{{ act }}"><input type="hidden" name="idx" value="{{ i }}"><button class="btn gray sm" type="submit"{% if (act=="up" and i==0) or (act=='down' and i==items|length-1) %} disabled{% endif %}>{{ label }}</button></form>
+          {% endfor %}
+          <form method="post" action="/admin-console/banners" style="margin:0" onsubmit="return confirm('ลบแบนเนอร์นี้?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="idx" value="{{ i }}"><button class="btn danger sm" type="submit">ลบ</button></form>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+</div>
+<script>
+document.getElementById('bnNewFile').addEventListener('change',function(){
+  var f=this.files[0], box=document.getElementById('bnNewPrev');
+  if(!f){box.style.display='none';return;}
+  box.querySelector('img').src=URL.createObjectURL(f); box.style.display='block';
+});
+</script>
+{% endblock %}

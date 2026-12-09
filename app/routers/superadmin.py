@@ -1062,3 +1062,58 @@ def research_export(start: str = "", end: str = "", names: str = ""):
     finally:
         db.close()
     return serve_generated(path, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+# ---------------- แบนเนอร์หน้าภาพรวมโรงเรียน ----------------
+@router.get("/admin-console/banners", response_class=HTMLResponse)
+def banners_page(request: Request, msg: str = "", err: str = ""):
+    from app.services.home_banners import load, has_saved
+    items = load() if has_saved() else []
+    return templates.TemplateResponse("superadmin_banners.html", {
+        "request": request, "items": items, "msg": msg, "err": err,
+        "pages": __import__("app.services.search", fromlist=["PAGES"]).PAGES,
+    })
+
+
+@router.post("/admin-console/banners")
+async def banners_save(request: Request, action: str = Form(""), idx: int = Form(-1),
+                       href: str = Form(""), alt: str = Form(""),
+                       image: UploadFile = File(None)):
+    from app.services.home_banners import load, has_saved, save
+    from app.services.notice_media import IMAGE_MAX, save_image, safe_link
+    items = load() if has_saved() else []
+    back = "/admin-console/banners"
+    try:
+        link = safe_link(href)
+        if action == "add":
+            if not (image and image.filename):
+                raise ValueError("เลือกไฟล์ภาพก่อน")
+            img = save_image(await image.read(IMAGE_MAX + 1), box=(2000, 400))
+            items.append({"img": img, "href": link, "alt": alt.strip()[:120], "on": True})
+            msg = "เพิ่มแบนเนอร์แล้ว"
+        elif 0 <= idx < len(items):
+            if action == "update":
+                items[idx]["href"] = link
+                items[idx]["alt"] = alt.strip()[:120]
+                if image and image.filename:
+                    items[idx]["img"] = save_image(await image.read(IMAGE_MAX + 1), box=(2000, 400))
+                msg = "บันทึกแล้ว"
+            elif action == "toggle":
+                items[idx]["on"] = not items[idx].get("on", True)
+                msg = "เปิดแสดงแล้ว" if items[idx]["on"] else "ซ่อนแล้ว"
+            elif action in ("up", "down"):
+                j = idx - 1 if action == "up" else idx + 1
+                if 0 <= j < len(items):
+                    items[idx], items[j] = items[j], items[idx]
+                msg = "ย้ายลำดับแล้ว"
+            elif action == "delete":
+                items.pop(idx)
+                msg = "ลบแบนเนอร์แล้ว"
+            else:
+                raise ValueError("ไม่รู้จักคำสั่ง")
+        else:
+            raise ValueError("ไม่พบแบนเนอร์นี้")
+    except ValueError as exc:
+        return RedirectResponse(back + "?err=" + quote(str(exc)), status_code=303)
+    save(items)
+    return RedirectResponse(back + "?msg=" + quote(msg), status_code=303)

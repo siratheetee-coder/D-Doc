@@ -29,7 +29,7 @@ def image_path(name: str) -> Path | None:
     return path if path.is_file() else None
 
 
-def save_image(data: bytes) -> str:
+def save_image(data: bytes, box=(1200, 900)) -> str:
     from PIL import Image, ImageOps, UnidentifiedImageError
     if not data or len(data) > IMAGE_MAX:
         raise ValueError("ใช้รูปขนาดไม่เกิน 5 MB")
@@ -40,7 +40,7 @@ def save_image(data: bytes) -> str:
             im.verify()
         with Image.open(io.BytesIO(data)) as raw:
             im = ImageOps.exif_transpose(raw).convert("RGBA")
-            im.thumbnail((1200, 900))
+            im.thumbnail(box)
             directory = media_dir()
             directory.mkdir(parents=True, exist_ok=True)
             name = secrets.token_hex(16) + ".webp"
