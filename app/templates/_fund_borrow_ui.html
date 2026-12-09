@@ -61,9 +61,17 @@
       <div><label>วันที่</label><input name="date" value="{{ today_be }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
     </div>
     <div class="row">
-      <div style="flex:2"><label>เพื่อเป็นค่า</label><input name="purpose" placeholder="เช่น อุปกรณ์การเรียนนักเรียน ภาคเรียนที่ 2"></div>
+      <div style="flex:2"><label>ยืมไปเพื่อเป็นค่า <small style="font-weight:400;color:#64748b">(ข้อความนี้ลงในทะเบียนคุมทั้ง 2 ฝั่ง)</small></label><input name="purpose" id="fbPurpose" placeholder="เช่น อุปกรณ์การเรียนนักเรียน ภาคเรียนที่ 2"></div>
       <div style="flex:2"><label>เหตุที่ต้องยืม</label><input name="reason" placeholder="เว้นว่าง = ยังไม่ได้รับเงินโอนจัดสรร หรือเงินในหมวดนี้มีไม่เพียงพอ"></div>
     </div>
+    <div class="fb-prev" id="fbPrev" hidden>
+      <b>ข้อความที่จะลงในทะเบียนคุมเงิน</b>
+      <div><span class="fb-tag out">ฝั่งให้ยืม</span><span id="fbPrevOut"></span></div>
+      <div><span class="fb-tag in">ฝั่งที่ยืม</span><span id="fbPrevIn"></span></div>
+    </div>
+    <style>.fb-prev{background:linear-gradient(135deg,#f0f7ff,#f5f3ff);border-radius:12px;padding:10px 14px;margin:6px 0 10px;font-size:14.5px;display:grid;gap:5px}
+    .fb-prev[hidden]{display:none}.fb-tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:1px 9px;margin-right:8px}
+    .fb-tag.out{background:#fee2e2;color:#b91c1c}.fb-tag.in{background:#dcfce7;color:#15803d}</style>
     <div class="fb-say" id="fbErr" style="color:#c0362c"></div>
     <button class="btn" type="submit">บันทึกการยืม</button>
   </form>
@@ -119,7 +127,26 @@
   function check(){
     var fa=fbFromAcc.value,fi=fbFromItem.value,ta=fbToAcc.value,ti=fbToItem.value;
     err.textContent=(fa&&ta&&fa===ta&&fi===ti)?'ยืมจากและนำไปใช้ต้องเป็นคนละหมวด หรือคนละบัญชี':'';
+    prev();
   }
+  function label(accSel,itSel,otherAcc){
+    var an=accSel.value?accSel.options[accSel.selectedIndex].text.trim():'';
+    var it=itSel.value?itSel.options[itSel.selectedIndex].text.trim():'';
+    if(!it)return an;
+    if(otherAcc===accSel.value||!an||it.indexOf(an)>=0)return it;
+    return it+' ('+an+')';
+  }
+  var pur=document.getElementById('fbPurpose');
+  function prev(){
+    var box=document.getElementById('fbPrev');
+    if(!fbFromAcc.value||!fbToAcc.value){box.hidden=true;return}
+    var f=label(fbFromAcc,fbFromItem,fbToAcc.value),t=label(fbToAcc,fbToItem,fbFromAcc.value),p=document.getElementById('fbPurpose').value.trim();
+    var tail=p?' เพื่อเป็นค่า'+p:'';
+    document.getElementById('fbPrevOut').textContent='ถูกยืมเงินไปใช้ใน '+t+tail;
+    document.getElementById('fbPrevIn').textContent='ยืมเงินจาก '+f+tail;
+    box.hidden=false;
+  }
+  pur.addEventListener('input',prev);
   var amt=document.getElementById('fbAmt'), say=document.getElementById('fbSay');
   amt.addEventListener('input', function(){
     var v=parseFloat(amt.value.replace(/,/g,''));

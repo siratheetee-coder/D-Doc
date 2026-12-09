@@ -79,7 +79,7 @@ def _fix_notes(db, b):
     db.flush()
     from_n, to_n = names(db, b)
     for t in db.query(FinanceTxn).filter_by(fund_borrow_id=b.id, fund_return_id=None):
-        t.note = (f"ให้ยืมเงินไปใช้ใน {to_n}" if t.kind == "out" else f"ยืมเงินจาก {from_n}")
+        t.note = (f"ถูกยืมเงินไปใช้ใน {to_n}" if t.kind == "out" else f"ยืมเงินจาก {from_n}")
         if b.purpose:
             t.note += f" เพื่อเป็นค่า{b.purpose}"
         t.note = t.note[:200]
