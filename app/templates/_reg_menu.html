@@ -15,6 +15,9 @@
     box-shadow:0 12px 32px rgba(15,23,42,.18); padding:6px; display:grid; text-align:left; }
   .reg-pop a { display:block; padding:9px 12px; border-radius:10px; text-decoration:none; color:#1e293b; white-space:normal; }
   .reg-pop a:hover { background:#f1f5f9; }
+  .reg-pop a { display:grid; grid-template-columns:1fr auto; column-gap:12px; align-items:center; }
+  .reg-pop a > b, .reg-pop a > small { grid-column:1; }
+  .reg-pop a > .dp-eye-auto { grid-column:2; grid-row:1 / span 2; margin:0; }
   .reg-pop b { display:block; font-size:14.5px; } .reg-pop small { display:block; color:#64748b; font-size:12.5px; }
 </style>
 <script>
