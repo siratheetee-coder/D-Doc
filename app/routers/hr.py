@@ -55,6 +55,7 @@ def hr_home(request: Request, db: Session = Depends(get_db), year: int | None = 
         "n_staff": len(persons), "n_leaves": len(leaves_year),
         "days_leaves": sum(l.days or 0 for l in leaves_year),
         "setup": _hr_setup(db), **overview(db, persons),
+        "times_limit": (getattr(get_school(db), "leave_times_limit", None) or 6),
     })
 
 

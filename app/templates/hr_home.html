@@ -61,12 +61,22 @@
   <div class="r">
     <form method="get" style="margin:0;"><select name="year" onchange="submitReplace(this.form)" aria-label="เลือกปี">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==year }}>ปี พ.ศ. {{ y }}</option>{% endfor %}</select></form>
     <a class="btn ghost" href="/guide#video-hr"><span aria-hidden="true">▶</span> ดูวิดีโอวิธีใช้งาน</a>
-    <a class="btn ghost" href="/hr/leave-requests#limit"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่างานบุคคล</a>
+    <details class="reg-menu hr-set-menu">
+      <summary class="btn ghost"><svg class="icon"><use href="#ic-settings"/></svg> ตั้งค่างานบุคคล <span aria-hidden="true">▾</span></summary>
+      <div class="reg-pop">
+        {% set st = setup.steps if setup else [] %}
+        <a href="/hr/leave-requests#limit"><b>เกณฑ์ลาป่วยและลากิจ</b><small>เตือนเมื่อลาเกิน {{ times_limit }} ครั้งต่อครึ่งปี</small></a>
+        <a href="/hr/leave#ent"><b>สิทธิ์วันลาต่อปี</b><small>จำนวนวันลาแต่ละประเภทที่แต่ละคนมีสิทธิ์</small></a>
+        <a href="/settings#notify-emails"><b>อีเมลผู้อนุมัติ</b><small>{{ 'ตั้งแล้ว' if st|length > 2 and st[2].done else 'ยังไม่ได้ตั้ง' }} ใช้แจ้งเมื่อมีใบลาหรือขอไปราชการ</small></a>
+        <a href="/masters"><b>ลายเซ็นผู้อำนวยการ</b><small>{{ 'มีแล้ว' if st|length > 3 and st[3].done else 'ยังไม่มี' }} ระบบแปะลงเอกสารที่อนุมัติ</small></a>
+      </div>
+    </details>
   </div>
 </div>
 
 {% set setup_key = 'hr' %}{% set setup_title = 'เริ่มต้นงานบุคคล' %}{% set setup_video = '' %}
 {% if setup %}{% include '_setup_checklist.html' %}{% endif %}
+<div hidden>{% set reg_url = '#' %}{% set reg_item = '' %}{% include '_reg_menu.html' %}</div>
 
 <div class="ho-stats">
   <a class="ho-stat" href="/hr/staff" style="background:linear-gradient(135deg,#eff6ff,#f5f9ff);"><img src="/static/images/home3d/mod_hr.png" alt=""><div><div class="l">บุคลากรปฏิบัติงาน</div><div class="n" style="color:#1d4ed8;">{{ n_staff }}<small>คน</small></div></div><span class="go">›</span></a>
