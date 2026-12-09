@@ -31,7 +31,7 @@
 <div class="card">
   <h2>เพิ่มแบนเนอร์</h2>
   <p class="bn-hint">ขนาดภาพ 1600 x 200 px (8:1) ไฟล์ JPG, PNG หรือ WebP ไม่เกิน 5 MB วางเนื้อหาสำคัญไว้กลางภาพ บนมือถือภาพสูงแค่ราว 45 px ตัวหนังสือต้องใหญ่</p>
-  <form class="bn-form" method="post" action="/admin-console/banners" enctype="multipart/form-data">
+  <form data-nodraft class="bn-form" method="post" action="/admin-console/banners" enctype="multipart/form-data">
     <input type="hidden" name="action" value="add">
     <label>ไฟล์ภาพ</label>
     <input type="file" name="image" accept="image/png,image/jpeg,image/webp" required id="bnNewFile">
@@ -40,7 +40,7 @@
     <input name="href" list="bnPages" placeholder="เช่น /finance">
     <label>คำอธิบายภาพ</label>
     <input name="alt" maxlength="120" placeholder="เช่น โปรโมชันแพ็กเกจ 3 ปี">
-    <div><button class="btn" type="submit">เพิ่มแบนเนอร์</button></div>
+    <div><button data-no-floating-save class="btn" type="submit">เพิ่มแบนเนอร์</button></div>
   </form>
 </div>
 
@@ -58,7 +58,7 @@
         </div>
       </div>
       <div>
-        <form class="bn-form" method="post" action="/admin-console/banners" enctype="multipart/form-data">
+        <form data-nodraft class="bn-form" method="post" action="/admin-console/banners" enctype="multipart/form-data">
           <input type="hidden" name="action" value="update"><input type="hidden" name="idx" value="{{ i }}">
           <label>กดแล้วไปหน้า</label>
           <input name="href" list="bnPages" value="{{ b.href }}">
@@ -66,13 +66,13 @@
           <input name="alt" maxlength="120" value="{{ b.alt }}">
           <label>เปลี่ยนภาพ (ถ้าต้องการ)</label>
           <input type="file" name="image" accept="image/png,image/jpeg,image/webp">
-          <div><button class="btn sm" type="submit">บันทึก</button></div>
+          <div><button data-no-floating-save class="btn sm" type="submit">บันทึก</button></div>
         </form>
         <div class="bn-row" style="margin-top:8px">
           {% for act,label in [('up','เลื่อนขึ้น'),('down','เลื่อนลง'),('toggle','ซ่อน' if b.on else 'แสดง')] %}
-          <form method="post" action="/admin-console/banners" style="margin:0"><input type="hidden" name="action" value="{{ act }}"><input type="hidden" name="idx" value="{{ i }}"><button class="btn gray sm" type="submit"{% if (act=="up" and i==0) or (act=='down' and i==items|length-1) %} disabled{% endif %}>{{ label }}</button></form>
+          <form data-nodraft method="post" action="/admin-console/banners" style="margin:0"><input type="hidden" name="action" value="{{ act }}"><input type="hidden" name="idx" value="{{ i }}"><button data-no-floating-save class="btn gray sm" type="submit"{% if (act=="up" and i==0) or (act=='down' and i==items|length-1) %} disabled{% endif %}>{{ label }}</button></form>
           {% endfor %}
-          <form method="post" action="/admin-console/banners" style="margin:0" onsubmit="return confirm('ลบแบนเนอร์นี้?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="idx" value="{{ i }}"><button class="btn danger sm" type="submit">ลบ</button></form>
+          <form data-nodraft method="post" action="/admin-console/banners" style="margin:0" onsubmit="return confirm('ลบแบนเนอร์นี้?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="idx" value="{{ i }}"><button data-no-floating-save class="btn sm" style="background:#fee2e2;color:#b91c1c" type="submit">ลบ</button></form>
         </div>
       </div>
     </div>
