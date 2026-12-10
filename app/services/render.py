@@ -249,6 +249,7 @@ def build_context(proc, school) -> dict:
         "vendor_address": (proc.vendor.address if proc.vendor else "") or _BLANK,
         "vendor_tax_id": (proc.vendor.tax_id if proc.vendor else "") or "-",
         "vendor_bank": (proc.vendor.bank_account if proc.vendor else "") or "-",
+        "vendor_bank_set": bool(((proc.vendor.bank_account if proc.vendor else "") or "").strip()),
         "vendor_phone": (proc.vendor.phone if proc.vendor else "") or "-",
         # เจ้าของร้าน/ผู้มีอำนาจลงนาม
         "vendor_owner": (proc.vendor.owner_name if proc.vendor and proc.vendor.owner_name else "") or "",
@@ -320,6 +321,7 @@ def build_context(proc, school) -> dict:
         "command_date_official": _do(proc.command_date),
         # ประกาศผู้ชนะ: ถ้าไม่ได้ระบุวันที่ประกาศ ใช้วันที่ใบสั่งแทน (พฤติกรรมเดิม)
         "winner_no": (getattr(proc, "winner_no", "") or "").strip() or _BLANK,
+        "winner_no_set": bool((getattr(proc, "winner_no", "") or "").strip()),
         "winner_date_thai": _d(getattr(proc, "winner_date", None) or proc.order_date),
         "spec_cmd_no": getattr(proc, "spec_cmd_no", "") or _BLANK,
         "spec_cmd_date_official": _do(getattr(proc, "spec_cmd_date", None)),

@@ -339,6 +339,9 @@ def _order_header_table(doc):
     _cell_line(left, [("ที่อยู่ : ", True), ("{{ vendor_address }}", False)])
     _cell_line(left, [("โทรศัพท์ : ", True), ("{{ vendor_phone }}", False)])
     _cell_line(left, [("เลขประจำตัวผู้เสียภาษี : ", True), ("{{ vendor_tax_id }}", False)])
+    _cell_line(left, [("{%p if vendor_bank_set %}", False)])
+    _cell_line(left, [("เลขที่บัญชีธนาคาร : ", True), ("{{ vendor_bank }}", False)])
+    _cell_line(left, [("{%p endif %}", False)])
 
     # ===== ขวา: เลขที่/วันที่ + ส่วนราชการ (โรงเรียน) =====
     _cell_line(right, [("{{ order_kind }} เลขที่ : ", True), ("{{ order_no }}", False)], first=True)
@@ -975,7 +978,10 @@ def build_winner_announcement():
     _font(doc)
     _krut_center(doc, height_cm=3.0)
     _p(doc, "ประกาศ{{ school_name }}", align="center", bold=True, size=18, after=0)
+    # ไม่ได้กรอกเลขที่ประกาศ = ไม่มีบรรทัด "ที่" เลย (หลายโรงเรียนไม่ลงเลขประกาศผู้ชนะ)
+    _p(doc, "{%p if winner_no_set %}")
     _p(doc, "ที่ {{ winner_no }}", align="center", after=0)
+    _p(doc, "{%p endif %}")
     _p(doc, "เรื่อง ประกาศผู้ชนะการเสนอราคา {{ proc_type }}{{ subject }} โดยวิธี{{ method }}",
        align="center", bold=True, after=0)
     _p(doc, "─────────────────────", align="center", after=6)
