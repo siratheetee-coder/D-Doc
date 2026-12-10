@@ -1519,8 +1519,15 @@ def ensure_templates(force: bool = False) -> bool:
         if need:
             build_all()
         return need
-    except Exception:
-        # อย่าให้ startup ล้มเพราะสร้างแม่แบบไม่ได้ (route จะแจ้ง error ตอนออกเอกสารแทน)
+    except Exception as e:
+        # อย่าให้ startup ล้มเพราะสร้างแม่แบบไม่ได้ แต่ต้องแจ้งเจ้าของ ไม่งั้นระบบใช้แม่แบบเก่าต่อเงียบ ๆ
+        # (เคยเกิดจริง: โค้ดแม่แบบผิด -> แม่แบบไม่ถูกสร้างใหม่ -> เอกสารออกแบบเก่าโดยไม่มีใครรู้)
+        print("[templates] สร้างแม่แบบเอกสารไม่สำเร็จ:", e)
+        try:
+            from app.services.error_alert import report_background
+            report_background("สร้างแม่แบบเอกสารพัสดุ (build_templates)", e)
+        except Exception:
+            pass
         return False
 
 

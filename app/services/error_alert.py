@@ -133,7 +133,9 @@ def _write_log(entry: dict) -> None:
 
 
 def build_email(entry: dict, repeats: int) -> tuple[str, str]:
-    subject = f"[Easy Ekkasan] error 500 ที่ {entry['path']} ({entry['type']})"
+    subject = (f"[Easy Ekkasan] งานเบื้องหลังล้มเหลว: {entry['path']} ({entry['type']})"
+               if entry.get("method") == "SYSTEM" else
+               f"[Easy Ekkasan] error 500 ที่ {entry['path']} ({entry['type']})")
     rep = f"<p>ระหว่างชั่วโมงที่ผ่านมา error นี้เกิดซ้ำอีก <b>{repeats}</b> ครั้ง (ไม่ได้ส่งแยก)</p>" if repeats else ""
     html = f"""<div style="font-family:sans-serif;font-size:15px;line-height:1.6">
 <h3 style="margin:0 0 8px">ระบบขึ้น error ที่ผู้ใช้เจอ</h3>
@@ -173,6 +175,29 @@ def report(request, exc: BaseException) -> None:
         _write_log(entry)
         if send:
             threading.Thread(target=_send, args=(entry, repeats), daemon=True).start()
+    except Exception as e:  # noqa: BLE001
+        print("[error-alert] แจ้งเตือนไม่สำเร็จ:", e)
+
+
+def report_background(where: str, exc: BaseException) -> None:
+    """แจ้ง error ที่ไม่ได้เกิดจากหน้าเว็บ (เช่น สร้างแม่แบบเอกสารตอนเปิดระบบไม่ผ่าน)
+    งานพวกนี้ถูกครอบ try ไว้ไม่ให้ระบบล่ม จึงเงียบหายถ้าไม่แจ้ง · ห้ามโยน error ออกไป"""
+    try:
+        if not enabled():
+            return
+        tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+        sig = f"{type(exc).__name__}|{where}"
+        entry = {
+            "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "method": "SYSTEM", "path": where,
+            "query_keys": [], "school": "-", "user": "ระบบ (ไม่ใช่ผู้ใช้)",
+            "type": type(exc).__name__, "message": str(exc)[:300], "sig": sig,
+            "trace": "\n".join(tb.strip().splitlines()[-25:]),
+        }
+        send, repeats = should_send(sig)
+        entry["emailed"] = send
+        _write_log(entry)
+        if send:
+            threading.Thread(target=_send, args=(entry, repeats), daemon=False).start()
     except Exception as e:  # noqa: BLE001
         print("[error-alert] แจ้งเตือนไม่สำเร็จ:", e)
 
