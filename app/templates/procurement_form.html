@@ -176,12 +176,18 @@
           <option value="director" {{ "selected" if not is_edit or p.order_signer!='head_officer' }}>ผู้อำนวยการโรงเรียน</option>
           <option value="head_officer" {{ "selected" if is_edit and p.order_signer=='head_officer' }}>หัวหน้าเจ้าหน้าที่</option>
         </select></div>
+    </div>
+    <div class="row">
       <div><label>ค่าปรับส่งเกินกำหนด (ร้อยละต่อวัน)</label>
         {% set pr = (p.penalty_rate if is_edit and p.penalty_rate else 0.1) %}
         <select name="penalty_rate">
           {% for r in [0.01, 0.05, 0.1, 0.2] %}<option value="{{ r }}" {{ "selected" if (pr - r)|abs < 0.0001 }}>ร้อยละ {{ r }}</option>{% endfor %}
         </select>
-        <span class="muted" style="font-size:12px;">งานซื้อ ระเบียบข้อ 162 กำหนดร้อยละ 0.01 ถึง 0.2</span></div>
+        <span class="muted" style="font-size:12px;">งานซื้อ ระเบียบข้อ 162 ร้อยละ 0.01 ถึง 0.2</span></div>
+      <div><label>รับประกันความชำรุดบกพร่อง</label>
+        <input name="warranty_text" value="{{ p.warranty_text or '1 ปี' if is_edit else '1 ปี' }}"
+               placeholder="เช่น 1 ปี">
+        <span class="muted" style="font-size:12px;">ใส่ - ถ้าไม่มีรับประกัน (ไม่ขึ้นในใบสั่งซื้อ)</span></div>
     </div>
     {% endif %}
 
@@ -402,9 +408,6 @@
       <div><label>ยืนราคาไม่น้อยกว่า (วัน)</label>
         <input name="quote_valid_days" type="number" min="1"
                value="{{ p.quote_valid_days or 30 if is_edit else 30 }}"></div>
-      <div><label>รับประกันความชำรุดบกพร่อง</label>
-        <input name="warranty_text" value="{{ p.warranty_text or '1 ปี' if is_edit else '1 ปี' }}"
-               placeholder="เช่น 1 ปี"></div>
       <div><label title="นับจากวันที่แจ้ง">ซ่อมแก้ไขภายใน (วัน)</label>
         <input name="fix_days" type="number" min="1"
                value="{{ p.fix_days or 7 if is_edit else 7 }}"></div>

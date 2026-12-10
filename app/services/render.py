@@ -199,6 +199,9 @@ def build_context(proc, school) -> dict:
 
         "item_count": len(items),
         "items": items,
+        # ใบสั่งซื้อ/จ้าง: ล้นหน้า = สรุปบรรทัดเดียว + หน้าแนบท้าย (render_document สลับให้เอง)
+        "po_compact": False,
+        "po_items": items,
         "total_amount": _money(proc.total_amount),
         "total_baht": bahttext(proc.total_amount or 0),
         # ราคากลาง: กรอกเองได้ในฟอร์ม เว้นว่าง = ยอดรวมรายการ
@@ -450,7 +453,15 @@ def _render_document(kind: str, proc, school) -> str:
         # (บีบช่องไฟ/ระยะบรรทัดเท่านั้น ขนาดตัวอักษรคง 16 pt ตามระเบียบงานสารบรรณ)
         try:
             from app.services.page_fit import fit_one_page
-            fit_one_page(tpl.docx)
+            res = fit_one_page(tpl.docx)
+            if kind == "ใบสั่งซื้อ/สั่งจ้าง" and not res.get("fitted") and len(proc.items) > 1:
+                # รายการเยอะจนใบสั่งล้นหน้า: ทำแบบที่โรงเรียนใช้ ใบสั่งขึ้นบรรทัดเดียว
+                # "ซื้อ... ตามรายละเอียดแนบท้าย N รายการ" แล้วแนบตารางเต็มหน้าถัดไป
+                ctx["po_compact"] = True
+                ctx["po_items"] = [_po_summary_item(proc)]
+                tpl = DocxTemplate(str(template_path))
+                tpl.render(ctx)
+                fit_one_page(tpl.docx)   # บีบเฉพาะหน้าแรก (ใบสั่ง) หน้าแนบท้ายปล่อยตามจริง
         except Exception:
             pass
 
@@ -519,6 +530,15 @@ assert set(DOC_ORDER) - {WHT_KIND} == set(TEMPLATE_FILES), "DOC_ORDER ไม่�
 
 # ชนิดเอกสารที่สร้างได้ (เรียงตามลำดับมาตรฐาน) ใช้แสดงปุ่ม/รวมไฟล์
 AVAILABLE_KINDS = DOC_ORDER
+
+
+def _po_summary_item(proc) -> dict:
+    n = len(proc.items)
+    total = sum((it.amount or 0) for it in proc.items)
+    pt = proc.proc_type or "ซื้อ"
+    return {"name": f"{pt}{_subject_without_type(proc.subject, pt)} ตามรายละเอียดแนบท้าย",
+            "qty": f"{n}", "quantity": f"{n}", "unit": "รายการ", "spec": "",
+            "unit_price": _money(total), "amount": _money(total), "cost_type": ""}
 
 
 def _subject_without_type(subject, proc_type):

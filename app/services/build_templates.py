@@ -666,7 +666,7 @@ def _summary_rows(table, *, label_cols, value_col, total_cols):
     _set_cell(m, "({{ total_baht }})", bold=True, align="center")
 
 
-def _item_table(doc):
+def _item_table(doc, var="items"):
     """ตารางรายการพัสดุแบบ loop 3 แถว + แถวสรุป VAT/รวมทั้งสิ้น/คำอ่าน (ใช้ซ้ำหลายเอกสาร)"""
     table = doc.add_table(rows=1, cols=5)
     table.style = "Table Grid"
@@ -677,7 +677,7 @@ def _item_table(doc):
     _set_cell(h[3], "ราคาต่อหน่วย", bold=True, align="center")
     _set_cell(h[4], "จำนวนเงิน (บาท)", bold=True, align="center")
     _repeat_header_row(table.rows[0])      # หัวตารางซ้ำทุกหน้าเมื่อรายการเยอะ
-    _set_cell(table.add_row().cells[0], "{%tr for it in items %}")
+    _set_cell(table.add_row().cells[0], "{%tr for it in " + var + " %}")
     drow = table.add_row()
     d = drow.cells
     _no_split_row(drow)                    # แต่ละรายการไม่ถูกตัดครึ่งข้ามหน้า
@@ -701,21 +701,19 @@ def build_purchase_order():
     _font(doc)
 
     # ตราครุฑกึ่งกลาง + ชื่อเอกสาร (ตามแบบฟอร์มจริง) - ครุฑใหญ่ขึ้นให้เด่น
-    _krut_center(doc, height_cm=2.0)
+    _krut_center(doc, height_cm=1.6)
     _p(doc, "{{ order_kind }}", align="center", bold=True, size=20, after=6)
 
     # ===== หัว 2 คอลัมน์: ซ้าย=ผู้ขาย | ขวา=ส่วนราชการ (จัดแนวด้วยตารางไร้เส้น) =====
     _order_header_table(doc)
-    _p(doc, "", after=4)
 
     _p(doc,
        "ตามที่ {{ vendor_name }} ผู้เสนอราคาไว้ต่อ{{ school_name }} ซึ่งได้รับราคาและตกลง"
-       "{{ proc_type }} ตามรายการดังต่อไปนี้", align="justify", indent=1.25)
+       "{{ proc_type }} ตามรายการดังต่อไปนี้", align="justify", indent=1.25, before=6)
 
-    _item_table(doc)
-    _p(doc, "", after=4)
+    _item_table(doc, "po_items")
 
-    _p(doc, "การสั่ง{{ proc_type }} อยู่ภายใต้เงื่อนไขต่อไปนี้", indent=1.25)
+    _p(doc, "การสั่ง{{ proc_type }} อยู่ภายใต้เงื่อนไขต่อไปนี้", indent=1.25, before=6, after=0)
     _p(doc, "1.  กำหนดส่งมอบภายใน {{ delivery_days }} วัน นับถัดจากวันที่{{ vendor_label }}ได้รับ{{ order_kind }}", indent=1.25)
     _p(doc, "2.  ครบกำหนดส่งมอบวันที่ {{ delivery_due_thai }}", indent=1.25)
     _p(doc, "3.  สถานที่ส่งมอบ {{ org_name }}", indent=1.25)
@@ -744,7 +742,16 @@ def build_purchase_order():
          ("( {{ vendor_signer }} )", "center"),   # เจ้าของร้าน/ผู้มีอำนาจ
          ("{{ vendor_name }}", "center"),           # ชื่อร้าน/บริษัท
          ("วันที่ {{ order_date_thai }}", "center")],
-    ])
+    ], gap=False)
+
+    # รายการเยอะจนล้นหน้า: ใบสั่งขึ้นบรรทัดเดียว แล้วแนบรายละเอียดหน้าถัดไป (แบบที่โรงเรียนใช้กัน)
+    _p(doc, "{%p if po_compact %}")
+    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    _p(doc, "รายละเอียดแนบท้าย{{ order_kind }} เลขที่ {{ order_no }} ลงวันที่ {{ order_date_thai }}",
+       align="center", bold=True, after=0)
+    _p(doc, "{{ org_name }}", align="center", after=6)
+    _item_table(doc, "items")
+    _p(doc, "{%p endif %}")
 
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "ใบสั่งซื้อจ้าง.docx"
