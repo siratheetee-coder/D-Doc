@@ -189,7 +189,7 @@ def build_context(proc, school) -> dict:
         "request_date": thai_date(proc.request_date),
         "request_date_official": thai_date_official(proc.request_date),
         "proc_type": proc.proc_type or "ซื้อ",
-        "subject": proc.subject or "",
+        "subject": _subject_without_type(proc.subject, proc.proc_type or "ซื้อ"),
         "project_name": _clean_project(proc.project_name),
         "department": proc.department or "",
         "purpose": proc.purpose or "-",
@@ -515,6 +515,16 @@ assert set(DOC_ORDER) - {WHT_KIND} == set(TEMPLATE_FILES), "DOC_ORDER ไม่�
 
 # ชนิดเอกสารที่สร้างได้ (เรียงตามลำดับมาตรฐาน) ใช้แสดงปุ่ม/รวมไฟล์
 AVAILABLE_KINDS = DOC_ORDER
+
+
+def _subject_without_type(subject, proc_type):
+    """แม่แบบเขียน "{{ proc_type }}{{ subject }}" ถ้าชื่อเรื่องขึ้นต้นด้วยคำเดียวกันอยู่แล้ว
+    (เช่น "ซื้อวัสดุสำนักงาน") จะกลายเป็น "ซื้อซื้อ..." จึงตัดคำซ้ำด้านหน้าออก"""
+    s = (subject or "").strip()
+    for w in ("จัด" + proc_type, proc_type):
+        if s.startswith(w) and len(s) > len(w):
+            return s[len(w):].lstrip()
+    return s
 
 # บันทึกข้อความที่ต้องจบในหน้าเดียว (ท่อนก่อน page break แรก)
 # แบบฟอร์มที่ต้องจบในหน้าเดียว (ท่อนก่อน page break แรก)
