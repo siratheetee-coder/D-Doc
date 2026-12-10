@@ -2213,6 +2213,12 @@ def _populate_proc_from_form(proc: Procurement, form, db: Session, threshold: fl
     proc.vat_mode = form.get("vat_mode") or "none"
     proc.wht_rate = _to_float(form.get("wht_rate"), 0.0)
     proc.order_signer = form.get("order_signer") or "director"
+    try:
+        _pr = float(form.get("penalty_rate") or 0)
+        if 0.01 <= _pr <= 0.2:
+            proc.penalty_rate = _pr
+    except ValueError:
+        pass
     proc.inspection_mode = form.get("inspection_mode") or "single"
     proc.vendor_id = _resolve_vendor(db, form)
     # เลขที่/วันที่รายงานขอซื้อ/จ้าง (กรอกได้ทั้งตอนสร้าง และตอนแก้ไขรูปแบบพิเศษ)

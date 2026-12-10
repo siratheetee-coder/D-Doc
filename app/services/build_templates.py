@@ -500,14 +500,21 @@ def build_purchase_request():
     _p(doc, "1.  เหตุผลและความจำเป็นที่จะต้อง{{ proc_type }} คือ  {{ purpose }}", align="justify", indent=1.25, after=0)
     _p(doc, "2.  รายละเอียดงานที่จะ{{ proc_type }}คือ ... (รายละเอียดตามบันทึกที่แนบ)", indent=1.25, after=0)
     _p(doc, "3.  ราคากลางของ{{ obj_word }}ที่จะ{{ proc_type }} เป็นเงิน  {{ price_ref }}  บาท", indent=1.25, after=0)
-    _p(doc, "4.  วงเงินที่จะ{{ proc_type }}ครั้งนี้ จำนวน {{ total_amount }} บาท ({{ total_baht }})", indent=1.25, after=0)
+    _p(doc, "4.  วงเงินที่จะ{{ proc_type }}ครั้งนี้ จำนวน {{ total_amount }} บาท ({{ total_baht }}) "
+       "โดยเบิกจ่ายจาก{{ budget_source if budget_source.startswith('เงิน') else 'เงิน' ~ budget_source }} "
+       "ปีงบประมาณ พ.ศ. {{ fiscal_year }}{% if project_name %} โครงการ{{ project_name }}{% endif %}",
+       align="justify", indent=1.25, after=0)
     _p(doc, "5.  กำหนดส่งมอบ{{ obj_word }}ภายใน {{ delivery_days }} วัน (การนับวันนับถัดจากวันลงนาม)", indent=1.25, after=0)
     _p(doc,
        "6.  {{ proc_type }}โดยวิธี{{ method }} เนื่องจากการจัดซื้อจัดจ้างพัสดุที่มีการผลิต จำหน่าย "
        "ก่อสร้าง หรือให้บริการทั่วไป และมีวงเงินการจัดซื้อจัดจ้างครั้งหนึ่งไม่เกิน 500,000 บาท "
        "ที่กำหนดในกฎกระทรวง", align="justify", indent=1.25, after=0)
     _p(doc, "7.  หลักเกณฑ์พิจารณาการคัดเลือกข้อเสนอ โดยใช้เกณฑ์ราคา", indent=1.25, after=0)
-    _p(doc, "8.  ข้อเสนออื่น ๆ เห็นควรแต่งตั้งผู้ตรวจรับ{{ obj_word }} ตามเสนอ", indent=1.25, after=0)
+    _p(doc,
+       "8.  ข้อเสนออื่น ๆ เห็นควรแต่งตั้ง{% if inspection_mode == 'single' %}{{ inspector_name }} ตำแหน่ง "
+       "{{ inspector_position }} เป็นผู้ตรวจรับ{{ obj_word }}{% else %}คณะกรรมการตรวจรับ{{ obj_word }} ตามรายชื่อท้ายบันทึกนี้{% endif %} "
+       "โดยให้มีหน้าที่ตามข้อ 175 ของระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ "
+       "พ.ศ. 2560 และให้ดำเนินการตรวจรับให้แล้วเสร็จโดยเร็วที่สุด", align="justify", indent=1.25, after=0)
     _p(doc, "จึงเรียนมาเพื่อโปรดพิจารณา", indent=1.25, bold=True, after=0)
 
     # ===== ผู้ตรวจรับ: คนเดียว (โดยอนุโลม) หรือ คณะกรรมการ =====
@@ -717,6 +724,13 @@ def build_purchase_order():
        "{{ penalty_rate }} ของราคาสิ่งของที่ยังไม่ได้รับมอบ", align="justify", indent=1.25)
     _p(doc,
        "5.  {{ org_name }}สงวนสิทธิ์ที่จะไม่รับมอบ ถ้าปรากฏว่าสิ่งของนั้นมีลักษณะไม่ตรงตามรายการที่ระบุไว้ใน{{ order_kind }}",
+       align="justify", indent=1.25, after=0)
+    _p(doc, "{%p if po_warranty %}")
+    _p(doc, "6.  ระยะเวลารับประกันความชำรุดบกพร่อง {{ po_warranty }}", indent=1.25, after=0)
+    _p(doc, "{%p endif %}")
+    _p(doc,
+       "{{ '7' if po_warranty else '6' }}.  การประเมินผลการปฏิบัติงานของผู้ประกอบการ หน่วยงานของรัฐสามารถนำผลการปฏิบัติงาน"
+       "แล้วเสร็จตามสัญญาหรือข้อตกลงของคู่สัญญา เพื่อนำมาประเมินผลการปฏิบัติงานของผู้ประกอบการ",
        align="justify", indent=1.25, after=8)
 
     # ===== ลงนาม 2 ฝั่ง =====

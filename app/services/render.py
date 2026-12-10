@@ -217,6 +217,8 @@ def build_context(proc, school) -> dict:
         "objective": (proc.objective or proc.purpose or "-"),
         "quote_valid_days": proc.quote_valid_days or 30,
         "warranty_text": proc.warranty_text or "1 ปี",
+        # ใบสั่งซื้อ/จ้าง: ขึ้นบรรทัดรับประกันเฉพาะเมื่อกรอกไว้ (วัสดุสิ้นเปลืองมักไม่มีรับประกัน)
+        "po_warranty": (proc.warranty_text or "").strip() if (proc.warranty_text or "").strip() not in ("-", "ไม่มี") else "",
         "fix_days": proc.fix_days or 7,
         # มาตราที่รองรับวิธีที่เลือก (อ้างในคำสั่งแต่งตั้ง)
         "method_law": _METHOD_LAW.get((proc.method or "").strip(), ""),
