@@ -388,7 +388,7 @@ def _render_sale_pdf(lead, seller, doc_no, doc_date, kind):
     if lead.get("phone"):
         c2.append("โทร. " + lead["phone"])
     if c2:
-        cust.append(("  ·  ".join(c2), False))
+        cust.append(("   ".join(c2), False))
     box_lines = []
     for text, hd in cust:
         for wl in _wrap(d, text, _pf(27, "semi" if hd else "reg"), _MR - _ML - 40):
@@ -407,8 +407,8 @@ def _render_sale_pdf(lead, seller, doc_no, doc_date, kind):
 
     # ---- ตารางรายการ ----
     amount = float(lead.get("amount") or 0)
-    y = _lead_years(lead)
-    desc = "ค่าบริการระบบบริหารงานเอกสารโรงเรียน Easy Ekkasan - " + (lead.get("packages") or "ครบทุกงาน") + (f" (ระยะเวลา {y} ปี ชำระครั้งเดียว)" if y > 1 else " (สมาชิกรายปี)")
+    yrs = _lead_years(lead)   # ห้ามใช้ชื่อ y: y คือตำแหน่งแนวตั้งของหน้า (เคยทับกันจนตารางขึ้นไปซ้อนหัวกระดาษ)
+    desc = "ค่าบริการระบบบริหารงานเอกสารโรงเรียน Easy Ekkasan - " + (lead.get("packages") or "ครบทุกงาน") + (f" (ระยะเวลา {yrs} ปี ชำระครั้งเดียว)" if yrs > 1 else " (สมาชิกรายปี)")
     cols = [_ML, 180, 726, 858, 1000, _MR]
     heads = ["ลำดับ", "รายการ", "จำนวน", "ราคาต่อหน่วย", "จำนวนเงิน"]
     aligns = ["c", "l", "c", "r", "r"]
@@ -421,7 +421,7 @@ def _render_sale_pdf(lead, seller, doc_no, doc_date, kind):
     y += hh
     dlines = _wrap(d, desc, cf, cols[2] - cols[1] - 28)
     row_h = max(48, 20 + len(dlines) * 34)
-    vals = ["1", None, f"{y} ปี", _fmt(amount), _fmt(amount)]
+    vals = ["1", None, f"{yrs} ปี", _fmt(amount), _fmt(amount)]
     for i, v in enumerate(vals):
         if i == 1:
             ty = y + 14
