@@ -74,6 +74,7 @@
         <div class="nav-sec">คอนโซลผู้ขาย</div>
         <a href="/admin-console" class="{{ 'active' if path == '/admin-console' }}">หน้าคอนโซล</a>
         <a href="/admin-console/leads" class="{{ 'active' if (path == '/admin-console/leads' or path.startswith('/admin-console/leads/')) }}">คำขอจากเว็บ</a>
+        <a href="/admin-console/group-docs" class="{{ 'active' if path.startswith('/admin-console/group-docs') }}">ใบรวมหลายโรงเรียน</a>
         <a href="/admin-console/chat" class="{{ 'active' if (path == '/admin-console/chat' or path.startswith('/admin-console/chat/')) }}">แชทโรงเรียน</a>
         <a href="/admin-console/setup-requests" class="{{ 'active' if (path == '/admin-console/setup-requests' or path.startswith('/admin-console/setup-requests/')) }}">คำขอตั้งค่าข้อมูล</a>
         <a href="/admin-console/usage" class="{{ 'active' if (path == '/admin-console/usage' or path.startswith('/admin-console/usage/')) }}">การใช้งานรายวัน</a>

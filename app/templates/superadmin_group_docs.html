@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}ใบรวมหลายโรงเรียน{% endblock %}
+{% block content %}
+<style>
+.gd-card{background:linear-gradient(135deg,#f8fafc,#eef2ff);border-radius:16px;padding:18px;margin-bottom:16px}
+.gd-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.gd-row{grid-template-columns:1fr}}
+.gd-item{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.gd-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.gd-btns a{padding:6px 12px;border-radius:999px;background:#eef2ff;color:#1d4ed8;text-decoration:none;font-size:14px}
+</style>
+<div class="page-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+  <h1 style="margin:0">ใบเสนอราคา/ใบเสร็จ รวมหลายโรงเรียน</h1>
+  <a href="/admin-console" class="btn gray">กลับคอนโซล</a>
+</div>
+<p class="muted">ผู้ซื้อรายเดียวจ่ายให้หลายโรงเรียน ออกเป็นใบเดียว เลขที่เอกสารเรียงต่อจากใบปกติ</p>
+{% if msg %}<div class="flash {{ 'ok' if msg.ok else 'err' }}" style="margin-bottom:12px">{{ msg.text }}</div>{% endif %}
+
+<form method="post" class="gd-card" data-nodraft>
+  <div class="gd-row">
+    <div><label>ชื่อผู้ซื้อ *</label><input name="name" required placeholder="เช่น มูลนิธิ..."></div>
+    <div><label>เลขประจำตัวผู้เสียภาษี</label><input name="tax_id"></div>
+  </div>
+  <div><label>ที่อยู่</label><input name="address"></div>
+  <div class="gd-row">
+    <div><label>ผู้ติดต่อ</label><input name="contact"></div>
+    <div><label>โทร</label><input name="phone"></div>
+  </div>
+  <div><label>รายชื่อโรงเรียน * (บรรทัดละ 1 โรงเรียน)</label>
+    <textarea name="schools" rows="5" required></textarea></div>
+  <div class="gd-row">
+    <div><label>แพ็กเกจครบทุกงาน</label>
+      <select name="years" id="gdYears">{% for y in (1,3,5) %}<option value="{{ y }}" data-price="{{ '%.0f'|format(prices[y]) }}">{{ y }} ปี</option>{% endfor %}</select></div>
+    <div><label>ราคาต่อโรงเรียน (บาท)</label><input name="price" id="gdPrice" inputmode="decimal" value="{{ '%.0f'|format(prices[1]) }}"></div>
+  </div>
+  <button class="btn primary" data-no-floating-save>สร้างใบรวม</button>
+</form>
+<script>
+document.getElementById('gdYears').addEventListener('change', function(){
+  document.getElementById('gdPrice').value = this.selectedOptions[0].dataset.price;
+});
+</script>
+
+{% for g in groups %}
+<div class="gd-item" id="g{{ g.id }}">
+  <b>{{ g.school_name }}</b> <span class="muted">{{ g['items']|length }} โรงเรียน รวม {{ '{:,.2f}'.format(g.amount) }} บาท</span>
+  <div class="muted" style="font-size:13px">{{ g.created_at }}</div>
+  <div class="gd-btns">
+    <a href="/admin-console/group-docs/{{ g.id }}/quotation.docx">ใบเสนอราคา Word</a>
+    <a href="/admin-console/group-docs/{{ g.id }}/quotation.pdf" target="_blank">ใบเสนอราคา PDF</a>
+    <a href="/admin-console/group-docs/{{ g.id }}/receipt.docx">ใบเสร็จ Word</a>
+    <a href="/admin-console/group-docs/{{ g.id }}/receipt.pdf" target="_blank">ใบเสร็จ PDF</a>
+  </div>
+</div>
+{% else %}
+<p class="muted">ยังไม่มีใบรวม</p>
+{% endfor %}
+{% endblock %}

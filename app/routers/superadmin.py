@@ -1128,3 +1128,62 @@ async def banners_save(request: Request, action: str = Form(""), idx: int = Form
         return RedirectResponse(back + "?err=" + quote(str(exc)), status_code=303)
     save(items)
     return RedirectResponse(back + "?msg=" + quote(msg), status_code=303)
+
+
+# ---------- ใบเสนอราคา/ใบเสร็จรวมหลายโรงเรียน (ผู้ซื้อรายเดียว) ----------
+def _bundle_price(years: int) -> float:
+    from app.seller_config import price_for
+    from app.modules import MODULE_KEYS
+    return float(price_for(list(MODULE_KEYS), years)["total"])
+
+
+@router.get("/admin-console/group-docs", response_class=HTMLResponse)
+def group_docs_page(request: Request):
+    from app.services import sale_groups
+    prices = {y: _bundle_price(y) for y in (1, 3, 5)}
+    return templates.TemplateResponse(request, "superadmin_group_docs.html", {
+        "groups": sale_groups.list_all(), "prices": prices,
+        "msg": request.session.pop("group_msg", None)})
+
+
+@router.post("/admin-console/group-docs")
+async def group_docs_create(request: Request):
+    from app.services import sale_groups
+    form = await request.form()
+    try:
+        years = int(form.get("years") or 1)
+    except ValueError:
+        years = 1
+    years = years if years in (1, 3, 5) else 1
+    raw_price = (form.get("price") or "").replace(",", "").strip()
+    try:
+        price = float(raw_price) if raw_price else _bundle_price(years)
+    except ValueError:
+        price = _bundle_price(years)
+    names = [n.strip() for n in (form.get("schools") or "").splitlines() if n.strip()]
+    buyer = {k: (form.get(k) or "") for k in ("name", "address", "tax_id", "contact", "phone")}
+    if not buyer["name"].strip() or not names or price <= 0:
+        request.session["group_msg"] = {"ok": False, "text": "กรอกชื่อผู้ซื้อ รายชื่อโรงเรียน และราคาให้ครบ"}
+        return RedirectResponse("/admin-console/group-docs", status_code=303)
+    term = f"สมาชิก {years} ปี" if years == 1 else f"ระยะเวลา {years} ปี ชำระครั้งเดียว"
+    items = [{"desc": f"ค่าบริการระบบ Easy Ekkasan ครบทุกงาน ({term}) {n}", "qty": f"{years} ปี",
+              "amount": price} for n in names]
+    gid = sale_groups.save(buyer, items)
+    request.session["group_msg"] = {"ok": True, "text": f"สร้างใบรวม {len(names)} โรงเรียนแล้ว"}
+    return RedirectResponse(f"/admin-console/group-docs#g{gid}", status_code=303)
+
+
+@router.get("/admin-console/group-docs/{gid}/{kind}.{fmt}")
+def group_doc_file(gid: int, kind: str, fmt: str):
+    from app.services import sale_groups, sale_doc
+    from app.routers.pages import serve_generated
+    g = sale_groups.load(gid)
+    if not g or kind not in ("quotation", "receipt") or fmt not in ("docx", "pdf"):
+        return RedirectResponse("/admin-console/group-docs", status_code=303)
+    no = sale_groups.doc_no(kind, gid)
+    fn = {("quotation", "docx"): sale_doc.render_quotation, ("receipt", "docx"): sale_doc.render_receipt,
+          ("quotation", "pdf"): sale_doc.render_quotation_pdf, ("receipt", "pdf"): sale_doc.render_receipt_pdf}[(kind, fmt)]
+    path = fn(g, seller_profile(SELLER), no, datetime.now())
+    if fmt == "pdf":
+        return serve_generated(path, "application/pdf", inline=True)
+    return serve_generated(path, _DOCX_MT)

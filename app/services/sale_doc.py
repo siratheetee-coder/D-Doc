@@ -31,6 +31,17 @@ def _lead_years(lead) -> int:
         return 1
     return y if y in (1, 3, 5) else 1
 
+def _rows(lead) -> list:
+    """รายการในใบ: ใบรวมหลายโรงเรียนส่ง lead["items"] มา (desc, qty, amount) ไม่งั้นเป็น 1 รายการตามแพ็กเกจ"""
+    items = lead.get("items")
+    if items:
+        return [(str(i.get("desc", "")), str(i.get("qty", "")), float(i.get("amount") or 0)) for i in items]
+    y = _lead_years(lead)
+    desc = ("ค่าบริการระบบบริหารงานเอกสารโรงเรียน Easy Ekkasan - " + (lead.get("packages") or "ครบทุกงาน")
+            + (f" (ระยะเวลา {y} ปี ชำระครั้งเดียว)" if y > 1 else " (สมาชิกรายปี)"))
+    return [(desc, f"{y} ปี", float(lead.get("amount") or 0))]
+
+
 def _safe(text: str) -> str:
     from app.services.filenames import fit_name
     return fit_name(_safe_chars(text))
@@ -160,9 +171,8 @@ def _customer_box(doc, label, lead):
 
 
 def _items_table(doc, lead):
-    amount = float(lead.get("amount") or 0)
-    y = _lead_years(lead)
-    desc = f"ค่าบริการระบบบริหารงานเอกสารโรงเรียน Easy Ekkasan - {lead.get('packages') or 'ครบทุกงาน'} " + (f"(ระยะเวลา {y} ปี ชำระครั้งเดียว)" if y > 1 else "(สมาชิกรายปี)")
+    rows = _rows(lead)
+    amount = sum(r[2] for r in rows)
     headers = ["ลำดับ", "รายการ", "จำนวน", "ราคาต่อหน่วย", "จำนวนเงิน (บาท)"]
     widths = [Cm(1.4), Cm(8.6), Cm(1.9), Cm(2.7), Cm(2.9)]
     table = doc.add_table(rows=1, cols=5)
@@ -171,16 +181,17 @@ def _items_table(doc, lead):
     for i, (h, w) in enumerate(zip(headers, widths)):
         _set_cell(table.rows[0].cells[i], h, bold=True, align="center", fill="DCE6F7")
         table.rows[0].cells[i].width = w
-    r = table.add_row().cells
-    _set_cell(r[0], "1", align="center")
-    _set_cell(r[1], desc)
-    _set_cell(r[2], f"{y} ปี", align="center")
-    _set_cell(r[3], _fmt(amount), align="right")
-    _set_cell(r[4], _fmt(amount), align="right")
-    for i, w in enumerate(widths):
-        r[i].width = w
-    # เว้นแถวว่างให้ดูเป็นตารางจริง
-    for _ in range(2):
+    for n, (desc, qty, amt) in enumerate(rows, 1):
+        r = table.add_row().cells
+        _set_cell(r[0], str(n), align="center")
+        _set_cell(r[1], desc)
+        _set_cell(r[2], qty, align="center")
+        _set_cell(r[3], _fmt(amt), align="right")
+        _set_cell(r[4], _fmt(amt), align="right")
+        for i, w in enumerate(widths):
+            r[i].width = w
+    # เว้นแถวว่างให้ดูเป็นตารางจริง (รายการน้อย)
+    for _ in range(max(0, 3 - len(rows))):
         e = table.add_row().cells
         for i, w in enumerate(widths):
             _set_cell(e[i], ""); e[i].width = w
@@ -406,9 +417,8 @@ def _render_sale_pdf(lead, seller, doc_no, doc_date, kind):
     d.text((_ML, y), intro, font=_pf(27), fill=_INK, anchor="la"); y += 46
 
     # ---- ตารางรายการ ----
-    amount = float(lead.get("amount") or 0)
-    yrs = _lead_years(lead)   # ห้ามใช้ชื่อ y: y คือตำแหน่งแนวตั้งของหน้า (เคยทับกันจนตารางขึ้นไปซ้อนหัวกระดาษ)
-    desc = "ค่าบริการระบบบริหารงานเอกสารโรงเรียน Easy Ekkasan - " + (lead.get("packages") or "ครบทุกงาน") + (f" (ระยะเวลา {yrs} ปี ชำระครั้งเดียว)" if yrs > 1 else " (สมาชิกรายปี)")
+    rows = _rows(lead)
+    amount = sum(r[2] for r in rows)
     cols = [_ML, 180, 726, 858, 1000, _MR]
     heads = ["ลำดับ", "รายการ", "จำนวน", "ราคาต่อหน่วย", "จำนวนเงิน"]
     aligns = ["c", "l", "c", "r", "r"]
@@ -418,24 +428,27 @@ def _render_sale_pdf(lead, seller, doc_no, doc_date, kind):
     for i, h in enumerate(heads):
         cx, an = _cx_an(cols, i, aligns[i])
         d.text((cx, y + hh // 2), h, font=_pf(26, "semi"), fill=_INK, anchor=an)
+    top = y
     y += hh
-    dlines = _wrap(d, desc, cf, cols[2] - cols[1] - 28)
-    row_h = max(48, 20 + len(dlines) * 34)
-    vals = ["1", None, f"{yrs} ปี", _fmt(amount), _fmt(amount)]
-    for i, v in enumerate(vals):
-        if i == 1:
-            ty = y + 14
-            for dl in dlines:
-                d.text((cols[1] + 14, ty), dl, font=cf, fill=_INK, anchor="la"); ty += 34
-            continue
-        cx, an = _cx_an(cols, i, aligns[i])
-        d.text((cx, y + row_h // 2), v, font=cf, fill=_INK, anchor=an)
-    y += row_h
+    for n, (desc, qty, amt) in enumerate(rows, 1):
+        dlines = _wrap(d, desc, cf, cols[2] - cols[1] - 28)
+        row_h = max(48, 20 + len(dlines) * 34)
+        vals = [str(n), None, qty, _fmt(amt), _fmt(amt)]
+        for i, v in enumerate(vals):
+            if i == 1:
+                ty = y + 14
+                for dl in dlines:
+                    d.text((cols[1] + 14, ty), dl, font=cf, fill=_INK, anchor="la"); ty += 34
+                continue
+            cx, an = _cx_an(cols, i, aligns[i])
+            d.text((cx, y + row_h // 2), v, font=cf, fill=_INK, anchor=an)
+        y += row_h
+        if n < len(rows):
+            d.line([(_ML, y), (_MR, y)], fill=_PLINE, width=1)
     trh = 50
     d.rectangle([(_ML, y), (_MR, y + trh)], fill=(241, 245, 249))
     d.text((cols[4] - 14, y + trh // 2), "รวมเป็นเงินทั้งสิ้น", font=_pf(26, "semi"), fill=_INK, anchor="rm")
     d.text((_MR - 14, y + trh // 2), _fmt(amount), font=_pf(26, "semi"), fill=_INK, anchor="rm")
-    top = y - hh - row_h
     d.rectangle([(_ML, top), (_MR, y + trh)], outline=_PLINE, width=2)
     for cx in cols[1:-1]:
         d.line([(cx, top), (cx, y)], fill=_PLINE, width=1)
