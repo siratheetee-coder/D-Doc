@@ -15,7 +15,7 @@
 
   {% set path = request.url.path %}
   {% set module = 'academic' if (path.startswith('/me/') and request.session.get('person_id'))
-        else 'admin' if path.startswith('/admin')
+        else 'admin' if (path == '/admin' or path.startswith('/admin/'))
         else 'finance' if path.startswith('/finance')
         else 'lunch' if path.startswith('/lunch')
         else 'hr' if path.startswith('/hr')
@@ -25,8 +25,9 @@
              or path.startswith('/register') or path.startswith('/catalog')
              or path.startswith('/textbooks'))
         else 'general' if path.startswith('/general')
+        else 'console' if path.startswith('/admin-console')
         else 'hub' %}
-  {% set mod_label = {'admin':'งานธุรการ','procurement':'งานพัสดุ','finance':'งานการเงิน','lunch':'งานอาหารกลางวัน','hr':'งานบุคคล','academic':'งานวิชาการ','general':'งานบริหารทั่วไป','hub':'เลือกงาน'}[module] %}
+  {% set mod_label = {'admin':'งานธุรการ','procurement':'งานพัสดุ','finance':'งานการเงิน','lunch':'งานอาหารกลางวัน','hr':'งานบุคคล','academic':'งานวิชาการ','general':'งานบริหารทั่วไป','console':'คอนโซลผู้ขาย','hub':'เลือกงาน'}[module] %}
   <div class="layout" data-module="{{ module }}">
     <div class="sb-overlay" id="sbOverlay" onclick="closeSidebar()"></div>
     <aside class="sidebar" id="sidebar">
@@ -69,6 +70,25 @@
           }
         </script>
       <nav>
+        {% if module == 'console' %}
+        <div class="nav-sec">คอนโซลผู้ขาย</div>
+        <a href="/admin-console" class="{{ 'active' if path == '/admin-console' }}">หน้าคอนโซล</a>
+        <a href="/admin-console/leads" class="{{ 'active' if (path == '/admin-console/leads' or path.startswith('/admin-console/leads/')) }}">คำขอจากเว็บ</a>
+        <a href="/admin-console/chat" class="{{ 'active' if (path == '/admin-console/chat' or path.startswith('/admin-console/chat/')) }}">แชทโรงเรียน</a>
+        <a href="/admin-console/setup-requests" class="{{ 'active' if (path == '/admin-console/setup-requests' or path.startswith('/admin-console/setup-requests/')) }}">คำขอตั้งค่าข้อมูล</a>
+        <a href="/admin-console/usage" class="{{ 'active' if (path == '/admin-console/usage' or path.startswith('/admin-console/usage/')) }}">การใช้งานรายวัน</a>
+        <a href="/admin-console/ux" class="{{ 'active' if (path == '/admin-console/ux' or path.startswith('/admin-console/ux/')) }}">ใช้งานยากตรงไหน</a>
+        <a href="/admin-console/research" class="{{ 'active' if (path == '/admin-console/research' or path.startswith('/admin-console/research/')) }}">ข้อมูลวิจัย TDRI</a>
+        <a href="/admin-console/marketing" class="{{ 'active' if (path == '/admin-console/marketing' or path.startswith('/admin-console/marketing/')) }}">ลูกค้ามาจากไหน</a>
+        <a href="/admin-console/finance-health" class="{{ 'active' if (path == '/admin-console/finance-health' or path.startswith('/admin-console/finance-health/')) }}">ข้อมูลการเงินทุกโรงเรียน</a>
+        <a href="/admin-console/jobs" class="{{ 'active' if (path == '/admin-console/jobs' or path.startswith('/admin-console/jobs/')) }}">งานอัตโนมัติรายวัน</a>
+        <a href="/admin-console/ai" class="{{ 'active' if (path == '/admin-console/ai' or path.startswith('/admin-console/ai/')) }}">คำถามถาม AI</a>
+        <a href="/admin-console/articles" class="{{ 'active' if (path == '/admin-console/articles' or path.startswith('/admin-console/articles/')) }}">บทความคลังความรู้</a>
+        <a href="/admin-console/banners" class="{{ 'active' if (path == '/admin-console/banners' or path.startswith('/admin-console/banners/')) }}">แบนเนอร์หน้าแรก</a>
+        <a href="/admin-console/notice" class="{{ 'active' if (path == '/admin-console/notice' or path.startswith('/admin-console/notice/')) }}">ประกาศและอัปเดต</a>
+        <a href="/admin-console/notifications" class="{{ 'active' if (path == '/admin-console/notifications' or path.startswith('/admin-console/notifications/')) }}">อีเมลแจ้งเตือน</a>
+        <a href="/admin-console/signature" class="{{ 'active' if (path == '/admin-console/signature' or path.startswith('/admin-console/signature/')) }}">ลายเซ็นผู้ขาย</a>
+        {% else %}
         {% set personal_home = request.session.get('person_id') and not request.session.get('owner') and not request.session.get('director') and (path == '/' or path.startswith('/home/') or path == '/system-updates' or path.startswith('/general/assembly') or path.startswith('/general/savings')) %}
         {% if personal_home %}
         <a href="/" class="{{ 'active' if path == '/' }}"><svg class="icon"><use href="#ic-home"/></svg> หน้าหลักของฉัน</a>
@@ -284,6 +304,7 @@
         <a href="/guide" class="{{ 'active' if path.startswith('/guide') }}"><svg class="icon"><use href="#ic-info"/></svg> วิธีใช้งาน</a>
         <a href="/support" class="{{ 'active' if path.startswith('/support') }}"><svg class="icon"><use href="#ic-send"/></svg> ติดต่อเจ้าหน้าที่</a>
         {% endif %}
+        {% endif %}{# console #}
       </nav>
     </aside>
 
