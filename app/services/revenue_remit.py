@@ -33,6 +33,11 @@ TYPES = [
     ("other", "รายได้แผ่นดินอื่น ๆ", "", ()),
 ]
 NAMES = {k: n for k, n, _, _ in TYPES}
+
+
+def _tname(rtype) -> str:
+    """ชื่อประเภทรายได้ (ข้อมูลเก่าบางรายการเก็บชื่อไทยไว้แทนรหัส เช่น 'ดอกเบี้ยเงินฝาก' -> ใช้ตามที่เก็บ)"""
+    return NAMES.get(rtype) or (rtype or "-")
 CODES = {k: c for k, _, c, _ in TYPES}
 METHODS = ["เงินสด", "เงินโอน", "เช็ค"]
 CASH_LIMIT = 10000
@@ -136,7 +141,7 @@ def _render_memo(doc, school, r):
     amt = float(r.amount or 0)
     _memo_header(doc, school, "ขออนุมัตินำส่งเงินรายได้แผ่นดิน", r.memo_no, _d(r.date))
     to = r.send_to or parent_office(school, "") or "สำนักงานเขตพื้นที่การศึกษา"
-    _p(doc, f"ด้วย{_sname(school)} มีเงินรายได้แผ่นดิน ประเภท {NAMES[r.rtype]} "
+    _p(doc, f"ด้วย{_sname(school)} มีเงินรายได้แผ่นดิน ประเภท {_tname(r.rtype)} "
             f"จำนวน {amt:,.2f} บาท ({bahttext(amt)}) ซึ่งเป็นเงินที่ต้องนำส่งคลัง "
             "ตามระเบียบกระทรวงการคลังว่าด้วยการเบิกเงินจากคลัง การรับเงิน การจ่ายเงิน "
             "การเก็บรักษาเงิน และการนำเงินส่งคลัง พ.ศ. 2562", align="justify", indent=1.25, after=2)
@@ -160,7 +165,7 @@ def _render_letter(doc, school, r):
     _letter_header(doc, school, r.letter_no, _d(r.date), "การนำส่งเงินรายได้แผ่นดิน",
                    "ผู้อำนวยการ" + to if to != _BLANK else _BLANK,
                    "สำเนาหลักฐานการชำระเงิน จำนวน 1 ฉบับ")
-    _p(doc, f"ด้วย{_sname(school)} ได้นำส่งเงินรายได้แผ่นดิน ประเภท {NAMES[r.rtype]}"
+    _p(doc, f"ด้วย{_sname(school)} ได้นำส่งเงินรายได้แผ่นดิน ประเภท {_tname(r.rtype)}"
             + (f" รหัสรายได้ {r.ref2}" if r.ref2 else "")
             + f" จำนวน {amt:,.2f} บาท ({bahttext(amt)}) ตามใบแจ้งการชำระเงินของ{to}"
             f" เมื่อวันที่ {_d(r.date)} เรียบร้อยแล้ว "
@@ -240,7 +245,7 @@ def render_month_report(db, school, year, month) -> str:
         w2 = [Cm(3.0), Cm(5.4), Cm(3.4), Cm(2.0), Cm(3.0)]
         t2 = _grid(doc, ["วันที่", "ประเภท", "หนังสือนำส่ง", "รหัส", "จำนวนเงิน"], w2, size=14)
         for x in remits:
-            _row(t2, [thai_date(x.date), NAMES[x.rtype], x.letter_no or "-", x.ref2 or "-", f"{x.amount:,.2f}"],
+            _row(t2, [thai_date(x.date), _tname(x.rtype), x.letter_no or "-", x.ref2 or "-", f"{x.amount:,.2f}"],
                  w2, ["center", "left", "center", "center", "right"], size=14)
     _p(doc, "", after=10)
     _sign_table(doc, [[("ลงชื่อ ......................................", "center"),

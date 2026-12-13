@@ -13,3 +13,10 @@ def test_background_email_subject():
     subj, html = ea.build_email({"time": "t", "method": "SYSTEM", "path": "สร้างแม่แบบ", "school": "-",
                                  "user": "ระบบ", "type": "NameError", "message": "boom", "trace": "x"}, 0)
     assert "งานเบื้องหลังล้มเหลว" in subj and "boom" in html
+
+
+def test_dev_machine_tag(monkeypatch):
+    monkeypatch.setenv("DDOC_ENV", "dev")
+    subj, _ = ea.build_email({"time": "t", "method": "GET", "path": "/x", "school": "-",
+                              "user": "-", "type": "E", "message": "m", "trace": ""}, 0)
+    assert subj.startswith("[DEV ")

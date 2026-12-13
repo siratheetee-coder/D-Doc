@@ -1,3 +1,8 @@
 # สคริปต์ที่รันบน VPS (Linux) ต้องเป็น LF เสมอ
 # ถ้าเป็น CRLF จะขึ้น "bad interpreter: /usr/bin/env bash^M: no such file or directory"
 *.sh text eol=lf
+
+# ไฟล์ Office เป็น zip ห้ามแปลงท้ายบรรทัด (กันไฟล์เสีย BadZipFile)
+*.docx binary
+*.xlsx binary
+*.pptx binary

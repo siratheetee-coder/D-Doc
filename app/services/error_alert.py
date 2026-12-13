@@ -132,6 +132,14 @@ def _write_log(entry: dict) -> None:
         print("[error-alert] เขียน error-log ไม่ได้:", e)
 
 
+def _origin_tag() -> str:
+    """แยกอีเมลจากเครื่องพัฒนาออกจากของเซิร์ฟเวอร์จริง: เครื่อง Windows หรือ DDOC_ENV=dev ใส่ชื่อเครื่องในหัวเรื่อง"""
+    import socket
+    if os.name == "nt" or os.environ.get("DDOC_ENV", "").lower() in ("dev", "local", "test"):
+        return f"[DEV {socket.gethostname()}] "
+    return ""
+
+
 def build_email(entry: dict, repeats: int) -> tuple[str, str]:
     subject = (f"[Easy Ekkasan] งานเบื้องหลังล้มเหลว: {entry['path']} ({entry['type']})"
                if entry.get("method") == "SYSTEM" else
@@ -149,6 +157,7 @@ def build_email(entry: dict, repeats: int) -> tuple[str, str]:
 <pre style="background:#f6f8fa;padding:10px;border-radius:8px;font-size:12.5px;white-space:pre-wrap">{_esc(entry['trace'])}</pre>
 <p style="color:#666;font-size:13px">error แบบเดียวกันจะแจ้งไม่เกินชั่วโมงละ 1 ครั้ง · ดูย้อนหลังได้ที่ data/error-log.jsonl บนเซิร์ฟเวอร์</p>
 </div>"""
+    subject = _origin_tag() + subject
     return subject, html
 
 

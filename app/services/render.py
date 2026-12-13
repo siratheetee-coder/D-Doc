@@ -470,7 +470,7 @@ def _render_document(kind: str, proc, school) -> str:
     seq = _doc_seq(proc)
     fname = _safe_filename(f"{kind}_{seq}_{proc.subject}.docx")
     out_path = out_dir / fname
-    tpl.save(str(out_path))
+    _atomic_save(tpl, out_path)
     return str(out_path)
 
 
@@ -482,6 +482,21 @@ def _bundle_filename(proc) -> str:
     seq = _doc_seq(proc)
     project = proc.project_name or proc.subject or ""
     return _safe_filename(f"{seq} {project} {price_s}") + ".docx"
+
+
+def _atomic_save(doc, out_path):
+    """เขียนไฟล์ชั่วคราวแล้วค่อยสลับชื่อ: กดออกเอกสารซ้อนกัน (ดับเบิลคลิก/ออกทั้งชุดพร้อมรายใบ)
+    เคยทำให้อีกคำขออ่านไฟล์ที่เขียนไม่เสร็จ -> BadZipFile "Bad magic number for file header" """
+    import os, uuid
+    from pathlib import Path
+    out_path = Path(out_path)
+    tmp = out_path.with_name(f".{uuid.uuid4().hex}.tmp.docx")
+    try:
+        doc.save(str(tmp))
+        os.replace(tmp, out_path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
 
 
 def render_bundle(kinds, proc, school) -> str:
@@ -502,7 +517,7 @@ def render_bundle(kinds, proc, school) -> str:
     out_dir = get_data_dir() / "documents"
     out_dir.mkdir(exist_ok=True)
     out_path = out_dir / _bundle_filename(proc)
-    composer.save(str(out_path))
+    _atomic_save(composer, out_path)
     return str(out_path)
 
 

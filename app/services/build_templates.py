@@ -174,6 +174,19 @@ def _bcs(run, bold):
     el.set(qn("w:val"), "true" if bold else "false")
 
 
+def _save_atomic(doc, out):
+    """แม่แบบถูกสร้างใหม่ตอนเปิดระบบ เขียนทับแบบสลับชื่อ กันคำขอที่อ่านอยู่เจอไฟล์ครึ่ง ๆ (BadZipFile)"""
+    import os, uuid
+    out = Path(out)
+    tmp = out.with_name(f".{uuid.uuid4().hex}.tmp.docx")
+    try:
+        doc.save(str(tmp))
+        os.replace(tmp, out)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
 def _p(doc, text="", *, align=None, bold=False, size=16, indent=None, before=0, after=2,
        line=None, underline=False):
     p = doc.add_paragraph()
@@ -566,7 +579,7 @@ def build_purchase_request():
 
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "รายงานขอซื้อ.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -632,7 +645,7 @@ def build_inspection():
 
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "ใบตรวจรับพัสดุ.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -755,7 +768,7 @@ def build_purchase_order():
 
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "ใบสั่งซื้อจ้าง.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -849,7 +862,7 @@ def build_result_report():
 
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "รายงานผลพิจารณา.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -880,7 +893,7 @@ def build_purchase_command():
     _p(doc, "{{ director_office }}", align="center", indent=2.5)
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "คำสั่งแต่งตั้งกรรมการซื้อจ้าง.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -921,7 +934,7 @@ def build_spec_command():
     _p(doc, "{{ director_office }}", align="center", indent=2.5)
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "คำสั่งแต่งตั้งกรรมการคุณลักษณะ.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -953,7 +966,7 @@ def build_inspect_command():
 
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "คำสั่งแต่งตั้ง.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -989,7 +1002,7 @@ def build_quotation():
     _p(doc, "หมายเหตุ  ผู้เสนอราคาต้องเป็นเจ้าของหรือหุ้นส่วนผู้จัดการ หรือผู้รับมอบอำนาจ", before=2)
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "ใบเสนอราคา.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -1021,7 +1034,7 @@ def build_winner_announcement():
     _p(doc, "{{ director_office }}", align="center", indent=2.5)
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "ประกาศผู้ชนะ.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -1072,7 +1085,7 @@ def build_spec_committee():
     _p(doc, "วันที่ {{ spec_date_thai }}", align="center")
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "แต่งตั้งคุณลักษณะ.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -1215,7 +1228,7 @@ def build_tor():
     _signoff_director(doc, with_approve=True, sign_gap=SIGN_GAP)
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "TOR.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -1247,7 +1260,7 @@ def build_delivery_note():
     _p(doc, "{{ vendor_name }}", align="center")
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "ใบส่งมอบงาน.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -1339,7 +1352,7 @@ def build_disbursement():
     # เป็นหน้าที่ของ page_fit ตอนออกเอกสาร (บีบช่องไฟ/ระยะบรรทัด ไม่ลดขนาดตัวอักษร)
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "รายงานเบิกจ่าย.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 
@@ -1377,7 +1390,7 @@ def glue_signatures(path) -> int:
     for i in sorted(marks):
         _keep_next(ps[i])
     if marks:
-        doc.save(str(path))
+        _save_atomic(doc, path)
     return len(marks)
 
 
@@ -1392,7 +1405,7 @@ def space_signatures(path, gap=SIGN_GAP) -> int:
     doc = Document(str(path))
     n = add_sign_space(doc, gap)
     if n:
-        doc.save(str(path))
+        _save_atomic(doc, path)
     return n
 
 
@@ -1488,7 +1501,7 @@ def build_budget_memo():
 
     TEMPLATES_DIR.mkdir(exist_ok=True)
     out = TEMPLATES_DIR / "บันทึกขอใช้งบประมาณ.docx"
-    doc.save(str(out))
+    _save_atomic(doc, out)
     return out
 
 def build_all():

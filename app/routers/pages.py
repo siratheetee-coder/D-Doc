@@ -2976,12 +2976,47 @@ def procurement_delete(proc_id: int, db: Session = Depends(get_db)):
     return RedirectResponse("/procurement", status_code=303)
 
 
+class DocGenError(Exception):
+    pass
+
+
+def _render_retry(fn):
+    """ออกเอกสาร ถ้าเจอไฟล์ Word เสีย (เช่น ถูกเขียนทับพร้อมกันจากการกดซ้อน) ลองใหม่อีกครั้ง
+    ถ้ายังไม่ได้ แจ้งผู้ใช้เป็นข้อความแทนหน้า error 500"""
+    import zipfile
+    for attempt in (1, 2):
+        try:
+            return fn()
+        except zipfile.BadZipFile as e:
+            if attempt == 2:
+                try:
+                    from app.services.error_alert import report_background
+                    report_background("ออกเอกสารพัสดุ: ไฟล์ Word เสีย", e)
+                except Exception:
+                    pass
+                raise DocGenError("ออกเอกสารไม่สำเร็จ เพราะไฟล์แม่แบบเอกสารเสียหาย "
+                                  "ระบบแจ้งผู้ดูแลแล้ว ลองกดออกเอกสารใหม่อีกครั้งในอีกสักครู่") from e
+
+
+def _doc_error_page(proc_id, msg):
+    from html import escape
+    return HTMLResponse(
+        f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<div style="font-family:sans-serif;max-width:520px;margin:60px auto;padding:24px;border-radius:16px;
+background:linear-gradient(135deg,#fff7ed,#fef2f2)"><h2 style="margin-top:0">ออกเอกสารไม่สำเร็จ</h2>
+<p>{escape(msg)}</p><p><a href="/procurement/{int(proc_id)}">กลับไปหน้าเรื่องนี้</a></p></div>""",
+        status_code=503)
+
+
 @router.post("/procurement/{proc_id}/generate")
 def procurement_generate(proc_id: int, doc_kind: str = Form(...), db: Session = Depends(get_db)):
     proc = db.get(Procurement, proc_id)
     if not proc or doc_kind not in AVAILABLE_KINDS:
         return RedirectResponse(f"/procurement/{proc_id}", status_code=303)
-    file_path = render_document(doc_kind, proc, get_school(db))
+    try:
+        file_path = _render_retry(lambda: render_document(doc_kind, proc, get_school(db)))
+    except DocGenError as e:
+        return _doc_error_page(proc_id, str(e))
     db.add(Document(procurement_id=proc.id, doc_kind=doc_kind, file_path=file_path))
     db.commit()
     return serve_generated(file_path, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
@@ -3154,7 +3189,10 @@ async def bundle_generate(proc_id: int, request: Request, db: Session = Depends(
         return RedirectResponse(f"/procurement/{proc_id}/bundle", status_code=303)
 
     school = get_school(db)
-    out_path = render_bundle(selected, proc, school)
+    try:
+        out_path = _render_retry(lambda: render_bundle(selected, proc, school))
+    except DocGenError as e:
+        return _doc_error_page(proc_id, str(e))
     db.add(Document(procurement_id=proc.id,
                     doc_kind=f"ชุดเอกสาร ({len(selected)} ใบ)", file_path=out_path))
     db.commit()

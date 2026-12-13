@@ -2072,7 +2072,6 @@ def committee_pull(rid: int, db: Session = Depends(get_db), src_round: str = For
     seq_by_kind = {}
     for c in rnd.committees:
         seq_by_kind[c.kind] = max(seq_by_kind.get(c.kind, 0), c.seq)
-    lcal.freeze(new,prog,db)
     for m in sorted(src.committees, key=lambda x: (x.kind, x.seq)):
         key = (m.kind, (m.name or "").strip())
         if not key[1] or key in existing:

@@ -32,10 +32,10 @@
 
   {% elif view=='detail' %}
   {% set prefix='/admin-console/setup-requests' if staff else '/setup-service' %}
-  {% set phase={'draft':0,'pending':1,'needs_info':2,'working':2,'review':3,'approved':4,'completed':5}[row.status] %}
+  {% set phase={'draft':0,'pending':1,'needs_info':2,'working':2,'review':3,'approved':4,'completed':5}.get(row.status, 1) %}
   {% set hints={'draft':'ตรวจสอบข้อมูลและส่งคำขอเมื่อพร้อม','pending':'ส่งคำขอเรียบร้อย ทีมงานจะแจ้งเมื่อเริ่มเตรียมข้อมูล','needs_info':'ทีมงานต้องการข้อมูลเพิ่มเติม ดูข้อความและตอบกลับด้านล่าง','working':'ทีมงานกำลังตรวจและเตรียมข้อมูลให้โรงเรียน','review':'ข้อมูลพร้อมแล้ว กรุณาตรวจสอบก่อนยืนยันให้นำเข้า','approved':'โรงเรียนยืนยันแล้ว ทีมงานจะนำเข้าและแจ้งผลให้ทราบ','completed':'ตั้งค่าข้อมูลเรียบร้อย ดูสรุปผลและเริ่มใช้งานได้เลย'} %}
   <section class="ss-card ss-tracking {{ 'ss-tracking-warning' if row.status=='needs_info' }} {{ 'ss-tracking-completed' if row.status=='completed' }}" aria-label="ติดตามคำขอตั้งค่าข้อมูล">
-    <div class="ss-track-heading"><div class="ss-track-symbol">{{ ic('check' if row.status=='completed' else 'clipboard') }}</div><div class="ss-track-title"><span class="ss-eyebrow">คำขอ #{{ row.id }}{% if staff %} / {{ school.name }}{% endif %}</span><h2>{{ states[row.status] }}</h2><p>{{ hints[row.status] }}</p></div><span class="ss-track-count">{% if row.status=='completed' %}{{ ic('check') }} ครบทุกขั้นตอน{% elif phase %}ขั้นตอน {{ phase }} จาก 5{% else %}ยังไม่ได้ส่งคำขอ{% endif %}</span></div>
+    <div class="ss-track-heading"><div class="ss-track-symbol">{{ ic('check' if row.status=='completed' else 'clipboard') }}</div><div class="ss-track-title"><span class="ss-eyebrow">คำขอ #{{ row.id }}{% if staff %} / {{ school.name }}{% endif %}</span><h2>{{ states.get(row.status, row.status) }}</h2><p>{{ hints.get(row.status, '') }}</p></div><span class="ss-track-count">{% if row.status=='completed' %}{{ ic('check') }} ครบทุกขั้นตอน{% elif phase %}ขั้นตอน {{ phase }} จาก 5{% else %}ยังไม่ได้ส่งคำขอ{% endif %}</span></div>
     <ol class="ss-track-steps" aria-label="ขั้นตอนดำเนินการ">
     {% for label,icon in [('ส่งคำขอ','send'),('เตรียมข้อมูล','folder'),('โรงเรียนตรวจสอบ','search'),('นำเข้าข้อมูล','upload'),('เสร็จเรียบร้อย','check')] %}
       {% set done=loop.index<phase or row.status=='completed' %}{% set current=loop.index==phase and row.status!='completed' %}
