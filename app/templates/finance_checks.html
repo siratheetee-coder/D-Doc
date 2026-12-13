@@ -1,101 +1,146 @@
 {% extends "base.html" %}
 {% block title %}ทะเบียนคุมการจ่ายเงิน{% endblock %}
 {% block content %}
-{% if request.query_params.get("message") %}<div class="alert">{{ request.query_params.get("message") }}</div>{% endif %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">คุมการจ่ายเงินทุกวิธี เช็ค โอน (KTB Corporate Online) เงินสด</div>
-    <span class="hero-title">ทะเบียนคุมการจ่ายเงิน</span>
-    <div class="hero-meta">ปีงบประมาณ {{ fiscal_year }} {{ rows|length }} ฉบับ</div>
-  </div>
-  <form method="get" action="/finance/checks">
-    <select name="year" onchange="submitReplace(this.form)">
-      {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>ปีงบ {{ y }}</option>{% endfor %}
-    </select>
-  </form>
-</div>
-
-<div class="card">
-  <h2><svg class="icon"><use href="#ic-plus"/></svg> บันทึกการจ่ายเงิน</h2>
-  <div class="alert info">หน้านี้เป็นทะเบียนวิธีจ่าย ไม่ได้ตัดเงินจริง หากเคยบันทึกจ่ายในหน้ารับ–จ่ายหรือบันทึกเบิกจ่ายแล้ว ให้เชื่อมรายการเดิมด้านล่าง การติ๊ก “เงินออกแล้ว” เป็นการระบุสถานะธนาคาร ไม่ตัดเงินเพิ่ม</div>
-  <form method="post" action="/finance/checks">
-    <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
-    <div class="row">
-      <div><label>วันที่สั่งจ่าย</label><input name="date" value="{{ today_be }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
-      <div><label>วิธีจ่าย</label>
-        <select name="pay_method"><option>โอน</option><option>เช็ค</option><option>เงินสด</option></select></div>
-      <div><label title="เลขที่เช็ค หรือเลขอ้างอิงการโอน">เลขที่เช็ค/อ้างอิงโอน</label><input name="check_no" placeholder="เว้นว่างได้ถ้าจ่ายเงินสด"></div>
-      <div><label>ธนาคาร/สาขา</label><input name="bank"></div>
-      <div><label>จำนวนเงิน (บาท) *</label><input name="amount" type="number" step="0.01" min="0" required></div>
+{% include "_fin_ui.html" %}
+<style>
+.ck-hero .t small{display:block;opacity:.9;font-size:13px;margin-bottom:2px}
+.ck-acts{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.ck-meth{display:flex;gap:10px;flex-wrap:wrap}
+.ck-meth label{margin:0;cursor:pointer;position:relative;overflow:hidden}
+.ck-meth input{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.ck-meth span{display:inline-flex;align-items:center;gap:8px;min-width:120px;justify-content:center;padding:9px 18px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px #e2e8f0;font-weight:700;color:#334155}
+.ck-meth input:checked+span{background:#f0fdf4;color:#15803d;box-shadow:inset 0 0 0 2px #22c55e}
+.ck-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;margin-top:12px}
+.ck-grid .w2{grid-column:span 2}
+.ck-grid label{font-weight:700;font-size:14px;margin-bottom:4px;display:block}
+.ck-grid input,.ck-grid select{width:100%;box-sizing:border-box}
+.ck-link{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:10px 14px;border-radius:14px;background:#f0fdf4}
+.ck-link b{color:#14532d}.ck-link select{min-width:220px}.ck-link .muted{font-size:13px;flex:1;min-width:200px}
+.ck-x>td{background:#f8fafc}.ck-x[hidden]{display:none!important}
+.ck-x .box{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end}
+.ck-x .box>div{flex:1;min-width:240px}
+.ck-x form{margin:0}
+.ck-doc{display:flex;align-items:center;gap:6px;font-size:13px;color:#475569;margin-top:4px}
+.ck-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
+@media (max-width:760px){.ck-grid{grid-template-columns:1fr}.ck-grid .w2{grid-column:auto}.ck-acts .fx-btn{flex:1}.ck-meth span{min-width:0;flex:1}.ck-meth{display:grid;grid-template-columns:repeat(3,1fr)}}
+</style>
+<div class="fx">
+  {% if request.query_params.get("message") %}<div class="fx-note">{{ request.query_params.get("message") }}</div>{% endif %}
+  <div class="fx-hero ck-hero"><img src="/static/images/home3d/f_checks.png" alt="">
+    <div class="t"><small>คุมการจ่ายเงินทุกวิธี เช็ค โอน (KTB Corporate Online) เงินสด</small><h1>ทะเบียนคุมการจ่ายเงิน</h1><p>ปีงบประมาณ {{ fiscal_year }} | {{ rows|length }} รายการ</p></div>
+    <div class="acts">
+      <form method="get" action="/finance/checks"><select class="fx-sel" name="year" onchange="submitReplace(this.form)" aria-label="ปีงบประมาณ">
+        {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>ปีงบ {{ y }}</option>{% endfor %}</select></form>
+      <a class="fx-btn white" href="/finance/checks/register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> พิมพ์ทะเบียนคุม</a>
     </div>
-    <div class="row">
-      <div style="flex:1.6;"><label>จ่ายให้ *</label><input name="payee" required></div>
-      <div style="flex:1.6;"><label>รายการ/ค่าใช้จ่าย</label><input name="purpose"></div>
-      <div><label>บัญชีธนาคาร</label>
-        <select name="account_id"><option value=""> ไม่ระบุ </option>
-          {% for a in accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
-        </select></div>
-    </div>
-    <br><button class="btn green" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึก</button>
-  </form>
-</div>
-
-<div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <h2 style="margin:0;">รายการจ่ายเงิน</h2>
-    <a class="btn sm gray" href="/finance/checks/register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> พิมพ์ทะเบียนคุม (Word)</a>
   </div>
-  <p class="muted" style="margin-top:0;">รายการเช็ค/โอนที่ยังไม่ติ๊ก "เงินออกแล้ว" จะถูกนำไปคิดเป็น<b>รายการคงค้าง</b>ในงบกระทบยอดเงินฝากธนาคารให้อัตโนมัติ (เช็คที่ผู้รับยังไม่ขึ้นเงิน หรือรายการโอนที่ธนาคารยังไม่ตัดบัญชี)</p>
-  {% if rows %}
-  <div class="table-wrap"><table class="stack-sm">
-    <thead><tr><th>วันที่</th><th>วิธีจ่าย</th><th>เลขที่/อ้างอิง</th><th>ธนาคาร</th><th>จ่ายให้</th><th>รายการ</th>
-      <th class="right">จำนวนเงิน</th><th>สถานะ</th><th></th></tr></thead>
-    <tbody>
+
+  <div class="fx-note blue" style="font-size:17px"><svg class="icon"><use href="#ic-info"/></svg> ทะเบียนวิธีจ่าย ไม่สร้างรายการจ่ายเงินจริงเพิ่ม
+    <small style="margin-left:auto">เชื่อมกับรายการจ่ายเดิม แล้วระบุสถานะธนาคารแยกกัน</small></div>
+
+  <div class="ck-acts">
+    <button type="button" class="fx-btn" onclick="ckOpen(false)">+ บันทึกวิธีจ่าย</button>
+    <button type="button" class="fx-btn out" onclick="ckOpen(true)"><svg class="icon"><use href="#ic-layers"/></svg> เชื่อมรายการจ่ายเดิม</button>
+  </div>
+
+  <details class="fx-fold" id="ckNew" style="background:#fff">
+    <summary><svg class="icon" style="color:#16a34a"><use href="#ic-file"/></svg> บันทึกวิธีจ่ายและเชื่อมรายการ<svg class="icon chev"><use href="#ic-arrow-right" transform="rotate(90 12 12)"/></svg></summary>
+    <div class="body">
+    <form method="post" action="/finance/checks" id="ckForm">
+      <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><b>วิธีจ่าย</b>
+        <div class="ck-meth">
+          <label><input type="radio" name="pay_method" value="โอน" checked><span><svg class="icon"><use href="#ic-building"/></svg> โอน</span></label>
+          <label><input type="radio" name="pay_method" value="เช็ค"><span><svg class="icon"><use href="#ic-file"/></svg> เช็ค</span></label>
+          <label><input type="radio" name="pay_method" value="เงินสด"><span><svg class="icon"><use href="#ic-coins"/></svg> เงินสด</span></label>
+        </div></div>
+      <div class="ck-grid">
+        <div><label>วันที่สั่งจ่าย</label><input name="date" value="{{ today_be }}" placeholder="วว/ดด/ปปปป" data-date="1"></div>
+        <div data-ref><label id="ckRefL">เลขอ้างอิงโอน</label><input name="check_no" placeholder="เช่น TRX001"></div>
+        <div><label>บัญชีธนาคาร</label><select name="account_id"><option value="">ไม่ระบุ</option>{% for a in accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></div>
+        <div><label>จำนวนเงิน (บาท) *</label><input name="amount" type="number" step="0.01" min="0" required placeholder="0.00" style="text-align:right"></div>
+        <div class="w2"><label>จ่ายให้ *</label><input name="payee" required placeholder="ระบุชื่อผู้รับ/ร้านค้า"></div>
+        <div><label>รายการ</label><input name="purpose" placeholder="ระบุรายการ/ค่าใช้จ่าย"></div>
+        <div data-ref><label>ธนาคาร/สาขา</label><input name="bank"></div>
+      </div>
+      <div class="ck-link"><b>รายการจ่ายในทะเบียนคุมเงิน</b>
+        <select class="fx-sel" name="txn_id" id="ckTxn"><option value="">เลือกรายการจ่ายเดิม</option>
+          {% for t in open_txns %}<option value="{{ t.id }}">{{ t.date_th }} {{ t.label or t.ref or ('#' ~ t.id) }} {{ '{:,.2f}'.format(t.amount) }} บาท</option>{% endfor %}</select>
+        <span class="muted"><svg class="icon" style="width:15px;height:15px;vertical-align:-3px"><use href="#ic-info"/></svg> เลือกเพื่อเชื่อมรายการ ระบบเติมวันที่ ยอด และบัญชีให้ ไม่ลงจ่ายซ้ำ</span>
+        <button class="fx-btn" type="submit"><svg class="icon"><use href="#ic-layers"/></svg> บันทึกวิธีจ่ายและการเชื่อม</button>
+      </div>
+    </form>
+    </div>
+  </details>
+
+  <div class="fx-card">
+    <div class="fx-top" style="margin-bottom:10px">
+      <div class="tt"><h2 style="display:flex;align-items:center;gap:10px"><span style="width:4px;height:24px;border-radius:4px;background:#16a34a"></span>รายการจ่ายในทะเบียนคุมเงิน</h2></div>
+      <div class="srch" style="position:relative;flex:0 1 300px"><svg class="icon" style="position:absolute;left:12px;top:12px;width:18px;height:18px;color:#64748b"><use href="#ic-search"/></svg>
+        <input class="fx-in" id="ckQ" placeholder="ค้นหาผู้รับ เลขอ้างอิง รายการ" style="width:100%;padding-left:38px;box-sizing:border-box"></div>
+      <select class="fx-sel" id="ckF"><option value="">ตัวกรอง: ทั้งหมด</option><option value="nolink">ยังไม่เชื่อม</option><option value="open">ยังไม่ตัดบัญชี</option><option value="cleared">ตัดบัญชีแล้ว</option></select>
+    </div>
+    <table class="fx-tbl" id="ckT">
+      <thead><tr><th>วันที่/อ้างอิง</th><th>ผู้รับ/จำนวนเงิน</th><th>วิธีจ่าย</th><th>เชื่อมรายการเงินจริง</th><th>สถานะธนาคาร</th><th>จัดการ</th></tr></thead>
+      <tbody>
       {% for c in rows %}
-      <tr id="chk-{{ c.id }}">
-        <td data-label="วันที่">{{ thai_date(c.date) if c.date else '-' }}</td>
-        <td data-label="วิธีจ่าย">{{ c.pay_method or 'โอน' }}</td>
-        <td data-label="เลขที่/อ้างอิง"><b>{{ c.check_no or '-' }}</b></td>
-        <td data-label="ธนาคาร">{{ c.bank or '-' }}</td>
-        <td data-label="จ่ายให้">{{ c.payee }}</td>
-        <td data-label="รายการ">{{ c.purpose or '-' }}</td>
-        <td data-label="จำนวนเงิน" class="right">{{ "{:,.2f}".format(c.amount or 0) }}</td>
-        <td data-label="สถานะ">
-          {% if c.cleared %}<span class="pill done">เงินออกแล้ว</span>
-            <small style="display:block; color:#475569;">{{ thai_date(c.cleared_date) if c.cleared_date else 'ไม่ได้ระบุวันที่' }}</small>
-          {% else %}<span class="pill" style="background:#fef3c7; color:#92400e;">ยังไม่ตัดบัญชี</span>{% endif %}</td>
-        <td class="right" style="white-space:nowrap;">
-          <form method="post" action="/finance/checks/{{ c.id }}/toggle" style="display:inline" data-stay>
-            {% if not c.cleared %}<input name="cleared_date" value="{{ today_be }}" data-date="1"
-                   title="วันที่เงินออกจากบัญชีจริง ใช้ย้อนทำงบกระทบยอดของเดือนก่อนได้ถูกต้อง"
-                   style="width:112px; display:inline-block; margin-right:4px;">{% endif %}
-            <button class="btn sm gray">{{ 'ยังไม่ตัดบัญชี' if c.cleared else 'เงินออกแล้ว' }}</button></form>
-          <form method="post" action="/finance/checks/{{ c.id }}/delete" style="display:inline" onsubmit="return confirm('ลบเฉพาะทะเบียนเช็ค/โอนนี้? รายการเงินจริงยังอยู่')"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
-        </td>
+      <tr id="chk-{{ c.id }}" data-k="{{ 'cleared' if c.cleared else 'open' }} {{ '' if c.txn else 'nolink' }}" data-q="{{ (c.payee or '') ~ ' ' ~ (c.check_no or '') ~ ' ' ~ (c.purpose or '') }}">
+        <td><b>{{ thai_date(c.date) if c.date else '-' }}</b><small>{{ c.check_no or '-' }}</small></td>
+        <td><b>{{ c.payee }}</b><small>{{ "{:,.2f}".format(c.amount or 0) }} บาท{% if c.purpose %} | {{ c.purpose }}{% endif %}</small></td>
+        <td class="pin"><span class="fx-pill {{ 'ok' if (c.pay_method or 'โอน') == 'โอน' else 'blue' if c.pay_method == 'เช็ค' else 'wait' }}">{{ c.pay_method or 'โอน' }}</span></td>
+        <td data-l="เงินจริง:">{% if c.txn %}<span class="fx-pill ok"><svg class="icon" style="width:14px;height:14px"><use href="#ic-check"/></svg> เชื่อมแล้ว</span>
+            <div class="ck-doc"><svg class="icon" style="width:14px;height:14px"><use href="#ic-file"/></svg><a href="/finance/accounts/{{ c.txn.account_id }}?year={{ c.txn.fiscal_year }}">{{ c.txn.ref or ('รายการ #' ~ c.txn.id) }}</a></div>
+          {% else %}<span class="fx-pill wait"><svg class="icon" style="width:14px;height:14px"><use href="#ic-clock"/></svg> ยังไม่เชื่อม</span>
+            <div><button type="button" class="fx-btn out sm" style="margin-top:6px" data-x="{{ c.id }}">เลือกรายการเดิม</button></div>{% endif %}</td>
+        <td data-l="ธนาคาร:">{% if c.cleared %}<span class="fx-pill ok"><svg class="icon" style="width:14px;height:14px"><use href="#ic-check"/></svg> ตัดบัญชีแล้ว</span><small>{{ thai_date(c.cleared_date) if c.cleared_date else '' }}</small>
+          {% else %}<span class="fx-pill wait"><svg class="icon" style="width:14px;height:14px"><use href="#ic-clock"/></svg> ยังไม่ตัดบัญชี</span>{% endif %}</td>
+        <td class="act">{% if not c.cleared %}<button type="button" class="fx-btn out sm" data-x="{{ c.id }}" data-no-floating-save>ระบุว่าตัดแล้ว</button>
+          {% else %}<button type="button" class="fx-btn gray sm" data-x="{{ c.id }}">จัดการ</button>{% endif %}</td>
       </tr>
-      <tr><td colspan="9" style="background:#f8fafc;white-space:normal;">
-        {% if c.txn %}
-          <p><strong>เชื่อมรายการจ่ายแล้ว</strong> <a href="/finance/accounts/{{ c.txn.account_id }}?year={{ c.txn.fiscal_year }}">ดูรายการจ่าย #{{ c.txn.id }} {{ c.txn.ref or '-' }}</a></p>
-          <form method="post" action="/finance/checks/{{ c.id }}/link" onsubmit="return confirm('ยกเลิกเฉพาะการเชื่อม รายการเงินจริงยังอยู่ ยืนยันหรือไม่?')"><button class="btn sm gray" name="mode" value="unlink">ยกเลิกการเชื่อม (เก็บรายการจ่ายเดิม)</button></form>
-        {% else %}
-          <details><summary style="cursor:pointer;padding:8px 0;"><strong>ยังไม่เชื่อมรายการจ่ายจริง หากเคยลงจ่ายไว้แล้ว ให้เชื่อมรายการเดิม</strong></summary>
-          <p class="muted">เลือกได้เฉพาะบัญชี ปี วันที่ และยอดตรงกัน โดยยังไม่ผูกกับเช็ค/โอนอื่น การเชื่อมจะไม่ตัดเงินเพิ่ม ไม่รวมรายการอัตโนมัติจากอาหารกลางวัน</p>
-          {% if choices[c.id] %}
-          <form method="post" action="/finance/checks/{{ c.id }}/link" onsubmit="return confirm('ยืนยันว่ารายการนี้เป็นการจ่ายครั้งเดียวกัน?')">
-            <select name="txn_id" required><option value="">— เลือกรายการจ่ายเดิม —</option>{% for t in choices[c.id] %}<option value="{{ t.id }}">#{{ t.id }} {{ thai_date(t.date) }} {{ t.ref or '-' }} {{ t.note or t.category }} {{ '{:,.2f}'.format(t.amount) }} บาท</option>{% endfor %}</select>
-            <p><button class="btn sm" type="submit">เชื่อมรายการจ่ายที่บันทึกไว้แล้ว</button></p>
-          </form>
-          {% else %}<p>ยังไม่พบรายการที่ตรงกัน ตรวจบัญชี วันที่ และยอดเงิน หรือไปบันทึกจ่ายก่อนที่ <a href="/finance/accounts?year={{ c.fiscal_year }}">หน้ารับ–จ่าย</a></p>{% endif %}
-          </details>
-        {% endif %}
-      </td></tr>
+      <tr class="ck-x" id="ckx{{ c.id }}" hidden><td colspan="6"><div class="box">
+        <div>{% if c.txn %}
+            <b>เชื่อมรายการจ่ายแล้ว</b>
+            <form method="post" action="/finance/checks/{{ c.id }}/link" onsubmit="return confirm('ยกเลิกเฉพาะการเชื่อม รายการเงินจริงยังอยู่ ยืนยันหรือไม่?')" style="margin-top:6px"><button class="fx-btn gray sm" name="mode" value="unlink">ยกเลิกการเชื่อม (เก็บรายการจ่ายเดิม)</button></form>
+          {% elif choices[c.id] %}
+            <b>เชื่อมรายการจ่ายที่บันทึกไว้แล้ว</b><p class="muted" style="margin:2px 0 6px;font-size:13px">แสดงเฉพาะบัญชี ปี วันที่ และยอดที่ตรงกัน การเชื่อมไม่ตัดเงินเพิ่ม</p>
+            <form method="post" action="/finance/checks/{{ c.id }}/link" onsubmit="return confirm('ยืนยันว่ารายการนี้เป็นการจ่ายครั้งเดียวกัน?')" style="display:flex;gap:8px;flex-wrap:wrap">
+              <select class="fx-sel" name="txn_id" required style="flex:1;min-width:200px"><option value="">เลือกรายการจ่ายเดิม</option>{% for t in choices[c.id] %}<option value="{{ t.id }}">#{{ t.id }} {{ thai_date(t.date) }} {{ t.ref or '-' }} {{ t.note or t.category }} {{ '{:,.2f}'.format(t.amount) }} บาท</option>{% endfor %}</select>
+              <button class="fx-btn sm" type="submit">เชื่อมรายการ</button></form>
+          {% else %}<b>ยังไม่พบรายการจ่ายที่ตรงกัน</b><p class="muted" style="margin:2px 0;font-size:13px">ตรวจบัญชี วันที่ และยอดเงิน หรือบันทึกจ่ายก่อนที่ <a href="/finance/accounts?year={{ c.fiscal_year }}">ทะเบียนคุมเงิน</a></p>{% endif %}</div>
+        <div><b>สถานะธนาคาร</b>
+          <form method="post" action="/finance/checks/{{ c.id }}/toggle" data-stay style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+            {% if not c.cleared %}<input class="fx-in" name="cleared_date" value="{{ today_be }}" data-date="1" title="วันที่เงินออกจากบัญชีจริง" style="width:140px">{% endif %}
+            <button class="fx-btn {{ 'gray' if c.cleared else '' }} sm" data-no-floating-save>{{ 'ยกเลิก: ยังไม่ตัดบัญชี' if c.cleared else 'ระบุว่าตัดบัญชีแล้ว' }}</button></form></div>
+        <div style="flex:0 0 auto;min-width:0"><form method="post" action="/finance/checks/{{ c.id }}/delete" onsubmit="return confirm('ลบเฉพาะทะเบียนเช็ค/โอนนี้? รายการเงินจริงยังอยู่')"><button class="fx-btn red sm"><svg class="icon"><use href="#ic-trash"/></svg> ลบ</button></form></div>
+      </div></td></tr>
       {% endfor %}
-    </tbody>
-  </table></div>
-  {% else %}<p class="muted">ยังไม่มีรายการจ่ายเงินในปีงบนี้</p>{% endif %}
+      </tbody>
+    </table>
+    <p class="fx-empty" id="ckEmpty" {% if rows %}hidden{% endif %}>{{ 'ไม่พบรายการตามเงื่อนไข' if rows else 'ยังไม่มีรายการจ่ายเงินในปีงบนี้' }}</p>
+    <div class="fx-note blue ck-foot" style="font-weight:400"><span><svg class="icon" style="width:16px;height:16px;vertical-align:-3px"><use href="#ic-info"/></svg> รายการยังไม่ตัดบัญชี ใช้ประกอบงบกระทบยอด</span>
+      <span><svg class="icon" style="width:16px;height:16px;vertical-align:-3px"><use href="#ic-file"/></svg> สถานะธนาคารอัปเดตจากข้อมูลที่เจ้าหน้าที่ระบุ</span></div>
+  </div>
 </div>
-
 <script>
+  var CK_TX = {{ open_txns|tojson }};
+  function ckOpen(link){var d=document.getElementById('ckNew');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});
+    setTimeout(function(){(link?document.getElementById('ckTxn'):document.querySelector('#ckForm [name=date]')).focus();},350);}
+  (function(){
+    var f=document.getElementById('ckForm');
+    if(window.innerWidth>760) document.getElementById('ckNew').open=true;
+    function meth(){var m=f.querySelector('[name=pay_method]:checked').value;
+      document.getElementById('ckRefL').textContent=m==='เช็ค'?'เลขที่เช็ค':'เลขอ้างอิงโอน';
+      f.querySelectorAll('[data-ref]').forEach(function(x){x.style.display=m==='เงินสด'?'none':'';});}
+    f.querySelectorAll('[name=pay_method]').forEach(function(r){r.addEventListener('change',meth);});meth();
+    document.getElementById('ckTxn').addEventListener('change',function(){var t=CK_TX.find(function(x){return String(x.id)===this.value;},this);if(!t)return;
+      f.elements.date.value=t.date;f.elements.amount.value=t.amount.toFixed(2);if(t.account_id)f.elements.account_id.value=t.account_id;
+      if(!f.elements.purpose.value)f.elements.purpose.value=t.label;if(!f.elements.check_no.value&&t.ref)f.elements.check_no.value=t.ref;});
+    var rows=[].slice.call(document.querySelectorAll('#ckT tbody tr[data-k]')),q=document.getElementById('ckQ'),s=document.getElementById('ckF'),em=document.getElementById('ckEmpty');
+    function run(){var t=q.value.trim().toLowerCase(),n=0;rows.forEach(function(r){var ok=(!s.value||r.dataset.k.split(' ').indexOf(s.value)>=0)&&(!t||r.dataset.q.toLowerCase().indexOf(t)>=0);r.hidden=!ok;if(!ok)r.nextElementSibling.hidden=true;if(ok)n++;});if(rows.length)em.hidden=n>0;}
+    q.oninput=run;s.onchange=run;
+    document.querySelectorAll('[data-x]').forEach(function(b){b.onclick=function(){var x=document.getElementById('ckx'+b.dataset.x);x.hidden=!x.hidden;};});
+    var h=location.hash.match(/^#chk-(\d+)/);if(h){var x=document.getElementById('ckx'+h[1]);if(x)x.hidden=false;}
+  })();
   document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){
     el.addEventListener('input', function(){
       var v=this.value.replace(/[^0-9]/g,'').slice(0,8), o=v;

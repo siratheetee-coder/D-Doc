@@ -305,6 +305,15 @@ def proc_states(db, proc) -> list:
     return []
 
 
+def latest_status_map(db, kind: str) -> dict:
+    """{ref_id: สถานะล่าสุด (pending/approved/returned/cancelled)} ของเรื่องชนิดหนึ่ง ใช้ทำป้ายในหน้ารายการ"""
+    from app.models import Approval
+    out = {}
+    for a in db.query(Approval).filter_by(kind=kind).order_by(Approval.id).all():
+        out[a.ref_id] = a.status
+    return out
+
+
 def pending(db) -> list:
     """เรื่องที่รอ ผอ. ทั้งหมด (ล่าสุดของแต่ละเรื่องเป็น pending) พร้อมหัวเรื่อง/ยอด"""
     from app.models import Approval

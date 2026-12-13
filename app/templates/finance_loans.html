@@ -6,24 +6,41 @@
 {% if request.query_params.get('msg') %}<div class="alert">✔ {{ request.query_params.get('msg') }}</div>{% endif %}
 {% if request.query_params.get('err') %}<div class="alert warn">{{ request.query_params.get('err') }}</div>{% endif %}{% endif %}
 {% if request.query_params.get('attention') in ['overdue','soon','undated'] %}<div class="alert">แสดงเงินยืมคงค้างทุกปี: {{ {'overdue':'เกินกำหนด','soon':'ครบกำหนดวันนี้-7 วันข้างหน้า','undated':'ยังไม่ระบุวันครบกำหนด'}[request.query_params.get('attention')] }} <a href="/finance/loans">ล้างตัวกรอง</a></div>{% endif %}
-<div class="hero">
-  <div>
-    <div class="hero-sub">สัญญาการยืมเงิน (แบบ 8500) ทะเบียนคุมลูกหนี้เงินยืม</div>
-    <span class="hero-title">เงินยืม</span>
-    <div class="hero-meta">{% if request.query_params.get('attention') in ['overdue','soon','undated'] %}ทุกปีงบประมาณ{% else %}ปีงบประมาณ {{ fiscal_year }}{% endif %} {{ rows|length }} สัญญา</div>
+{% include "_fin_ui.html" %}
+<style>
+.ln-x>td{background:#f8fafc;border-radius:0 0 14px 14px}.ln-x[hidden]{display:none!important}
+.lnc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.lnc-acts .btn{margin:0}
+.ln-hint{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12.5px;color:#1d4ed8;background:#eff6ff;border-radius:8px;padding:4px 8px}
+.fx-tbl td.due{white-space:nowrap}
+</style>
+{% set ns = namespace(left=0, soon=0, late=0, c={'all':0,'soon':0,'late':0,'done':0}) %}
+{% for r in rows %}{% set open = r.left > 0.005 %}{% set late = open and r.o.due_date and r.o.due_date < now_dt %}
+  {% set soon = open and not late and r.o.due_date and (r.o.due_date - now_dt).days <= 7 %}
+  {% if open %}{% set ns.left = ns.left + r.left %}{% endif %}
+  {% set k = 'late' if late else 'soon' if soon else 'open' if open else 'done' %}
+  {% set _ = ns.c.update({'all': ns.c['all']+1}) %}{% if k in ns.c %}{% set _ = ns.c.update({k: ns.c[k]+1}) %}{% endif %}
+{% endfor %}
+<div class="fx">
+  <div class="fx-hero"><img src="/static/images/home3d/f_loans.png" alt="">
+    <div class="t"><h1>เงินยืม</h1><p>{% if request.query_params.get('attention') in ['overdue','soon','undated'] %}ทุกปีงบประมาณ{% else %}ปีงบประมาณ {{ fiscal_year }}{% endif %} | {{ rows|length }} สัญญา</p></div>
+    <div class="acts">
+      <button type="button" class="fx-btn ghost" onclick="var d=document.getElementById('new');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})">+ ทำสัญญายืมเงิน</button>
+      <a class="fx-btn white" href="/finance/loans/register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> พิมพ์ทะเบียนคุม</a>
+      <form method="get" action="/finance/loans"><select class="fx-sel" name="year" onchange="submitReplace(this.form)" aria-label="ปีงบประมาณ">
+        {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>ปีงบ {{ y }}</option>{% endfor %}</select></form>
+    </div>
   </div>
-  <form method="get" action="/finance/loans">
-    <select name="year" onchange="submitReplace(this.form)">
-      {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>ปีงบ {{ y }}</option>{% endfor %}
-    </select>
-  </form>
-</div>
-
-<div class="card" id="new">
-  <h2><svg class="icon"><use href="#ic-plus"/></svg> ทำสัญญายืมเงินใหม่</h2>
-  <p class="muted">บันทึกสัญญายังไม่ตัดเงิน เมื่อจ่ายเงินจริงแล้วให้กด “จ่ายเงินยืม / รับคืนเงินสด” หรือเชื่อมรายการที่ลงจ่ายไว้แล้ว</p>
+  <div class="fx-card">
+    <div class="fx-stats">
+      <div class="fx-stat g"><svg class="icon"><use href="#ic-coins"/></svg><div>ค้างส่งใช้<b>{{ "{:,.2f}".format(ns.left) }} <small style="font-size:16px">บาท</small></b></div></div>
+      <div class="fx-stat y"><svg class="icon"><use href="#ic-calendar"/></svg><div>ใกล้ครบกำหนด<b>{{ ns.c['soon'] }} <small style="font-size:16px">สัญญา</small></b></div></div>
+      <div class="fx-stat r"><svg class="icon"><use href="#ic-alert"/></svg><div>เกินกำหนด<b>{{ ns.c['late'] }} <small style="font-size:16px">สัญญา</small></b></div></div>
+    </div>
+    <details class="fx-fold" id="new" {{ 'open' if br }}>
+      <summary><span class="plus">+</span> ทำสัญญายืมเงินใหม่<span class="hint">สร้างสัญญาแล้ว ยังต้องบันทึกจ่ายเงินจริง</span><svg class="icon chev"><use href="#ic-arrow-right" transform="rotate(90 12 12)"/></svg></summary>
+      <div class="body">
   <form method="post" action="/finance/loans">
-{{ case_staff(request, None, True) }}
+
     {% if br %}<input type="hidden" name="from_br" value="{{ br.req.id }}"><input type="hidden" name="from_br_m" value="{{ br.m }}">
     <div class="alert" style="background:#eef2ff">สร้างจากคำขอใช้งบประมาณ {{ br.req.request_no }}: {% for ln in br.pre.rows %}{{ ln.name }} {{ '{:,.2f}'.format(ln.amount) }}{% if not loop.last %}, {% endif %}{% endfor %} บาท</div>{% endif %}
     <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
@@ -61,83 +78,54 @@
         <select name="activity_id" data-activity-for="#loanProj" data-selected="{{ pre_activity }}"><option value="">- ไม่ระบุกิจกรรม -</option></select></div>
     </div>
     <p class="muted" style="font-size:13px; margin:6px 0 0;">งบโครงการกันไว้เต็มยอดที่ยืม พอส่งใช้แล้วนับเฉพาะใบสำคัญ เงินสดที่คืนกลับเป็นงบเหลือของโครงการ</p>
-    <br><br><button class="btn green" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึกสัญญายืมเงิน</button>
+    <details class="fx-sub"><summary><svg class="icon"><use href="#ic-users"/></svg> ผู้รับผิดชอบเอกสาร</summary><div class="body">{{ case_staff(request, None, True) }}</div></details>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px"><span class="muted">สร้างสัญญาแล้ว ยังต้องบันทึกจ่ายเงินจริง</span>
+      <button class="fx-btn gray" type="button" onclick="document.getElementById('new').open=false">ยกเลิก</button>
+      <button class="fx-btn" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึกสัญญายืมเงิน</button></div>
   </form>
   <datalist id="persons">{% for p in persons %}<option value="{{ p.name }}">{{ p.position }}</option>{% endfor %}</datalist>
-</div>
-
-<div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <h2 style="margin:0;">ทะเบียนคุมลูกหนี้เงินยืม</h2>
-    <a class="btn sm gray" href="/finance/loans/register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> พิมพ์ทะเบียนคุม (Word)</a>
-  </div>
-  {% if rows %}
-  <style>
-  .lnc-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-  .lnc-tabs button{border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:700;color:#475569;background:#f1f5f9;cursor:pointer}
-  .lnc-tabs button b{margin-left:4px;padding:0 7px;border-radius:999px;background:#fff;color:#334155;font-size:12px}
-  .lnc-tabs button.on{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 4px 10px rgba(22,163,74,.3)}
-  .lnc-tabs button.on b{background:rgba(255,255,255,.25);color:#fff}
-  .lnc-tabs button[data-f=late].on{background:linear-gradient(135deg,#f87171,#dc2626)}
-  .lnc-list{display:grid;gap:12px}
-  .lnc{position:relative;background:#fff;border-radius:16px;padding:14px 16px 14px 20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.05);overflow:hidden;scroll-margin-top:90px}
-  .lnc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--bar)}
-  .lnc.late{box-shadow:0 0 0 2px #fecaca,0 6px 18px rgba(239,68,68,.12)}
-  .lnc-top{display:flex;gap:16px;align-items:center}
-  .lnc-ic{flex:none;width:58px;height:58px;border-radius:16px;box-shadow:0 6px 14px rgba(15,23,42,.15)}
-  .lnc-main{flex:1;min-width:0}
-  .lnc-t{font-size:16.5px;font-weight:800;color:#14532d;line-height:1.35}
-  .lnc-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#64748b;margin-top:3px}
-  .lnc-late{color:#dc2626;font-weight:700;background:#fef2f2;border-radius:999px;padding:1px 9px}
-  .lnc-bar{height:8px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin-top:10px;max-width:380px}
-  .lnc-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4ade80,#16a34a)}
-  .lnc-barlbl{font-size:12px;color:#64748b;margin-top:3px}
-  .lnc-side{flex:none;width:200px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-left:16px;border-left:1px solid #eef2f7}
-  .lnc-amt{font-size:19px;font-weight:800;color:#0f172a}.lnc-amt small{font-size:12px;color:#64748b;font-weight:600}
-  .lnc-left{font-size:13.5px;font-weight:700;color:#b91c1c}
-  .lnc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9}
-  .lnc-acts .btn{margin:0}
-  .lnc-ret{margin-top:12px;padding:12px;border-radius:12px;background:#f8fafc}
-  .lnc-ret[hidden]{display:none}
-  @media(max-width:860px){.lnc-top{flex-wrap:wrap}.lnc-ic{width:48px;height:48px}.lnc-main{flex-basis:calc(100% - 64px)}.lnc-side{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;border-left:0;padding-left:0;border-top:1px solid #eef2f7;padding-top:10px}}
-  </style>
-  <div class="lnc-tabs">{% for f,l in [('all','ทั้งหมด'),('open','ยังส่งใช้ไม่ครบ'),('late','เลยกำหนดส่งใช้'),('done','ส่งใช้ครบแล้ว')] %}<button type="button" data-f="{{ f }}" onclick="lnFilter('{{ f }}')">{{ l }}<b>0</b></button>{% endfor %}</div>
-  <div class="lnc-list">
-  {% for r in rows %}
-    {% set open = r.left > 0.005 %}
-    {% set late = open and r.o.due_date and r.o.due_date < now_dt %}
-    {% set pct = ((r.paid / r.o.amount * 100) if r.o.amount else 0)|round|int %}
-    <div class="lnc{{ ' late' if late }}" id="loan-{{ r.o.id }}" data-st="{{ 'late' if late else 'open' if open else 'done' }}" style="--bar:{{ '#ef4444' if late else '#f59e0b' if open else '#22c55e' }};">
-      <div class="lnc-top">
-        <img class="lnc-ic" src="/static/images/home3d/f_loans.png" alt="">
-        <div class="lnc-main">
-          <div class="lnc-t">{{ r.o.borrower }}</div>
-          <div class="lnc-meta">
-            <span><b>สัญญาเลขที่ {{ r.o.contract_no or '-' }}</b></span>
-            <span>ยืม {{ thai_date(r.o.date) if r.o.date else '-' }}</span>
-            <span>ครบกำหนด {{ thai_date(r.o.due_date) if r.o.due_date else '-' }}</span>
-            {% if late %}<span class="lnc-late">เลยกำหนด {{ (now_dt - r.o.due_date).days }} วัน</span>{% endif %}
-          </div>
-          <div class="lnc-meta" style="color:#334155;">{{ r.o.purpose }}</div>
-          {% if r.project %}<small class="loan-pj"><a href="/projects/{{ r.project.id }}#activities">{{ r.project.name }}</a>{% if r.activity %} กิจกรรม {{ r.activity.name }}{% endif %}</small>{% endif %}
-          <div class="lnc-bar"><i style="width:{{ [pct,100]|min }}%;"></i></div>
-          <div class="lnc-barlbl">ส่งใช้แล้ว {{ "{:,.2f}".format(r.paid) }} บาท ({{ [pct,100]|min }}%)</div>
-        </div>
-        <div class="lnc-side">
-          <div class="lnc-amt">{{ "{:,.2f}".format(r.o.amount or 0) }} <small>บาท</small></div>
-          {% if open %}<div class="lnc-left">คงค้าง {{ "{:,.2f}".format(r.left) }} บาท</div>
-          {% else %}<span class="pill done loan-settled">ส่งใช้ครบแล้ว</span>{% endif %}
-        </div>
       </div>
+    </details>
+
+    <h2 class="fx-h" style="display:flex;align-items:center;gap:8px;margin:6px 0 12px"><svg class="icon"><use href="#ic-file"/></svg> ทะเบียนคุมลูกหนี้เงินยืม</h2>
+    <div class="fx-filter" style="align-items:center">
+      <div class="srch"><svg class="icon"><use href="#ic-search"/></svg><input class="fx-in" id="lnQ" placeholder="ค้นหาผู้ยืมหรือเลขสัญญา"></div>
+      <div class="fx-tabs" id="lnTabs" style="margin:0">
+        {% for f,l in [('','ทั้งหมด'),('soon','ใกล้ครบ'),('late','เกินกำหนด'),('done','ส่งใช้ครบ')] %}<button type="button" class="fx-tab {{ 'on' if not f }}" data-f="{{ f }}">{{ l }}</button>{% endfor %}
+      </div>
+    </div>
+    <table class="fx-tbl" id="lnT">
+      <thead><tr><th>สัญญา / ผู้ยืม</th><th class="num">ยอดสัญญา</th><th class="num">จ่ายเงินจริง</th><th class="num">ส่งใช้แล้ว</th><th class="num">ค้างส่งใช้</th><th>ครบกำหนด</th><th>ขั้นตอนถัดไป</th></tr></thead>
+      <tbody>
+      {% for r in rows %}{% set open = r.left > 0.005 %}{% set late = open and r.o.due_date and r.o.due_date < now_dt %}
+        {% set soon = open and not late and r.o.due_date and (r.o.due_date - now_dt).days <= 7 %}
+        {% set k = 'late' if late else 'soon' if soon else 'open' if open else 'done' %}
+      <tr id="loan-{{ r.o.id }}" data-st="{{ k }}" data-q="{{ (r.o.contract_no or '') ~ ' ' ~ (r.o.borrower or '') }}">
+        <td><b>{{ r.o.contract_no or '-' }}</b><small>{{ r.o.borrower }}</small>{% if r.project %}<small><a href="/projects/{{ r.project.id }}#activities" style="color:#7c3aed">{{ r.project.name }}</a></small>{% endif %}</td>
+        <td class="num" data-l="สัญญา">{{ "{:,.2f}".format(r.o.amount or 0) }}</td>
+        <td class="num" data-l="จ่ายแล้ว">{{ "{:,.2f}".format(r.out) }}</td>
+        <td class="num" data-l="ส่งใช้แล้ว">{{ "{:,.2f}".format(r.paid) }}</td>
+        <td class="num" data-l="ค้างส่งใช้">{{ "{:,.2f}".format(r.left) if r.out_set and open else '-' }}</td>
+        <td class="due" data-l="ครบกำหนด">{% if not r.out_set %}<span class="fx-pill gray">ยังไม่จ่าย</span>{% else %}{{ thai_date(r.o.due_date) if r.o.due_date else '-' }}{% endif %}</td>
+        <td class="act">
+          {% if not r.out_set %}<span class="fx-pill blue" style="margin-bottom:6px">รอจ่าย</span><br>
+            <a class="fx-btn sm" href="/finance/loans/{{ r.o.id }}/money">บันทึกจ่ายเงินจริง</a>
+            <div class="ln-hint"><svg class="icon" style="width:14px;height:14px"><use href="#ic-info"/></svg> เคยลงจ่ายไว้แล้ว เลือกเชื่อมรายการเดิมได้ในหน้านี้</div>
+          {% elif late %}<span class="fx-pill red">เกินกำหนด</span> <button type="button" class="fx-btn sm" data-x="{{ r.o.id }}" data-no-floating-save>ติดตามและบันทึกส่งใช้</button>
+          {% elif soon %}<span class="fx-pill wait">ใกล้ครบกำหนด</span> <button type="button" class="fx-btn out sm" data-x="{{ r.o.id }}" data-no-floating-save>บันทึกส่งใช้</button>
+          {% elif open %}<button type="button" class="fx-btn out sm" data-x="{{ r.o.id }}" data-no-floating-save>บันทึกส่งใช้</button>
+          {% else %}<span class="fx-pill ok">ส่งใช้ครบ</span> <button type="button" class="fx-btn gray sm" data-x="{{ r.o.id }}" data-no-floating-save>ดูการส่งใช้</button>{% endif %}
+        </td>
+      </tr>
+      <tr class="ln-x" id="ret{{ r.o.id }}" hidden><td colspan="7">
       <div class="lnc-acts loan-actions"><a class="btn sm soft" href="/finance/staff/loans/{{ r.o.id }}">ผู้รับผิดชอบ</a>
           <a class="btn sm soft" href="/finance/loans/{{ r.o.id }}/money">ลงทะเบียนคุมเงิน</a>
           <a class="btn sm" href="/finance/loans/{{ r.o.id }}/contract.docx"><svg class="icon"><use href="#ic-download"/></svg> สัญญา 8500</a>
           {% if r.o.returns %}<a class="btn sm green" href="/finance/loans/{{ r.o.id }}/returns.docx">เอกสารส่งใช้ (Word)</a>{% endif %}
           {% if r.ap %}{% from "_approval_box.html" import approval_box %}{{ approval_box(r.ap, '/finance/approval', '/finance/loans?year=' ~ fiscal_year ~ '#loan-' ~ r.o.id, {'ref_id': r.o.id}, True) }}{% endif %}
-          <button class="btn sm gray" type="button" onclick="var x=document.getElementById('ret{{ r.o.id }}'); x.hidden=!x.hidden; var f=x.querySelector('.ret-form'); if(!x.hidden&&f) f.scrollIntoView({block:'center',behavior:'smooth'})">{{ 'บันทึกส่งใช้' if open else 'ดูการส่งใช้' }}</button>
           <form method="post" action="/finance/loans/{{ r.o.id }}/delete" style="display:inline" onsubmit="return confirm('ลบสัญญายืมนี้และประวัติการส่งใช้?')"><button class="btn red sm"><svg class="icon"><use href="#ic-trash"/></svg></button></form>
         </div>
-      <div class="lnc-ret" id="ret{{ r.o.id }}" hidden>
+      <div class="lnc-ret">
           {% if r.o.returns %}
           <div class="table-wrap"><table>
             <thead><tr><th>ครั้งที่</th><th>วันที่</th><th>ส่งใช้เป็น</th><th class="right">จำนวนเงิน</th><th>ใบรับเลขที่</th></tr></thead>
@@ -176,25 +164,29 @@
           </form>
           {% endif %}
 </div>
-    </div>
-  {% endfor %}
+      </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="fx-empty" id="lnEmpty" {% if rows %}hidden{% endif %}>{{ 'ไม่พบสัญญาตามเงื่อนไข' if rows else 'ยังไม่มีสัญญายืมเงินในปีงบนี้' }}</p>
+    <p class="muted" style="margin:10px 0 16px"><svg class="icon" style="width:16px;height:16px;vertical-align:-3px"><use href="#ic-info"/></svg> ยอดค้างส่งใช้คิดจากเงินที่จ่ายจริง หักยอดส่งใช้ที่บันทึก</p>
+    <div class="fx-steps"><b><svg class="icon"><use href="#ic-coins"/></svg> ขั้นตอนหลักของเงินยืม</b>
+      <span class="st"><svg class="icon"><use href="#ic-edit"/></svg> ทำสัญญา</span><span class="ar">→</span>
+      <span class="st"><svg class="icon"><use href="#ic-coins"/></svg> จ่ายเงินจริง</span><span class="ar">→</span>
+      <span class="st"><svg class="icon"><use href="#ic-undo"/></svg> ส่งใช้</span><span class="ar">→</span>
+      <span class="st"><svg class="icon"><use href="#ic-check"/></svg> ปิดสัญญา</span></div>
   </div>
-  <script>
-  function lnFilter(f){
-    document.querySelectorAll('.lnc[data-st]').forEach(function(el){ var st=el.dataset.st;
-      el.style.display=(f==='all'||st===f||(f==='open'&&st==='late'))?'':'none'; });
-    document.querySelectorAll('.lnc-tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.f===f); }); }
-  (function(){ var c={all:0,open:0,late:0,done:0};
-    document.querySelectorAll('.lnc[data-st]').forEach(function(el){ c.all++; c[el.dataset.st]++; if(el.dataset.st==='late') c.open++; });
-    document.querySelectorAll('.lnc-tabs button').forEach(function(b){ b.querySelector('b').textContent=c[b.dataset.f]||0;
-      if(b.dataset.f==='late' && !c.late) b.style.display='none'; });
-    lnFilter('all'); })();
-  </script>
-  {% else %}
-  <p class="muted">ยังไม่มีสัญญายืมเงินในปีงบนี้</p>
-  {% endif %}
 </div>
-
+<script>
+(function(){
+  var rows=[].slice.call(document.querySelectorAll('#lnT tbody tr[data-st]')),q=document.getElementById('lnQ'),em=document.getElementById('lnEmpty'),f='';
+  function run(){var t=q.value.trim().toLowerCase(),n=0;rows.forEach(function(r){var ok=(!f||r.dataset.st===f)&&(!t||r.dataset.q.toLowerCase().indexOf(t)>=0);r.hidden=!ok;if(!ok){var x=r.nextElementSibling;if(x)x.hidden=true;}if(ok)n++;});if(rows.length)em.hidden=n>0;}
+  document.querySelectorAll('#lnTabs .fx-tab').forEach(function(b){b.onclick=function(){document.querySelectorAll('#lnTabs .fx-tab').forEach(function(x){x.classList.remove('on')});b.classList.add('on');f=b.dataset.f;run();};});
+  q.oninput=run;
+  document.querySelectorAll('[data-x]').forEach(function(b){b.onclick=function(){var x=document.getElementById('ret'+b.dataset.x);x.hidden=!x.hidden;var fm=x.querySelector('.ret-form');if(!x.hidden&&fm)fm.scrollIntoView({block:'center',behavior:'smooth'});};});
+  var h=location.hash.match(/^#loan-(\d+)/);if(h){var x=document.getElementById('ret'+h[1]);if(x)x.hidden=false;}
+})();
+</script>
 <style>
   /* auto-fit ตามความกว้างจริงของการ์ด (มีแถบเมนูข้าง) ช่องแคบเกินจนหัวข้อตกบรรทัดจะขึ้นแถวใหม่แทน */
   .loan-dates { display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:12px; }

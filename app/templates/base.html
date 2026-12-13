@@ -16,7 +16,7 @@
   {% set path = request.url.path %}
   {% set module = 'academic' if (path.startswith('/me/') and request.session.get('person_id'))
         else 'admin' if (path == '/admin' or path.startswith('/admin/'))
-        else 'finance' if path.startswith('/finance')
+        else 'finance' if (path.startswith('/finance') or path.startswith('/budget-requests'))
         else 'lunch' if path.startswith('/lunch')
         else 'hr' if path.startswith('/hr')
         else 'academic' if path.startswith('/academic')
@@ -104,7 +104,7 @@
         {% else %}
         {% if request.session.get('person_id') and not request.session.get('owner') and not request.session.get('director') %}<a href="/"><svg class="icon"><use href="#ic-home"/></svg> หน้าหลักของฉัน</a>{% endif %}
         {% set section_home = '/admin' if module=='admin' else '/finance' if module=='finance' else '/lunch' if module=='lunch' else '/hr' if module=='hr' else '/academic' if module=='academic' else '/general' if module=='general' else '/procurement' if module=='procurement' else '/' %}
-        {% set section_prefixes = ['/admin'] if module=='admin' else ['/finance'] if module=='finance' else ['/lunch'] if module=='lunch' else ['/hr'] if module=='hr' else ['/academic'] if module=='academic' else ['/general'] if module=='general' else ['/procurement','/assets','/materials','/requisitions','/register','/catalog','/textbooks'] if module=='procurement' else ['/'] %}
+        {% set section_prefixes = ['/admin'] if module=='admin' else ['/finance','/budget-requests'] if module=='finance' else ['/lunch'] if module=='lunch' else ['/hr'] if module=='hr' else ['/academic'] if module=='academic' else ['/general'] if module=='general' else ['/procurement','/assets','/materials','/requisitions','/register','/catalog','/textbooks'] if module=='procurement' else ['/'] %}
         {% set is_section_home = (path == section_home) %}
         {# เมนูกลุ่ม "ระบบ" (ล่างสุด) ใช้ได้ทุกโมดูล และถูกจัดเป็น hub -> ต้องมีปุ่มย้อนกลับเองด้วย
            หน้าหลักของแต่ละอัน (เช่น /students) ย้อนไป hub หน้าย่อย (เช่น /students/1) ย้อนหน้าที่แล้ว #}

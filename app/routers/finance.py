@@ -1035,6 +1035,18 @@ def _name_suggest(db) -> dict:
     }
 
 
+def _appr_map(db, kind):
+    try:
+        from app.services import approval
+        return approval.latest_status_map(db, kind)
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def proc_claims_open(cs):
+    return bool(cs)
+
+
 @router.get("/finance/disburse", response_class=HTMLResponse)
 def disburse_page(request: Request, db: Session = Depends(get_db), proc: int | None = None, year: str | None = None,
                   project: int | None = None, travel: int | None = None, activity: int | None = None, lunch_inst: int | None = None, lunch_round: int | None = None, more: str = "",
@@ -1151,6 +1163,8 @@ def disburse_page(request: Request, db: Session = Depends(get_db), proc: int | N
         "pj_acts": activity_maps(db),
         "prefill": prefill, "proc_claims": claim_state, "travel_source": travel_source, "lunch_source": lunch_source,
         "names": _name_suggest(db), "eb_expense": EB_EXPENSE,
+        "appr": _appr_map(db, "disburse"),
+        "open_form": bool(prefill or lunch_source or travel_source or proc_claims_open(claim_state)),
     })
 
 
@@ -2310,7 +2324,9 @@ def loans_page(request: Request, db: Session = Depends(get_db), year: int | None
     acts = {a.id: a for a in db.query(ProjectActivity)}
     for ln in loans:
         paid = sum(float(r.amount or 0) for r in (ln.returns or []))
+        out_txn = db.query(FinanceTxn).filter(FinanceTxn.loan_id == ln.id, FinanceTxn.loan_return_id.is_(None)).first()
         rows.append({"o": ln, "paid": paid, "left": float(ln.amount or 0) - paid,
+                     "out": float(out_txn.amount or 0) if out_txn else 0.0, "out_set": bool(out_txn),
                      "project": projects.get(ln.project_id), "activity": acts.get(ln.activity_id),
                      "ap": _ap_state(db, "loan", ln.id, ln)})
     from app.routers.budget_request import br_source
@@ -2529,8 +2545,23 @@ def checks_page(request: Request, db: Session = Depends(get_db), year: int | Non
     return templates.TemplateResponse("finance_checks.html", {
         "request": request, "school": get_school(db), "fiscal_year": fy,
         "years": _finance_years(db, fy), "rows": rows, "choices": choices, "accounts": _fin_accounts(db),
-        "today_be": be_date_input(datetime.now()),
+        "today_be": be_date_input(datetime.now()), "open_txns": _check_open_txns(db, fy),
     })
+
+
+def _check_open_txns(db, fy):
+    """รายการจ่ายในทะเบียนคุมเงินที่ยังไม่ผูกเช็ค/โอน (ให้เลือกตอนบันทึกวิธีจ่าย ระบบเติมยอด/วันที่/บัญชีให้)"""
+    from app.models import LunchLedger
+    used = {t for (t,) in db.query(CheckPayment.txn_id).filter(CheckPayment.txn_id.isnot(None))}
+    lunch = {t for (t,) in db.query(LunchLedger.finance_txn_id).filter(LunchLedger.finance_txn_id.isnot(None))}
+    out = []
+    for t in (db.query(FinanceTxn).filter(FinanceTxn.fiscal_year == fy, FinanceTxn.kind == "out")
+              .order_by(FinanceTxn.date.desc(), FinanceTxn.id.desc()).limit(300)):
+        if t.id in used or t.id in lunch or not t.date or (t.amount or 0) <= 0:
+            continue
+        out.append({"id": t.id, "date": be_date_input(t.date), "date_th": thai_date(t.date), "amount": round(t.amount, 2),
+                    "account_id": t.account_id, "label": (t.note or t.category or t.ref or "").strip()[:60], "ref": t.ref or ""})
+    return out
 
 
 @router.post("/finance/checks")
@@ -2545,8 +2576,19 @@ async def check_add(request: Request, db: Session = Depends(get_db)):
         purpose=(form.get("purpose") or "").strip(),
         account_id=_to_int(form.get("account_id"), 0) or None,
         note=(form.get("note") or "").strip()))
+    db.flush()
+    msg = ""
+    tid = _to_int(form.get("txn_id"), 0)
+    if tid:
+        from app.services.check_money import eligible
+        c = db.query(CheckPayment).order_by(CheckPayment.id.desc()).first()
+        if eligible(db, c, db.get(FinanceTxn, tid)):
+            c.txn_id = tid
+            msg = "บันทึกวิธีจ่ายและเชื่อมรายการเดิมแล้ว ยอดเงินไม่ถูกตัดเพิ่ม"
+        else:
+            msg = "บันทึกวิธีจ่ายแล้ว แต่เชื่อมรายการไม่ได้ ยอด บัญชี และวันที่ต้องตรงกับรายการจ่ายเดิม"
     db.commit()
-    return RedirectResponse(f"/finance/checks?year={fy}", status_code=303)
+    return RedirectResponse(f"/finance/checks?year={fy}" + (f"&message={quote(msg)}" if msg else ""), status_code=303)
 
 
 @router.post('/finance/checks/{cid}/link')

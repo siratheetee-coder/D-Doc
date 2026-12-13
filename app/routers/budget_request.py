@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import BudgetRequest, BudgetRequestLine, Person, Project
-from app.services import budget_request as svc
+from app.services import approval, budget_request as svc
 from app.services.budget_memo import COST_TYPES
 from app.services.doc_number import commit_doc_no, remove_issued, suggest_doc_no
 from app.services.project_activity import activity_maps, valid_activity
@@ -43,7 +43,8 @@ def br_list(request: Request, db: Session = Depends(get_db), year: int | None = 
     rows = (db.query(BudgetRequest).filter(BudgetRequest.fiscal_year == fy)
             .order_by(BudgetRequest.id.desc()).all())
     return templates.TemplateResponse("budget_request_list.html", {
-        "request": request, "rows": rows, "fy": fy, "total": svc.total})
+        "request": request, "rows": rows, "fy": fy, "total": svc.total,
+        "appr": approval.latest_status_map(db, "budget_request")})
 
 
 @router.get("/budget-requests/new")

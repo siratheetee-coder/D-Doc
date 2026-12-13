@@ -2,11 +2,32 @@
 {% extends "base.html" %}
 {% block title %}บันทึกขอเบิกจ่าย{% endblock %}
 {% block content %}
-<div class="card"><form method="get" action="/finance/disburse">{% if lunch_source %}<input type="hidden" name="lunch_inst" value="{{ lunch_source.inst.id if lunch_source.inst else '' }}"><input type="hidden" name="lunch_round" value="{{ lunch_source.rnd.id if not lunch_source.inst else '' }}">{% endif %}<label>ปีงบประมาณที่ต้องการดู</label><select name="year" onchange="this.form.submit()"><option value="all" {{ 'selected' if all_years }}>ทุกปีงบประมาณ</option>{% for y in years %}<option value="{{ y }}" {{ 'selected' if not all_years and y==fiscal_year }}>ปีงบ {{ y }}</option>{% endfor %}</select><noscript><button class="btn">เลือกปี</button></noscript></form><p class="muted">{% if all_years %}รายการด้านล่างแสดงทุกปี · บันทึกใหม่จะสร้างในปีงบ {{ fiscal_year }} หากต้องการสร้างในปีอื่นให้เลือกปีก่อนกรอก{% else %}รายการด้านล่างและบันทึกใหม่ใช้ปีงบ {{ fiscal_year }} · เลือกปีก่อนกรอกข้อมูล{% endif %}</p></div>
-{% if request.query_params.get('attention') == '1' %}<div class="alert">แสดงบันทึกที่ยังไม่จ่าย ปีงบ {{ fiscal_year }} <a href="/finance/disburse?year={{ fiscal_year }}">ดูทั้งหมดในปีนี้</a></div>{% endif %}
-<div class="card">
-  <h1><svg class="icon"><use href="#ic-file"/></svg> ออกบันทึกขออนุมัติเบิกจ่ายเงิน</h1>
-  <p class="muted" style="margin-top:0;">กรอกข้อมูลเอง หรือ เลือกดึงข้อมูลจากเรื่องจัดซื้อ/จัดจ้างเพื่อให้ระบบกรอกให้ จากนั้นบันทึกเพื่อออกเอกสาร</p>
+{% include "_fin_ui.html" %}
+<style>
+.dv-foot{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.dv-reg{position:relative}.dv-reg>summary{list-style:none}.dv-reg>summary::-webkit-details-marker{display:none}
+.dv-reg .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(15,23,42,.18);padding:8px;min-width:280px}
+.dv-reg .menu a{display:block;padding:9px 12px;border-radius:10px;color:#0f172a;text-decoration:none}.dv-reg .menu a:hover{background:#f0fdf4}
+#dvNew .body .row{margin-bottom:4px}
+</style>
+<div class="fx">
+  <div class="fx-hero hide-m"><img src="/static/images/home3d/f_disburse.png" alt="">
+    <div class="t"><h1>บันทึกขอเบิกจ่าย</h1><p>บันทึกขอเบิกค่าใช้จ่ายและติดตามสถานะการจ่ายเงินจริง</p></div></div>
+  {% if request.query_params.get('attention') == '1' %}<div class="fx-note" style="background:#fffbeb;color:#92400e">แสดงบันทึกที่ยังไม่จ่าย ปีงบ {{ fiscal_year }} <a href="/finance/disburse?year={{ fiscal_year }}">ดูทั้งหมดในปีนี้</a></div>{% endif %}
+  <div class="fx-card">
+    <div class="fx-top">
+      <div class="tt"><h2>บันทึกขอเบิกจ่าย</h2><p>เลือกสร้างเอง หรือดึงจากเรื่องพัสดุ โครงการ และไปราชการ</p></div>
+      <form method="get" action="/finance/disburse">{% if lunch_source %}<input type="hidden" name="lunch_inst" value="{{ lunch_source.inst.id if lunch_source.inst else '' }}"><input type="hidden" name="lunch_round" value="{{ lunch_source.rnd.id if not lunch_source.inst else '' }}">{% endif %}
+        <select class="fx-sel" name="year" onchange="this.form.submit()" aria-label="ปีงบประมาณ"><option value="all" {{ 'selected' if all_years }}>ทุกปีงบประมาณ</option>{% for y in years %}<option value="{{ y }}" {{ 'selected' if not all_years and y==fiscal_year }}>ปีงบ {{ y }}</option>{% endfor %}</select></form>
+      <details class="dv-reg"><summary class="fx-btn gray">ออกทะเบียนคุม ▾</summary><div class="menu">
+        <a href="/finance/disburse-register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> ทะเบียนคุมหลักฐานขอเบิก ปีงบ {{ fiscal_year }} (Word)</a></div></details>
+      <button type="button" class="fx-btn" onclick="var d=document.getElementById('dvNew');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})">+ สร้างบันทึกขอเบิก</button>
+    </div>
+    {% if all_years %}<p class="muted" style="margin-top:-6px">แสดงทุกปี บันทึกใหม่จะสร้างในปีงบ {{ fiscal_year }}</p>{% endif %}
+    <details class="fx-fold" id="dvNew" {{ 'open' if open_form }}>
+      <summary><span class="plus">+</span> สร้างบันทึกขอเบิกใหม่<svg class="icon chev"><use href="#ic-arrow-right" transform="rotate(90 12 12)"/></svg></summary>
+      <div class="body">
+  <p class="muted" style="margin-top:6px">กรอกเอง หรือเลือกดึงจากเรื่องจัดซื้อ/จัดจ้าง ระบบจะกรอกให้</p>
   {% if lunch_source %}<div class="ls-card">
     <img src="/static/images/home3d/mod_lunch.png" alt="" width="52" height="52" onerror="this.remove()">
     <div class="ls-main"><small>ขอเบิกจากงานอาหารกลางวัน</small><b>{{ lunch_source.title }}</b>
@@ -32,7 +53,6 @@
   {% if proc_claims and proc_claims.rows %}<div class="dn-rule"><b>เรื่องนี้มีบันทึกขอเบิกแล้ว {{ '{:,.2f}'.format(proc_claims.claimed) }} บาท</b> · เหลือทำขอเบิก {{ '{:,.2f}'.format(proc_claims.remaining) }} บาท ระบบเติมเฉพาะยอดส่วนที่เหลือให้<br>{% for old in proc_claims.rows %}<a href="/finance/disburse/{{ old.id }}">เปิดบันทึกเดิม {{ old.memo_no or old.id }}</a> {% endfor %}</div>{% endif %}
   <form method="post" action="/finance/disburse" onsubmit="if(this.dataset.sent){return false;}this.dataset.sent=1;this.querySelectorAll('button[type=submit]').forEach(b=>{b.disabled=true;b.textContent='กำลังบันทึก…';});">
     {% if proc_claims %}<input type="hidden" name="claim_version" value="{{ proc_claims.version }}"><input type="hidden" name="more" value="{{ request.query_params.get('more','') }}">{% endif %}
-{{ case_staff(request, prefill, False) }}
     {% if lunch_source %}<input type="hidden" name="lunch_inst" value="{{ lunch_source.inst.id if lunch_source.inst else '' }}"><input type="hidden" name="lunch_round" value="{{ lunch_source.rnd.id if not lunch_source.inst else '' }}">{% endif %}
     <input type="hidden" name="fiscal_year" value="{{ fiscal_year }}">
     {% if prefill and prefill.from_br %}<input type="hidden" name="from_br" value="{{ prefill.from_br }}"><input type="hidden" name="from_br_m" value="เบิกจ่ายตรง">
@@ -86,6 +106,8 @@
       <div><label>ชื่อเงินที่พิมพ์ในเอกสาร</label><input name="budget_source" value="{{ prefill.budget_source if prefill else '' }}" placeholder="เช่น เงินอุดหนุน"></div>
     </div>
     {% if not lunch_source %}{% include "_disburse_splits.html" %}{% endif %}
+<details class="fx-sub" data-sub="staff"><summary><svg class="icon"><use href="#ic-users"/></svg> ผู้รับผิดชอบเอกสาร</summary><div class="body">{{ case_staff(request, prefill, False) }}</div></details>
+    <details class="fx-sub" data-sub="tax"><summary><svg class="icon"><use href="#ic-calc"/></svg> ภาษีและรายการหัก</summary><div class="body">
     {% with amt_v=(prefill.amount if prefill else 0), vat_v=(prefill.vat if prefill else 0), wht_v=(prefill.wht if prefill else 0) %}{% include "_finance_tax_rates.html" %}{% endwith %}
     <div class="row">
       <div><label>ภาษีมูลค่าเพิ่ม (VAT)</label><input name="vat" type="number" step="0.01" min="0" value="{{ '%.2f'|format(prefill.vat or 0) if prefill else '0' }}"></div>
@@ -93,8 +115,10 @@
       <div><label>ค่าปรับ</label><input name="fine" type="number" step="0.01" min="0" value="{{ prefill.fine if lunch_source else 0 }}"></div>
       <div><label>มูลค่าสินค้า / คงเหลือจ่ายจริง</label><input value="คำนวณให้อัตโนมัติในเอกสาร" disabled style="background:#f3f5f9;"></div>
     </div>
+    </div></details>
     <input type="hidden" name="procurement_id" value="{{ prefill.procurement_id if prefill else '' }}">
     <input type="hidden" name="travel_request_id" value="{{ prefill.travel_request_id if prefill and prefill.travel_request_id else '' }}">
+    <details class="fx-sub" data-sub="more"><summary><svg class="icon"><use href="#ic-file"/></svg> รายละเอียดเพิ่มเติม</summary><div class="body">
     <div class="row">
       <div><label>ชื่อผู้รับเงิน</label><input name="receiver_name" autocomplete="off" data-suggest="receiver" value="" placeholder="คนที่มารับเงิน/เช็คจริง">
         <div class="hint">ลงในทะเบียนคุมหลักฐานขอเบิก เว้นว่างไว้เขียนมือได้</div></div>
@@ -107,106 +131,62 @@
     </div>
     <label>รายละเอียดเพิ่มเติม</label>
     <textarea name="note" placeholder="รายละเอียดประกอบการเบิกจ่าย (ไม่บังคับ)"></textarea>
-    <br><br><button class="btn" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึกและสร้างเรื่อง</button>
+    </div></details>
+    <div class="dv-foot"><span class="muted">ยังไม่ลงจ่ายเงินจริง</span>
+      <button class="fx-btn gray" type="button" onclick="document.getElementById('dvNew').open=false">ยกเลิก</button>
+      <button class="fx-btn" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึกและสร้างเรื่อง</button></div>
   </form>
-</div>
+      </div>
+    </details>
 
-<div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <h2 style="margin:0;">บันทึกขอเบิกจ่าย{{ 'ทุกปีงบประมาณ' if all_years else ' · ปีงบ ' ~ fiscal_year }}</h2>
-    <a class="btn sm gray" href="/finance/disburse-register.docx?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-download"/></svg> พิมพ์ทะเบียนหลักฐานขอเบิก ปีงบ {{ fiscal_year }} (Word)</a>
-  </div>
-  {% if rows %}
-  <style>
-  .dv-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
-  .dv-tabs{display:flex;flex-wrap:wrap;gap:6px}
-  .dv-tabs button{border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:700;color:#475569;background:#f1f5f9;cursor:pointer}
-  .dv-tabs button b{margin-left:4px;padding:0 7px;border-radius:999px;background:#fff;color:#334155;font-size:12px}
-  .dv-tabs button.on{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 4px 10px rgba(22,163,74,.3)}
-  .dv-tabs button.on b{background:rgba(255,255,255,.25);color:#fff}
-  .dv-view{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#f1f5f9}
-  .dv-view button{border:0;border-radius:9px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;color:#64748b;background:none;cursor:pointer}
-  .dv-view button.on{background:#fff;color:#15803d;box-shadow:0 2px 6px rgba(15,23,42,.1)}
-  .dvt-wrap{display:none}body.dv-table .dvt-wrap{display:block}body.dv-table .dvc-list{display:none}
-  .dvc-list{display:grid;gap:12px}
-  .dvc{position:relative;display:flex;gap:16px;align-items:center;background:#fff;border-radius:16px;padding:14px 16px 14px 20px;box-shadow:0 1px 3px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.05);overflow:hidden}
-  .dvc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--bar)}
-  .dvc-ic{flex:none;width:58px;height:58px;border-radius:16px;box-shadow:0 6px 14px rgba(15,23,42,.15)}
-  .dvc-main{flex:1;min-width:0}
-  .dvc-t{font-size:16.5px;font-weight:800;color:#14532d;text-decoration:none;display:block;line-height:1.35}
-  .dvc-t:hover{text-decoration:underline}
-  .dvc-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#64748b;margin-top:3px}
-  .dvc-steps{display:flex;margin-top:10px;max-width:330px}
-  .dvc-steps>div{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:#94a3b8}
-  .dvc-steps>div:not(:first-child)::before{content:"";position:absolute;top:11px;right:50%;width:100%;height:3px;background:#e2e8f0}
-  .dvc-steps i{font-style:normal;width:24px;height:24px;border-radius:50%;background:#e2e8f0;color:#64748b;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;position:relative;z-index:1}
-  .dvc-steps .done{color:#166534}.dvc-steps .done i{background:linear-gradient(135deg,#4ade80,#16a34a);color:#fff}
-  .dvc-steps .done::before,.dvc-steps .now::before{background:#86efac!important}
-  .dvc-steps .now{color:#b45309;font-weight:700}.dvc-steps .now i{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#fff;box-shadow:0 0 0 4px #fef3c7}
-  .dvc-side{flex:none;width:180px;display:flex;flex-direction:column;align-items:flex-end;gap:7px;padding-left:16px;border-left:1px solid #eef2f7}
-  .dvc-amt{font-size:19px;font-weight:800;color:#0f172a}.dvc-amt small{font-size:12px;color:#64748b;font-weight:600}
-  .dvc-pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--pb);color:var(--pc)}
-  @media(max-width:860px){.dvc{flex-wrap:wrap}.dvc-ic{width:48px;height:48px}.dvc-main{flex-basis:calc(100% - 64px)}.dvc-side{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;border-left:0;padding-left:0;border-top:1px solid #eef2f7;padding-top:10px}}
-  </style>
-  <div class="dv-bar">
-    <div class="dv-tabs">{% for f,l in [('all','ทั้งหมด'),('draft','ร่าง'),('approved','อนุมัติ รอจ่าย'),('paid','จ่ายแล้ว')] %}<button type="button" data-f="{{ f }}" onclick="dvFilter('{{ f }}')">{{ l }}<b>0</b></button>{% endfor %}</div>
-    <div class="dv-view"><button type="button" data-v="card" onclick="dvView('card')">การ์ด</button><button type="button" data-v="table" onclick="dvView('table')">ตาราง</button></div>
-  </div>
-  <div class="dvc-list">
-  {% for m in rows %}
-    {% set k = {'ร่าง':0,'อนุมัติ':1,'จ่ายแล้ว':2}.get(m.status, 0) %}
-    {% set st = [('ร่าง','#f1f5f9','#475569','#94a3b8'),('อนุมัติ รอจ่าย','#fef3c7','#92400e','#f59e0b'),('จ่ายแล้ว','#dcfce7','#166534','#22c55e')][k] %}
-    <div class="dvc" style="--bar:{{ st[3] }};" data-st="{{ ['draft','approved','paid'][k] }}" data-detail-card>
-      <img class="dvc-ic" src="/static/images/home3d/f_disburse.png" alt="">
-      <div class="dvc-main">
-        <a class="dvc-t detail-card-link" href="/finance/disburse/{{ m.id }}">{{ m.subject or "-" }}</a>
-        <div class="dvc-meta">
-          <span><b>เลขที่ {{ m.memo_no or "-" }}</b></span>
-          <span>{{ thai_date(m.date) if m.date else "ยังไม่ระบุวันที่" }}</span>{% if all_years %}<span>ปีงบ {{ m.fiscal_year }}</span>{% endif %}
-          <span>จ่ายให้ {{ m.payee or "-" }}</span>
-          {% if m.account %}<span>{{ m.account.name }}</span>{% endif %}
-        </div>
-        <div class="dvc-steps">{% for lb in ['ร่าง','อนุมัติ','จ่ายแล้ว'] %}<div class="{{ 'done' if loop.index0 < k or k == 2 else 'now' if loop.index0 == k else '' }}"><i>{{ '✓' if loop.index0 < k or k == 2 else loop.index }}</i><span>{{ lb }}</span></div>{% endfor %}</div>
-      </div>
-      <div class="dvc-side">
-        <div class="dvc-amt">{{ "{:,.2f}".format(m.amount or 0) }} <small>บาท</small></div>
-        <span class="dvc-pill" style="--pb:{{ st[1] }};--pc:{{ st[2] }};">{{ st[0] }}</span>
-        <a class="btn sm gray" href="/finance/disburse/{{ m.id }}">เปิดบันทึก <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
-      </div>
+    {% set ns = namespace(c={'all':0,'draft':0,'pending':0,'approved':0,'paid':0}) %}
+    {% macro dkey(m) %}{{ 'paid' if m.status == 'จ่ายแล้ว' else 'approved' if m.status == 'อนุมัติ' else 'pending' if appr.get(m.id) == 'pending' else 'draft' }}{% endmacro %}
+    {% for m in rows %}{% set k = dkey(m)|trim %}{% set _ = ns.c.update({k: ns.c[k]+1, 'all': ns.c['all']+1}) %}{% endfor %}
+    <div class="fx-tabs" id="dvTabs">
+      {% for f,l in [('all','ทั้งหมด'),('draft','ร่าง'),('pending','รออนุมัติ'),('approved','อนุมัติรอจ่าย'),('paid','จ่ายแล้ว')] %}
+      <button type="button" class="fx-tab {{ 'on' if f=='all' }}" data-f="{{ f if f!='all' else '' }}">{{ l }} <b>{{ ns.c[f] }}</b></button>{% endfor %}
     </div>
-  {% endfor %}
-  </div>
-  <div class="dvt-wrap">  <div class="table-wrap"><table>
-    <thead><tr><th>เลขที่</th><th>วันที่</th><th>เรื่อง</th><th>จ่ายให้</th><th class="right">จำนวนเงิน</th><th>สถานะ</th></tr></thead>
-    <tbody>
-      {% for m in rows %}
-      <tr data-st="{{ {'ร่าง':'draft','อนุมัติ':'approved','จ่ายแล้ว':'paid'}.get(m.status,'draft') }}">
-        <td><a href="/finance/disburse/{{ m.id }}"><b>{{ m.memo_no or "-" }}</b></a></td>
-        <td>{{ thai_date(m.date) if m.date else "-" }}</td>
-        <td>{{ m.subject or "-" }}</td>
-        <td>{{ m.payee or "-" }}</td>
-        <td class="right">{{ "{:,.2f}".format(m.amount or 0) }}</td>
-        <td><span class="pill {{ 'approve' if m.status=='จ่ายแล้ว' }}">{{ m.status }}</span></td>
+    <div class="fx-filter">
+      <div class="srch"><svg class="icon"><use href="#ic-search"/></svg><input class="fx-in" id="dvQ" placeholder="ค้นหาเลขที่เรื่องหรือผู้รับเงิน"></div>
+      <select class="fx-sel" id="dvS"><option value="">สถานะ: ทั้งหมด</option><option value="draft">ร่าง</option><option value="pending">รออนุมัติ</option><option value="approved">อนุมัติรอจ่าย</option><option value="paid">จ่ายแล้ว</option></select>
+      <select class="fx-sel" id="dvA"><option value="">บัญชีที่ใช้จ่าย: ทั้งหมด</option>{% for a in accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select>
+    </div>
+    <table class="fx-tbl" id="dvT">
+      <thead><tr><th>เลขที่/วันที่</th><th>เรื่อง/ผู้รับเงิน</th><th class="num">ยอดขอเบิก</th><th>สถานะ</th><th>ขั้นตอนถัดไป</th></tr></thead>
+      <tbody>
+      {% for m in rows %}{% set k = dkey(m)|trim %}{% set ret = (k == 'draft' and appr.get(m.id) == 'returned') %}
+      <tr data-st="{{ k }}" data-a="{{ m.account_id or '' }}" data-q="{{ (m.memo_no or '') ~ ' ' ~ (m.subject or '') ~ ' ' ~ (m.payee or '') }}">
+        <td><a href="/finance/disburse/{{ m.id }}" style="font-weight:800;color:#0f172a;text-decoration:none">{{ m.memo_no or '-' }}</a><small>{{ thai_date(m.date) if m.date else 'ยังไม่ระบุวันที่' }}{% if all_years %} ปีงบ {{ m.fiscal_year }}{% endif %}</small></td>
+        <td><b>{{ m.subject or '-' }}</b><small>{{ m.payee or '-' }}</small></td>
+        <td class="num" data-l="ยอดขอเบิก">{{ "{:,.2f}".format(m.amount or 0) }}</td>
+        <td class="pin">{% if ret %}<span class="fx-pill red">ส่งกลับแก้ไข</span>{% else %}<span class="fx-pill {{ {'draft':'gray','pending':'wait','approved':'blue','paid':'ok'}[k] }}">{{ {'draft':'ร่าง','pending':'รออนุมัติ','approved':'อนุมัติรอจ่าย','paid':'จ่ายแล้ว'}[k] }}</span>{% endif %}</td>
+        <td class="act">
+          {% if k == 'draft' %}<a class="fx-btn out sm" href="/finance/disburse/{{ m.id }}#disburse-details"><svg class="icon"><use href="#ic-edit"/></svg> เปิดแก้ไข</a>
+          {% elif k == 'pending' %}<a class="fx-btn out sm" href="/finance/disburse/{{ m.id }}#approval"><svg class="icon"><use href="#ic-clipboard"/></svg> ติดตามเรื่อง</a>
+          {% elif k == 'approved' %}<a class="fx-btn sm" href="/finance/disburse/{{ m.id }}#payment-records"><svg class="icon"><use href="#ic-coins"/></svg> บันทึกจ่ายเงินจริง</a>
+          {% else %}<a class="fx-btn out sm" href="/finance/disburse/{{ m.id }}#existing-payments"><svg class="icon"><use href="#ic-file"/></svg> ดูรายการจ่าย</a>{% endif %}
+        </td>
       </tr>
       {% endfor %}
-    </tbody>
-  </table></div>
+      </tbody>
+    </table>
+    <p class="fx-empty" id="dvEmpty" {% if rows %}hidden{% endif %}>{{ 'ไม่พบบันทึกตามเงื่อนไข' if rows else 'ยังไม่มีบันทึกขอเบิกจ่าย' }}</p>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px">
+      <span class="fx-flow">ร่าง → อนุมัติ → จ่ายเงินจริง</span>
+      <span class="muted"><svg class="icon" style="width:16px;height:16px;vertical-align:-3px"><use href="#ic-info"/></svg> อนุมัติแล้ว ยังต้องบันทึกจ่ายเงินจริง | สถานะรออนุมัติแสดงตามการตั้งค่าของโรงเรียน</span>
+    </div>
+  </div>
 </div>
-  <script>
-  function dvView(v){ document.body.classList.toggle('dv-table', v==='table');
-    document.querySelectorAll('.dv-view button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===v); });
-    try{ localStorage.setItem('ddoc_dv_view', v); }catch(e){} }
-  function dvFilter(f){
-    document.querySelectorAll('.dvc[data-st], .dvt-wrap tr[data-st]').forEach(function(el){ el.style.display=(f==='all'||el.dataset.st===f)?'':'none'; });
-    document.querySelectorAll('.dv-tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.f===f); }); }
-  (function(){ var c={all:0,draft:0,approved:0,paid:0};
-    document.querySelectorAll('.dvc[data-st]').forEach(function(el){ c.all++; c[el.dataset.st]++; });
-    document.querySelectorAll('.dv-tabs button').forEach(function(b){ b.querySelector('b').textContent=c[b.dataset.f]||0; });
-    var v='card'; try{ v=localStorage.getItem('ddoc_dv_view')||'card'; }catch(e){} dvView(v); dvFilter('all'); })();
-  </script>
-  {% else %}<p class="muted">ยังไม่มีบันทึกขอเบิกจ่าย</p>{% endif %}
-</div>
-
+<script>
+(function(){
+  var rows=[].slice.call(document.querySelectorAll('#dvT tbody tr')),q=document.getElementById('dvQ'),s=document.getElementById('dvS'),a=document.getElementById('dvA'),em=document.getElementById('dvEmpty');
+  function run(){var t=q.value.trim().toLowerCase(),n=0;rows.forEach(function(r){var ok=(!s.value||r.dataset.st===s.value)&&(!a.value||r.dataset.a===a.value)&&(!t||r.dataset.q.toLowerCase().indexOf(t)>=0);r.hidden=!ok;if(ok)n++;});if(rows.length)em.hidden=n>0;}
+  document.querySelectorAll('#dvTabs .fx-tab').forEach(function(b){b.onclick=function(){document.querySelectorAll('#dvTabs .fx-tab').forEach(function(x){x.classList.remove('on')});b.classList.add('on');s.value=b.dataset.f;run();};});
+  s.onchange=function(){document.querySelectorAll('#dvTabs .fx-tab').forEach(function(x){x.classList.toggle('on',x.dataset.f===s.value)});run();};
+  q.oninput=run;a.onchange=run;
+  document.addEventListener('click',function(e){document.querySelectorAll('.dv-reg[open]').forEach(function(d){if(!d.contains(e.target))d.open=false;});});
+})();
+</script>
 <script>
   document.querySelectorAll('input[data-date]:not([data-no-check])').forEach(function(el){
     el.addEventListener('input', function(){

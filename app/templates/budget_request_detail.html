@@ -57,7 +57,7 @@
   {% if nums.carry is not none and nums.carry < 0 %}<div class="alert" role="alert">ยอดที่ขอเกินงบคงเหลือของโครงการ {{ '{:,.2f}'.format(-nums.carry) }} บาท</div>{% endif %}
 </div>
 <div class="card">
-  <h2 style="margin-top:0">รายการตามวิธีเบิก</h2>
+  <h2 id="go" style="margin-top:0">รายการตามวิธีเบิก</h2>
   {% if cmp.asked %}<div class="brd-nums" style="margin-bottom:6px">
     <div><b>{{ '{:,.2f}'.format(cmp.asked) }}</b><span>ขอไว้ (ส่วนที่ทำเรื่องแล้ว)</span></div>
     <div style="--b:#eef2ff;--c:#4338ca"><b>{{ '{:,.2f}'.format(cmp.actual) }}</b><span>ใช้จริงตามเอกสาร</span></div>

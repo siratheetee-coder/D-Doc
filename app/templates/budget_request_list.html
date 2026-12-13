@@ -1,29 +1,70 @@
 {% extends "base.html" %}
 {% block title %}คำขอใช้งบประมาณ{% endblock %}
 {% block content %}
-<style>
-.br-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.br-head img{width:58px;height:58px}
-.br-head h1{margin:0;flex:1}
-.br-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;text-decoration:none;color:inherit;background:linear-gradient(135deg,#f8faff,#fff);margin-top:8px;box-shadow:0 1px 3px rgba(15,23,42,.06);transition:transform .15s,box-shadow .15s}
-.br-row:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(79,70,229,.12)}
-.br-row .main{flex:1;min-width:0}.br-row .main small{display:block;color:#64748b}
-.br-amt{font-weight:800;color:#4338ca;white-space:nowrap}
-.br-pill{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:#f1f5f9;color:#475569}
-.br-pill.sent{background:#dbeafe;color:#1e40af}.br-pill.ok{background:#dcfce7;color:#166534}.br-pill.closed{background:#e2e8f0;color:#334155}
-</style>
-<div class="card">
-  <div class="br-head"><img src="/static/images/home3d/f_projects.png" alt=""><h1>คำขอใช้งบประมาณ</h1>
-    {% if not (request.session.get('director') and not request.session.get('owner')) %}<a class="btn" href="/budget-requests/new">+ สร้างคำขอใช้งบประมาณ</a>{% endif %}</div>
-  <p class="muted">คำขอ 1 ใบ ใส่ค่าใช้จ่ายได้หลายรายการ แต่ละรายการเลือกประเภทและวิธีเบิกเอง แล้วออกบันทึกขอใช้งบประมาณเป็น Word</p>
-  <form method="get"><label>ปีงบประมาณ</label><input name="year" value="{{ fy }}" inputmode="numeric" style="max-width:140px" onchange="this.form.submit()"></form>
-  {% for r in rows %}
-  <a class="br-row" href="/budget-requests/{{ r.id }}">
-    <span class="main"><b>{{ r.request_no or 'ไม่มีเลข' }} {{ r.project.name if r.project else r.purpose }}</b>
-      <small>{{ r.owner or 'ยังไม่ระบุผู้รับผิดชอบ' }}{% if r.date %} วันที่ {{ be_date(r.date) }}{% endif %} {{ r.lines|length }} รายการ</small></span>
-    <span class="br-amt">{{ '{:,.2f}'.format(total(r)) }} บาท</span>
-    <span class="br-pill {{ {'ส่งแล้ว':'sent','อนุมัติแล้ว':'ok','ปิดแล้ว':'closed'}.get(r.status,'') }}">{{ 'เสนอ ผอ. แล้ว' if r.status == 'ส่งแล้ว' else r.status }}</span>
-  </a>
-  {% else %}<p class="muted">ยังไม่มีคำขอใช้งบประมาณในปีงบ {{ fy }}</p>{% endfor %}
+{% include "_fin_ui.html" %}
+{% set can_edit = not (request.session.get('director') and not request.session.get('owner')) %}
+{% set ST = {'ร่าง':('ร่าง','gray','file'),'ส่งแล้ว':('รอพิจารณา','wait','clock'),'อนุมัติแล้ว':('อนุมัติแล้ว','ok','check'),'ปิดแล้ว':('ปิดแล้ว','gray','check'),'ส่งกลับ':('ส่งกลับแก้ไข','red','undo')} %}
+{% macro ek(r) %}{{ 'ส่งกลับ' if (r.status == 'ร่าง' and appr.get(r.id) == 'returned') else r.status }}{% endmacro %}
+{% set cnt = {} %}{% for r in rows %}{% set k = ek(r)|trim %}{% set _ = cnt.update({k: cnt.get(k,0)+1}) %}{% endfor %}
+<div class="fx">
+  <div class="fx-crumb"><svg class="icon"><use href="#ic-home"/></svg><a href="/finance">งานการเงิน</a> / <b>คำขอใช้งบประมาณ</b></div>
+  <a class="fx-btn soft sm" href="/finance" style="margin-bottom:12px"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับงานการเงิน</a>
+  <div class="fx-card">
+    <div class="fx-top">
+      <img src="/static/images/home3d/f_projects.png" alt="" style="width:62px;height:62px">
+      <div class="tt" style="border-left:3px solid #16a34a;padding-left:16px"><h2>คำขอใช้งบประมาณ</h2><p>รวมค่าใช้จ่ายหลายรายการในคำขอเดียว</p></div>
+      <form method="get" style="display:flex;align-items:center;gap:10px"><span>ปีงบประมาณ</span>
+        <input class="fx-in" name="year" value="{{ fy }}" inputmode="numeric" style="width:110px" onchange="this.form.submit()"></form>
+      {% if can_edit %}<a class="fx-btn" href="/budget-requests/new">+ สร้างคำขอใช้งบประมาณ</a>{% endif %}
+    </div>
+    <div class="fx-note"><svg class="icon"><use href="#ic-info"/></svg> อนุมัติคำขอ ยังไม่ใช่การบันทึกจ่ายเงินจริง</div>
+    <div class="fx-tabs" id="brTabs">
+      <button type="button" class="fx-tab on" data-st="">ทั้งหมด <b>{{ rows|length }}</b></button>
+      {% for k,v in ST.items() %}{% if cnt.get(k) or k not in ('ปิดแล้ว','ส่งกลับ') %}
+      <button type="button" class="fx-tab {{ 't-wait' if v[1]=='wait' else 't-ok' if k=='อนุมัติแล้ว' else 't-red' if k=='ส่งกลับ' else '' }}" data-st="{{ k }}"><svg class="icon"><use href="#ic-{{ v[2] }}"/></svg> {{ v[0] }} <b>{{ cnt.get(k,0) }}</b></button>
+      {% endif %}{% endfor %}
+    </div>
+    <div class="fx-filter">
+      <div class="srch"><svg class="icon"><use href="#ic-search"/></svg><input class="fx-in" id="brQ" placeholder="ค้นหาเลขที่/ชื่อเรื่อง/ผู้ขอ"></div>
+      <select class="fx-sel" id="brP"><option value="">ทุกโครงการ</option>
+        {% for n in rows|map(attribute='project')|select|map(attribute='name')|unique|sort %}<option>{{ n }}</option>{% endfor %}</select>
+    </div>
+    <table class="fx-tbl" id="brT">
+      <thead><tr><th>คำขอ/วันที่</th><th>เรื่อง/โครงการ</th><th>ผู้ขอ</th><th class="num">วงเงิน</th><th>สถานะ</th><th>ขั้นตอนถัดไป</th></tr></thead>
+      <tbody>
+      {% for r in rows %}{% set k = ek(r)|trim %}{% set s = ST.get(k, (k,'gray','file')) %}
+      <tr data-st="{{ k }}" data-p="{{ r.project.name if r.project else '' }}" data-q="{{ (r.request_no or '') ~ ' ' ~ (r.purpose or '') ~ ' ' ~ (r.owner or '') ~ ' ' ~ (r.project.name if r.project else '') }}">
+        <td><a href="/budget-requests/{{ r.id }}" style="color:#15803d;font-weight:800;text-decoration:none">{{ r.request_no or 'ไม่มีเลข' }}</a><small>{{ be_date(r.date) if r.date else '' }}</small></td>
+        <td><b>{{ r.purpose or (r.project.name if r.project else '-') }}</b><small>{{ r.project.name if r.project else 'ไม่ผูกโครงการ' }} ({{ r.lines|length }} รายการ)</small></td>
+        <td data-l="ผู้ขอ">{{ r.owner or '-' }}</td>
+        <td class="num" data-l="วงเงิน">{{ '{:,.2f}'.format(total(r)) }} บาท</td>
+        <td class="pin"><span class="fx-pill {{ s[1] }}"><svg class="icon" style="width:14px;height:14px"><use href="#ic-{{ s[2] }}"/></svg> {{ s[0] }}</span></td>
+        <td class="act">
+          {% if k == 'ส่งกลับ' %}<a class="fx-btn red sm" href="/budget-requests/{{ r.id }}"><svg class="icon"><use href="#ic-file"/></svg> ดูเหตุผลและแก้ไข</a>
+          {% elif r.status == 'ร่าง' and can_edit %}<a class="fx-btn gray sm" href="/budget-requests/{{ r.id }}/edit"><svg class="icon"><use href="#ic-edit"/></svg> เปิดแก้ไข</a>
+          {% elif r.status == 'ส่งแล้ว' %}<a class="fx-btn warn sm" href="/budget-requests/{{ r.id }}"><svg class="icon"><use href="#ic-bell"/></svg> ติดตาม</a>
+          {% elif r.status == 'อนุมัติแล้ว' %}<a class="fx-btn sm" href="/budget-requests/{{ r.id }}#go">ไปทำเรื่องเบิก</a>
+          {% else %}<a class="fx-btn gray sm" href="/budget-requests/{{ r.id }}">ดูรายละเอียด</a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="fx-empty" id="brEmpty" {% if rows %}hidden{% endif %}>{{ 'ไม่พบคำขอตามเงื่อนไข' if rows else 'ยังไม่มีคำขอใช้งบประมาณในปีงบ ' ~ fy }}</p>
+    <details class="fx-sub"><summary><svg class="icon"><use href="#ic-info"/></svg> คำขอนี้มีค่าใช้จ่ายหลายรายการได้อย่างไร</summary>
+      <div class="body muted">คำขอ 1 ใบใส่ค่าใช้จ่ายได้หลายรายการ แต่ละรายการเลือกประเภทและวิธีเบิกเอง เช่น ซื้อวัสดุทำเรื่องพัสดุ ค่าอาหารทำบันทึกขอเบิก
+        เมื่อ ผอ. อนุมัติแล้ว กด "ไปทำเรื่องเบิก" ระบบดึงรายการไปสร้างเรื่องให้ทีละวิธี</div></details>
+  </div>
 </div>
+<script>
+(function(){
+  const rows=[...document.querySelectorAll('#brT tbody tr')], q=document.getElementById('brQ'), p=document.getElementById('brP'), empty=document.getElementById('brEmpty');
+  let st='';
+  function run(){const t=q.value.trim().toLowerCase();let n=0;
+    rows.forEach(r=>{const ok=(!st||r.dataset.st===st)&&(!p.value||r.dataset.p===p.value)&&(!t||r.dataset.q.toLowerCase().includes(t));r.hidden=!ok;if(ok)n++;});
+    if(rows.length)empty.hidden=n>0;}
+  document.querySelectorAll('#brTabs .fx-tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('#brTabs .fx-tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');st=b.dataset.st;run();});
+  q.oninput=run;p.onchange=run;
+})();
+</script>
 {% endblock %}
