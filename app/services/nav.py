@@ -160,6 +160,16 @@ def nav_alerts(session=None):
                 alerts += _director_alerts(db)
             except Exception as e:  # noqa: BLE001
                 print("[bell] director", repr(e))
+        if session is not None and session.get("owner"):
+            try:
+                from app.accounts import tenant_wht_leads
+                n = sum(1 for l in tenant_wht_leads(sid) if not l.get("wht_file") and l.get("status") == "ต่ออายุแล้ว")
+                if n:
+                    alerts.append(_alert("warn", "ส่งหนังสือรับรองหักภาษี (50 ทวิ) ให้ Easy Ekkasan",
+                                         f"ค่าบริการตั้งแต่ 10,000 บาท ยังไม่ได้ส่ง {n} รายการ ระบบกรอกแบบให้แล้ว",
+                                         "/membership/wht", "สมาชิก"))
+            except Exception as e:  # noqa: BLE001
+                print("[bell] wht", repr(e))
         rank = {"urgent": 0, "warn": 1, "info": 2}
         alerts.sort(key=lambda a: rank[a["level"]])
         return alerts

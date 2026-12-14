@@ -667,7 +667,13 @@ def trial_limit_page(request: Request):
 
 @router.get("/sale-thanks", response_class=HTMLResponse)
 def sale_thanks(request: Request, type: str = "quote", ref: str = ""):
+    ref = ref if re.fullmatch(r"\d+", ref or "") else ""
+    wht = 0.0
+    if type == "order" and ref:
+        from app.accounts import get_lead
+        lead = get_lead(int(ref)) or {}
+        if lead.get("tenant_id") and lead.get("tenant_id") == request.session.get("tid") and (lead.get("amount") or 0) >= 10000:
+            wht = round(float(lead["amount"]) * 0.01, 2)
     return templates.TemplateResponse("sale_thanks.html", {
-        "request": request, "kind": ("order" if type == "order" else "quote"),
-        "ref": ref if re.fullmatch(r"\d+", ref or "") else "",
+        "request": request, "kind": ("order" if type == "order" else "quote"), "ref": ref, "wht": wht,
     })

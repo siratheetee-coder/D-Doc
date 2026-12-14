@@ -261,6 +261,10 @@
     <span style="font-weight:600;">ยอดชำระ ({{ mode }}{% if not addon %} <span id="coYears">{{ years }}</span> ปี{% endif %}) <span class="co-save" id="coSave" style="display:none; margin-left:8px;"></span></span>
     <span class="amt"><span id="coAmount">{{ "{:,}".format(amount) }}</span> <small id="coUnit" style="font-size:14px; color:var(--muted); font-weight:500;">{{ 'บาท' if addon or years > 1 else 'บาท/ปี' }}</small></span>
   </div>
+  <div id="coWht" style="display:none; margin-top:12px; padding:11px 14px; border-radius:12px; background:#eff6ff; color:#1e3a8a; font-size:14px; line-height:1.6;">
+    ยอดตั้งแต่ 10,000 บาท โรงเรียนหักภาษี ณ ที่จ่าย 1% <b id="coWhtTax"></b> บาท โอนสุทธิ <b id="coWhtNet"></b> บาท
+    <br><span style="color:#475569;">หลังชำระแล้ว ระบบจะเตือนให้ออกหนังสือรับรองการหักภาษี (50 ทวิ) ระบบกรอกแบบให้ แค่ลงนามแล้วแนบส่งกลับ</span>
+  </div>
   {% if not addon %}
   <div style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); font-size:14px; color:var(--muted); display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
     <svg class="ico" style="width:18px;height:18px;color:var(--blue);" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -396,6 +400,10 @@
       var allB = document.getElementById('coAll'); if(allB) allB.textContent = 'เลือกครบทุกงาน (คุ้มสุด ' + fmt(T.term(BUNDLE, y)) + ' บาท' + (y > 1 ? ' / ' + y + ' ปี' : '') + ')';
       var uEl = document.getElementById('coUnit'); if(uEl) uEl.textContent = (ADDON || y > 1) ? 'บาท' : 'บาท/ปี';
       if(amtEl) amtEl.textContent = fmt(total);
+      var wEl = document.getElementById('coWht');
+      if(wEl){ var tx = Math.round(total) >= 10000 ? Math.round(total) / 100 : 0; wEl.style.display = tx ? '' : 'none';
+        if(tx){ document.getElementById('coWhtTax').textContent = tx.toLocaleString('th-TH',{minimumFractionDigits:2});
+          document.getElementById('coWhtNet').textContent = (total - tx).toLocaleString('th-TH',{minimumFractionDigits:2}); } }
       if(saveEl){
         if(savings > 0){ saveEl.style.display = ''; saveEl.textContent = 'ประหยัด ' + fmt(savings) + ' บาท'; }
         else saveEl.style.display = 'none';

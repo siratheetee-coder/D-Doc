@@ -15,6 +15,14 @@
     <p class="muted">ขอบคุณครับ ทีมงานจะจัดทำใบเสนอราคาและส่งให้ทางอีเมลที่ระบุ ปกติภายใน 1 วันทำการ</p>
   {% endif %}
   {% if ref %}<p class="muted" style="margin-top:10px; font-size:14px;">เลขอ้างอิง #{{ ref }}</p>{% endif %}
+  {% if wht %}
+  <div style="margin-top:18px; padding:14px 16px; border-radius:14px; background:#eff6ff; color:#1e3a8a; text-align:left; font-size:14.5px; line-height:1.7;">
+    <b>ขั้นตอนต่อไป: หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ)</b><br>
+    ยอดนี้ตั้งแต่ 10,000 บาท โรงเรียนหักภาษี 1% เป็นเงิน {{ "{:,.2f}".format(wht) }} บาท
+    ระบบกรอกแบบ 50 ทวิ ให้แล้ว ดาวน์โหลด ให้ ผอ. ลงนาม แล้วแนบส่งกลับได้ที่
+    <a href="/membership/wht" style="font-weight:700;">หน้าหนังสือรับรองหักภาษี</a>
+  </div>
+  {% endif %}
   <div style="margin-top:26px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
     <a class="btn btn-ghost" href="/landing">กลับหน้าหลัก</a>
     <a class="btn btn-primary" href="/login">เข้าสู่ระบบ</a>

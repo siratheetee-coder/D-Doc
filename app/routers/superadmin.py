@@ -343,6 +343,16 @@ def lead_email_send(lid: int, request: Request, kind: str = Form("quotation"),
                 " padding:13px 30px; border-radius:11px; font-weight:700; font-size:16px; display:inline-block;'>"
                 "ชำระเงินออนไลน์</a>"
                 "<div style='color:#94a3b8; font-size:12px; margin-top:8px;'>สแกน PromptPay + อัปโหลดสลิปได้ในลิงก์เดียว</div></div>")
+    lead = get_lead(lid) or {}
+    if kind == "receipt" and (lead.get("amount") or 0) >= 10000:
+        base = (SELLER.get("base_url") or "").rstrip("/")
+        html_body += (
+            "<div style='margin-top:20px; padding:14px 16px; border-radius:12px; background:#eff6ff; color:#1e3a8a;"
+            " font-family:sans-serif; font-size:14.5px; line-height:1.7;'>"
+            "<b>หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ)</b><br>"
+            "ค่าบริการตั้งแต่ 10,000 บาท โรงเรียนหักภาษี 1% ระบบกรอกแบบ 50 ทวิ ให้แล้ว "
+            "ลงนามแล้วแนบส่งกลับได้ที่ "
+            f"<a href='{base}/membership/wht'>หน้าหนังสือรับรองหักภาษี</a> (ป้ายสมาชิก มุมขวาบน)</div>")
     from app.services.mailer import send_email
     ok = send_email(to, subject or "เอกสารจาก Easy Ekkasan", html_body, attachments=[pdf_path])
     doc_label = "ใบเสร็จ" if kind == "receipt" else "ใบเสนอราคา"
