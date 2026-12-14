@@ -42,6 +42,23 @@ def _rows(lead) -> list:
     return [(desc, f"{y} ปี", float(lead.get("amount") or 0))]
 
 
+WHT_MIN = 10000
+
+
+def wht_lines(amount: float, is_q: bool) -> list:
+    """หมายเหตุหักภาษี ณ ที่จ่าย 1% (ค่าบริการ ยอดตั้งแต่ 10,000 บาทต่อครั้ง)"""
+    if (amount or 0) < WHT_MIN:
+        return []
+    tax = round(amount * 0.01, 2)
+    net = amount - tax
+    if is_q:
+        return ["ภาษีหัก ณ ที่จ่าย: เป็นค่าบริการ ยอดตั้งแต่ 10,000 บาท ผู้ซื้อหักภาษี ณ ที่จ่าย 1% เป็นเงิน "
+                + _fmt(tax) + " บาท",
+                "ยอดโอนสุทธิ " + _fmt(net) + " บาท และขอหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) ส่งให้ผู้ขาย"]
+    return ["หักภาษี ณ ที่จ่าย 1% (ค่าบริการ) " + _fmt(tax) + " บาท ได้รับเงินสุทธิ " + _fmt(net) + " บาท",
+            "ผู้ซื้อส่งหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) ให้ผู้ขาย"]
+
+
 def _safe(text: str) -> str:
     from app.services.filenames import fit_name
     return fit_name(_safe_chars(text))
@@ -281,12 +298,14 @@ def render_quotation(lead, seller, doc_no, doc_date=None) -> str:
     _p(doc, "", after=2)
     _customer_box(doc, "เรียน", lead)
     _p(doc, "", after=4)
-    _p(doc, "บริษัท/ผู้ประกอบการ มีความยินดีเสนอราคาสินค้า/บริการ ตามรายการดังต่อไปนี้",
+    _p(doc, "มีความยินดีเสนอราคาค่าบริการ ตามรายการดังต่อไปนี้",
        align="left", after=6)
-    _items_table(doc, lead)
+    amount = _items_table(doc, lead)
     valid = int(seller.get("quote_valid_days", 30) or 30)
     _p(doc, f"เงื่อนไข: ยืนราคา {valid} วัน นับจากวันที่ในใบเสนอราคา",
        align="left", size=13.5, after=2)
+    for t in wht_lines(amount, True):
+        _p(doc, t, align="left", size=13.5, after=2)
     _sign2(doc, seller, "ผู้สั่งซื้อ", "ผู้เสนอราคา", left_name=lead.get("contact_name", ""))
     return _finish(doc, _safe(f"ใบเสนอราคา_{doc_no}_{lead.get('school_name','')}") + ".docx")
 
@@ -299,10 +318,12 @@ def render_receipt(lead, seller, doc_no, doc_date=None) -> str:
     _p(doc, "", after=2)
     _customer_box(doc, "ได้รับเงินจาก", lead)
     _p(doc, "", after=4)
-    _p(doc, "ได้รับชำระเงินค่าสินค้า/บริการ ตามรายการดังต่อไปนี้", align="left", after=6)
+    _p(doc, "ได้รับชำระเงินค่าบริการ ตามรายการดังต่อไปนี้", align="left", after=6)
     amount = _items_table(doc, lead)
     _p(doc, "การชำระเงิน: โอนเงินผ่านพร้อมเพย์/ธนาคาร ได้รับเงินไว้เป็นการถูกต้องเรียบร้อยแล้ว",
        align="left", size=13.5, after=2)
+    for t in wht_lines(amount, False):
+        _p(doc, t, align="left", size=13.5, after=2)
     _p(doc, "หมายเหตุ: ผู้ขายไม่ได้จดทะเบียนภาษีมูลค่าเพิ่ม จำนวนเงินข้างต้นไม่รวมภาษีมูลค่าเพิ่ม",
        align="left", size=12.5, after=2)
     _sign2(doc, seller, "ผู้สั่งซื้อ", "ผู้รับเงิน", left_name=lead.get("contact_name", ""))
@@ -412,8 +433,8 @@ def _render_sale_pdf(lead, seller, doc_no, doc_date, kind):
     y += box_h + 24
 
     # ---- ข้อความนำ ----
-    intro = ("บริษัท/ผู้ประกอบการ มีความยินดีเสนอราคาสินค้า/บริการ ตามรายการดังต่อไปนี้" if is_q
-             else "ได้รับชำระเงินค่าสินค้า/บริการ ตามรายการดังต่อไปนี้")
+    intro = ("มีความยินดีเสนอราคาค่าบริการ ตามรายการดังต่อไปนี้" if is_q
+             else "ได้รับชำระเงินค่าบริการ ตามรายการดังต่อไปนี้")
     d.text((_ML, y), intro, font=_pf(27), fill=_INK, anchor="la"); y += 46
 
     # ---- ตารางรายการ ----
@@ -461,8 +482,12 @@ def _render_sale_pdf(lead, seller, doc_no, doc_date, kind):
     if is_q:
         valid = int(seller.get("quote_valid_days", 30) or 30)
         d.text((_ML, y), "เงื่อนไข: ยืนราคา %d วัน นับจากวันที่ในใบเสนอราคา" % valid, font=_pf(25), fill=_INK, anchor="la"); y += 44
+        for t in wht_lines(amount, True):
+            d.text((_ML, y), t, font=_pf(24), fill=_INK, anchor="la"); y += 38
     else:
         d.text((_ML, y), "การชำระเงิน: โอนเงินผ่านพร้อมเพย์/ธนาคาร ได้รับเงินไว้เป็นการถูกต้องเรียบร้อยแล้ว", font=_pf(25), fill=_INK, anchor="la"); y += 38
+        for t in wht_lines(amount, False):
+            d.text((_ML, y), t, font=_pf(24), fill=_INK, anchor="la"); y += 38
         d.text((_ML, y), "หมายเหตุ: ผู้ขายไม่ได้จดทะเบียนภาษีมูลค่าเพิ่ม จำนวนเงินข้างต้นไม่รวมภาษีมูลค่าเพิ่ม", font=_pf(23), fill=_MUT, anchor="la"); y += 44
 
     # ---- ลงนาม 2 คอลัมน์ ----
