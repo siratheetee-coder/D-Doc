@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}หนังสือรับรองหักภาษีให้ Easy Ekkasan{% endblock %}
+{% block content %}
+{% include "_fin_ui.html" %}
+<style>
+.vw-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.vw-steps div{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 2px 10px rgba(15,23,42,.05)}
+.vw-steps b{display:flex;align-items:center;gap:8px;color:#14532d}
+.vw-steps b i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#16a34a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+.vw-steps p{margin:6px 0 0;font-size:13.5px;color:#475569}
+.vw-up{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+@media (max-width:760px){.vw-steps{grid-template-columns:1fr}}
+</style>
+<div class="fx">
+  {% if msg %}<div class="fx-note">{{ msg }}</div>{% endif %}
+  <div class="fx-hero"><img src="/static/images/home3d/f_checks.png" alt="">
+    <div class="t"><h1>หนังสือรับรองหักภาษีให้ Easy Ekkasan</h1><p>ค่าบริการระบบตั้งแต่ 10,000 บาท โรงเรียนหักภาษี ณ ที่จ่าย 1%</p></div>
+  </div>
+  <div class="vw-steps">
+    <div><b><i>1</i> ดาวน์โหลดแบบ 50 ทวิ</b><p>ระบบกรอกชื่อ ที่อยู่ เลขผู้เสียภาษีของผู้ขาย ยอดเงิน และภาษีให้แล้ว</p></div>
+    <div><b><i>2</i> ตรวจ พิมพ์ ให้ ผอ. ลงนาม</b><p>ตรวจวันที่จ่ายให้ตรงกับวันที่โอนจริง</p></div>
+    <div><b><i>3</i> ถ่ายรูปหรือสแกนแล้วแนบ</b><p>ส่งถึง Easy Ekkasan ทันที ไม่ต้องส่งไปรษณีย์</p></div>
+  </div>
+  <div class="fx-card">
+    <div class="fx-top"><div class="tt"><h2>คำสั่งซื้อที่ต้องหักภาษี</h2>
+      <p>ผู้ถูกหักภาษี: {{ seller.name }}{% if seller.tax_id %} เลขผู้เสียภาษี {{ seller.tax_id }}{% endif %}</p></div></div>
+    {% if rows %}
+    <table class="fx-tbl">
+      <thead><tr><th>คำสั่งซื้อ</th><th class="num">ค่าบริการ</th><th class="num">ภาษี 1%</th><th class="num">ยอดโอนสุทธิ</th><th>สถานะ</th><th>ขั้นตอนถัดไป</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><b>{{ r.rc or ('คำสั่งซื้อ #' ~ r.id) }}</b><small>{{ thai_date(r.created_at) if r.created_at else '' }} | {{ r.packages }}</small></td>
+        <td class="num" data-l="ค่าบริการ:">{{ "{:,.2f}".format(r.amount) }}</td>
+        <td class="num" data-l="ภาษี 1%:">{{ "{:,.2f}".format(r.tax) }}</td>
+        <td class="num" data-l="โอนสุทธิ:">{{ "{:,.2f}".format(r.net) }}</td>
+        <td class="pin">{% if r.wht_file %}<span class="fx-pill ok">ส่งแล้ว</span>{% else %}<span class="fx-pill wait">ยังไม่ได้ส่ง</span>{% endif %}</td>
+        <td class="act">
+          <a class="fx-btn out sm" href="/membership/wht/{{ r.id }}/form.docx"><svg class="icon"><use href="#ic-download"/></svg> ดาวน์โหลด 50 ทวิ</a>
+          {% if r.wht_file %}<a class="fx-btn gray sm" href="/membership/wht/{{ r.id }}/file" target="_blank">ดูไฟล์ที่ส่ง</a>{% endif %}
+          <form class="vw-up" method="post" action="/membership/wht/{{ r.id }}/upload" enctype="multipart/form-data" style="margin-top:8px">
+            <label class="fx-btn sm {{ 'gray' if r.wht_file else '' }}" style="cursor:pointer"><svg class="icon"><use href="#ic-upload"/></svg> {{ 'แนบไฟล์ใหม่' if r.wht_file else 'แนบ 50 ทวิ ที่ลงนามแล้ว' }}
+              <input type="file" name="file" accept="application/pdf,image/*" hidden onchange="this.form.submit()"></label>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="fx-empty">ยังไม่มีคำสั่งซื้อที่ยอดตั้งแต่ 10,000 บาท จึงไม่ต้องหักภาษี ณ ที่จ่าย</p>
+    {% endif %}
+    <div class="fx-note blue" style="font-weight:400;margin-top:14px"><svg class="icon"><use href="#ic-info"/></svg> ถ้ายอดต่ำกว่า 10,000 บาทต่อครั้ง ไม่ต้องหักภาษี โอนเต็มจำนวนได้เลย</div>
+  </div>
+</div>
+{% endblock %}

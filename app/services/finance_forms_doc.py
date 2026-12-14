@@ -330,7 +330,7 @@ def render_wht_certificate(school, memo, *, payee_tax_id="", payee_address="",
 
 
 def write_wht_4235(doc, school, memo, *, payee_tax_id="", payee_address="",
-                   pay_type="ค่าจ้างทำของ", rate=1.0, ref_no=None) -> str:
+                   pay_type="ค่าจ้างทำของ", rate=1.0, ref_no=None, ref_label="บันทึกตกลงซื้อ/จ้าง") -> str:
     """เขียนหนังสือรับรองการหักภาษี ณ ที่จ่าย แบบ 4235 ลงเอกสาร doc (ใช้ร่วมทุกงาน: การเงิน/พัสดุ/อาหารกลางวัน)
     memo ต้องมี amount (รวม VAT) · vat · wht · fine · payee · date · memo_no
     - ฐานภาษี = amount - vat · ภาษี = memo.wht (ไม่มีก็คิด rate %)
@@ -355,7 +355,7 @@ def write_wht_4235(doc, school, memo, *, payee_tax_id="", payee_address="",
     _p(doc, f"ส่วนราชการ {(school.name or '').strip() or _BLANK}"
             f"   เลขประจำตัวผู้เสียภาษี {sch_tax or _BLANK}", after=0)
     _p(doc, f"ที่อยู่ {(school.address or '').strip() or _BLANK}", after=0)
-    _p(doc, f"ขอรับรองว่าได้หักเงิน ณ ที่จ่าย ตามบันทึกตกลงซื้อ/จ้าง เลขที่ {ref or _BLANK}",
+    _p(doc, f"ขอรับรองว่าได้หักเงิน ณ ที่จ่าย ตาม{ref_label} เลขที่ {ref or _BLANK}",
        indent=1.25, after=6)
     _p(doc, "ผู้ถูกหักภาษี ณ ที่จ่าย :", after=0)
     _p(doc, f"ชื่อ {payee or _BLANK}", after=0)

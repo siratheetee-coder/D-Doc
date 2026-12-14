@@ -382,6 +382,12 @@
                   {% endif %}
                 {% endfor %}
               </div>
+              {% if request.session.get('owner') %}
+              <a class="bell-item" href="/membership/wht" style="border-top:1px solid #eef2f7;">
+                <span style="color:#2563eb;">📄</span>
+                <span><span class="bell-title">หนังสือรับรองหักภาษีให้ Easy Ekkasan</span><span class="bell-reason">ค่าบริการตั้งแต่ 10,000 บาท ออก 50 ทวิ และส่งกลับในระบบ</span></span>
+              </a>
+              {% endif %}
             </div>
           </div>
           {% endif %}

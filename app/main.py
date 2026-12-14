@@ -589,6 +589,8 @@ from app.routers import setup_service
 app.include_router(setup_service.router)
 from app.routers import drafts as _drafts
 app.include_router(_drafts.router)
+from app.routers import vendor_wht as _vendor_wht
+app.include_router(_vendor_wht.router)
 
 
 def _open_browser():

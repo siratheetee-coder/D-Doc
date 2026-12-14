@@ -166,6 +166,8 @@ class Lead(AccBase):
     status = Column(String, default="ใหม่")        # ใหม่ / ตอบแล้ว / ปิด / อนุมัติแล้ว / ทดลองใช้
     tenant_id = Column(Integer, nullable=True)     # โรงเรียนที่สร้างจากคำขอนี้ (หลังอนุมัติ)
     login_user = Column(String, default="")        # ชื่อผู้ใช้ที่สร้างให้ลูกค้า
+    wht_file = Column(String, default="")          # 50 ทวิ ที่โรงเรียนแนบส่งให้ผู้ขาย (ยอดตั้งแต่ 10,000)
+    wht_at = Column(DateTime, nullable=True)       # แนบเมื่อไหร่
     created_at = Column(DateTime, default=datetime.now)
 
 
@@ -423,6 +425,8 @@ def _ensure_engine():
                     "ALTER TABLE tenant ADD COLUMN modules VARCHAR DEFAULT ''",
                     "ALTER TABLE lead ADD COLUMN modules VARCHAR DEFAULT ''",
                     "ALTER TABLE lead ADD COLUMN years INTEGER DEFAULT 1",
+                    "ALTER TABLE lead ADD COLUMN wht_file VARCHAR DEFAULT ''",
+                    "ALTER TABLE lead ADD COLUMN wht_at DATETIME",
                     # ระบบสิทธิ์รายบัญชี: ไอดีหลัก (เห็นทุกงาน+จัดการผู้ใช้) + งานที่ไอดีย่อยเข้าได้
                     "ALTER TABLE account ADD COLUMN is_owner BOOLEAN DEFAULT 0",
                     "ALTER TABLE account ADD COLUMN modules VARCHAR DEFAULT ''",
@@ -1125,6 +1129,42 @@ def count_new_leads() -> int:
     db = acc_session()
     try:
         return db.query(Lead).filter_by(status="ใหม่").count()
+    finally:
+        db.close()
+
+
+def tenant_wht_leads(tid: int, min_amount: float = 10000) -> list[dict]:
+    """คำสั่งซื้อของโรงเรียนที่ยอดถึงเกณฑ์หักภาษี ณ ที่จ่าย (ใหม่ก่อน)"""
+    if not tid:
+        return []
+    db = acc_session()
+    try:
+        q = (db.query(Lead).filter(Lead.tenant_id == tid, Lead.kind == "order", Lead.amount >= min_amount)
+             .order_by(Lead.id.desc()))
+        return [{c.name: getattr(l, c.name) for c in Lead.__table__.columns} for l in q.all()]
+    finally:
+        db.close()
+
+
+def set_lead_wht(lead_id: int, tid: int, fname: str) -> bool:
+    """บันทึกไฟล์ 50 ทวิ ที่โรงเรียนแนบ (เฉพาะคำสั่งซื้อของโรงเรียนนั้น)"""
+    db = acc_session()
+    try:
+        l = db.get(Lead, lead_id)
+        if not l or l.tenant_id != tid or l.kind != "order":
+            return False
+        l.wht_file = fname; l.wht_at = datetime.now(); db.commit()
+        return True
+    finally:
+        db.close()
+
+
+def sale_doc_no(kind: str, lead_id: int) -> str:
+    """เลขเอกสารขายที่ออกไปแล้ว (ไม่สร้างใหม่) ไม่มีคืนค่าว่าง"""
+    db = acc_session()
+    try:
+        d = (db.query(SaleDoc).filter_by(kind=kind, lead_id=lead_id).order_by(SaleDoc.id.desc()).first())
+        return d.doc_no if d else ""
     finally:
         db.close()
 
