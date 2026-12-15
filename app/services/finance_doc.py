@@ -166,7 +166,7 @@ def _render_disburse(memo, school) -> str:
                   ("\t", False), ("วันที่ ", True), (thai_date(memo.date), False)], tab_cm=8)
     _p_runs(doc, [("เรื่อง  ", True),
                   (f"ขออนุมัติเบิกจ่ายเงิน ประเภท{src}", False)])
-    _p_runs(doc, [("เรียน  ", True), (_director_office(school), False)])
+    _p_runs(doc, [("เรียน  ", True), (_director_office(_real_school(school)), False)])
     _hr(doc)
 
     if kind == "ค่าใช้จ่ายอื่น":
@@ -285,7 +285,7 @@ def _disburse_tail(doc, school, memo, net):
     ]], gap=False)
 
     # ความเห็นของผู้อำนวยการ
-    _p(doc, f"ความเห็นของ{_director_office(school)}", indent=0.5, before=6, after=2)
+    _p(doc, f"ความเห็นของ{_director_office(_real_school(school))}", indent=0.5, before=6, after=2)
     _p(doc, "☐  อนุมัติ          ☐  ไม่อนุมัติ", indent=1.0, after=4)
     director = (school.director_name or "").strip()
     _sign_table(doc, [[("", "center")], [
@@ -294,3 +294,8 @@ def _disburse_tail(doc, school, memo, net):
         (_director_office(school), "center"),
         (when, "center"),
     ]], gap=False)
+
+
+def _real_school(s):
+    from app.services.staff import real_school
+    return real_school(s)

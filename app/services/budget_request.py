@@ -287,7 +287,7 @@ def render_docx(db, req, school) -> str:
     ctx = {
         "budget_memo_no": req.request_no or R._BLANK,
         "request_date": thai_date(req.date) if req.date else R._BLANK,
-        "school_office": R._school_office(school), "director_office": R._director_office(school),
+        "school_office": R._school_office(school), "director_office": R._director_office(school), "addressee_office": R._director_office(_real_school(school)),
         "director_name": school.director_name or "",
         "finance_officer_text": (getattr(school, "finance_officer_name", "") or "").strip() or R._BLANK,
         "bm_owner": (req.owner or "").strip() or R._BLANK,
@@ -342,3 +342,8 @@ def link_travel_memo(db, memo):
         link(db, req, "เบิกจ่ายตรง", memo.id)
         return req.id
     return None
+
+
+def _real_school(s):
+    from app.services.staff import real_school
+    return real_school(s)

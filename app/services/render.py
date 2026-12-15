@@ -180,6 +180,8 @@ def build_context(proc, school) -> dict:
         "school_address": (school.address or "") or _BLANK,
         "school_office": _school_office(school),
         "director_office": _director_office(school),
+        # ผู้รับหนังสือ (เรียน/เสนอต่อ) = ตำแหน่ง ผอ. จริงเสมอ แม้เรื่องนี้เลือกรอง ผอ. ลงนามแทน
+        "addressee_office": _director_office(_real_school(school)),
         "director_name": school.director_name or "",
         "officer_name": school.officer_name or "",
         "head_officer_name": school.head_officer_name or "",
@@ -642,3 +644,8 @@ def kinds_for(proc):
                 continue
         out.append(k)
     return out
+
+
+def _real_school(s):
+    from app.services.staff import real_school
+    return real_school(s)

@@ -70,7 +70,18 @@ def apply(db, record, payload=None):
 class _SchoolView:
     def __init__(self,school,values): self._school,self._values=school,values
     def __getattr__(self,key):
+        if key=='director_position' and key in self._values:
+            # รักษาราชการแทน/ปฏิบัติราชการแทน ขึ้นบรรทัดใหม่ใต้ลายเซ็น (ไม่ให้คำขาดกลาง)
+            v=self._values[key]
+            for w in (' รักษาราชการแทน ',' ปฏิบัติราชการแทน '):
+                v=v.replace(w,'\n'+w.strip()+' ')
+            return v
         return self._values[key] if key in self._values else getattr(self._school,key)
+
+def real_school(school):
+    """ข้อมูลโรงเรียนจริง (ไม่ผ่านรายชื่อรายเรื่อง) ใช้กับบรรทัด เรียน/เสนอต่อ ผอ."""
+    while isinstance(school,_SchoolView): school=school._school
+    return school
 
 def school_for(record,school):
     return _SchoolView(school,read(record))

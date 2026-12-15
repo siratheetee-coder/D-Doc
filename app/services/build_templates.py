@@ -500,7 +500,7 @@ def build_purchase_request():
             tab_cm=7)
     _p_runs(doc, [("เรื่อง  ", True), ("รายงานขอ{{ proc_type }}{{ subject }}", False)])
     # มาตรฐานงานสารบรรณ: ไม่มีเส้นขีดทึบคั่นหัวกระดาษกับเนื้อหา
-    _p_runs(doc, [("เรียน  ", True), ("{{ director_office }}", False)])
+    _p_runs(doc, [("เรียน  ", True), ("{{ addressee_office }}", False)])
 
     # ===== เนื้อหา (บีบระยะห่าง after=0 เพื่อให้ทั้งฉบับอยู่หน้าเดียว) =====
     _p(doc,
@@ -609,7 +609,7 @@ def build_inspection():
        "{{ total_amount }} บาท ({{ total_baht }}) ตาม{{ order_kind }}",
        align="justify", indent=1.25)
     _p(doc,
-       "จึงขอเสนอรายงานต่อ{{ director_office }} เพื่อโปรดทราบ ตามนัยข้อ 175 (4) "
+       "จึงขอเสนอรายงานต่อ{{ addressee_office }} เพื่อโปรดทราบ ตามนัยข้อ 175 (4) "
        "แห่งระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560",
        align="justify", indent=1.25, after=6)
 
@@ -626,7 +626,7 @@ def build_inspection():
 
     # ===== เสนอผลการตรวจรับ + ขออนุมัติเบิกจ่าย =====
     _p(doc, "", after=6)
-    _p_runs(doc, [("เรียน  ", True), ("{{ director_office }}", True)])
+    _p_runs(doc, [("เรียน  ", True), ("{{ addressee_office }}", True)])
     _p(doc,
        "เพื่อโปรดทราบผลการตรวจรับ{{ obj_word }} ค่าจัด{{ proc_type }}{{ subject }} {{ committee_word }}"
        "ได้ดำเนินการตรวจรับ{{ obj_word }}ดังกล่าวเรียบร้อยแล้ว รายละเอียดตามใบตรวจรับ{{ obj_word }}ที่รายงานเสนอ "
@@ -798,7 +798,7 @@ def _memo_head(doc, subject_expr, memo_no_expr="{{ memo_no }}", date_expr="{{ re
     _p_runs(doc, [("ที่  ", True), (memo_no_expr, False),
                   ("\t", False), ("วันที่ ", True), (date_expr, False)], tab_cm=7)
     _p_runs(doc, [("เรื่อง  ", True), (subject_expr, False)])
-    _p_runs(doc, [("เรียน  ", True), ("{{ director_office }}", False)])
+    _p_runs(doc, [("เรียน  ", True), ("{{ addressee_office }}", False)])
 
 
 def _signoff_officers(doc, *, gap=True, sign_gap=0):
@@ -1244,7 +1244,7 @@ def build_delivery_note():
     _p(doc, "เขียนที่ {{ school_name }}", align="right")
     _p(doc, "วันที่ {{ delivery_date_thai }}", align="right", after=4)
     _p(doc, "เรื่อง  {{ delivery_subject }}")
-    _p(doc, "เรียน  {{ director_office }}")
+    _p(doc, "เรียน  {{ addressee_office }}")
     _p(doc,
        "ตามที่{{ school_name }} ได้ตกลงให้ข้าพเจ้า {{ vendor_name }} "
        "{{ vendor_occupation }}{{ subject }} "
