@@ -193,7 +193,7 @@ def _memo_header(doc, school, subject, doc_no, date_txt, *, to=None, encl=None):
     _p_runs(doc, [("ที่  ", True), (doc_no or _BLANK, False),
                   ("\t", False), ("วันที่ ", True), (date_txt, False)], tab_cm=8)
     _p_runs(doc, [("เรื่อง  ", True), (subject, False)])
-    _p_runs(doc, [("เรียน  ", True), (to or _director_line(school), False)])
+    _p_runs(doc, [("เรียน  ", True), (to or _director_line(_real_sch(school)), False)])   # เรียน ผอ. จริงเสมอ
     if encl:
         _p_runs(doc, [("สิ่งที่ส่งมาด้วย  ", True), (encl, False)])
     _hr(doc)
@@ -1437,3 +1437,8 @@ def render_full_set(school, dp) -> str:
     if not n:
         raise ValueError("ยังไม่มีเอกสารให้ออก")
     return _save(doc, f"ชุดจำหน่ายพัสดุทั้งสำนวน_ปีงบ{dp.year}")
+
+
+def _real_sch(s):
+    from app.services.staff import real_school
+    return real_school(s)

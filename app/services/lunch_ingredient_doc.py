@@ -1274,7 +1274,7 @@ def render_loan_contract(rnd, school, doc=None, *, finance_loan=None) -> str:
                   _money(left), "", ret.receipt_no or ""]
         for cell, value in zip(t.rows[index].cells, values):
             _set_cell(cell, value, size=14, align="center")
-    _p(doc, f"หมายเหตุ  (1) ยื่นต่อ {head_title_short(school)}  (2) ระบุชื่อส่วนราชการที่จ่ายเงิน  "
+    _p(doc, f"หมายเหตุ  (1) ยื่นต่อ {head_title_short(_real_sch(school))}  (2) ระบุชื่อส่วนราชการที่จ่ายเงิน  "
             "(3) ระบุวัตถุประสงค์ที่จะนำเงินยืมไปใช้จ่าย  (4) เสนอต่อผู้มีอำนาจอนุมัติ",
        before=6, size=13)
     if own:   # ออกเดี่ยว: ย่อเนื้อความเหลือ 14 ให้หน้า+หลังพอดี 2 หน้า (ตามแบบ 8500)
@@ -1335,3 +1335,8 @@ def render_ingredient_bundle(rnd, school) -> str:
     render_repay_memo(rnd, school, doc)           # 17 อนุมัติเบิกจ่ายส่งใช้เงินยืม
     render_reimburse_summary(rnd, school, doc)    # 18 ใบสรุปเบิกเงินชดเชยเงินยืม (กรณีส่งใช้รายภาคเรียน)
     return _save(doc, f"ชุดเอกสารซื้อวัตถุดิบ_รอบที่{rnd.seq}_ปี{rnd.program.year}")
+
+
+def _real_sch(s):
+    from app.services.staff import real_school
+    return real_school(s)
