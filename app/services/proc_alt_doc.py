@@ -123,8 +123,15 @@ def _director_office(school) -> str:
     return head_title(school)
 
 
+def _real(school):
+    from app.services.staff import real_school
+    return real_school(school)
+
+
 def _director_line(school) -> str:
-    return head_title(school)
+    # ผู้รับหนังสือ (เรียน) = ผอ. จริงเสมอ แม้เรื่องนี้เลือกรอง ผอ. ลงนามแทน
+    from app.services.staff import real_school
+    return head_title(real_school(school))
 
 
 def _money(x) -> str:
@@ -438,10 +445,10 @@ def _w119_box(doc, *, school, responsible, director_line, total_txt, baht_txt, a
         ("(ลงชื่อ)..............................หัวหน้าเจ้าหน้าที่", "left", False),
     ])
     _fill_cell(t.rows[1].cells[1], [
-        (f"ความเห็นของ{head_title_short(school)}", "left", True),
+        (f"ความเห็นของ{head_title_short(_real(school))}", "left", True),
         ("☐ อนุมัติ", "left", False),
         ("☐ ไม่อนุมัติ เนื่องจาก .............................", "left", False),
-        ("", "left", False),
+    ] + ([] if "\n" in director_office else [("", "left", False)]) + [   # ตำแหน่ง 2 บรรทัด: ตัดบรรทัดว่าง กันล้นหน้า
         ("(ลงชื่อ) ..............................", "center", False),
         (f"( {director} )", "center", False),
         (director_office, "center", False),
