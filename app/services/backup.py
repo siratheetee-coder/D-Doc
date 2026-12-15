@@ -163,6 +163,16 @@ def _prune_cloud(client, bucket):
         print("    (ข้าม) ตัด snapshot เก่าไม่สำเร็จ:", e)
 
 
+def _has_cloud_snapshot(client, bucket, day: str) -> bool:
+    """วันนี้มี snapshot .zip บนคลาวด์แล้วหรือยัง (กันรีสตาร์ต/deploy แล้วอัปชุดใหม่ทุกครั้ง
+    เคยเกิดจริง: วันเดียว 8 ชุด ชุดละ 165 MB และดัน snapshot วันเก่าหลุดจาก 14 ชุด)"""
+    try:
+        r = client.list_objects_v2(Bucket=bucket, Prefix=f"ddoc-backups/ddoc-backup-{day}-", MaxKeys=20)
+        return any(o["Key"].endswith(".zip") for o in r.get("Contents", []))
+    except Exception:
+        return False
+
+
 def _upload(client, bucket, zip_path: Path, *, snapshot: bool):
     """อัป latest.zip เสมอ + (ถ้า snapshot) อัปไฟล์ลงวันที่ด้วย"""
     client.upload_file(str(zip_path), bucket, _LATEST_KEY)
@@ -195,6 +205,8 @@ def run_backup(force: bool = False) -> Path | None:
     if client:
         today = datetime.now().strftime("%Y%m%d")
         try:
+            if _last_snap_date != today and _has_cloud_snapshot(client, bucket, today):
+                _last_snap_date = today   # รีสตาร์ตแล้วตัวแปรหาย: เช็กบนคลาวด์ว่าวันนี้มี snapshot แล้ว
             _upload(client, bucket, zip_path, snapshot=(_last_snap_date != today))
             if _last_snap_date != today:
                 _last_snap_date = today
