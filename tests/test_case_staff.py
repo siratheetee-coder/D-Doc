@@ -40,7 +40,7 @@ def test_case_names_and_legacy_survive_school_changes(db):
 
 def test_unknown_or_cross_school_names_rejected(db):
     p=Procurement(fiscal_year=2570,subject='ทดสอบ')
-    for data in ({'officer_name':'ชื่ออีกโรงเรียน'},{'director_name':'ปลอม'},[],{'officer_name':42}):
+    for data in ({'officer_name':'ชื่ออีกโรงเรียน'},{'school_name':'ปลอม'},[],{'officer_name':42}):
         with pytest.raises(HTTPException):staff.apply(db,p,json.dumps(data))
     staff.apply(db,p,json.dumps({'officer_name':''}))
     assert staff.read(p)['officer_name']==''
@@ -144,3 +144,12 @@ def test_default_name_and_bad_role_cannot_be_removed(db):
     from app.routers.pages import officer_delete
     for role,name in [('officer_name','นาย ก'),('bad','x')]:
         with pytest.raises(HTTPException):officer_delete(db=db,role=role,name=name)
+
+
+def test_case_approver_override(db):
+    p=Procurement(fiscal_year=2570,subject='ทดสอบผู้ลงนาม')
+    staff.apply(db,p,json.dumps({'director_name':'นายรอง ทดสอบ','director_position':'รองผู้อำนวยการโรงเรียน รักษาราชการแทน ผู้อำนวยการโรงเรียน'}))
+    view=staff.school_for(p,db.query(School).first())
+    assert view.director_name=='นายรอง ทดสอบ' and 'รักษาราชการแทน' in view.director_position
+    staff.apply(db,p,json.dumps({'director_name':''}))
+    assert 'director_name' not in staff.read(p)

@@ -10,7 +10,19 @@
         <option value="">ยังไม่ระบุ</option>
         {% for name in staff.choices[key] %}<option value="{{ name }}" {{ 'selected' if name==staff.selected[key] }}>{{ name }}</option>{% endfor %}
       </select></label>{% endfor %}
+    {% set ap = staff.approver %}
+    <label>ผู้ลงนามอนุมัติ
+      <input data-staff-role="director_name" list="csAp{{ record.id if record else 0 }}" value="{{ ap.name }}" placeholder="{{ ap.default or 'ชื่อ ผอ.' }}" aria-label="ผู้ลงนามอนุมัติของเรื่องนี้" oninput="csSync(this)" onchange="csSync(this)">
+      <datalist id="csAp{{ record.id if record else 0 }}">{% for n in ap.names %}<option value="{{ n }}">{% endfor %}</datalist></label>
+    <label>ลงนามในฐานะ
+      <select data-staff-role="director_position" aria-label="ตำแหน่งผู้ลงนามอนุมัติ" onchange="csSync(this)">
+        {% for pos, lab in [(ap.positions[0],'ผู้อำนวยการ'),(ap.positions[1],'รักษาราชการแทน'),(ap.positions[2],'ปฏิบัติราชการแทน'),(ap.positions[3],'รองผู้อำนวยการ')] %}
+        <option value="{{ pos }}" title="{{ pos }}" {{ 'selected' if pos==ap.position }}>{{ lab }}</option>{% endfor %}
+        {% if ap.position and ap.position not in ap.positions %}<option value="{{ ap.position }}" selected>{{ ap.position }}</option>{% endif %}
+      </select></label>
   </div>
+  <script>function csSync(el){var f=el.closest('.case-staff'),h=f.querySelector('[name=staff_selection]'),v=JSON.parse(h.value);f.querySelectorAll('[data-staff-role]').forEach(function(s){v[s.dataset.staffRole]=s.value});h.value=JSON.stringify(v)}
+  (function(){var f=document.currentScript.closest('.case-staff');if(f)csSync(f.querySelector('[data-staff-role]'));})();</script>
   <a href="/settings" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;font-size:13px;">เพิ่มรายชื่อเจ้าหน้าที่ในข้อมูลโรงเรียน</a>
 </fieldset>
 {% endmacro %}

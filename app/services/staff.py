@@ -9,6 +9,9 @@ ROLES = {'officer_name':'เจ้าหน้าที่พัสดุ', 'hea
          'finance_officer_name':'เจ้าหน้าที่การเงิน', 'finance_head_name':'หัวหน้าเจ้าหน้าที่การเงิน',
          'admin_officer_name':'เจ้าหน้าที่ธุรการ', 'academic_head_name':'หัวหน้าฝ่ายวิชาการ'}
 CASE_ROLES = tuple(list(ROLES)[:4])
+# ผู้ลงนามอนุมัติรายเรื่อง (ว่าง = ใช้ ผอ. ในตั้งค่าโรงเรียน) เก็บเฉพาะเมื่อเลือกคนอื่น
+APPROVER = ('director_name', 'director_position')
+SNAP_KEYS = CASE_ROLES + APPROVER
 MODELS = (Procurement, DisburseMemo, MoneyLoan, BankRecon, RevenueRemit)
 
 def defaults(school):
@@ -17,7 +20,7 @@ def defaults(school):
 def read(record):
     try:
         raw=json.loads(getattr(record,'staff_snapshot','') or '{}')
-        return {k:str(v) for k,v in raw.items() if k in CASE_ROLES and isinstance(v,str)}
+        return {k:str(v) for k,v in raw.items() if k in SNAP_KEYS and isinstance(v,str) and (k not in APPROVER or v.strip())}
     except (ValueError,AttributeError,TypeError):
         return {}
 
@@ -45,10 +48,19 @@ def apply(db, record, payload=None):
     if payload is not None:
         try:
             chosen=json.loads(payload)
-            if not isinstance(chosen,dict) or any(k not in CASE_ROLES or not isinstance(v,str) for k,v in chosen.items()): raise ValueError()
+            if not isinstance(chosen,dict) or any(k not in SNAP_KEYS or not isinstance(v,str) or len(v)>200 for k,v in chosen.items()): raise ValueError()
         except (ValueError,TypeError):
             raise HTTPException(400,'ข้อมูลผู้รับผิดชอบไม่ถูกต้อง กรุณาเลือกใหม่')
         choices=roster(db,school)
+        approver={k:(chosen.pop(k,None) if k in chosen else values.get(k,'')) for k in APPROVER}
+        for k in APPROVER: values.pop(k,None)
+        an,ap=(approver['director_name'] or '').strip(),(approver['director_position'] or '').strip()
+        dn,dp=(school.director_name or '').strip(),(school.director_position or '').strip()
+        from app.services.org_names import head_title
+        if an and not (an==dn and ap in ('',dp,head_title(school))):
+            values['director_name'],values['director_position']=an,ap or dp
+            if not db.query(StaffOfficer).filter_by(role='director_name',name=an).first():
+                db.add(StaffOfficer(role='director_name',name=an))
         for key,value in chosen.items():
             if value and value != values.get(key) and value not in choices[key]:
                 raise HTTPException(400,'ไม่พบเจ้าหน้าที่ที่เลือกในโรงเรียนนี้ กรุณาโหลดหน้าใหม่')
@@ -75,7 +87,24 @@ def context(request,record=None,finance=False):
         roles=CASE_ROLES[2:] if finance else CASE_ROLES
         for key in roles:
             if selected[key] and selected[key] not in choices[key]: choices[key].append(selected[key])
-        return dict(roles=[(k,ROLES[k]) for k in roles],choices=choices,selected=selected)
+        from app.services.org_names import head_title
+        dn=(school.director_name or '').strip() if school else ''
+        names=[dn] if dn else []
+        for p in db.query(StaffOfficer).filter_by(role='director_name').order_by(StaffOfficer.id):
+            if p.name not in names: names.append(p.name)
+        try:
+            from app.models import Person
+            for p in db.query(Person).filter(Person.position.like('%ผู้อำนวยการ%')):
+                if p.name and p.name not in names: names.append(p.name)
+        except Exception:
+            pass
+        full=head_title(school) if school else 'ผู้อำนวยการโรงเรียน'
+        deputy=full.replace('ผู้อำนวยการ','รองผู้อำนวยการ',1)
+        positions=[full, deputy+' รักษาราชการแทน '+full, deputy+' ปฏิบัติราชการแทน '+full, deputy]
+        sel_name=selected.get('director_name') or dn
+        sel_pos=selected.get('director_position') or (full if sel_name==dn else '')
+        approver=dict(name=sel_name,position=sel_pos,names=names,positions=positions,default=dn)
+        return dict(roles=[(k,ROLES[k]) for k in roles],choices=choices,selected=selected,approver=approver)
     finally:
         if own: db.close()
 
