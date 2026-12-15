@@ -70,7 +70,7 @@ def _fill_cell(cell, lines, *, size=14):
             r._element.rPr.rFonts.set(qn("w:cs"), THAI_FONT)
 
 
-def _opinion_box(doc, head_officer, approver):
+def _opinion_box(doc, head_officer, approver, acting=""):
     """กล่องมีเส้นขอบ 2 คอลัมน์ (ตาม template ว.804):
     ซ้าย = ความเห็นของหัวหน้าเจ้าหน้าที่ + ช่องลงนาม
     ขวา = ☐ เห็นชอบ / ☐ ลงนามแล้ว + ช่องลงนาม"""
@@ -95,6 +95,7 @@ def _opinion_box(doc, head_officer, approver):
         ("", "left", False),
         (_line, "center", False),
         (f"( {approver} )", "center", False),
+    ] + [(ln, "center", False) for ln in acting.split("\n") if acting] + [   # เลือกรอง ผอ. ลงนามแทน: บอกฐานะใต้ชื่อ
         (_date, "center", False),
     ])
     return t
@@ -121,6 +122,12 @@ def _school_office(school) -> str:
 
 def _director_office(school) -> str:
     return head_title(school)
+
+
+def _acting(school) -> str:
+    """ตำแหน่งผู้ลงนามที่เลือกรายเรื่อง (ว่าง = ผอ. ตัวจริง ไม่ต้องพิมพ์เพิ่ม ตามแบบ ว.804)"""
+    pos = head_title(school)
+    return pos if pos != head_title(_real(school)) else ""
 
 
 def _real(school):
@@ -284,7 +291,7 @@ def render_w804(proc, school) -> str:
     ]])
     head_officer = (getattr(school, "head_officer_name", "") or "").strip() or _BLANK
     director = (getattr(school, "director_name", "") or "").strip() or _BLANK
-    _opinion_box(doc, head_officer, director)
+    _opinion_box(doc, head_officer, director, _acting(school))
 
     # ---------- ส่วนที่ 2: รายละเอียดคุณลักษณะเฉพาะ (แนบท้าย) ----------
     p2 = _p(doc, "รายละเอียดคุณลักษณะเฉพาะของพัสดุที่จะดำเนินการซื้อ", align="center", bold=True, after=2)
@@ -617,7 +624,7 @@ def render_clause79(proc, school) -> str:
         ("เจ้าหน้าที่", "center"),
     ]])
     director = (getattr(school, "director_name", "") or "").strip() or _BLANK
-    _opinion_box(doc, head or _BLANK, director)
+    _opinion_box(doc, head or _BLANK, director, _acting(school))
     return _save(doc, f"ข้อ79วรรค2_{(proc.memo_no or proc.id)}_{(proc.subject or '').strip()}")
 
 
