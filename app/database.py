@@ -561,21 +561,30 @@ def _backfill_material_party(engine) -> None:
 
 
 def _backfill_material_project(engine) -> None:
-    """วัสดุที่รับเข้าจากเรื่องจัดซื้อก่อนมีช่องโครงการ: ผูกโครงการของเรื่องนั้นให้
-    (จับคู่ด้วยรายการที่ลงทะเบียนวัสดุ + เลขอ้างอิงเอกสาร + ชื่อวัสดุ) idempotent เติมเฉพาะแถวที่ยังว่าง"""
+    """วัสดุที่รับเข้าจากเรื่องจัดซื้อแต่ยังไม่มีโครงการ: ผูกโครงการของเรื่องนั้นให้ idempotent
+    โครงการของเรื่อง = project_id หรือ โครงการของกิจกรรม หรือ ชื่อโครงการที่พิมพ์ไว้ตรงกับในแผน
+    จับคู่รายการรับด้วยเลขเอกสารใดก็ได้ของเรื่อง (บันทึก/ใบสั่ง/ตรวจรับ) + ชื่อวัสดุอยู่ในรายการของเรื่อง"""
     with engine.begin() as conn:
-        rows = conn.exec_driver_sql(
-            "SELECT p.id, p.project_id, p.memo_no, p.order_no, p.inspect_memo_no, i.name "
-            "FROM procurement_register_import r JOIN procurement p ON p.id = r.procurement_id "
-            "JOIN procurement_item i ON i.id = r.item_id "
-            "WHERE r.destination = 'material' AND p.project_id IS NOT NULL").fetchall()
-        for pid, prj, memo, order, insp, name in rows:
-            refs = [x for x in (insp, order, memo, f"เรื่องจัดซื้อ {memo or pid}", f"เรื่องจัดซื้อ {pid}") if x]
-            q = ",".join("?" * len(refs))
+        procs = conn.exec_driver_sql(
+            "SELECT p.id, COALESCE(p.project_id, a.project_id, "
+            "  (SELECT j.id FROM project j WHERE p.project_name <> '' AND j.name = p.project_name LIMIT 1)), "
+            "  p.memo_no, p.order_no, p.inspect_memo_no "
+            "FROM procurement p LEFT JOIN project_activity a ON a.id = p.activity_id").fetchall()
+        for pid, prj, memo, order, insp in procs:
+            if not prj:
+                continue
+            names = [n for (n,) in conn.exec_driver_sql(
+                "SELECT DISTINCT name FROM procurement_item WHERE procurement_id = ?", (pid,)) if n]
+            if not names:
+                continue
+            refs = {x.strip() for x in (memo, order, insp) if x and x.strip()}
+            refs |= {f"{w} {x}" for x in list(refs) for w in ("เรื่องจัดซื้อ", "ใบสั่งซื้อ", "ใบสั่งจ้าง")}
+            refs.add(f"เรื่องจัดซื้อ {pid}")
+            rq = ",".join("?" * len(refs)); nq = ",".join("?" * len(names))
             conn.exec_driver_sql(
                 f"UPDATE material_txn SET project_id = ? WHERE project_id IS NULL AND kind = 'in' "
-                f"AND ref IN ({q}) AND material_id IN (SELECT id FROM material_item WHERE name = ?)",
-                (prj, *refs, name))
+                f"AND TRIM(ref) IN ({rq}) AND material_id IN (SELECT id FROM material_item WHERE name IN ({nq}))",
+                (prj, *refs, *names))
 
 
 def _fix_lunch_proc_case(engine) -> None:

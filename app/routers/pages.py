@@ -5005,6 +5005,23 @@ def material_txn_project(txn_id: int, db: Session = Depends(get_db), project_id:
     return RedirectResponse(f"/materials/{t.material_id}" if t else "/materials", status_code=303)
 
 
+def _proc_project_id(db, proc):
+    """โครงการของเรื่องจัดซื้อ: ผูกตรง หรือผ่านกิจกรรม หรือชื่อที่พิมพ์ไว้ตรงกับในแผน"""
+    if proc.project_id:
+        return proc.project_id
+    from app.models import ProjectActivity
+    if proc.activity_id:
+        a = db.get(ProjectActivity, proc.activity_id)
+        if a:
+            return a.project_id
+    name = (proc.project_name or "").strip()
+    if name:
+        p = db.query(Project).filter(Project.name == name).first()
+        if p:
+            return p.id
+    return None
+
+
 def _material_projects(db):
     """โครงการให้เลือกในบัญชีวัสดุ: ที่ยังใช้งาน + ที่เคยผูกไว้แล้ว เรียงปีใหม่ก่อน"""
     used = {p for (p,) in db.query(MaterialTxn.project_id).filter(MaterialTxn.project_id.isnot(None)).distinct()}
@@ -5277,7 +5294,7 @@ async def to_register_save(proc_id: int, request: Request, db: Session = Depends
                 date=proc.inspect_date or proc.order_date or proc.request_date or datetime.now(),
                 ref=proc.inspect_memo_no or proc.order_no or proc.memo_no or f"เรื่องจัดซื้อ {proc.id}",
                 party=(proc.vendor.name if proc.vendor else ""),
-                project_id=proc.project_id,
+                project_id=_proc_project_id(db, proc),
             ))
             n_material += 1
     db.commit()
