@@ -164,6 +164,7 @@ MIGRATIONS = [
     ("material_item",   "code",         "VARCHAR DEFAULT ''"),
     ("material_item",   "location",     "VARCHAR DEFAULT ''"),
     ("material_txn",    "party",        "VARCHAR DEFAULT ''"),
+    ("material_txn",    "project_id",   "INTEGER"),
     ("money_loan",      "project_id",   "INTEGER"),
     ("money_loan",      "item_id",      "INTEGER"),
     ("money_loan",      "activity_id",  "INTEGER"),
@@ -480,6 +481,7 @@ def init_school_db(engine) -> None:
         ("ปรับรูปแบบงานอาหารกลางวัน", _fix_lunch_proc_case),
         ("เพิ่มครั้งที่ชั่งน้ำหนัก", _migrate_measure_times),
         ("เติมรับจาก/จ่ายให้ในบัญชีวัสดุ", _backfill_material_party),
+        ("เติมโครงการให้วัสดุที่รับจากเรื่องจัดซื้อ", _backfill_material_project),
         ("สถานะเรื่องจัดซื้อที่เบิกจ่ายครบแล้ว", _backfill_proc_paid),
     )
     for label, fn in steps:
@@ -556,6 +558,24 @@ def _backfill_material_party(engine) -> None:
                 (key, key, key)).fetchone()
             if hit and hit[0]:
                 conn.exec_driver_sql("UPDATE material_txn SET party = ? WHERE id = ?", (hit[0], tid))
+
+
+def _backfill_material_project(engine) -> None:
+    """วัสดุที่รับเข้าจากเรื่องจัดซื้อก่อนมีช่องโครงการ: ผูกโครงการของเรื่องนั้นให้
+    (จับคู่ด้วยรายการที่ลงทะเบียนวัสดุ + เลขอ้างอิงเอกสาร + ชื่อวัสดุ) idempotent เติมเฉพาะแถวที่ยังว่าง"""
+    with engine.begin() as conn:
+        rows = conn.exec_driver_sql(
+            "SELECT p.id, p.project_id, p.memo_no, p.order_no, p.inspect_memo_no, i.name "
+            "FROM procurement_register_import r JOIN procurement p ON p.id = r.procurement_id "
+            "JOIN procurement_item i ON i.id = r.item_id "
+            "WHERE r.destination = 'material' AND p.project_id IS NOT NULL").fetchall()
+        for pid, prj, memo, order, insp, name in rows:
+            refs = [x for x in (insp, order, memo, f"เรื่องจัดซื้อ {memo or pid}", f"เรื่องจัดซื้อ {pid}") if x]
+            q = ",".join("?" * len(refs))
+            conn.exec_driver_sql(
+                f"UPDATE material_txn SET project_id = ? WHERE project_id IS NULL AND kind = 'in' "
+                f"AND ref IN ({q}) AND material_id IN (SELECT id FROM material_item WHERE name = ?)",
+                (prj, *refs, name))
 
 
 def _fix_lunch_proc_case(engine) -> None:

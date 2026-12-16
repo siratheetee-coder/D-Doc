@@ -4932,6 +4932,7 @@ def material_ledger(item_id: int, request: Request, db: Session = Depends(get_db
     return templates.TemplateResponse("material_ledger.html", {
         "request": request, "item": it, "rows": rows, "balance": bal,
         "last_price": last_price, "people": people,
+        "projects": _material_projects(db),
     })
 
 
@@ -4974,7 +4975,8 @@ def material_cards_docx(db: Session = Depends(get_db), category: str = ""):
 def material_txn_add(item_id: int, db: Session = Depends(get_db),
                      kind: str = Form("in"), qty: str = Form("0"),
                      unit_price: str = Form("0"), date: str = Form(""),
-                     ref: str = Form(""), note: str = Form(""), party: str = Form("")):
+                     ref: str = Form(""), note: str = Form(""), party: str = Form(""),
+                     project_id: str = Form("")):
     it = db.get(MaterialItem, item_id)
     over = ""
     if it:
@@ -4983,12 +4985,50 @@ def material_txn_add(item_id: int, db: Session = Depends(get_db),
             qty=_to_float(qty, 0.0), unit_price=_to_float(unit_price, 0.0),
             date=parse_be_date(date) or datetime.now(),
             ref=ref.strip(), note=note.strip(), party=party.strip()[:200],
+            project_id=(_to_int(project_id, None) if kind != "out" else None),
         ))
         db.commit()
         bal = material_balance(it)
         if kind != "out" and it.max_stock and bal > it.max_stock:
             over = f"?over={bal:g}"
     return RedirectResponse(f"/materials/{item_id}{over}", status_code=303)
+
+
+@router.post("/materials/txn/{txn_id}/project")
+def material_txn_project(txn_id: int, db: Session = Depends(get_db), project_id: str = Form("")):
+    """จัดรายการรับเข้าเข้าโครงการ (หรือเอาออก) จากบัญชีวัสดุ ใช้กับวัสดุที่รับเข้าเอง"""
+    t = db.get(MaterialTxn, txn_id)
+    if t and t.kind == "in":
+        pid = _to_int(project_id, None)
+        t.project_id = pid if (pid is None or db.get(Project, pid)) else t.project_id
+        db.commit()
+    return RedirectResponse(f"/materials/{t.material_id}" if t else "/materials", status_code=303)
+
+
+def _material_projects(db):
+    """โครงการให้เลือกในบัญชีวัสดุ: ที่ยังใช้งาน + ที่เคยผูกไว้แล้ว เรียงปีใหม่ก่อน"""
+    used = {p for (p,) in db.query(MaterialTxn.project_id).filter(MaterialTxn.project_id.isnot(None)).distinct()}
+    q = db.query(Project).filter((Project.active.is_(True)) | (Project.id.in_(used or [0])))
+    return q.order_by(Project.plan_year.desc(), Project.name).all()
+
+
+@router.get("/requisitions/project-items")
+def requisition_project_items(pid: int, db: Session = Depends(get_db)):
+    """วัสดุที่ซื้อในโครงการนี้ (รวมตามวัสดุ) + คงเหลือในคลัง สำหรับเติมใบเบิก
+    จำนวนตั้งต้น = ที่ซื้อ แต่ไม่เกินคงเหลือ ไม่ส่งรายการที่คงเหลือ 0"""
+    bought = {}
+    for t in db.query(MaterialTxn).filter(MaterialTxn.project_id == pid, MaterialTxn.kind == "in"):
+        bought[t.material_id] = bought.get(t.material_id, 0) + (t.qty or 0)
+    out = []
+    for m in db.query(MaterialItem).filter(MaterialItem.id.in_(list(bought) or [0])).order_by(MaterialItem.name):
+        bal = material_balance(m)
+        if bal <= 0:
+            continue
+        b = bought[m.id]
+        out.append({"id": m.id, "name": m.name, "unit": m.unit or "หน่วย", "bought": b,
+                    "bal": bal, "qty": min(b, bal), "short": bal < b})
+    p = db.get(Project, pid)
+    return {"project": p.name if p else "", "items": out}
 
 
 @router.post("/materials/txn/{txn_id}/delete")
@@ -5039,7 +5079,17 @@ def requisition_new(request: Request, db: Session = Depends(get_db)):
         "persons": db.query(Person).order_by(Person.name).all(),
         "departments": db.query(Department).order_by(Department.name).all(),
         "today_thai": be_date_input(datetime.now()), "sug_no": _next_req_no(db),
+        "req_projects": _req_projects(db),
     })
+
+
+def _req_projects(db):
+    """โครงการที่มีวัสดุซื้อเข้าคลังแล้ว (ให้เลือกดึงรายการตอนเบิก)"""
+    ids = {p for (p,) in db.query(MaterialTxn.project_id).filter(
+        MaterialTxn.project_id.isnot(None), MaterialTxn.kind == "in").distinct()}
+    if not ids:
+        return []
+    return db.query(Project).filter(Project.id.in_(ids)).order_by(Project.plan_year.desc(), Project.name).all()
 
 
 @router.post("/requisitions/new")
@@ -5227,6 +5277,7 @@ async def to_register_save(proc_id: int, request: Request, db: Session = Depends
                 date=proc.inspect_date or proc.order_date or proc.request_date or datetime.now(),
                 ref=proc.inspect_memo_no or proc.order_no or proc.memo_no or f"เรื่องจัดซื้อ {proc.id}",
                 party=(proc.vendor.name if proc.vendor else ""),
+                project_id=proc.project_id,
             ))
             n_material += 1
     db.commit()

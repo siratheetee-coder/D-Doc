@@ -1644,6 +1644,7 @@ class MaterialTxn(Base):
     party = Column(String, default="")             # รับจาก (ร้าน/ผู้บริจาค) / จ่ายให้ (ผู้รับของ)
     note = Column(String, default="")
     requisition_id = Column(Integer, ForeignKey("requisition.id"), nullable=True)
+    project_id = Column(Integer, nullable=True)    # โครงการที่ซื้อวัสดุนี้ (รับเข้า) ใช้ดึงรายการตอนเบิก
 
     material = relationship("MaterialItem", back_populates="txns")
 

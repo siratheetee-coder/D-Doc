@@ -17,6 +17,16 @@
     <input name="purpose" placeholder="เช่น งานธุรการประจำเดือน">
 
     <h2 style="margin-top:18px;">รายการที่ขอเบิก</h2>
+    {% if req_projects %}
+    <div class="req-proj">
+      <label for="reqProj">ดึงวัสดุจากโครงการ</label>
+      <select id="reqProj" data-combo="1">
+        <option value="">เลือกโครงการ</option>
+        {% for p in req_projects %}<option value="{{ p.id }}">{{ p.name }}{% if p.plan_year %} ({{ p.plan_year }}){% endif %}</option>{% endfor %}
+      </select>
+      <small class="muted" id="reqProjMsg">ระบบเติมวัสดุที่ซื้อในโครงการนั้นให้ จำนวนเท่าที่ซื้อแต่ไม่เกินคงเหลือ แก้จำนวนหรือลบแถวที่ไม่ใช้ได้</small>
+    </div>
+    {% endif %}
     <div class="tipbox">
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <span class="muted" style="font-size:13px;"><svg class="icon"><use href="#ic-ai"/></svg> สแกนรูปรายการของที่ขอเบิก ระบบจะอ่านมาเติมตารางให้:</span>
@@ -55,6 +65,7 @@
     tr.querySelector('[name=item_unit]').value = unit || m.unit || 'หน่วย';
     tr.querySelector('.bal').textContent = m.bal + ' ' + (m.unit || 'หน่วย');
     tr.dataset.materialUnit = tr.querySelector('[name=item_unit]').value;
+    tr.dataset.bal = m.bal; checkQty(tr);
   }
   function matchMaterial(tr, unit){
     var input = tr.querySelector('[name=item_name]');
@@ -114,11 +125,54 @@
       if(this.value!==o)this.value=o;
     });
   });
+  function emptyRows(){
+    // แถวว่างที่ยังไม่ได้พิมพ์อะไร ลบทิ้งก่อนเติมจากโครงการ
+    document.querySelectorAll('#itembody tr').forEach(function(tr){
+      if(!tr.querySelector('[name=item_name]').value.trim()) tr.remove();
+    });
+  }
+  function checkQty(tr){
+    var bal = parseFloat(tr.dataset.bal), q = parseFloat(tr.querySelector('[name=item_qty]').value || 0);
+    tr.classList.toggle('req-over', !isNaN(bal) && q > bal);
+  }
+  var projSel = document.getElementById('reqProj');
+  if(projSel) projSel.addEventListener('change', function(){
+    var pid = projSel.value, msg = document.getElementById('reqProjMsg');
+    if(!pid) return;
+    msg.innerHTML = '<span class="spin"></span> กำลังดึงรายการ...';
+    fetch('/requisitions/project-items?pid=' + encodeURIComponent(pid)).then(function(r){ return r.json(); }).then(function(d){
+      var items = (d && d.items) || [];
+      if(!items.length){ msg.textContent = 'โครงการนี้ไม่มีวัสดุคงเหลือในคลังแล้ว'; return; }
+      emptyRows();
+      var have = {};
+      document.querySelectorAll('#itembody [name=item_mid]').forEach(function(x){ if(x.value) have[x.value] = 1; });
+      var n = 0, short = 0;
+      items.forEach(function(it){
+        if(have[it.id]) return;
+        var m = MATS.find(function(x){ return x.id === it.id; }) || {id:it.id, name:it.name, unit:it.unit, bal:it.bal};
+        var tr = addRow(); applyMaterial(tr, m);
+        tr.querySelector('[name=item_qty]').value = it.qty;
+        tr.dataset.bal = it.bal;
+        if(it.short){ tr.classList.add('req-short'); short++; }
+        n++;
+      });
+      var pur = document.querySelector('[name=purpose]');
+      if(pur && !pur.value.trim()) pur.value = d.project;
+      msg.textContent = 'เติม ' + n + ' รายการจากโครงการแล้ว' + (short ? ' (' + short + ' รายการคงเหลือน้อยกว่าที่ซื้อ ใส่เท่าที่เหลือ)' : '') + ' ตรวจจำนวนก่อนบันทึก';
+    }).catch(function(){ msg.textContent = 'ดึงรายการไม่สำเร็จ ลองใหม่อีกครั้ง'; });
+  });
+  document.getElementById('itembody').addEventListener('input', function(e){
+    if(e.target.name === 'item_qty') checkQty(e.target.closest('tr'));
+  });
   var selectedIds = {{ selected_ids|default([])|tojson }};
   document.addEventListener('DOMContentLoaded', function(){
     selectedIds.forEach(function(id){var m=MATS.find(function(x){return x.id === id;});if(m)applyMaterial(addRow(),m);});
     if(!document.getElementById('itembody').children.length)addRow();
   });
 </script>
-<style>.req-material-help{font-size:13px;line-height:1.7;margin:14px 0 10px}#itemtbl td{vertical-align:middle}#itemtbl input[name=item_name]{min-width:230px;width:100%}</style>
+<style>.req-proj{background:linear-gradient(135deg,#eef4ff,#f5f0ff);border-radius:14px;padding:12px 14px;margin:8px 0 12px}
+.req-proj label{font-weight:700}.req-proj select{max-width:480px}
+#itemtbl tr.req-short .bal{color:#b45309;font-weight:700}
+#itemtbl tr.req-over [name=item_qty]{outline:2px solid #dc2626;background:#fef2f2}
+.req-material-help{font-size:13px;line-height:1.7;margin:14px 0 10px}#itemtbl td{vertical-align:middle}#itemtbl input[name=item_name]{min-width:230px;width:100%}</style>
 {% endblock %}
