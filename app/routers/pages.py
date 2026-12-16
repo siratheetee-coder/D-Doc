@@ -5153,7 +5153,94 @@ def requisition_detail(req_id: int, request: Request, db: Session = Depends(get_
             stock[it.id] = material_balance(m) if m else None
     return templates.TemplateResponse("requisition_detail.html", {
         "request": request, "req": req, "school": get_school(db), "stock": stock,
+        "items": db.query(MaterialItem).order_by(MaterialItem.name).all(),
     })
+
+
+def _edit_note(note, was, now):
+    """หมายเหตุ "แก้จาก X" เก็บจำนวนที่จ่ายครั้งแรกไว้ แก้กี่รอบก็อ้างตัวเลขแรก กลับไปเท่าเดิม = ลบหมายเหตุ"""
+    import re
+    note = note or ""
+    m = re.search(r"แก้จาก (\S+)", note)
+    orig = _to_float(m.group(1), was) if m else was
+    base = re.sub(r"\s*แก้จาก \S+", "", note).strip()
+    if abs(orig - now) < 1e-9:
+        return base
+    return (base + " " if base else "") + f"แก้จาก {orig:g}"
+
+
+@router.post("/requisitions/{req_id}/items")
+async def requisition_items_update(req_id: int, request: Request, db: Session = Depends(get_db)):
+    """แก้รายการในใบเบิก (จำนวน/ลบ/เพิ่ม) ถ้าจ่ายแล้ว ปรับบัญชีวัสดุตามส่วนต่าง
+    แก้ตัวเลขในรายการจ่ายเดิมของใบเบิกนี้ตรง ๆ (บัญชีวัสดุตรงกับใบเบิกฉบับสุดท้าย) + หมายเหตุ "แก้จาก X"
+    เพิ่มจำนวนแต่คงเหลือไม่พอ = ไม่บันทึกอะไรเลย"""
+    from app.services.material_card import last_in_price
+    req = db.get(Requisition, req_id)
+    if not req:
+        return RedirectResponse("/requisitions", status_code=303)
+    form = await request.form()
+    ids, names, qtys = form.getlist("item_id"), form.getlist("item_name"), form.getlist("item_qty")
+    units, mids = form.getlist("item_unit"), form.getlist("item_mid")
+    old = {it.id: it for it in req.items}
+    keep = set()
+    for i, nm in enumerate(names):
+        q = max(_to_float(qtys[i] if i < len(qtys) else 0, 0.0), 0.0)
+        iid = _to_int(ids[i], None) if i < len(ids) and ids[i] else None
+        if iid in old:
+            it = old[iid]; keep.add(iid)
+            it.qty = q
+            if i < len(units) and units[i].strip():
+                it.unit = units[i].strip()
+            continue
+        nm = (nm or "").strip()
+        if not nm:
+            continue
+        req.items.append(RequisitionItem(
+            name=nm, qty=q, unit=((units[i] if i < len(units) else "") or "หน่วย").strip(),
+            material_id=_to_int(mids[i], None) if i < len(mids) and mids[i] else None))
+    for iid, it in old.items():
+        if iid not in keep:
+            req.items.remove(it); db.delete(it)
+    if not req.items:
+        db.rollback()
+        return RedirectResponse(f"/requisitions/{req_id}?err=empty", status_code=303)
+    if req.status == "จ่ายแล้ว":
+        need = {}
+        for it in req.items:
+            if it.material_id:
+                need[it.material_id] = need.get(it.material_id, 0) + (it.qty or 0)
+        txns = {}
+        for t in db.query(MaterialTxn).filter(MaterialTxn.requisition_id == req.id, MaterialTxn.kind == "out"):
+            txns.setdefault(t.material_id, []).append(t)
+        short = []
+        for mid in set(need) | set(txns):
+            was = sum(t.qty or 0 for t in txns.get(mid, []))
+            now = need.get(mid, 0)
+            m = db.get(MaterialItem, mid)
+            if now > was and m and material_balance(m) < now - was:
+                short.append(f"{m.name} (ขาด {now - was - material_balance(m):g})")
+                continue
+            ts = sorted(txns.get(mid, []), key=lambda t: t.id)
+            if now <= 0:
+                for t in ts:
+                    db.delete(t)
+            elif ts:
+                first = ts[0]
+                first.note = _edit_note(first.note, was, now)
+                first.qty = now
+                for t in ts[1:]:
+                    db.delete(t)
+            else:
+                db.add(MaterialTxn(material_id=mid, kind="out", qty=now, date=req.date or datetime.now(),
+                                   ref=f"ใบเบิก {req.req_no or req.id}", requisition_id=req.id,
+                                   party=req.requester or "", unit_price=last_in_price(m) if m else 0,
+                                   note="เพิ่มภายหลัง"))
+        if short:
+            db.rollback()
+            from urllib.parse import quote
+            return RedirectResponse(f"/requisitions/{req_id}?short=" + quote(", ".join(short)), status_code=303)
+    db.commit()
+    return RedirectResponse(f"/requisitions/{req_id}?edited=1", status_code=303)
 
 
 @router.post("/requisitions/{req_id}/issue")

@@ -16,8 +16,36 @@
 </div>
 
 <div class="card">
-  <h2>รายการที่เบิก</h2>
-  <div class="table-wrap"><table>
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+    <h2 style="margin:0;">รายการที่เบิก</h2>
+    <button class="btn sm gray" type="button" id="rqEditBtn" onclick="rqEdit(true)"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขรายการ</button>
+  </div>
+  {% if request.query_params.get("edited") %}<div class="alert" style="margin-top:10px;">✔ แก้รายการแล้ว{% if req.status == 'จ่ายแล้ว' %} ระบบปรับยอดในบัญชีวัสดุตามส่วนต่างให้แล้ว{% endif %}</div>{% endif %}
+  {% if request.query_params.get("short") %}<div class="alert" style="margin-top:10px; background:#fef2f2; color:#b91c1c;">ยังไม่ได้บันทึก คงเหลือในคลังไม่พอสำหรับจำนวนที่เพิ่ม: {{ request.query_params.get("short") }}</div>{% endif %}
+  {% if request.query_params.get("err") == "empty" %}<div class="alert" style="margin-top:10px; background:#fef2f2; color:#b91c1c;">ใบเบิกต้องมีอย่างน้อย 1 รายการ ถ้าไม่ใช้แล้วให้ลบทั้งใบ</div>{% endif %}
+  <form method="post" action="/requisitions/{{ req.id }}/items" id="rqEditForm" hidden style="margin-top:12px;">
+    {% if req.status == 'จ่ายแล้ว' %}<p class="muted" style="font-size:13px;">ใบนี้จ่ายแล้ว บันทึกแล้วระบบปรับบัญชีวัสดุตามส่วนต่าง ลดจำนวน = คืนเข้าคลัง เพิ่มจำนวน = ตัดคลังเพิ่ม</p>{% endif %}
+    <div class="table-wrap"><table id="rqTbl">
+      <thead><tr><th style="width:45%;">วัสดุ</th><th>จำนวน</th><th>หน่วย</th><th>คงเหลือในคลัง</th><th></th></tr></thead>
+      <tbody id="rqBody">
+        {% for it in req.items %}
+        <tr data-bal="{{ (stock[it.id] + (it.qty if req.status == 'จ่ายแล้ว' else 0)) if (it.id in stock and stock[it.id] is not none) else '' }}">
+          <td>{{ it.name }}<input type="hidden" name="item_id" value="{{ it.id }}"><input type="hidden" name="item_name" value="{{ it.name }}"><input type="hidden" name="item_mid" value="{{ it.material_id or '' }}"></td>
+          <td><input name="item_qty" type="number" step="0.01" min="0" value="{{ '%g'|format(it.qty) }}" style="width:90px;" aria-label="จำนวน"></td>
+          <td><input name="item_unit" value="{{ it.unit }}" style="width:90px;" aria-label="หน่วย"></td>
+          <td class="muted">{{ '%g'|format(stock[it.id]) if (it.id in stock and stock[it.id] is not none) else 'ไม่ผูกกับคลัง' }}</td>
+          <td><button class="btn red sm" type="button" aria-label="ลบรายการ" onclick="this.closest('tr').remove()"><svg class="icon"><use href="#ic-trash"/></svg></button></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    <button class="btn sm gray" type="button" onclick="rqAdd()"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มรายการ</button>
+    <div style="display:flex; gap:10px; margin-top:12px;">
+      <button class="btn" type="submit"><svg class="icon"><use href="#ic-save"/></svg> บันทึกการแก้ไข</button>
+      <button class="btn gray" type="button" onclick="rqEdit(false)">ยกเลิก</button>
+    </div>
+  </form>
+  <div class="table-wrap" id="rqView"><table>
     <thead><tr><th>ลำดับ</th><th>วัสดุ</th><th class="right">จำนวน</th><th>หน่วย</th><th>คงเหลือในคลัง</th></tr></thead>
     <tbody>
       {% for it in req.items %}
@@ -58,4 +86,34 @@
     </div>
   </div>
 </div>
+<script>
+  var MATS = [{% for it in items %}{id:{{ it.id }}, name:{{ it.name|tojson }}, unit:{{ it.unit|tojson }}, bal:{{ mat_balance(it) }}},{% endfor %}];
+  function rqEdit(on){
+    document.getElementById('rqEditForm').hidden = !on;
+    document.getElementById('rqView').hidden = on;
+    document.getElementById('rqEditBtn').style.display = on ? 'none' : '';
+    if(!on) location.reload();
+  }
+  function rqCheck(tr){
+    var b = parseFloat(tr.dataset.bal), q = parseFloat((tr.querySelector('[name=item_qty]')||{}).value || 0);
+    tr.classList.toggle('rq-over', !isNaN(b) && q > b);
+  }
+  function rqAdd(){
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td><input type="hidden" name="item_id" value=""><input name="item_name" placeholder="พิมพ์ชื่อวัสดุเพื่อค้นหา" autocomplete="off" aria-label="ชื่อวัสดุ" style="width:100%;"><input type="hidden" name="item_mid" value=""></td>'+
+      '<td><input name="item_qty" type="number" step="0.01" min="0" value="1" style="width:90px;" aria-label="จำนวน"></td>'+
+      '<td><input name="item_unit" value="หน่วย" style="width:90px;" aria-label="หน่วย"></td><td class="muted bal">-</td>'+
+      '<td><button class="btn red sm" type="button" aria-label="ลบรายการ" onclick="this.closest(\'tr\').remove()"><svg class="icon"><use href="#ic-trash"/></svg></button></td>';
+    document.getElementById('rqBody').appendChild(tr);
+    var inp = tr.querySelector('[name=item_name]');
+    window.comboPick.attach(inp, function(){ return MATS.map(function(m){ return {v:m.id, label:m.name, sub:'คงเหลือ ' + m.bal + ' ' + (m.unit||''), search:m.name}; }); },
+      function(it){ var m = MATS.find(function(x){ return x.id === it.v; }); if(!m) return;
+        window.comboPick.setPicked(inp, m.name); tr.querySelector('[name=item_mid]').value = m.id;
+        tr.querySelector('[name=item_unit]').value = m.unit || 'หน่วย'; tr.querySelector('.bal').textContent = m.bal + ' ' + (m.unit||'');
+        tr.dataset.bal = m.bal; rqCheck(tr); });
+    inp.focus();
+  }
+  document.getElementById('rqBody').addEventListener('input', function(e){ if(e.target.name === 'item_qty') rqCheck(e.target.closest('tr')); });
+</script>
+<style>#rqTbl tr.rq-over [name=item_qty]{outline:2px solid #dc2626;background:#fef2f2}</style>
 {% endblock %}
