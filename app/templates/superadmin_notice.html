@@ -164,7 +164,7 @@
 {{ dmy_script() }}
 <style>
 .nt-row{display:grid;grid-template-columns:1fr 260px 34px;gap:8px;align-items:start;margin:6px 0;padding:8px;border-radius:12px;background:linear-gradient(135deg,#f8fafc,#eef2ff)}
-.nt-row textarea{min-height:42px;resize:vertical;font:inherit}
+.nt-row textarea{min-height:120px;resize:vertical;font:inherit;line-height:1.6;overflow:hidden}
 .nt-row .nt-del{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;height:34px;cursor:pointer;font-weight:700}
 .nt-row small{display:block;color:#64748b;font-size:12px;margin-top:3px}
 .nt-prev{margin-top:10px;padding:10px 14px;border-radius:12px;background:#f1f5f9}
@@ -192,10 +192,13 @@
   }
   function add(text, link){
     var r = document.createElement('div'); r.className = 'nt-row';
-    r.innerHTML = '<textarea rows="2" placeholder="เช่น เพิ่มปุ่มเช็กชื่อคาบที่สอนในหน้าหลักครู"></textarea>'
+    r.innerHTML = '<textarea rows="5" placeholder="เช่น เพิ่มปุ่มเช็กชื่อคาบที่สอนในหน้าหลักครู"></textarea>'
       + '<div class="nt-link"><input list="pageList" placeholder="ปุ่มไปดู: เลือกเมนู (ไม่ใส่ก็ได้)"><small></small></div>'
       + '<button type="button" class="nt-del" title="ลบข้อนี้">✕</button>';
     r.querySelector('textarea').value = text || ''; r.querySelector('input').value = link || '';
+    var ta = r.querySelector('textarea');   // สูงตามข้อความ เห็นทั้งข้อไม่ต้องเลื่อนในกล่อง
+    function fit(){ ta.style.height = 'auto'; ta.style.height = Math.max(120, ta.scrollHeight + 4) + 'px'; }
+    ta.addEventListener('input', fit); setTimeout(fit, 0);
     r.querySelector('.nt-del').onclick = function(){ r.remove(); sync(); };
     rows.appendChild(r); sync(); return r;
   }
