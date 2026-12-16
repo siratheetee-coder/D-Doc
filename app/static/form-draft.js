@@ -36,17 +36,39 @@
     try { a = new URL(f.getAttribute('action') || location.pathname, location.href).pathname; } catch (e) { a = ''; }
     return PFX + location.pathname + '|' + a + '|' + idx;
   }
+  function defVal(el) {
+    // select ไม่มี defaultValue: ค่าตั้งต้น = option ที่ selected ใน HTML หรือ option แรก
+    if (el.tagName !== 'SELECT') return el.defaultValue;
+    var o = Array.prototype.filter.call(el.options, function (x) { return x.defaultSelected; })[0] || el.options[0];
+    return o ? o.value : '';
+  }
+  function real(f, d) {
+    // ร่างนี้มีค่าที่ผู้ใช้กรอกจริงไหม (ต่างจากค่าตั้งต้นของฟอร์มตอนนี้)
+    var byName = {};
+    fields(f).forEach(function (el) { (byName[el.name] = byName[el.name] || []).push(el); });
+    return Object.keys(d).some(function (n) {
+      return (d[n] || []).some(function (v, i) {
+        var el = (byName[n] || [])[i];
+        if (v === null || v === undefined) return false;
+        if (!el) return typeof v === 'string' ? v.trim() !== '' : !!v;
+        var t = (el.type || '').toLowerCase();
+        if (t === 'checkbox' || t === 'radio') return v !== (el.defaultChecked ? 1 : 0);
+        if (Array.isArray(v)) return v.length > 0;
+        return String(v).trim() !== '' && v !== (defVal(el) || '');
+      });
+    });
+  }
   function snap(f) {
     var d = {}, n = 0;
     fields(f).forEach(function (el) {
-      var t = (el.type || '').toLowerCase(), v;
+      var t = (el.type || '').toLowerCase(), v, dv = defVal(el);
       if (t === 'checkbox' || t === 'radio') v = el.checked ? 1 : 0;
       else if (el.tagName === 'SELECT' && el.multiple) v = Array.prototype.filter.call(el.options, function (o) { return o.selected; }).map(function (o) { return o.value; });
       else v = el.value;
       // ค่าที่ระบบเติมให้และผู้ใช้ไม่ได้แก้ (เช่น เลขที่บันทึก วันที่) ไม่เก็บ ตอนกู้คืนจะได้ค่าล่าสุดจากระบบ
-      if (typeof v === 'string' && !el.hasAttribute('data-draft-include') && el.defaultValue && v === el.defaultValue) v = null;
+      if (typeof v === 'string' && !el.hasAttribute('data-draft-include') && dv && v === dv) v = null;
       (d[el.name] = d[el.name] || []).push(v);
-      if ((t === 'checkbox' || t === 'radio') ? v !== (el.defaultChecked ? 1 : 0) : (typeof v === 'string' && v !== el.defaultValue && v.trim() !== '')) n++;
+      if ((t === 'checkbox' || t === 'radio') ? v !== (el.defaultChecked ? 1 : 0) : (typeof v === 'string' && v !== (dv || '') && v.trim() !== '')) n++;
     });
     return { d: d, n: n };
   }
@@ -260,21 +282,22 @@
   function init() {
     var forms = Array.prototype.filter.call(document.forms, ok);
     forms.forEach(function (f, idx) {
-      var k = key(f, idx), timer = null, sent = false;
+      var k = key(f, idx), timer = null, sent = false, touched = false;
       if (!DID) try {
         var o = JSON.parse(st.getItem(k) || 'null');
+        if (o && o.d && o.n && !real(f, o.d)) { st.removeItem(k); o = null; }   // ร่างเก่าที่มีแต่ค่าตั้งต้น (บั๊กเดิม) ทิ้งเงียบ ๆ
         if (o && o.d && o.n) bar(f, k, o);
       } catch (e) { /* */ }
       function save() {
-        if (sent) return;
+        if (sent || !touched) return;   // ยังไม่ได้พิมพ์/เลือกเอง (ค่าที่ระบบเติมให้) ไม่ถือเป็นร่าง
         var s = snap(f);
         try {
           if (s.n) st.setItem(k, JSON.stringify({ at: Date.now(), d: s.d, n: s.n }));
         } catch (e) { /* เต็มหรือถูกปิด */ }
       }
       function later() { clearTimeout(timer); timer = setTimeout(save, 1200); }
-      f.addEventListener('input', function () { later(); if (fields(f).length >= 5) showPill(f, idx); });
-      f.addEventListener('change', later);
+      f.addEventListener('input', function (e) { if (!e.isTrusted && !e.cpPicked) return; touched = true; later(); if (fields(f).length >= 5) showPill(f, idx); });
+      f.addEventListener('change', function (e) { if (!e.isTrusted && !e.cpPicked) return; touched = true; later(); });
       f.addEventListener('submit', function () {
         sent = true; clearTimeout(timer);
         try { st.removeItem(k); } catch (e) { /* */ }
