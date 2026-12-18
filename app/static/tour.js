@@ -71,6 +71,8 @@
     '.tc-go{flex:none;border:0;border-radius:12px;padding:8px 14px;font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777);cursor:pointer}' +
     '.tc-go.soft{background:#ede9fe;color:#6d28d9}' +
     '.tc-soon{opacity:.55}.tc-soon .tc-go{background:#e5e7eb;color:#6b7280;cursor:default}' +
+    '.tc-tip{position:fixed;top:72px;right:18px;z-index:10000;max-width:320px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 12px 32px rgba(15,23,42,.25);font-size:14px;line-height:1.6;color:#374151;animation:tcu .3s ease}' +
+    '.tc-tip:before{content:"";position:absolute;top:-7px;right:36px;border:7px solid transparent;border-top:0;border-bottom-color:#fff}' +
     '.tc-foot{display:flex;align-items:center;gap:10px;padding:10px 20px 18px}.tc-foot small{color:#6b7280;margin-right:auto}' +
     '@media(max-width:560px){.tr-card{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:18px 18px 0 0}' +
     '.tc-ov{align-items:flex-end;padding:0}.tc-box{border-radius:24px 24px 0 0}.tc-it{flex-wrap:wrap}.tc-go{margin-left:52px}}';
@@ -236,7 +238,7 @@
       }).join('');
       ov.innerHTML = '<div class="tc-box" role="dialog" aria-label="สอนใช้งาน"><div class="tc-top"><button type="button" class="tc-x" data-tc-close aria-label="ปิด">✕</button>' +
         '<span class="tc-tag">🎓 สอนใช้งาน</span><b>ให้ระบบพาทำทีละขั้นไหมครับ</b>' +
-        '<p>หน้าจอจะมืดลง เหลือแค่ช่องที่ต้องกรอก พร้อมคำอธิบายว่ากรอกอะไร ใช้ข้อมูลจริงของโรงเรียน ทำจบได้งานจริงเลย</p></div>' +
+        '<p>หน้าจอจะไฮไลต์เฉพาะจุดที่ต้องกรอก พร้อมคำอธิบาย</p></div>' +
         '<div class="tc-list">' + rows + '</div>' +
         '<div class="tc-foot"><small>เปิดได้อีกที่เมนูบัญชี > สอนใช้งาน</small><button type="button" class="tr-btn" data-tc-close>ไว้ทีหลัง</button></div></div>';
     }
@@ -248,7 +250,13 @@
     ov.addEventListener('click', function (e) {
       var g = e.target.closest('[data-tc]');
       if (g) { ov.remove(); return window.DdocTour.start(g.getAttribute('data-tc')); }
-      if (e.target === ov || e.target.closest('[data-tc-close]')) ov.remove();
+      if (e.target === ov || e.target.closest('[data-tc-close]')) {
+        ov.remove();
+        // บอกทางกลับมาที่ป้ายนี้
+        var tip = document.createElement('div'); tip.className = 'tc-tip';
+        tip.innerHTML = '🎓 เปิดป้ายนี้อีกครั้งได้ที่ <b>เมนูบัญชี (มุมขวาบน) > สอนใช้งาน</b>';
+        document.body.appendChild(tip); setTimeout(function () { tip.remove(); }, 6000);
+      }
     });
   }
 
