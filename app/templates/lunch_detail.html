@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}อาหารกลางวัน {{ p.year }}{% endblock %}
-{% block content %}{% from "_src_info.html" import src_info %}
+{% block content %}
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <div><h1 style="margin:0;">อาหารกลางวัน ปีการศึกษา {{ p.year }}</h1>{{ src_info('lunch', false) }}</div>
+    <div><h1 style="margin:0;">อาหารกลางวัน ปีการศึกษา {{ p.year }}</h1></div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
       <a class="btn sm gray" href="/lunch/{{ p.id }}/edit"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไข/คำนวณงบ</a>
       <a class="btn sm gray" href="/lunch/{{ p.id }}/menu"><svg class="icon"><use href="#ic-clipboard"/></svg> เมนู/สำรับ</a>
