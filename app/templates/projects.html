@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}โครงการ/แผนงบ{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 {% include "_gen_style.html" %}
 {% set ns = namespace(paid=0, wait=0) %}
 {% for p in rows %}{% set m = proj_money(p) %}{% set sp = proj_spent(p) %}{% set pd = m.paid + m.before %}{% set ns.paid = ns.paid + pd %}{% set ns.wait = ns.wait + ([sp - pd, 0]|max) %}{% endfor %}
@@ -8,7 +8,7 @@
   <img src="/static/images/home3d/f_projects.png" alt="">
   <div class="pp-ht">
     <div class="pp-title">โครงการ/แผนงบ</div>
-    <p>แผนปฏิบัติการและงบประมาณโครงการ {{ year_label }} {{ fiscal_year }}</p>
+    <p>แผนปฏิบัติการและงบประมาณโครงการ {{ year_label }} {{ fiscal_year }}</p>{{ src_info('projects', false) }}
   </div>
   <div class="pp-act">
     <form method="get" action="/projects" class="pj-yr">

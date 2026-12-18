@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}ทะเบียนวันลา{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <h1 style="margin:0;">ทะเบียนวันลา <span class="muted" style="font-size:16px;">ปี พ.ศ. {{ year }}</span></h1>
+    <h1 style="margin:0;">ทะเบียนวันลา <span class="muted" style="font-size:16px;">ปี พ.ศ. {{ year }}</span></h1>{{ src_info('hr_leave', false) }}
     <form method="get" action="/hr/leave">
       <select name="year" onchange="submitReplace(this.form)">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==year }}>ปี {{ y }}</option>{% endfor %}</select>
     </form>

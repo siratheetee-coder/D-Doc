@@ -120,6 +120,32 @@
     ],
     'fix': 'ข้อมูลในเรื่องจัดซื้อเปลี่ยน ให้กดดึงรายการอีกครั้ง ระบบอัปเดตสัญญาเดิมให้',
   },
+  'projects': {
+    'intro': 'งบที่ตั้งกรอกที่หน้านี้ ยอดใช้จริงมาจากงานพัสดุและการเงิน',
+    'src': [
+      ('เรื่องจัดซื้อจัดจ้าง', 'เรื่องที่เลือกโครงการไว้ นับเป็นยอดที่ใช้หรือกันไว้', '/procurement'),
+      ('บันทึกขอเบิกจ่าย', 'เบิกจ่ายแล้ว นับเป็นยอดจ่ายจริง', '/finance/disburse'),
+      ('เงินยืม', 'ยอดตามใบสำคัญที่ส่งใช้แล้ว', '/finance/loans'),
+    ],
+    'fix': 'ยอดใช้ไม่ตรง ให้ตรวจช่อง "โครงการ" ในเรื่องจัดซื้อหรือบันทึกขอเบิก งบที่ตั้งผิดแก้ที่โครงการนี้',
+  },
+  'lunch': {
+    'intro': 'เงินที่ได้รับดึงจากทะเบียนคุมเงิน ยอดจ่ายมาจากรอบที่ทำเรื่อง',
+    'src': [
+      ('ทะเบียนคุมเงิน', 'รายการรับเงินอาหารกลางวัน นับเป็นงบที่ได้รับ', '/finance/accounts'),
+      ('รอบอาหารกลางวัน', 'แต่ละรอบที่ทำเรื่องและจ่ายเงินแล้ว นับเป็นยอดจ่าย', '/lunch'),
+      ('ข้อมูลนักเรียน', 'จำนวนนักเรียนที่ใช้คิดงบต่อวัน', '/students'),
+    ],
+    'fix': 'งบที่ได้รับไม่ตรง ให้ตรวจรายการรับในทะเบียนคุมเงินว่าเลือกเป็นเงินอาหารกลางวัน',
+  },
+  'hr_leave': {
+    'intro': 'ใบลาที่ ผอ. อนุมัติในระบบ ลงทะเบียนนี้ให้เอง นับวันลาสะสมให้',
+    'src': [
+      ('คำขอลา', 'ครูกรอกใบลาเอง เมื่อ ผอ. อนุมัติจะขึ้นในทะเบียนนี้', '/hr/leave-requests'),
+      ('ทะเบียนบุคลากร', 'รายชื่อครูและบุคลากรที่ยังปฏิบัติงานอยู่', '/hr/staff'),
+    ],
+    'fix': 'วันลาผิด ให้แก้แถวนั้นในทะเบียนนี้ ชื่อไม่ขึ้นให้ตรวจว่าบุคลากรยังเปิดใช้งานอยู่',
+  },
 } %}
 
 {% macro src_info(key, dark=true) %}{% set s = SRC.get(key) %}{% if s %}
@@ -143,7 +169,7 @@
       {% endfor %}
     </ol>
     <div class="si-fix"><b>ยอดไม่ถูก แก้ที่ไหน</b>{{ s.fix }}</div>
-    <div class="si-first" hidden><span>แสดงครั้งแรกครั้งเดียว ดูอีกได้ที่ปุ่ม "ตัวเลขมาจากไหน"</span><button type="button" class="si-ok" onclick="siClose()">เข้าใจแล้ว</button></div>
+    <div class="si-first" hidden><span>แสดงครั้งแรกครั้งเดียว ดูอีกได้ที่ปุ่ม "ตัวเลขมาจากไหน"</span><button type="button" class="si-ok" onclick="siClose(null,true)">เข้าใจแล้ว</button></div>
   </div>
 </span>
 {% if not _si_done %}{% set _si_done = true %}
@@ -187,7 +213,7 @@
 @media(max-width:560px){.si-pop{position:fixed;left:50%;top:auto;bottom:16px;transform:translateX(-50%);width:calc(100vw - 24px);animation:none}.si-pop::before{display:none}}
 </style>
 <script>
-function siClose(except){document.querySelectorAll('.si-pop').forEach(function(p){if(p!==except){p.hidden=true;if(p._btn)p._btn.setAttribute('aria-expanded','false');}});}
+function siClose(except,force){document.querySelectorAll('.si-pop').forEach(function(p){if(p!==except&&(force||!(p._lock>Date.now()))){p.hidden=true;if(p._btn)p._btn.setAttribute('aria-expanded','false');}});}
 function siPlace(btn,p){if(window.innerWidth<=560){p.style.left='';p.style.top='';return;}
   var r=btn.getBoundingClientRect(),w=p.offsetWidth,l=Math.min(r.left,window.innerWidth-w-12);
   p.style.left=Math.max(12,l)+'px';p.style.top=(r.bottom+10)+'px';}
@@ -196,8 +222,8 @@ function siToggle(btn,e){e.stopPropagation();var p=btn._pop||btn.nextElementSibl
   var open=p.hidden;siClose(p);p.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');if(open)siPlace(btn,p);}
 window.addEventListener('scroll',function(){document.querySelectorAll('.si-pop').forEach(function(p){if(!p.hidden&&p._btn)siPlace(p._btn,p);});},{passive:true});   // เลื่อนหน้า กล่องตามปุ่ม ไม่ปิดเอง
 window.addEventListener('resize',function(){siClose();});
-document.addEventListener('click',function(e){if(!e.target.closest('.si-pop'))siClose();});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')siClose();});
+document.addEventListener('click',function(e){if(!e.target.closest('.si-pop'))siClose(null,e.isTrusted);});   // คลิกจากสคริปต์หน้าอื่นไม่ปิดป้าย
+document.addEventListener('keydown',function(e){if(e.key==='Escape')siClose(null,true);});
 // เข้าหน้านี้ครั้งแรก: เปิดเป็นป้ายประกาศลอยให้เอง 1 ครั้ง (จำในเครื่องรายหน้า)
 document.addEventListener('DOMContentLoaded',function(){
   var btn=document.querySelector('.si-btn[data-si]');if(!btn)return;
@@ -205,7 +231,7 @@ document.addEventListener('DOMContentLoaded',function(){
   window.scrollTo(0,0);
   setTimeout(function(){
     var p=btn.nextElementSibling;
-    p.classList.add('si-intro');p.querySelector('.si-first').hidden=false;
+    p.classList.add('si-intro');p._lock=Date.now()+1500;p.querySelector('.si-first').hidden=false;
     var tag=document.createElement('div');tag.className='si-new';tag.innerHTML='<i>ใหม่</i> รู้จักหน้านี้';p.insertBefore(tag,p.firstChild);
     btn.classList.add('si-pulse');
     siToggle(btn,{stopPropagation:function(){}});

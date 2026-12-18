@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% from '_lunch_payment_flow.html' import payment_flow %}
 {% block title %}ภาพรวมอาหารกลางวัน{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 <link rel="stylesheet" href="/static/lunch-dashboard.css?v=1">
 {% set D = dashboard %}{% set P = D.program %}
 {% macro art(file, cls='') %}<img class="lh-art {{ cls }}" src="/static/images/{{ file }}.png" alt="" aria-hidden="true" width="80" height="80">{% endmacro %}
 {% macro arrow() %}<svg class="icon" aria-hidden="true"><use href="#ic-arrow-right"/></svg>{% endmacro %}
 <div class="lh-dashboard">
   <header class="lh-header">
-    <div class="lh-heading">{{ art('home3d/mod_lunch', 'lh-brand-art') }}<div><h1>ภาพรวมอาหารกลางวัน</h1><p>{{ school.name or 'งานอาหารกลางวันของโรงเรียน' }}</p></div></div>
+    <div class="lh-heading">{{ art('home3d/mod_lunch', 'lh-brand-art') }}<div><h1>ภาพรวมอาหารกลางวัน</h1><p>{{ school.name or 'งานอาหารกลางวันของโรงเรียน' }}</p>{{ src_info('lunch', false) }}</div></div>
     <div class="lh-header-actions">
       <form method="get" action="/lunch" class="lh-year-filter">
         <label class="lh-sr" for="lh-year">ปีการศึกษา</label>
