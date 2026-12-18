@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block title %}ทะเบียนคุมสัญญา{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 <link rel="stylesheet" href="/static/contracts.css?v=1">
 {% macro fields(v={}) %}
 <div class="ct-fields">
@@ -15,7 +15,7 @@
   <label>สถานะ<select name="status">{% for s in statuses %}<option {{ 'selected' if s==v.get('status','ระหว่างดำเนินการ') }}>{{ s }}</option>{% endfor %}</select></label>
 </div>
 {% endmacro %}
-<div class="hero"><div><div class="hero-sub">งานพัสดุ · ติดตามสัญญาและการส่งมอบ</div><span class="hero-title">ทะเบียนคุมสัญญา</span><div class="hero-meta">ปีงบประมาณ {{ fiscal_year }} · <span data-contract-total>{{ items|length }}</span> สัญญา</div></div>
+<div class="hero"><div><div class="hero-sub">งานพัสดุ · ติดตามสัญญาและการส่งมอบ</div><span class="hero-title">ทะเบียนคุมสัญญา</span>{{ src_info('contracts') }}<div class="hero-meta">ปีงบประมาณ {{ fiscal_year }} · <span data-contract-total>{{ items|length }}</span> สัญญา</div></div>
 <div class="ct-hero-actions"><a class="btn gray sm" href="/procurement/contracts/export.xlsx?year={{ fiscal_year }}">ส่งออก Excel</a><form method="get" action="/procurement/contracts"><select name="year" aria-label="ปีงบประมาณ" onchange="submitReplace(this.form)">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>ปีงบ {{ y }}</option>{% endfor %}</select></form></div></div>
 {% if added or updated %}<div class="alert" role="status">เพิ่มแล้ว {{ added }} รายการ · อัปเดตแล้ว {{ updated }} รายการ</div>{% endif %}
 <section class="card ct-import">

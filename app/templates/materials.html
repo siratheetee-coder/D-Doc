@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}บัญชีวัสดุ{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 <div class="hero">
   <div>
     <div class="hero-sub">บัญชีคุมวัสดุ (รับ-จ่าย-คงเหลือ)</div>
-    <span class="hero-title">วัสดุ</span>
+    <span class="hero-title">วัสดุ</span>{{ src_info('materials') }}
     <div class="hero-meta">{{ items|length }} รายการ</div>
   </div>
   {% if items %}<a class="btn sm" href="/materials-cards.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์บัญชีวัสดุทั้งหมด (Word)</a>{% endif %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}ทะเบียนครุภัณฑ์{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 {% if request.query_params.get('deleted') %}<div class="alert">✔ ลบครุภัณฑ์แล้ว {{ request.query_params.get('deleted')|int }} รายการ</div>{% endif %}
 {% from "_asset_icon.html" import asset_icon %}
 <style>
@@ -115,7 +115,7 @@
 {% set n_lost = assets|selectattr('status','equalto','สูญไป')|list|length %}
 <div class="ah-head">
   <img src="/static/images/home3d/as_head.png" alt="" aria-hidden="true">
-  <div class="ah-tt"><div class="ah-h1" role="heading" aria-level="1">ทะเบียนครุภัณฑ์</div><p>จัดการข้อมูลครุภัณฑ์ของโรงเรียน</p></div>
+  <div class="ah-tt"><div class="ah-h1" role="heading" aria-level="1">ทะเบียนครุภัณฑ์</div><p>จัดการข้อมูลครุภัณฑ์ของโรงเรียน</p>{{ src_info('assets', false) }}</div>
   <div class="ah-acts">
     <a class="btn ah-add" href="/assets/new"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มครุภัณฑ์</a>
     <a class="btn ah-soft" href="/assets/import"><span class="ah-xl">X</span> นำเข้า Excel</a>

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}สร้างใบเบิกวัสดุ{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 <datalist id="reqpersons">{% for p in persons %}<option value="{{ p.name }}">{% endfor %}</datalist>
 <datalist id="reqdepts">{% for d in departments %}<option value="{{ d.name }}">{% endfor %}</datalist>
 
 <div class="card">
-  <h1>สร้างใบเบิกวัสดุ</h1>
+  <h1>สร้างใบเบิกวัสดุ</h1>{{ src_info('requisition_form', false) }}
   <form method="post" action="/requisitions/new">
     <div class="row">
       <div><label>เลขที่ใบเบิก</label><input name="req_no" value="{{ sug_no }}"><small class="muted">ระบบรันเลขถัดไปให้ แก้ได้</small></div>

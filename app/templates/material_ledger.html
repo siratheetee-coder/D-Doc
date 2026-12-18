@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}บัญชีวัสดุ - {{ item.name }}{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <h1 style="margin:0;">{{ item.name }} <span class="muted" style="font-size:16px;">({{ item.unit }})</span></h1>
+    <h1 style="margin:0;">{{ item.name }} <span class="muted" style="font-size:16px;">({{ item.unit }})</span></h1>{{ src_info('material_ledger', false) }}
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <a class="btn sm" href="/materials/{{ item.id }}/card.docx"><svg class="icon"><use href="#ic-file"/></svg> พิมพ์บัญชีวัสดุ (Word)</a>
       <a class="btn gray sm" href="/materials"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับบัญชีวัสดุ</a>

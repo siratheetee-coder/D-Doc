@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}ใบเบิกวัสดุ{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <h1 style="margin:0;">ใบเบิกวัสดุ</h1>
+    <h1 style="margin:0;">ใบเบิกวัสดุ</h1>{{ src_info('requisitions', false) }}
     <a class="btn sm" href="/requisitions/new"><svg class="icon"><use href="#ic-plus"/></svg> สร้างใบเบิกใหม่</a>
   </div>
 </div>
