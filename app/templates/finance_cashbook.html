@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}สมุดเงินสด{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 {% set _q = (('&account=' ~ sel_account) if sel_account else '') ~ (('&month=' ~ month) if month else '') %}
 <div class="hero">
   <div>
     <div class="hero-sub">สมุดเงินสด แยกรายรับ (เดบิต) / รายจ่าย (เครดิต)</div>
-    <span class="hero-title">สมุดเงินสด</span>
+    <span class="hero-title">สมุดเงินสด</span>{{ src_info('cashbook') }}
     <div class="hero-meta">{{ period_label }}{% if month %} (ปีงบ {{ fiscal_year }}){% endif %} {{ scope }} เงินสดคงเหลือยกไป {{ "{:,.2f}".format(carry.cash) }} บาท</div>
   </div>
   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">

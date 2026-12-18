@@ -1,11 +1,11 @@
 {% from "_case_staff.html" import case_staff %}
 {% extends "base.html" %}
 {% block title %}นำส่งเงินรายได้แผ่นดิน{% endblock %}
-{% block content %}<div data-dp-auto style="display:contents">
+{% block content %}{% from "_src_info.html" import src_info %}<div data-dp-auto style="display:contents">
 <div class="hero">
   <div>
     <div class="hero-sub">ทะเบียนคุมการรับและนำส่งเงินรายได้แผ่นดิน</div>
-    <span class="hero-title">นำส่งเงินรายได้แผ่นดิน</span>
+    <span class="hero-title">นำส่งเงินรายได้แผ่นดิน</span>{{ src_info('revenue') }}
     <div class="hero-meta">ปีงบประมาณ {{ fiscal_year }}</div>
   </div>
   <form method="get" action="/finance/revenue">

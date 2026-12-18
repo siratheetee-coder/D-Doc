@@ -9,9 +9,9 @@
 </details>
 {% endmacro %}
 {% block title %}ภาพรวมงานการเงิน{% endblock %}
-{% block content %}
+{% block content %}{% from "_src_info.html" import src_info %}
 <div class="fd-page">
-<header class="fd-header"><div><h1>ภาพรวมงานการเงิน</h1><p>{{ school.name or '' }}</p></div><div class="fd-header-actions">
+<header class="fd-header"><div><h1>ภาพรวมงานการเงิน</h1>{{ src_info('dashboard', false) }}<p>{{ school.name or '' }}</p></div><div class="fd-header-actions">
   <form method="get" action="/finance"><label class="fd-sr" for="fd-year">ปีงบประมาณ</label><select id="fd-year" name="year" onchange="submitReplace(this.form)">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y==fiscal_year }}>ปีงบประมาณ {{ y }}</option>{% endfor %}</select><noscript><button class="btn sm">เลือกปี</button></noscript></form>
   <a class="btn gray" href="/finance/accounts?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-coins"/></svg> รับ–จ่ายเงิน</a><a class="btn" href="/finance/disburse?year={{ fiscal_year }}"><svg class="icon"><use href="#ic-plus"/></svg> สร้างบันทึกขอเบิก</a>
 </div></header>

@@ -1,0 +1,142 @@
+{# ปุ่ม "ตัวเลขมาจากไหน" สำหรับหน้าที่ดึงยอดจากหน้าอื่น
+   ใช้: {% from "_src_info.html" import src_info %}{{ src_info('cashbook') }}
+   แต่ละหน้า: intro (1 บรรทัด), src = [(หัวข้อ, คำอธิบาย, ลิงก์)], fix = ยอดผิดแก้ที่ไหน #}
+{% set SRC = {
+  'dashboard': {
+    'intro': 'การ์ดทุกใบในหน้านี้สรุปจากหน้าอื่น ไม่ต้องกรอกที่นี่',
+    'src': [
+      ('ทะเบียนคุมเงิน', 'ยอดคงเหลือแต่ละบัญชี รายการรับและจ่าย', '/finance/accounts'),
+      ('บันทึกขอเบิกจ่าย', 'รายการที่รอจ่ายและจ่ายแล้ว', '/finance/disburse'),
+      ('เงินยืม', 'เงินยืมค้างและเลยกำหนดส่งใช้', '/finance/loans'),
+    ],
+    'fix': 'ยอดในการ์ดไม่ตรง ให้เปิดหน้าต้นทางของการ์ดนั้นแล้วแก้รายการที่นั่น',
+  },
+  'cashbook': {
+    'intro': 'เรียงรายการให้เอง ไม่ต้องกรอกในหน้านี้',
+    'src': [
+      ('ทะเบียนคุมเงิน', 'รายการรับและจ่ายทุกบัญชี แยกตามประเภทเงิน', '/finance/accounts'),
+      ('บันทึกขอเบิกจ่าย', 'บันทึกที่กดจ่ายเงินจริงแล้ว จะขึ้นด้านจ่าย', '/finance/disburse'),
+      ('ยอดยกมา', 'ต้นปี = ยอดที่ยกจากปีก่อน รายเดือน = ระบบคิดต่อให้เอง', '/finance/accounts'),
+    ],
+    'fix': 'ยอดยกมาต้นปีไม่ตรง ให้กด "ยกยอดไปปีงบใหม่" ที่ทะเบียนคุมเงิน รายการผิดให้แก้ที่ทะเบียนคุมเงินหรือบันทึกขอเบิก',
+  },
+  'cash_report': {
+    'intro': 'คิดยอดคงเหลือ ณ วันที่ที่เลือก จากรายการทั้งหมดก่อนถึงวันนั้น',
+    'src': [
+      ('ทะเบียนคุมเงิน', 'ยอดยกมา รับ และจ่าย ของทุกบัญชี', '/finance/accounts'),
+      ('ที่เก็บเงิน', 'แยกเงินสด เงินฝากธนาคาร ตามที่เลือกตอนบันทึกรายการ', '/finance/accounts'),
+      ('เงินยืม', 'เงินยืมที่ยังไม่ส่งใช้ แสดงเป็นใบสำคัญแทนเงินสด', '/finance/loans'),
+    ],
+    'fix': 'เงินสดกับเงินฝากสลับกัน ให้แก้ช่อง "ที่เก็บเงิน" ของรายการนั้นในทะเบียนคุมเงิน',
+  },
+  'projects': {
+    'intro': 'งบที่ตั้งมาจากแผน ยอดจ่ายและกันงบมาจากเรื่องที่ผูกโครงการ',
+    'src': [
+      ('โครงการ/แผนงบ', 'ชื่อโครงการ งบที่ตั้ง และการปรับงบ', '/projects'),
+      ('เรื่องจัดซื้อจัดจ้าง', 'เรื่องที่ยังไม่จ่าย นับเป็นกันงบ', '/procurement'),
+      ('บันทึกขอเบิกจ่าย', 'เบิกจ่ายแล้ว นับเป็นยอดจ่าย', '/finance/disburse'),
+      ('เงินยืม', 'หักงบตามใบสำคัญที่ส่งใช้', '/finance/loans'),
+    ],
+    'fix': 'ยอดเข้าผิดโครงการ ให้แก้ช่อง "โครงการ" ในเรื่องจัดซื้อหรือบันทึกขอเบิกนั้น',
+  },
+  'checks': {
+    'intro': 'ทุกรายการจ่ายในทะเบียนนี้มาจากบันทึกขอเบิกที่กดจ่ายเงินจริงแล้ว',
+    'src': [
+      ('บันทึกขอเบิกจ่าย', 'วิธีจ่าย เลขเช็ค ผู้รับเงิน และยอดสุทธิ', '/finance/disburse'),
+      ('ทะเบียนคุมเงิน', 'บัญชีที่ตัดเงิน', '/finance/accounts'),
+    ],
+    'fix': 'เลขเช็คหรือวิธีจ่ายผิด ให้แก้ที่บันทึกขอเบิกจ่ายฉบับนั้น',
+  },
+  'withholding': {
+    'intro': 'ภาษีที่หักไว้มาจากบันทึกขอเบิกที่ใส่ภาษีหัก ณ ที่จ่าย',
+    'src': [
+      ('บันทึกขอเบิกจ่าย', 'ผู้รับเงิน ยอดเงิน และภาษีที่หัก', '/finance/disburse'),
+      ('ผู้ขาย/ผู้รับจ้าง', 'ชื่อ ที่อยู่ เลขผู้เสียภาษี ในหนังสือ 50 ทวิ', '/vendors'),
+    ],
+    'fix': 'ยอดภาษีผิด ให้แก้ที่บันทึกขอเบิก ที่อยู่หรือเลขผู้เสียภาษีผิด ให้แก้ที่ผู้ขาย/ผู้รับจ้าง',
+  },
+  'receipts': {
+    'intro': 'ทะเบียนนี้รวมใบเสร็จและใบสำคัญจากรายการรับจ่ายทุกบัญชี',
+    'src': [
+      ('ทะเบียนคุมเงิน', 'รายการรับที่ใส่เลขใบเสร็จ', '/finance/accounts'),
+      ('บันทึกขอเบิกจ่าย', 'ใบสำคัญคู่จ่ายของรายการจ่าย', '/finance/disburse'),
+    ],
+    'fix': 'เลขใบเสร็จผิดหรือขาด ให้แก้ที่รายการนั้นในทะเบียนคุมเงิน',
+  },
+  'revenue': {
+    'intro': 'เงินที่ต้องนำส่งมาจากรายการรับที่เป็นรายได้แผ่นดิน',
+    'src': [
+      ('ทะเบียนคุมเงิน', 'ดอกเบี้ยเงินฝากและรายได้แผ่นดินอื่นที่รับไว้', '/finance/accounts'),
+    ],
+    'fix': 'ยอดรอนำส่งไม่ครบ ให้ตรวจว่ารายการรับในทะเบียนคุมเงินเลือกประเภทเป็นรายได้แผ่นดินแล้ว',
+  },
+} %}
+
+{% macro src_info(key, dark=true) %}{% set s = SRC.get(key) %}{% if s %}
+<span class="si-wrap">
+  <button type="button" class="si-btn{{ '' if dark else ' si-light' }}" aria-expanded="false" onclick="siToggle(this, event)">
+    <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="6.3" r="1.2" fill="currentColor"/><path d="M10 9v5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    ตัวเลขมาจากไหน
+  </button>
+  <div class="si-pop" role="dialog" aria-label="ตัวเลขในหน้านี้มาจากไหน" hidden>
+    <div class="si-head">
+      <div class="si-ic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h10M4 12h16M4 17h7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+      <div><b>ตัวเลขในหน้านี้มาจากไหน</b><small>{{ s.intro }}</small></div>
+    </div>
+    <ol class="si-list">
+      {% for t, d, href in s.src %}
+      <li><a href="{{ href }}">
+        <span class="si-n">{{ loop.index }}</span>
+        <span class="si-t"><b>{{ t }}</b><small>{{ d }}</small></span>
+        <span class="si-go" aria-hidden="true">›</span>
+      </a></li>
+      {% endfor %}
+    </ol>
+    <div class="si-fix"><b>ยอดไม่ถูก แก้ที่ไหน</b>{{ s.fix }}</div>
+  </div>
+</span>
+{% if not _si_done %}{% set _si_done = true %}
+<style>
+.si-wrap{position:relative;display:inline-block;vertical-align:middle;margin:6px 0 2px}
+.si-btn{display:inline-flex;align-items:center;gap:6px;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;
+  padding:6px 13px 6px 10px;border-radius:999px;color:#fff;background:rgba(255,255,255,.2);backdrop-filter:blur(6px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);transition:background .15s,transform .15s}
+.si-btn:hover{background:rgba(255,255,255,.32);transform:translateY(-1px)}
+.si-btn.si-light{color:#4f46e5;background:linear-gradient(135deg,#eef2ff,#f5f3ff);box-shadow:0 2px 8px rgba(79,70,229,.15)}
+.si-btn.si-light:hover{background:linear-gradient(135deg,#e0e7ff,#ede9fe)}
+.si-pop{position:fixed;z-index:9000;width:min(380px,86vw);color:#1e293b;text-align:left;
+  background:#fff;border-radius:18px;box-shadow:0 22px 50px rgba(30,27,75,.22),0 4px 12px rgba(30,27,75,.08);
+  padding:14px;animation:siIn .16s ease-out}
+.si-pop::before{content:"";position:absolute;top:-7px;left:26px;width:14px;height:14px;background:#fff;transform:rotate(45deg);border-radius:3px}
+@keyframes siIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.si-head{display:flex;gap:10px;align-items:flex-start;padding:4px 4px 12px}
+.si-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#6366f1,#a855f7)}
+.si-head b{display:block;font-size:15px}
+.si-head small{display:block;color:#64748b;font-size:13px;line-height:1.5;margin-top:2px}
+.si-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.si-list a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;text-decoration:none;color:inherit;
+  background:linear-gradient(135deg,#f8fafc,#f1f5ff);transition:background .15s}
+.si-list a:hover{background:linear-gradient(135deg,#eef2ff,#f3e8ff)}
+.si-n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+.si-t{flex:1;min-width:0}
+.si-t b{display:block;font-size:14px}
+.si-t small{display:block;color:#64748b;font-size:12.5px;line-height:1.45}
+.si-go{flex:none;font-size:22px;color:#8b5cf6;line-height:1}
+.si-fix{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.55;color:#92400e;background:linear-gradient(135deg,#fffbeb,#fef3c7)}
+.si-fix b{display:block;color:#78350f;margin-bottom:2px}
+@media(max-width:560px){.si-pop{position:fixed;left:50%;top:auto;bottom:16px;transform:translateX(-50%);width:calc(100vw - 24px);animation:none}.si-pop::before{display:none}}
+</style>
+<script>
+function siClose(except){document.querySelectorAll('.si-pop').forEach(function(p){if(p!==except){p.hidden=true;if(p._btn)p._btn.setAttribute('aria-expanded','false');}});}
+function siPlace(btn,p){if(window.innerWidth<=560){p.style.left='';p.style.top='';return;}
+  var r=btn.getBoundingClientRect(),w=p.offsetWidth,l=Math.min(r.left,window.innerWidth-w-12);
+  p.style.left=Math.max(12,l)+'px';p.style.top=(r.bottom+10)+'px';}
+function siToggle(btn,e){e.stopPropagation();var p=btn._pop||btn.nextElementSibling;
+  if(!btn._pop){btn._pop=p;p._btn=btn;document.body.appendChild(p);}   // ออกจาก hero ที่เป็น layer ของตัวเอง
+  var open=p.hidden;siClose(p);p.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');if(open)siPlace(btn,p);}
+window.addEventListener('scroll',function(){siClose();},{passive:true});
+window.addEventListener('resize',function(){siClose();});
+document.addEventListener('click',function(e){if(!e.target.closest('.si-pop'))siClose();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')siClose();});
+</script>
+{% endif %}{% endif %}{% endmacro %}
