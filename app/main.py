@@ -86,6 +86,7 @@ _DIRECTOR_WRITE_ALLOW = [
     re.compile(r"^/me/letters/\d+/report$"),                 # รายงานงานที่มอบหมายถึงตัวเอง
     re.compile(r"^/me/letters/\d+/ack$"),                    # รับทราบหนังสือเวียนถึงตัวเอง
     re.compile(r"^/me/email$"),
+    re.compile(r"^/me/tour$"),                                 # ทัวร์สอนใช้งาน (เก็บความคืบหน้า)
     re.compile(r"^/account/signature(?:/delete)?$"),          # ลายเซ็นของตัวเอง (ไว้แปะตอนอนุมัติ)                               # ใส่อีเมลรับหนังสือเวียนของตัวเอง
     re.compile(r"^/(?:hr|academic)/classroom-visit/(save|\d+/delete)$"), # นิเทศ: เยี่ยมชั้นเรียน
     re.compile(r"^/(?:hr|academic)/supervision-form/(save|\d+/delete)$"),# นิเทศ: นิเทศการสอน
@@ -589,6 +590,8 @@ from app.routers import setup_service
 app.include_router(setup_service.router)
 from app.routers import drafts as _drafts
 app.include_router(_drafts.router)
+from app.routers import tours as _tours
+app.include_router(_tours.router)
 from app.routers import vendor_wht as _vendor_wht
 app.include_router(_vendor_wht.router)
 

@@ -3120,6 +3120,18 @@ class FormDraft(Base):
     updated_at = Column(DateTime, default=datetime.now)
 
 
+class TourProgress(Base):
+    """ทัวร์สอนใช้งาน: ผู้ใช้แต่ละคนทำทัวร์ไหนถึงขั้นไหน/ทำครบแล้วหรือยัง (static/tour.js)"""
+    __tablename__ = "tour_progress"
+
+    id = Column(Integer, primary_key=True)
+    uid = Column(Integer, nullable=False, index=True)
+    tour = Column(String, nullable=False)
+    step = Column(Integer, default=0)
+    done = Column(Boolean, default=False)
+    updated_at = Column(DateTime, default=datetime.now)
+
+
 class AssetImportBatch(Base):
     """One confirmation per uploaded asset import, including rows without asset codes."""
     __tablename__ = "asset_import_batch"

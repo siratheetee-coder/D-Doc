@@ -862,6 +862,7 @@
     if (bad){ bad.reportValidity(); bad.focus(); return false; }
     return true;
   }
+  window.pfGo = show;   // ทัวร์สอนใช้งาน (static/tour.js) เปิดขั้นที่ช่องเป้าหมายอยู่
   next.addEventListener('click', function(){ if (valid(cur)) show(cur + 1); });
   back.addEventListener('click', function(){ show(cur - 1); });
   steps.forEach(function(li, k){ li.addEventListener('click', function(){

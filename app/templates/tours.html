@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}สอนใช้งาน{% endblock %}
+{% block content %}
+<style>
+  .tc-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  .tc-it{background:linear-gradient(135deg,#fff,#f5f3ff);border-radius:18px;padding:18px;box-shadow:0 1px 3px rgba(30,27,75,.08);display:flex;flex-direction:column;gap:8px}
+  .tc-it b{font-size:18px;color:#3b0764}
+  .tc-it p{margin:0;color:#475569}
+  .tc-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
+  .tc-meta span{background:#ede9fe;color:#5b21b6;border-radius:999px;padding:2px 10px}
+  .tc-meta .ok{background:#dcfce7;color:#166534}
+  .tc-go{margin-top:auto;align-self:flex-start;border:0;border-radius:12px;padding:9px 18px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+</style>
+<div class="hero"><div><span class="hero-title">🎓 สอนใช้งาน</span>
+  <div class="hero-meta">ระบบพาทำทีละขั้น ไฮไลต์ช่องที่ต้องกรอกพร้อมคำอธิบาย ใช้ข้อมูลจริงของโรงเรียน ทำจบได้งานจริงเลย</div></div></div>
+<div class="tc-list">
+  {% for t in tours %}{% set pg = prog.get(t.id) %}
+  <div class="tc-it">
+    <b>{{ t.title }}</b>
+    <p>{{ t.desc }}</p>
+    <div class="tc-meta"><span>ประมาณ {{ t.mins }} นาที</span>
+      {% if pg and pg.done %}<span class="ok">✔ ทำครบแล้ว</span>{% elif pg and pg.step %}<span>ทำถึงขั้น {{ pg.step + 1 }}</span>{% endif %}</div>
+    <button type="button" class="tc-go" onclick="location.href='{{ t.start }}?tour={{ t.id }}'">{{ 'ทำอีกครั้ง' if pg and pg.done else ('ทำต่อ' if pg and pg.step else 'เริ่มเลย') }}</button>
+  </div>
+  {% endfor %}
+</div>
+<p class="muted" style="margin-top:14px;">ทัวร์งานอื่นกำลังทยอยเพิ่ม</p>
+{% endblock %}
