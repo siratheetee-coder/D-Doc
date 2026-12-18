@@ -74,7 +74,7 @@
 
 {% macro src_info(key, dark=true) %}{% set s = SRC.get(key) %}{% if s %}
 <span class="si-wrap">
-  <button type="button" class="si-btn{{ '' if dark else ' si-light' }}" aria-expanded="false" onclick="siToggle(this, event)">
+  <button type="button" data-si="{{ key }}" class="si-btn{{ '' if dark else ' si-light' }}" aria-expanded="false" onclick="siToggle(this, event)">
     <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="6.3" r="1.2" fill="currentColor"/><path d="M10 9v5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
     ตัวเลขมาจากไหน
   </button>
@@ -93,6 +93,7 @@
       {% endfor %}
     </ol>
     <div class="si-fix"><b>ยอดไม่ถูก แก้ที่ไหน</b>{{ s.fix }}</div>
+    <div class="si-first" hidden><span>แสดงครั้งแรกครั้งเดียว ดูอีกได้ที่ปุ่ม "ตัวเลขมาจากไหน"</span><button type="button" class="si-ok" onclick="siClose()">เข้าใจแล้ว</button></div>
   </div>
 </span>
 {% if not _si_done %}{% set _si_done = true %}
@@ -124,6 +125,15 @@
 .si-go{flex:none;font-size:22px;color:#8b5cf6;line-height:1}
 .si-fix{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.55;color:#92400e;background:linear-gradient(135deg,#fffbeb,#fef3c7)}
 .si-fix b{display:block;color:#78350f;margin-bottom:2px}
+.si-new{display:flex;align-items:center;gap:6px;margin:-2px 0 10px;font-size:12px;font-weight:800;color:#7c3aed}
+.si-new i{font-style:normal;padding:2px 9px;border-radius:999px;color:#fff;background:linear-gradient(135deg,#f59e0b,#ec4899)}
+.si-first{display:flex;align-items:center;gap:10px;margin-top:10px}
+.si-first span{flex:1;font-size:12px;color:#64748b;line-height:1.45}
+.si-ok{border:0;cursor:pointer;font:inherit;font-size:14px;font-weight:800;color:#fff;padding:9px 18px;border-radius:12px;
+  background:linear-gradient(135deg,#6366f1,#a855f7);box-shadow:0 6px 16px rgba(99,102,241,.35)}
+.si-btn.si-pulse{animation:siPulse 1.6s ease-out 3}
+@keyframes siPulse{0%{box-shadow:0 0 0 0 rgba(168,85,247,.7)}100%{box-shadow:0 0 0 14px rgba(168,85,247,0)}}
+.si-pop.si-intro{box-shadow:0 0 0 9999px rgba(15,23,42,.35),0 22px 50px rgba(30,27,75,.3)}
 @media(max-width:560px){.si-pop{position:fixed;left:50%;top:auto;bottom:16px;transform:translateX(-50%);width:calc(100vw - 24px);animation:none}.si-pop::before{display:none}}
 </style>
 <script>
@@ -134,9 +144,24 @@ function siPlace(btn,p){if(window.innerWidth<=560){p.style.left='';p.style.top='
 function siToggle(btn,e){e.stopPropagation();var p=btn._pop||btn.nextElementSibling;
   if(!btn._pop){btn._pop=p;p._btn=btn;document.body.appendChild(p);}   // ออกจาก hero ที่เป็น layer ของตัวเอง
   var open=p.hidden;siClose(p);p.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');if(open)siPlace(btn,p);}
-window.addEventListener('scroll',function(){siClose();},{passive:true});
+window.addEventListener('scroll',function(){document.querySelectorAll('.si-pop').forEach(function(p){if(!p.hidden&&p._btn)siPlace(p._btn,p);});},{passive:true});   // เลื่อนหน้า กล่องตามปุ่ม ไม่ปิดเอง
 window.addEventListener('resize',function(){siClose();});
 document.addEventListener('click',function(e){if(!e.target.closest('.si-pop'))siClose();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')siClose();});
+// เข้าหน้านี้ครั้งแรก: เปิดเป็นป้ายประกาศลอยให้เอง 1 ครั้ง (จำในเครื่องรายหน้า)
+document.addEventListener('DOMContentLoaded',function(){
+  var btn=document.querySelector('.si-btn[data-si]');if(!btn)return;
+  var k='si_seen_'+btn.dataset.si;try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1');}catch(e){return;}
+  window.scrollTo(0,0);
+  setTimeout(function(){
+    var p=btn.nextElementSibling;
+    p.classList.add('si-intro');p.querySelector('.si-first').hidden=false;
+    var tag=document.createElement('div');tag.className='si-new';tag.innerHTML='<i>ใหม่</i> รู้จักหน้านี้';p.insertBefore(tag,p.firstChild);
+    btn.classList.add('si-pulse');
+    siToggle(btn,{stopPropagation:function(){}});
+    var done=function(){p.classList.remove('si-intro');p.querySelector('.si-first').hidden=true;if(tag.parentNode)tag.remove();};
+    var obs=new MutationObserver(function(){if(p.hidden){done();obs.disconnect();}});obs.observe(p,{attributes:true,attributeFilter:['hidden']});
+  },600);
+});
 </script>
 {% endif %}{% endif %}{% endmacro %}
