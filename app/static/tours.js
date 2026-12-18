@@ -2,7 +2,7 @@
    id ต้องตรงกับ TOURS ใน app/routers/tours.py */
 window.DDOC_TOURS = {
   school_setup: {
-    title: 'ตั้งค่าเริ่มต้นโรงเรียน', icon: '🏫', mins: 5,
+    n: 1, title: 'ตั้งค่าเริ่มต้นโรงเรียน', icon: '🏫', mins: 5,
     desc: 'ชื่อโรงเรียน ผู้บริหาร เจ้าหน้าที่ ที่ขึ้นในเอกสารทุกฉบับ',
     steps: [
       { page: '^/settings(\\?|$)', go: '/settings', sel: '[name=name]', mark: 'req',
@@ -40,6 +40,71 @@ window.DDOC_TOURS = {
         text: 'ข้อมูลทั้งหมดจะไปขึ้นในเอกสารที่พิมพ์ทุกฉบับ ตั้งค่าเสร็จแล้ว 🎉' }
     ]
   },
+  proc_receive: {
+    n: 3, title: 'ตรวจรับ ลงบัญชีวัสดุ แล้วทำใบเบิก', icon: '📦', mins: 6,
+    desc: 'ของมาส่งแล้ว บันทึกตรวจรับ เข้าบัญชีวัสดุ และเบิกให้ครู',
+    steps: [
+      { page: '^/procurement(\\?|$)', go: '/procurement', sel: '.rgc[data-st="approved"]||.rgc[data-st="late"]||.rgc', act: 'click',
+        title: 'เปิดเรื่องที่ของมาส่งแล้ว',
+        text: 'เลือกเรื่องที่ร้านส่งของมาแล้ว กด "เปิดเรื่อง"' },
+      { page: '^/procurement/\\d+(\\?|$)', sel: '#dn-inspect [name=delivery_date]', mark: 'req',
+        title: 'วันที่ส่งมอบจริง',
+        text: 'วันที่ร้านส่งของจริงตามใบส่งของ ถ้าเกินกำหนดส่งมอบ ระบบคิดค่าปรับให้ พิมพ์ตัวเลขติดกันได้ เช่น 20122569' },
+      { page: '^/procurement/\\d+(\\?|$)', sel: '#dn-inspect [name=delivery_note_book]', up: '.row', mark: 'req',
+        title: 'ใบส่งของ เล่มที่ และเลขที่',
+        text: 'ดูจากมุมขวาบนของใบส่งของ เช่น เล่มที่ 3 เลขที่ IV-2569/015' },
+      { page: '^/procurement/\\d+(\\?|$)', sel: '#dn-inspect [name=inspect_date]', mark: 'req',
+        title: 'วันที่ตรวจรับ',
+        text: 'วันที่กรรมการตรวจของจริง ต้องไม่ก่อนวันส่งมอบ' },
+      { page: '^/procurement/\\d+(\\?|$)', sel: '#dn-inspect [name=overdue_days]', mark: 'opt',
+        title: 'ส่งมอบเกินกำหนด (วัน)',
+        text: 'ถ้าร้านส่งช้า ใส่จำนวนวันที่เกิน ระบบคิดค่าปรับในใบตรวจรับให้เอง ส่งตรงเวลาใส่ 0' },
+      { page: '^/procurement/\\d+(\\?|$)', sel: 'form[action$="/update-refs"] button[type=submit]', act: 'click',
+        title: 'บันทึกการตรวจรับ',
+        text: 'กดบันทึก แล้วพิมพ์ใบตรวจรับได้จากปุ่มออกเอกสาร' },
+      { page: '^/procurement/\\d+(\\?|$)', sel: 'a.ns-btn[href$="/to-register"]', act: 'click',
+        title: 'นำวัสดุเข้าทะเบียน',
+        text: 'พาของที่ตรวจรับแล้วเข้าบัญชีวัสดุ ไม่ต้องพิมพ์รายการซ้ำ' },
+      { page: '^/procurement/\\d+/to-register', sel: 'select[name=dest_0]', up: 'table', mark: 'req',
+        title: 'เลือกว่าเป็นวัสดุหรือครุภัณฑ์',
+        text: 'ของใช้แล้วหมดไป เช่น กระดาษ หมึก เลือก "วัสดุ" ของคงทนราคาตั้งแต่ 10,000 บาท เช่น โน้ตบุ๊ก เลือก "ครุภัณฑ์" ระบบเดาให้แล้ว ตรวจอีกรอบ' },
+      { page: '^/procurement/\\d+/to-register', sel: 'form[action$="/to-register"] button[type=submit]', act: 'click',
+        title: 'นำเข้าทะเบียน',
+        text: 'กดแล้วของทุกรายการเข้าบัญชีวัสดุเป็น "รับ" ทันที' },
+      { page: '^/procurement/\\d+/to-register', sel: 'a[href="/materials"]', act: 'click',
+        title: 'ไปดูบัญชีวัสดุ',
+        text: 'เข้าทะเบียนเรียบร้อย กดเมนูนี้เพื่อดูยอดคงเหลือ' },
+      { page: '^/materials(\\?|$)', go: '/materials', sel: 'section[data-material-group]',
+        title: 'ยอดคงเหลือ',
+        text: 'ของที่เพิ่งรับเข้ามาอยู่ในหมวดของมัน ยอดคงเหลือคำนวณจาก รับ ลบ เบิก ให้เอง' },
+      { page: '^/materials(\\?|$)', sel: 'a[href="/requisitions"]', act: 'click',
+        title: 'ทำใบเบิกให้ครู',
+        text: 'เมื่อครูมาขอของ ทำใบเบิกจากเมนูนี้' },
+      { page: '^/requisitions(\\?|$)', go: '/requisitions', sel: 'a[href="/requisitions/new"]', act: 'click',
+        title: 'สร้างใบเบิกใหม่',
+        text: 'กดเพื่อเริ่มทำใบเบิก' },
+      { page: '^/requisitions/new', sel: '[name=requester]', mark: 'req',
+        title: 'ผู้ขอเบิก',
+        text: 'ครูที่มาขอของ ชื่อนี้ขึ้นในใบเบิกและช่อง "จ่ายให้" ในบัญชีวัสดุ',
+        link: { text: 'หากยังไม่เพิ่มบุคลากร โปรดกดที่นี่', href: '/masters', back: 'กลับไปทำใบเบิกต่อ' } },
+      { page: '^/requisitions/new', sel: '[name=department]', mark: 'req',
+        title: 'ฝ่าย/งาน',
+        text: 'ฝ่ายของผู้เบิก ใช้สรุปการใช้วัสดุรายฝ่าย',
+        link: { text: 'หากยังไม่เพิ่มฝ่ายงาน โปรดกดที่นี่', href: '/masters', back: 'กลับไปทำใบเบิกต่อ' } },
+      { page: '^/requisitions/new', sel: '[name=purpose]', mark: 'opt',
+        title: 'ใช้ในงาน',
+        text: 'เบิกไปใช้ทำอะไร เช่น "งานธุรการประจำเดือน"' },
+      { page: '^/requisitions/new', sel: '#itemtbl', mark: 'req',
+        title: 'รายการที่เบิก',
+        text: 'พิมพ์ชื่อวัสดุเพื่อค้นหาจากบัญชีวัสดุ แล้วใส่จำนวน เบิกเกินยอดคงเหลือไม่ได้' },
+      { page: '^/requisitions/new', sel: 'form[action="/requisitions/new"] button[type=submit]', act: 'click',
+        title: 'บันทึกใบเบิก',
+        text: 'บันทึกแล้วยอดคงเหลือในบัญชีวัสดุลดให้เอง พิมพ์ใบเบิกได้จากหน้าถัดไป' },
+      { page: '^/requisitions/\\d+', sel: 'h1',
+        title: 'เสร็จแล้ว 🎉',
+        text: 'ใบเบิกพร้อมพิมพ์ ครบวงจร ตรวจรับ เข้าบัญชี และเบิกจ่ายวัสดุ' }
+    ]
+  },
   proj_add: {
     sub: true, title: 'เพิ่มโครงการ',
     steps: [
@@ -61,7 +126,7 @@ window.DDOC_TOURS = {
     ]
   },
   proc_first: {
-    title: 'ทำเรื่องซื้อวัสดุครั้งแรก', icon: '🛒', mins: 8,
+    n: 2, title: 'ทำเรื่องซื้อวัสดุครั้งแรก', icon: '🛒', mins: 8,
     desc: 'ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด',
     steps: [
       { page: '^/procurement(\\?|$)', go: '/procurement', sel: 'a.btn[href="/procurement/new"]', act: 'click',
@@ -131,7 +196,6 @@ window.DDOC_TOURS = {
 };
 /* แสดงในป้ายสอนใช้งานเป็น "เร็วๆ นี้" */
 window.DDOC_TOURS_SOON = [
-  { icon: '📦', title: 'ตรวจรับ ลงบัญชีวัสดุ แล้วทำใบเบิก' },
   { icon: '💸', title: 'บันทึกขอเบิกจ่ายและหักภาษี' },
   { icon: '🏦', title: 'รับเงินเข้าทะเบียนคุมเงิน และยกยอดปีใหม่' },
   { icon: '📱', title: 'ครูส่งใบลาหรือขอไปราชการจากมือถือ' }

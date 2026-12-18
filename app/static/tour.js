@@ -226,7 +226,7 @@
     build();
     var old = document.querySelector('.tc-ov'); if (old) old.remove();
     var ov = document.createElement('div'); ov.className = 'tc-ov';
-    var ids = Object.keys(T).filter(function (k) { return !T[k].sub; });
+    var ids = Object.keys(T).filter(function (k) { return !T[k].sub; }).sort(function (a, b) { return (T[a].n || 99) - (T[b].n || 99); });
     function render(prog) {
       var rows = ids.map(function (k) {
         var t = T[k], p = prog[k] || {};
