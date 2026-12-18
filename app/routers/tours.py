@@ -17,6 +17,7 @@ router = APIRouter()
 
 # รายการทัวร์ที่แสดงในศูนย์สอนใช้งาน (ตัวขั้นอยู่ใน static/tours.js ใช้ id เดียวกัน)
 TOURS = [
+    {"id": "school_setup", "title": "ตั้งค่าเริ่มต้นโรงเรียน", "desc": "ชื่อโรงเรียน ผู้บริหาร เจ้าหน้าที่", "mins": 5, "start": "/settings", "mod": None},
     {"id": "proc_first", "title": "ทำเรื่องซื้อวัสดุครั้งแรก", "desc": "ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
 ]
 
