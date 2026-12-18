@@ -12,7 +12,7 @@ import os
 import hashlib
 import secrets
 import shutil
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 
 from sqlalchemy import (
     create_engine, event, Column, Integer, String, Boolean, DateTime, Date, ForeignKey,
@@ -672,6 +672,76 @@ def touch_tenant_active(tenant_id) -> None:
         pass
     finally:
         db.close()
+
+
+RESET_KEEP_DAYS = 30
+
+
+def reset_tenant_data(tenant_id) -> dict:
+    """รีเซ็ตข้อมูลโรงเรียนเริ่มใหม่ทั้งหมด (คำขอโรงเรียนผ่านผู้ขาย)
+    เก็บ: โรงเรียน แพ็กเกจ งานที่ซื้อ วันหมดอายุ และไอดีหลัก
+    ล้าง: ฐานข้อมูลของโรงเรียนทั้งก้อน + บัญชีครู/เจ้าหน้าที่/นักเรียนทุกบัญชี
+    สำรองก่อนล้างเสมอที่ data/reset-backups/<tid>-<เวลา>/ (school.db ผ่าน snapshot API + บัญชี) เก็บ 30 วัน"""
+    import json
+    import shutil
+    from app.tenancy import school_db_path, ensure_school_db
+    from app.services.db_snapshot import snapshot
+    db = acc_session()
+    try:
+        t = db.get(Tenant, tenant_id)
+        if not t:
+            return {"error": "ไม่พบโรงเรียน"}
+        name = t.name
+    finally:
+        db.close()
+    src = get_data_dir() / "schools" / str(int(tenant_id))
+    bdir = get_data_dir() / "reset-backups" / f"{int(tenant_id)}-{datetime.now():%Y%m%d-%H%M%S}"
+    bdir.mkdir(parents=True, exist_ok=True)
+    dbf = school_db_path(tenant_id)
+    if dbf.exists():
+        snapshot(dbf, bdir / "school.db")
+    if src.exists():   # ไฟล์อื่นในโฟลเดอร์โรงเรียน (ไม่ใช่ฐานข้อมูล) คัดลอกตรงได้
+        for f in src.rglob("*"):
+            if f.is_file() and not f.name.startswith("school.db"):
+                dst = bdir / "files" / f.relative_to(src)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, dst)
+    (bdir / "accounts.json").write_text(json.dumps(
+        {"tenant_id": tenant_id, "name": name, "at": datetime.now().isoformat(timespec="seconds"),
+         "accounts": export_accounts(tenant_id)}, ensure_ascii=False, indent=1), encoding="utf-8")
+    db = acc_session()
+    try:
+        removed = 0
+        for u in db.query(Account).filter_by(tenant_id=tenant_id).all():
+            if u.is_owner:
+                u.person_id = None          # รายชื่อบุคลากรเดิมถูกล้างไปแล้ว
+            else:
+                db.delete(u); removed += 1
+        db.commit()
+    finally:
+        db.close()
+    _wipe_stale_school(tenant_id)
+    ensure_school_db(tenant_id)
+    return {"ok": True, "name": name, "removed": removed, "backup": bdir.name}
+
+
+def prune_reset_backups(dry_run=False) -> int:
+    """ลบสำเนาก่อนรีเซ็ตที่เก็บไว้เกิน 30 วัน"""
+    import shutil
+    root = get_data_dir() / "reset-backups"
+    if not root.exists():
+        return 0
+    n, old = 0, datetime.now() - timedelta(days=RESET_KEEP_DAYS)
+    for d in root.iterdir():
+        try:
+            when = datetime.strptime(d.name.split("-", 1)[1], "%Y%m%d-%H%M%S")
+        except (IndexError, ValueError):
+            continue
+        if d.is_dir() and when < old:
+            n += 1
+            if not dry_run:
+                shutil.rmtree(d)
+    return n
 
 
 def purge_tenant(tenant_id) -> dict:
@@ -1613,6 +1683,7 @@ AUDIT_LABELS = {
     "data.restore": "กู้คืนข้อมูลจากไฟล์สำรอง",
     "data.import": "นำเข้าข้อมูลจากไฟล์",
     "admin.tenant_delete": "ผู้ดูแลระบบลบโรงเรียน",
+    "admin.tenant_reset": "ผู้ดูแลระบบรีเซ็ตข้อมูลโรงเรียน",
     "2fa.enable": "เปิดยืนยันตัวตน 2 ชั้น",
     "2fa.disable": "ปิดยืนยันตัวตน 2 ชั้น",
     "2fa.fail": "ใส่รหัสยืนยัน 2 ชั้นผิด",

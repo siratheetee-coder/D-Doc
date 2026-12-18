@@ -329,6 +329,11 @@
                 <button class="btn sm gray" type="submit">+50 โควตาทดลอง</button>
               </form>
               {% endif %}
+              <form method="post" action="/admin-console/tenant/{{ r.t.id }}/reset-data"
+                    onsubmit="var v=prompt('รีเซ็ตข้อมูลโรงเรียนเริ่มใหม่ทั้งหมด\n\nล้าง: ข้อมูลทุกงาน + บัญชีครูทุกบัญชี\nเก็บ: ไอดีหลัก แพ็กเกจ งานที่ซื้อ วันหมดอายุ\nสำรองข้อมูลเดิมไว้ 30 วัน\n\nพิมพ์ชื่อโรงเรียนให้ตรงเพื่อยืนยัน:\n{{ r.t.name }}');if(v===null)return false;this.confirm_name.value=v;return true;">
+                <input type="hidden" name="confirm_name">
+                <button class="btn sm gray" type="submit">♻ รีเซ็ตข้อมูล</button>
+              </form>
               <form method="post" action="/admin-console/tenant/{{ r.t.id }}/delete"
                     onsubmit="return confirm('⚠ ลบโรงเรียน {{ r.t.name }} ถาวร?\n\nข้อมูลทั้งหมด (เอกสาร/ผู้ใช้/ฐานข้อมูล) จะถูกลบและกู้คืนไม่ได้');">
                 <button class="btn sm red" type="submit"><span style="font-weight:700;">🗑 ลบโรงเรียน</span></button>

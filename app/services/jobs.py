@@ -43,6 +43,11 @@ def _job_retention(dry):
     retention.run(dry_run=dry)
 
 
+def _job_reset_backups(dry):
+    from app.accounts import prune_reset_backups
+    print(f"สำเนาก่อนรีเซ็ตที่เกิน 30 วัน {prune_reset_backups(dry_run=dry)} ชุด" + (" (ดูก่อน ยังไม่ลบ)" if dry else " ลบแล้ว"))
+
+
 def _job_finance(dry):
     from app.services import finance_health
     if dry:
@@ -57,6 +62,7 @@ JOBS = {
     "finance_health": ("ตรวจข้อมูลการเงินทุกโรงเรียน", "05:00", "อ่านอย่างเดียว ไม่แก้ข้อมูล", _job_finance),
     "member_notice": ("อีเมลเตือนสมาชิกใกล้หมดอายุ", "08:00", "ส่งอีเมลหาโรงเรียน", _job_member),
     "trial_notice": ("อีเมลเตือนช่วงทดลองใช้ + อีเมลแนะนำการใช้งาน", "09:00", "ส่งอีเมลหาโรงเรียน", _job_trial),
+    "reset_backups": ("ลบสำเนาก่อนรีเซ็ตข้อมูลที่เกิน 30 วัน", "03:45", "ลบไฟล์สำรองเก่า", _job_reset_backups),
     "retention": ("ล้างข้อมูลโรงเรียนที่หมดอายุนานแล้ว", "03:30", "ลบข้อมูล (เตือนก่อนลบตามนโยบาย)", _job_retention),
 }
 
