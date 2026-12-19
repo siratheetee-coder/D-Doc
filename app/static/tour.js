@@ -31,8 +31,10 @@
     if (!el) return null;
     var dd = el.closest('details:not([open])');
     while (dd) { dd.open = true; dd = dd.parentElement && dd.parentElement.closest('details:not([open])'); }
-    var ab = el.closest('.addbox:not(.open)'); // การ์ด "เพิ่ม..." ที่พับเป็นปุ่ม (addbox.js)
-    if (ab) ab.classList.add('open');
+    var ab = el.closest('.addbox:not(.open)'); // การ์ด "เพิ่ม..." ที่พับเป็นปุ่ม (addbox.js) ถ้าขั้นนี้ให้กดหัวการ์ดเอง ไม่ต้องกางให้
+    if (ab && !el.matches('[role=button]')) ab.classList.add('open');
+    var fc = el.closest('.fold-card:not(.is-open)'); // การ์ดพับในหน้ารับ-จ่าย
+    if (fc && fc._foldOpen) fc._foldOpen();
     var sec = el.closest('[data-step][hidden]');
     if (sec && window.pfGo) window.pfGo(+sec.getAttribute('data-step'), true);
     if (!visible(el) && el.parentElement && visible(el.parentElement)) el = el.parentElement;
