@@ -130,7 +130,8 @@ window.DDOC_TOURS = {
         text: 'ยอดตามใบเสร็จ ก่อนหักภาษี' },
       { page: '^/finance/disburse(\\?|$)', sel: '#acctSel', mark: 'req',
         title: 'เบิกจากบัญชี',
-        text: 'เลือกบัญชีเงินที่จะจ่าย เช่น เงินอุดหนุนรายหัว ยอดจะไปตัดในทะเบียนคุมเงินบัญชีนี้' },
+        text: 'เลือกบัญชีเงินที่จะจ่าย เช่น เงินอุดหนุนรายหัว ยอดจะไปตัดในทะเบียนคุมเงินบัญชีนี้',
+        link: { text: '(หากยังไม่สร้างบัญชี โปรดกดที่นี่)', href: '/finance/accounts', back: 'กลับไปทำบันทึกขอเบิกต่อ', sub: 'acct_add' } },
       { page: '^/finance/disburse(\\?|$)', sel: '#dvNew [name=vat]', mark: 'opt',
         title: 'ภาษีมูลค่าเพิ่ม',
         text: 'ถ้ามี ระบบจะแยก VAT ให้จากยอดรวม' },
@@ -147,6 +148,64 @@ window.DDOC_TOURS = {
       { page: '^/finance/disburse/\\d+', sel: 'a[href$="/generate"]',
         title: 'พิมพ์บันทึกขอเบิก 🎉',
         text: 'กดดาวน์โหลด Word ได้บันทึกขอเบิกพร้อมพิมพ์ ส่วนหนังสือรับรองหักภาษีกดปุ่มข้างกัน' }
+    ]
+  },
+  fin_receive: {
+    n: 5, title: 'รับเงินเข้าทะเบียนคุมเงิน และยกยอดปีใหม่', icon: '🏦', mins: 5,
+    desc: 'ลงรับเงินอุดหนุนหรือรายได้เข้าบัญชี แล้วยกยอดไปปีงบใหม่',
+    steps: [
+      { page: '^/finance/accounts(\\?|$)', go: '/finance/accounts', sel: '.fg a.btn[href^="/finance/accounts/"]', act: 'click',
+        empty: { text: 'ยังไม่มีบัญชีเงินในระบบ สร้างบัญชีก่อน เช่น เงินอุดหนุนรายหัว แล้วค่อยลงรับเงิน', tour: 'acct_add', btn: 'สร้างบัญชีก่อน', back: 'กลับไปทำทัวร์รับเงินต่อ' },
+        title: 'เปิดบัญชีที่จะรับเงิน',
+        text: 'กดปุ่ม "รับ-จ่าย" ของบัญชีที่เงินเข้า เช่น เงินอุดหนุนรายหัว',
+        link: { text: '(หากยังไม่สร้างบัญชี โปรดกดที่นี่)', href: '/finance/accounts', back: 'กลับไปทำทัวร์รับเงินต่อ', sub: 'acct_add' } },
+      { page: '^/finance/accounts/\\d+', sel: '#opening-panel', mark: 'opt',
+        title: 'ยอดยกมา',
+        text: 'ปีแรกที่ใช้ระบบ กรอกยอดคงเหลือตามสมุดบัญชี ณ วันเริ่มใช้ ปีต่อไประบบยกยอดให้เอง' },
+      { page: '^/finance/accounts/\\d+', sel: '#txnNote', mark: 'req',
+        title: 'รายการ',
+        text: 'เขียนว่ารับเงินอะไร เช่น "รับเงินอุดหนุนรายหัว ภาคเรียนที่ 2/2569"' },
+      { page: '^/finance/accounts/\\d+', sel: '#txnForm [name=kind]', mark: 'req',
+        title: 'ประเภท',
+        text: 'เลือก "รับเงิน (+)"' },
+      { page: '^/finance/accounts/\\d+', sel: '#txnForm [name=amount]', mark: 'req',
+        title: 'จำนวนเงิน',
+        text: 'ยอดที่เข้าบัญชีจริง ตามสมุดบัญชีหรือใบโอน' },
+      { page: '^/finance/accounts/\\d+', sel: '#placeSel', mark: 'req',
+        title: 'รับเข้าที่',
+        text: 'เงินเข้าธนาคาร หรือรับเป็นเงินสด ยอดจะแยกให้ในสมุดเงินสด' },
+      { page: '^/finance/accounts/\\d+', sel: '#txnDate', mark: 'req',
+        title: 'วันที่',
+        text: 'วันที่เงินเข้าบัญชี พิมพ์ 15122569 ได้ ระบบเติม / ให้' },
+      { page: '^/finance/accounts/\\d+', sel: '#txnForm [name=item_id]', mark: 'opt',
+        title: 'หมวดงบ',
+        text: 'ถ้าบัญชีแบ่งหมวดไว้ เช่น ค่าหนังสือเรียน ค่าเครื่องแบบ เลือกหมวดที่เงินเข้า' },
+      { page: '^/finance/accounts/\\d+', sel: '#txnForm button[type=submit]', act: 'click',
+        title: 'บันทึก',
+        text: 'ยอดคงเหลือบัญชีนี้ และสมุดเงินสด อัปเดตให้ทันที' },
+      { page: '^/finance(\\?|$)', go: '/finance', sel: '#fd-year-tools',
+        title: 'ยกยอดไปปีงบใหม่ 🎉',
+        text: 'สิ้นปีงบกดปุ่มนี้ ระบบคัดลอกยอดคงเหลือทุกบัญชีไปเป็นยอดยกมาปีใหม่ ข้อมูลปีเก่าไม่หาย ถ้าแก้รายการปีเก่าทีหลัง กดซ้ำได้' }
+    ]
+  },
+  acct_add: {
+    sub: true, title: 'สร้างบัญชีเงิน', icon: '🏦',
+    steps: [
+      { page: '^/finance/accounts(\\?|$)', go: '/finance/accounts', sel: '#accName', act: 'fill', mark: 'req',
+        title: 'ชื่อบัญชี/ประเภทเงิน',
+        text: 'เลือกจากรายการ หรือพิมพ์เอง เช่น เงินอุดหนุนรายหัว เงินอาหารกลางวัน' },
+      { page: '^/finance/accounts(\\?|$)', sel: 'form[action="/finance/accounts"] [name=fund_type]', mark: 'req',
+        title: 'หมวดเงิน',
+        text: 'ระบบเลือกให้ตามชื่อ ตรวจว่าถูกหมวด' },
+      { page: '^/finance/accounts(\\?|$)', sel: 'form[action="/finance/accounts"] [name=opening_balance]', mark: 'opt',
+        title: 'ยอดยกมา',
+        text: 'ยอดคงเหลือ ณ วันเริ่มใช้ระบบ ถ้ายังไม่รู้ใส่ 0 ไว้ก่อน แก้ทีหลังได้' },
+      { page: '^/finance/accounts(\\?|$)', sel: 'form[action="/finance/accounts"] [name=deposit_type]', mark: 'req',
+        title: 'เก็บเงินไว้ที่',
+        text: 'ธนาคาร เงินสด หรือฝากส่วนราชการผู้เบิก' },
+      { page: '^/finance/accounts(\\?|$)', sel: 'form[action="/finance/accounts"] button[type=submit]', act: 'click',
+        title: 'กดเพิ่ม',
+        text: 'สร้างบัญชีแล้วกดปุ่มด้านล่างเพื่อกลับไปทำทัวร์ต่อ' }
     ]
   },
   proj_add: {
@@ -240,6 +299,5 @@ window.DDOC_TOURS = {
 };
 /* แสดงในป้ายสอนใช้งานเป็น "เร็วๆ นี้" */
 window.DDOC_TOURS_SOON = [
-  { icon: '🏦', title: 'รับเงินเข้าทะเบียนคุมเงิน และยกยอดปีใหม่' },
   { icon: '📱', title: 'ครูส่งใบลาหรือขอไปราชการจากมือถือ' }
 ];
