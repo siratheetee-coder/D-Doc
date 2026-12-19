@@ -203,6 +203,9 @@ window.DDOC_TOURS = {
       { page: '^/finance/accounts(\\?|$)', sel: 'form[action="/finance/accounts"] [name=deposit_type]', mark: 'req',
         title: 'เก็บเงินไว้ที่',
         text: 'ธนาคาร เงินสด หรือฝากส่วนราชการผู้เบิก' },
+      { page: '^/finance/accounts(\\?|$)', sel: 'form[action="/finance/accounts"] [name=eb_slot]', mark: 'req',
+        title: 'ลงช่องไหนใน e-Budget',
+        text: 'ระบบเดาให้จากชื่อบัญชี ถ้าเดาไม่ได้ให้เลือกเอง เช่น เงินอุดหนุนรายหัว เลือกช่อง 3.1.1' },
       { page: '^/finance/accounts(\\?|$)', sel: 'form[action="/finance/accounts"] button[type=submit]', act: 'click',
         title: 'กดเพิ่ม',
         text: 'สร้างบัญชีแล้วกดปุ่มด้านล่างเพื่อกลับไปทำทัวร์ต่อ' }
