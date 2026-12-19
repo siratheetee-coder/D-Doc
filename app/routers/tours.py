@@ -19,6 +19,7 @@ router = APIRouter()
 TOURS = [
     {"id": "school_setup", "title": "ตั้งค่าเริ่มต้นโรงเรียน", "desc": "ชื่อโรงเรียน ผู้บริหาร เจ้าหน้าที่", "mins": 5, "start": "/settings", "mod": None},
     {"id": "proc_receive", "title": "ตรวจรับ ลงบัญชีวัสดุ แล้วทำใบเบิก", "desc": "", "mins": 6, "start": "/procurement", "mod": "procurement"},
+    {"id": "fin_disburse", "title": "บันทึกขอเบิกจ่ายและหักภาษี", "desc": "", "mins": 6, "start": "/finance/disburse", "mod": "finance"},
     {"id": "proc_first", "title": "ทำเรื่องซื้อวัสดุครั้งแรก", "desc": "ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
 ]
 

@@ -45,6 +45,7 @@ window.DDOC_TOURS = {
     desc: 'ของมาส่งแล้ว บันทึกตรวจรับ เข้าบัญชีวัสดุ และเบิกให้ครู',
     steps: [
       { page: '^/procurement(\\?|$)', go: '/procurement', sel: '.rgc[data-st="approved"]||.rgc[data-st="late"]||.rgc', act: 'click',
+        empty: { text: 'ยังไม่มีเรื่องจัดซื้อให้ตรวจรับ ทำเรื่องซื้อวัสดุก่อน แล้วค่อยกลับมาทำทัวร์นี้', tour: 'proc_first', btn: 'ทำทัวร์ซื้อวัสดุครั้งแรก' },
         title: 'เปิดเรื่องที่ของมาส่งแล้ว',
         text: 'เลือกเรื่องที่ร้านส่งของมาแล้ว กด "เปิดเรื่อง"' },
       { page: '^/procurement/\\d+(\\?|$)', sel: '#dn-inspect [name=delivery_date]', mark: 'req',
@@ -103,6 +104,49 @@ window.DDOC_TOURS = {
       { page: '^/requisitions/\\d+', sel: 'h1',
         title: 'เสร็จแล้ว 🎉',
         text: 'ใบเบิกพร้อมพิมพ์ ครบวงจร ตรวจรับ เข้าบัญชี และเบิกจ่ายวัสดุ' }
+    ]
+  },
+  fin_disburse: {
+    n: 4, title: 'บันทึกขอเบิกจ่ายและหักภาษี', icon: '💸', mins: 6,
+    desc: 'ทำบันทึกขอเบิก หักภาษี ณ ที่จ่าย และตัดเงินในทะเบียนคุมเงิน',
+    steps: [
+      { page: '^/finance/disburse(\\?|$)', go: '/finance/disburse', sel: 'button[onclick*="dvNew"]||#dvNew summary', act: 'click',
+        title: 'ปุ่มสร้างบันทึกขอเบิก',
+        text: 'เริ่มจากตรงนี้ทุกครั้งที่จะเบิกเงินจ่าย' },
+      { page: '^/finance/disburse(\\?|$)', sel: '#procSel', mark: 'opt',
+        title: 'ดึงจากเรื่องจัดซื้อ/จ้าง',
+        text: 'เลือกเรื่องที่ตรวจรับแล้ว ระบบจะเติมข้อมูลผู้ขาย ยอดเงิน โครงการ ภาษีให้ทั้งหมด แนะนำให้ใช้ช่องนี้เสมอ' },
+      { page: '^/finance/disburse(\\?|$)', sel: '#dvNew [name=memo_no]', up: '.row', mark: 'req',
+        title: 'เลขที่บันทึก และวันที่บันทึกขอเบิก',
+        text: 'ระบบรันเลขให้ วันที่ต้องไม่ก่อนวันตรวจรับ' },
+      { page: '^/finance/disburse(\\?|$)', sel: '#dvNew [name=subject]', mark: 'req',
+        title: 'ชื่อเรื่อง',
+        text: 'เช่น "ขอเบิกเงินค่าวัสดุสำนักงาน"' },
+      { page: '^/finance/disburse(\\?|$)', sel: '#dvNew [name=payee]', mark: 'req',
+        title: 'จ่ายให้ (เจ้าหนี้/ผู้ขาย)',
+        text: 'ชื่อร้านหรือคนที่รับเงิน' },
+      { page: '^/finance/disburse(\\?|$)', sel: '#dvNew [name=amount]', mark: 'req',
+        title: 'ยอดขอเบิก (รวม VAT)',
+        text: 'ยอดตามใบเสร็จ ก่อนหักภาษี' },
+      { page: '^/finance/disburse(\\?|$)', sel: '#acctSel', mark: 'req',
+        title: 'เบิกจากบัญชี',
+        text: 'เลือกบัญชีเงินที่จะจ่าย เช่น เงินอุดหนุนรายหัว ยอดจะไปตัดในทะเบียนคุมเงินบัญชีนี้' },
+      { page: '^/finance/disburse(\\?|$)', sel: '#dvNew [name=vat]', mark: 'opt',
+        title: 'ภาษีมูลค่าเพิ่ม',
+        text: 'ถ้ามี ระบบจะแยก VAT ให้จากยอดรวม' },
+      { page: '^/finance/disburse(\\?|$)', sel: '#dvNew details[data-sub=tax] .body',
+        title: 'ภาษีหัก ณ ที่จ่าย',
+        text: '<ul><li>นิติบุคคล (บริษัท, หจก.): จ่ายตั้งแต่ 500 บาทขึ้นไป (ไม่รวม VAT) หัก 1%</li>' +
+              '<li>บุคคลธรรมดา: จ่ายตั้งแต่ 10,000 บาทขึ้นไป (ไม่รวม VAT) หัก 1%</li></ul>ยอดที่หักไป จะไปอยู่หน้า "ภาษีรอนำส่ง"' },
+      { page: '^/finance/disburse(\\?|$)', sel: '#dvNew [name=fine]', mark: 'opt',
+        title: 'ค่าปรับ',
+        text: 'ถ้าส่งของช้า ระบบคิดมาจากการตรวจรับ หักออกจากยอดจ่าย' },
+      { page: '^/finance/disburse(\\?|$)', sel: '#dvNew button[type=submit]', act: 'click',
+        title: 'บันทึก แล้วพิมพ์',
+        text: 'จะได้บันทึกขอเบิก หนังสือรับรองหัก ณ ที่จ่าย พร้อมระบบจ่ายเข้าทะเบียนคุมเงินให้อัตโนมัติ' },
+      { page: '^/finance/disburse/\\d+', sel: 'a[href$="/generate"]',
+        title: 'พิมพ์บันทึกขอเบิก 🎉',
+        text: 'กดดาวน์โหลด Word ได้บันทึกขอเบิกพร้อมพิมพ์ ส่วนหนังสือรับรองหักภาษีกดปุ่มข้างกัน' }
     ]
   },
   proj_add: {
@@ -196,7 +240,6 @@ window.DDOC_TOURS = {
 };
 /* แสดงในป้ายสอนใช้งานเป็น "เร็วๆ นี้" */
 window.DDOC_TOURS_SOON = [
-  { icon: '💸', title: 'บันทึกขอเบิกจ่ายและหักภาษี' },
   { icon: '🏦', title: 'รับเงินเข้าทะเบียนคุมเงิน และยกยอดปีใหม่' },
   { icon: '📱', title: 'ครูส่งใบลาหรือขอไปราชการจากมือถือ' }
 ];

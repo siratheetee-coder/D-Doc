@@ -29,6 +29,8 @@
     if (st.pf != null && window.pfGo) window.pfGo(st.pf, true);
     (st.sel || '').split('||').some(function (s) { el = document.querySelector(s.trim()); return el; });
     if (!el) return null;
+    var dd = el.closest('details:not([open])');
+    while (dd) { dd.open = true; dd = dd.parentElement && dd.parentElement.closest('details:not([open])'); }
     var sec = el.closest('[data-step][hidden]');
     if (sec && window.pfGo) window.pfGo(+sec.getAttribute('data-step'), true);
     if (!visible(el) && el.parentElement && visible(el.parentElement)) el = el.parentElement;
@@ -37,7 +39,7 @@
   }
 
   var CSS =
-    'body.tr-on .toast-wrap{display:none!important}' +
+    'body.tr-on .toast-wrap,body.tr-on .ddraft-pill{display:none!important}' +
     '.tr-hole{position:fixed;z-index:9998;border-radius:12px;pointer-events:none;box-shadow:0 0 0 9999px rgba(15,23,42,.62),0 0 0 3px #a78bfa,0 0 22px 6px rgba(139,92,246,.55);transition:all .28s ease}' +
     '.tr-block{position:fixed;inset:0;z-index:9997}' +
     '.tr-card{position:fixed;z-index:9999;width:340px;max-width:calc(100vw - 24px);background:#fff;border-radius:16px;box-shadow:0 18px 48px rgba(15,23,42,.35);padding:16px 18px 14px;font-size:15px;line-height:1.6;color:#1f2937;transition:top .28s ease,left .28s ease;text-align:left}' +
@@ -128,11 +130,24 @@
     (function look() {
       var el = find(st);
       if (!el && tries++ < 8) return setTimeout(look, 150);
+      if (!el && st.empty) return showEmpty(st, tour);
       if (!el) return go(i + (dir || 1), dir);   // หาช่องไม่เจอ (ซ่อนตามสิทธิ์/รูปแบบ) ข้ามไป
       show(st, el, i, tour);
     })();
   }
+  function showEmpty(st, tour) {
+    // ยังไม่มีข้อมูลให้ทำขั้นนี้ เช่น ยังไม่มีเรื่องจัดซื้อ: บอกว่าต้องทำอะไรก่อน
+    build(); hide(); document.body.classList.add('tr-on');
+    ui.card.innerHTML = '<h4>' + esc(tour.title) + '</h4><div class="tr-text">' + st.empty.text + '</div>' +
+      '<div class="tr-foot" style="margin-top:12px"><small></small><button type="button" class="tr-btn" data-tr="skip">ไว้ทีหลัง</button>' +
+      (st.empty.tour && T[st.empty.tour] ? '<button type="button" class="tr-btn pri" data-tr-start="' + st.empty.tour + '">' + esc(st.empty.btn || 'เริ่มทัวร์นั้นเลย') + '</button>' : '') + '</div>';
+    var c = ui.card.style; c.left = '50%'; c.top = '50%'; c.transform = 'translate(-50%,-50%)';
+    ui.block.style.background = 'rgba(15,23,42,.62)';
+    document.body.appendChild(ui.block); document.body.appendChild(ui.card);
+    cur = { el: null, st: st };
+  }
   function show(st, el, i, tour) {
+    ui && (ui.card.style.transform = '', ui.block.style.background = '');
     build();
     document.body.classList.add('tr-on');
     if (fb) { fb.remove(); fb = null; }
@@ -185,6 +200,8 @@
       else if (a === 'skip') stop();
       return;
     }
+    var ns = e.target.closest('[data-tr-start]');
+    if (ns && ui.card.contains(ns)) { hide(); return window.DdocTour.start(ns.getAttribute('data-tr-start')); }
     var d = e.target.closest('[data-tr-detour]');
     if (d && cur && cur.st.link) { // ไปทำหน้าอื่นก่อน แล้วกลับมาขั้นเดิม
       var parent = { id: state.id, i: state.i, url: here(), back: cur.st.link.back || '' };

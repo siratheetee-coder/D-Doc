@@ -4,7 +4,7 @@
 <div class="hero" style="background:linear-gradient(120deg,#6d28d9,#7c3aed 55%,#a78bfa); box-shadow:0 10px 26px rgba(124,58,237,.28);">
   <div>
     <div class="hero-sub">งบที่ตั้งไว้ จ่ายและกันงบ คงเหลือ {{ year_label }} {{ fiscal_year }}</div>
-    <span class="hero-title">ทะเบียนคุมโครงการ</span>{{ src_info('projects') }}
+    <span class="hero-title">ทะเบียนคุมโครงการ</span>{{ src_info('fin_projects') }}
     <div class="hero-meta">{{ rows|length }} โครงการ คงเหลือรวม {{ "{:,.2f}".format(total_left) }} บาท</div>
   </div>
   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
