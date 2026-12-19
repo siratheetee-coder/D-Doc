@@ -6,7 +6,7 @@
 (function () {
   var KEY = 'ddoc_tour';
   var T = window.DDOC_TOURS || {};
-  var me = document.currentScript, WHO = (me && me.getAttribute('data-who')) || '';
+  var me = document.currentScript, WHO = (me && me.getAttribute('data-who')) || '', OWNER = !!(me && me.getAttribute('data-owner'));
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function save(s) { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch (e) {} }
   function sync(id, step, done) {
@@ -157,7 +157,9 @@
     if (fb) { fb.remove(); fb = null; }
     var n = tour.steps.length, last = i === n - 1;
     var mark = st.act ? '<span class="tr-mark do">👆 ลองทำเลย</span>' : st.mark === 'req' ? '<span class="tr-mark req">⚠️ ต้องกรอก</span>' : st.mark === 'opt' ? '<span class="tr-mark opt">💡 ไม่กรอกก็ได้</span>' : '';
-    var link = st.link ? '<a class="tr-link" href="' + esc(st.link.href) + '" data-tr-detour>' + esc(st.link.text) + ' →</a>' : '';
+    // ลิงก์ที่ต้องใช้ไอดีหลัก (owner:true): ไอดีอื่นเห็นข้อความแนะนำแทน
+    var link = !st.link ? '' : (st.link.owner && !OWNER) ? '<div class="tr-text" style="margin-top:6px;color:#7c3aed">' + esc(st.link.other || 'ถ้ายังไม่ได้ตั้ง แจ้งผู้ดูแลระบบของโรงเรียน') + '</div>'
+      : '<a class="tr-link" href="' + esc(st.link.href) + '" data-tr-detour>' + esc(st.link.text) + ' →</a>';
     var wait = st.act === 'click' ? '<div class="tr-wait">กดที่ปุ่มที่ไฮไลต์ไว้เพื่อไปต่อ</div>' : st.act === 'fill' ? '<div class="tr-wait">กรอกช่องนี้ก่อน แล้วกด "ถัดไป"</div>' : '';
     ui.card.innerHTML = '<h4>' + esc(st.title) + mark + '</h4><div class="tr-text">' + st.text + '</div>' + link + wait +
       '<div class="tr-bar"><i style="width:' + Math.round((i + 1) / n * 100) + '%"></i></div>' +
@@ -231,7 +233,7 @@
     var s = load();
     if (!s || !T[s.id]) return;
     build();
-    var back = s.ret || s.parent;
+    var back = s.ret; // ทัวร์ย่อยที่ยังทำไม่จบ (มี parent) ให้ปุ่มพาทำต่อ ไม่ใช่พากลับ
     fb = document.createElement('button'); fb.type = 'button';
     if (back) {
       fb.className = 'tr-float back';
