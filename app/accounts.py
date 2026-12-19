@@ -677,10 +677,11 @@ def touch_tenant_active(tenant_id) -> None:
 RESET_KEEP_DAYS = 30
 
 
-def reset_tenant_data(tenant_id) -> dict:
+def reset_tenant_data(tenant_id, keep_accounts: bool = False) -> dict:
     """รีเซ็ตข้อมูลโรงเรียนเริ่มใหม่ทั้งหมด (คำขอโรงเรียนผ่านผู้ขาย)
     เก็บ: โรงเรียน แพ็กเกจ งานที่ซื้อ วันหมดอายุ และไอดีหลัก
     ล้าง: ฐานข้อมูลของโรงเรียนทั้งก้อน + บัญชีครู/เจ้าหน้าที่/นักเรียนทุกบัญชี
+    keep_accounts=True: เก็บบัญชีผู้ใช้ทุกบัญชี (ไอดี รหัสผ่าน อีเมล สิทธิ์) ตัดแค่การผูกรายชื่อบุคลากรที่ถูกล้างไป
     สำรองก่อนล้างเสมอที่ data/reset-backups/<tid>-<เวลา>/ (school.db ผ่าน snapshot API + บัญชี) เก็บ 30 วัน"""
     import json
     import shutil
@@ -713,7 +714,7 @@ def reset_tenant_data(tenant_id) -> dict:
     try:
         removed = 0
         for u in db.query(Account).filter_by(tenant_id=tenant_id).all():
-            if u.is_owner:
+            if u.is_owner or keep_accounts:
                 u.person_id = None          # รายชื่อบุคลากรเดิมถูกล้างไปแล้ว
             else:
                 db.delete(u); removed += 1

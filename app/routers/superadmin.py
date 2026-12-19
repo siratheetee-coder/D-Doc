@@ -569,7 +569,7 @@ def delete_tenant(tid: int, request: Request):
 
 
 @router.post("/admin-console/tenant/{tid}/reset-data")
-def reset_tenant(tid: int, request: Request, confirm_name: str = Form("")):
+def reset_tenant(tid: int, request: Request, confirm_name: str = Form(""), keep_accounts: str = Form("")):
     """รีเซ็ตข้อมูลโรงเรียนเริ่มใหม่ เก็บบัญชีไอดีหลัก + แพ็กเกจ สำรองข้อมูลเดิมไว้ 30 วัน"""
     from urllib.parse import quote
     from app.accounts import audit, reset_tenant_data
@@ -583,12 +583,13 @@ def reset_tenant(tid: int, request: Request, confirm_name: str = Form("")):
         return RedirectResponse("/admin-console?msg=ไม่พบโรงเรียน", status_code=303)
     if (confirm_name or "").strip() != name.strip():
         return RedirectResponse(f"/admin-console?msg={quote('ชื่อโรงเรียนที่พิมพ์ไม่ตรง ยังไม่ได้รีเซ็ต')}", status_code=303)
-    r = reset_tenant_data(tid)
+    keep = keep_accounts == "1"
+    r = reset_tenant_data(tid, keep_accounts=keep)
     if r.get("error"):
         return RedirectResponse(f"/admin-console?msg={quote(r['error'])}", status_code=303)
     audit("admin.tenant_reset", request=request, tenant_id=None, target=f"#{tid} {name}",
-          detail=f"ล้างข้อมูลโรงเรียน ลบบัญชี {r['removed']} บัญชี สำรองที่ reset-backups/{r['backup']}")
-    return RedirectResponse(f"/admin-console?msg={quote('รีเซ็ตข้อมูล ' + name + ' แล้ว ลบบัญชีครู ' + str(r['removed']) + ' บัญชี สำรองไว้ 30 วัน')}", status_code=303)
+          detail=f"ล้างข้อมูลโรงเรียน{' (เก็บบัญชีผู้ใช้ทั้งหมด)' if keep else ''} ลบบัญชี {r['removed']} บัญชี สำรองที่ reset-backups/{r['backup']}")
+    return RedirectResponse(f"/admin-console?msg={quote('รีเซ็ตข้อมูล ' + name + ' แล้ว ' + ('เก็บบัญชีผู้ใช้ไว้ทั้งหมด' if keep else 'ลบบัญชีครู ' + str(r['removed']) + ' บัญชี') + ' สำรองไว้ 30 วัน')}", status_code=303)
 
 
 @router.post("/admin-console/tenant/{tid}/modules")
