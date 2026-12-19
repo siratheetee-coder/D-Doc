@@ -22,6 +22,7 @@ TOURS = [
     {"id": "fin_setup", "title": "ตั้งค่าทะเบียนคุมเงิน: สร้างบัญชีและหมวดย่อย", "desc": "", "mins": 6, "start": "/finance/accounts", "mod": "finance"},
     {"id": "fin_receive", "title": "รับเงินเข้าทะเบียนคุมเงิน และยกยอดปีใหม่", "desc": "", "mins": 5, "start": "/finance/accounts", "mod": "finance"},
     {"id": "fin_disburse", "title": "บันทึกขอเบิกจ่ายและหักภาษี", "desc": "", "mins": 6, "start": "/finance/disburse", "mod": "finance"},
+    {"id": "leave_mobile", "title": "ครูส่งใบลาจากมือถือ", "desc": "", "mins": 3, "start": "/me/leave", "mod": None},
     {"id": "proc_first", "title": "ทำเรื่องซื้อวัสดุครั้งแรก", "desc": "ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
 ]
 
