@@ -673,7 +673,7 @@ def ai_questions(request: Request):
 
 
 @router.post("/admin-console/tenant/{tid}/renew")
-def renew_tenant(tid: int, days: str = Form("365")):
+def renew_tenant(tid: int, days: str = Form("365"), all_modules: str = Form("")):
     """ต่ออายุเป็นสมาชิก "ครบทุกงาน": ตั้ง plan=member, ให้สิทธิ์ครบ, ปลดโควตา, ต่อวันหมดอายุ
     (ถ้าต้องการขายเป็นรายงาน ใช้ปุ่มตั้งสิทธิ์รายงานแทน)"""
     from datetime import timedelta
@@ -690,8 +690,11 @@ def renew_tenant(tid: int, days: str = Form("365")):
             base = max(date.today(), t.expiry_date) if t.expiry_date else date.today()
             t.expiry_date = base + timedelta(days=add)
             t.plan = "member"
-            t.modules = ALL_MODULES_CSV
-            t.docs_limit = 0
+            # ต่ออายุไม่แตะงานที่ซื้อ เว้นแต่กด "ครบทุกงาน" หรือยังไม่เคยตั้งสิทธิ์เลย
+            if all_modules == "1" or not (t.modules or "").strip():
+                t.modules = ALL_MODULES_CSV
+            if t.modules == ALL_MODULES_CSV:
+                t.docs_limit = 0
             db.commit()
             exp = t.expiry_date.isoformat()
         else:

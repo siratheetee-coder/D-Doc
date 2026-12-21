@@ -295,13 +295,14 @@
           <div>
             <div class="t-lbl">สิทธิ์งาน (งานที่ซื้อ)</div>
             {% set owned = (r.t.modules or '').split(',') %}
-            <form method="post" action="/admin-console/tenant/{{ r.t.id }}/modules">
+            <form method="post" action="/admin-console/tenant/{{ r.t.id }}/modules" data-nodraft
+                  onsubmit="var on=[...this.querySelectorAll('input[name=mod]:checked')].map(function(c){return c.parentNode.textContent.trim()});return confirm('ตั้งสิทธิ์ {{ r.t.name }} เป็น '+on.length+' งาน\n\n'+(on.length?on.join('\n'):'(ไม่มีงาน)')+'\n\nยืนยันหรือไม่?');">
               <div class="t-mods">
                 {% for k in module_keys %}
                 <label><input type="checkbox" name="mod" value="{{ k }}" {{ 'checked' if k in owned }}> {{ module_labels[k] }}</label>
                 {% endfor %}
               </div>
-              <button class="btn sm" type="submit">บันทึกสิทธิ์</button>
+              <button class="btn sm" type="submit" data-no-floating-save>✓ ยืนยันสิทธิ์งาน</button>
             </form>
             {% if r.plan == 'member' %}
             <div style="margin-top:8px;">✨ ถาม AI: <b>เปิดอัตโนมัติ (สมาชิก)</b>{% if r.ai_n %} <span class="muted2">(เดือนนี้ {{ r.ai_n }} คำถาม {{ '%.2f'|format(r.ai_thb) }} บาท)</span>{% endif %}</div>
@@ -316,9 +317,14 @@
           <div>
             <div class="t-lbl">จัดการ</div>
             <div class="t-actions">
-              <form method="post" action="/admin-console/tenant/{{ r.t.id }}/renew"
-                    onsubmit="return confirm('ต่ออายุ {{ r.t.name }} เป็นสมาชิกครบทุกงาน 1 ปี?');">
-                <button class="btn sm green" type="submit">✓ ต่อ 1 ปี (ครบทุกงาน)</button>
+              <form method="post" action="/admin-console/tenant/{{ r.t.id }}/renew" data-nodraft
+                    onsubmit="return confirm('ต่ออายุ {{ r.t.name }} 1 ปี\nสิทธิ์งานคงเดิม {{ (r.t.modules or '').split(',')|select|list|length }} งาน (ไม่เพิ่มงานให้)\n\nยืนยันหรือไม่?');">
+                <button class="btn sm green" type="submit" data-no-floating-save>✓ ต่อ 1 ปี (งานเดิม)</button>
+              </form>
+              <form method="post" action="/admin-console/tenant/{{ r.t.id }}/renew" data-nodraft
+                    onsubmit="return confirm('ต่ออายุ {{ r.t.name }} 1 ปี และให้สิทธิ์ครบทุกงาน?');">
+                <input type="hidden" name="all_modules" value="1">
+                <button class="btn sm gray" type="submit" data-no-floating-save>ต่อ 1 ปี (ครบทุกงาน)</button>
               </form>
               <form method="post" action="/admin-console/tenant/{{ r.t.id }}/pilot">
                 <input type="hidden" name="on" value="{{ '0' if r.t.research_pilot else '1' }}">
