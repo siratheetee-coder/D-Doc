@@ -48,14 +48,10 @@
   #registrationForm .fi input { padding:13px 16px 13px 44px; border-radius:13px; font-size:16.5px; }
   #registrationForm label { margin:11px 0 5px; font-size:16px; }
   .fi > svg { left:15px; width:20px; height:20px; }
-  #registrationForm .pw-rules { font-size:13.5px; display:flex; flex-wrap:wrap; gap:2px 18px; padding:8px 14px; }
-  #registrationForm .pw-rules li { margin:0; }
   #registrationForm .hint { font-size:13.5px; margin-top:6px; }
   .rg-eye { position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:none; padding:6px; cursor:pointer; color:#64748b; border-radius:8px; }
   .rg-eye:hover { color:#2563eb; background:#eff6ff; }
   .rg-eye svg { width:20px; height:20px; display:block; }
-  #registrationForm .pw-rules { background:#f1f5f9; border-radius:12px; padding:8px 12px; margin-top:6px; }
-  #registrationForm .pw-meter { margin:8px 0 0; }
   #registrationForm .src-chip { display:inline-flex; align-items:center; gap:8px; background:#f1f5f9; padding:9px 16px 9px 11px; font-size:15px; }
   #registrationForm .src-chip svg { width:18px; height:18px; flex:none; }
   /* ปุ่มที่เลือก: พื้นไล่สีฟ้า ตัวหนังสือขาว ไอคอนคงสีเดิมบนวงกลมขาว */
@@ -109,7 +105,7 @@
       {% if next %}<br>หลังยืนยันอีเมล ระบบจะพากลับไปสั่งซื้อรายการเดิม{% endif %}</p>
   </div>
   {% if error %}<div style="background:#fde8e8; color:#b91c1c; border:1px solid #f7caca; padding:11px 14px; border-radius:10px; margin:10px 0;">{{ error }}
-    {% if 'ลงทะเบียนแล้ว' in error %}<a href="/login?next={{ next|urlencode }}" style="color:#b91c1c; font-weight:700;">เข้าสู่ระบบ</a>{% endif %}</div>{% endif %}
+    {% if exists %}<a href="/login?next={{ next|urlencode }}" style="color:#b91c1c; font-weight:700;">เข้าสู่ระบบ</a>{% endif %}</div>{% endif %}
   {{ form_guard() if form_guard is defined }}
   <input type="hidden" name="next" value="{{ next }}">
   <input type="hidden" name="packages" value="{{ packages }}">
@@ -117,19 +113,14 @@
 
   <label for="rgEmail">อีเมล (ใช้เป็นชื่อผู้ใช้เข้าระบบ) <span class="req">*</span></label>
   <div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
-    <input id="rgEmail" name="email" type="email" required placeholder="name@example.com" value="{{ form.email or '' }}" data-email-typo></div>
+    <input id="rgEmail" name="email" type="email" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="text-transform:lowercase" placeholder="name@example.com" value="{{ form.email or '' }}" data-email-typo></div>
 
   <label for="pw">ตั้งรหัสผ่าน <span class="req">*</span></label>
   <div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-    <input id="pw" name="password" type="password" required minlength="8" style="padding-right:44px;"
-           placeholder="อย่างน้อย 8 ตัว มีทั้งตัวอักษรและตัวเลข" oninput="pwCheck()">
+    <input id="pw" name="password" type="password" required autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"
+           style="padding-right:44px;" placeholder="ตั้งรหัสผ่าน">
     <button type="button" class="rg-eye" id="rgEye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-  <div class="pw-meter"><i id="pwBar"></i></div>
-  <ul class="pw-rules">
-    <li id="r-len">ยาวอย่างน้อย 8 ตัวอักษร</li>
-    <li id="r-mix">มีทั้งตัวอักษรและตัวเลข</li>
-    <li id="r-easy">ไม่ใช่รหัสที่เดาง่าย (เช่น teacher2569, admin1234)</li>
-  </ul>
+  {% set pw_id = 'pw' %}{% set pw_eye = 'rgEye' %}{% include "_pw_rules.html" %}
 
   <label for="rgSchool">ชื่อโรงเรียน/หน่วยงาน <span class="req">*</span></label>
   <div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5M12 5V2.5l3 1.2-3 1.2"/></svg>
@@ -182,6 +173,9 @@
       b.setAttribute('aria-pressed', show);
       b.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
     });
+    // อีเมลเก็บเป็นตัวพิมพ์เล็กเสมอ -> แก้ในช่องให้เห็นด้วย (ระหว่างพิมพ์ CSS แสดงเป็นตัวเล็กอยู่แล้ว)
+    var em = document.getElementById('rgEmail');
+    em.addEventListener('change', function () { em.value = em.value.trim().toLowerCase(); });
   })();
 </script>
 
@@ -280,28 +274,6 @@
     });
   })();
 
-  // ตรวจความแข็งแรงรหัสผ่านสดๆ (เกณฑ์เดียวกับฝั่งเซิร์ฟเวอร์)
-  var PW_EASY = ['password','passw0rd','qwerty','iloveyou','sunshine','letmein','monkey','dragon',
-    'football','baseball','computer','internet','admin','administrator','welcome','login','user',
-    'test','changeme','school','teacher','student','kru','kroo','ekkasan','easyekkasan',
-    'thailand','bangkok','abc','abcd','abcde','abcdef'];
-  function pwCheck(){
-    var v = document.getElementById('pw').value || '';
-    var okLen = v.length >= 8;
-    var okMix = /[^\W\d_]/u.test(v) && /\d/.test(v);
-    var base = v.toLowerCase().replace(/\d+$/, '');
-    var okEasy = v.length > 0 && PW_EASY.indexOf(v.toLowerCase()) < 0 && PW_EASY.indexOf(base) < 0
-                 && new Set(v).size > 3 && v.trim() === v;
-    mark('r-len', okLen); mark('r-mix', okMix); mark('r-easy', okEasy);
-    var score = (okLen?1:0) + (okMix?1:0) + (okEasy?1:0) + (v.length >= 12 ? 1 : 0);
-    var bar = document.getElementById('pwBar');
-    var cls = ['', 'w1', 'w2', 'w3', 'w4'][v ? score : 0];
-    bar.className = cls;
-  }
-  function mark(id, ok){
-    var el = document.getElementById(id);
-    if(el) el.className = ok ? 'ok' : '';
-  }
 </script>
 <style>
   .src-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
@@ -310,17 +282,6 @@
   .src-chip:hover { background:#e2e8f3; }
   .src-chip.on { color:#fff; background:linear-gradient(120deg,#2563eb,#6366f1); box-shadow:0 4px 12px rgba(37,99,235,.28); }
   .src-err { color:#b91c1c; font-size:13px; margin-top:6px; }
-  .pw-meter { height:6px; border-radius:999px; background:#e9edf4; overflow:hidden; margin:8px 0 6px; }
-  .pw-meter > i { display:block; height:100%; width:0; border-radius:999px; transition:width .2s, background .2s; }
-  .pw-meter > i.w1 { width:25%;  background:#ef4444; }
-  .pw-meter > i.w2 { width:50%;  background:#f59e0b; }
-  .pw-meter > i.w3 { width:78%;  background:#3b82f6; }
-  .pw-meter > i.w4 { width:100%; background:#16b364; }
-  .pw-rules { list-style:none; padding:0; margin:0 0 4px; font-size:12.5px; color:#7b8190; }
-  .pw-rules li { padding-left:19px; position:relative; margin:2px 0; }
-  .pw-rules li::before { content:"○"; position:absolute; left:3px; }
-  .pw-rules li.ok { color:#0e9152; }
-  .pw-rules li.ok::before { content:"✓"; font-weight:700; }
 </style>
 <script>
   function polOpen(){

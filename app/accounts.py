@@ -536,14 +536,17 @@ _PW_COMMON = {
     "admin", "administrator", "welcome", "login", "user", "test", "changeme",
     "school", "teacher", "student", "kru", "kroo", "ekkasan", "easyekkasan",
     "thailand", "bangkok",
+    # รหัสตัวอย่างที่โชว์ในหน้าสมัคร (_pw_rules.html) ห้ามเอาไปใช้จริง
+    "mango4827",
 }
 
 
-def password_problem(pw: str, username: str = "") -> str | None:
+def password_problem(pw: str) -> str | None:
     """ตรวจความแข็งแรงของรหัสผ่าน · คืนข้อความปัญหา (ภาษาไทย) หรือ None ถ้าผ่าน
 
-    เกณฑ์: ยาว >= 8 · มีทั้งตัวอักษรและตัวเลข · ไม่ใช่รหัสยอดฮิต · ไม่ซ้ำกับอีเมล/ชื่อผู้ใช้
+    เกณฑ์: ยาว >= 8 · มีทั้งตัวอักษรและตัวเลข · ไม่ใช่รหัสยอดฮิต
     (เน้นความยาว + ไม่เดาง่าย ตามแนวทาง NIST มากกว่าบังคับอักขระพิเศษจนจำไม่ได้)
+    หน้าเว็บตรวจด้วยเกณฑ์เดียวกันใน static/pw-rules.js - แก้ที่นี่ต้องแก้ที่นั่นด้วย
     """
     pw = pw or ""
     if len(pw) < PW_MIN_LEN:
@@ -559,10 +562,33 @@ def password_problem(pw: str, username: str = "") -> str | None:
         return "รหัสผ่านนี้เดาง่ายเกินไป กรุณาตั้งรหัสอื่น"
     if len(set(pw)) <= 3:
         return "รหัสผ่านซ้ำตัวเดิมมากเกินไป กรุณาตั้งรหัสอื่น"
-    local = (username or "").strip().lower().split("@")[0]
-    if local and len(local) >= 4 and local in low:
-        return "รหัสผ่านต้องไม่มีชื่อผู้ใช้/อีเมลของคุณอยู่ในนั้น"
     return None
+
+
+# ===================== ชื่อผู้ใช้ (ไม่สนตัวพิมพ์เล็ก/ใหญ่) =====================
+def _accounts_named(db, username: str) -> list:
+    """บัญชีที่ชื่อผู้ใช้ตรงกันโดยไม่สนตัวพิมพ์เล็ก/ใหญ่ · ตัวที่สะกดตรงเป๊ะมาก่อน"""
+    from sqlalchemy import func
+    name = (username or "").strip()
+    if not name:
+        return []
+    rows = (db.query(Account).filter(func.lower(Account.username) == func.lower(name))
+            .order_by(Account.id).all())
+    return sorted(rows, key=lambda a: a.username != name)
+
+
+def find_account(db, username: str):
+    """หาบัญชีจากชื่อผู้ใช้/อีเมล · สะกดตรงเป๊ะก่อน ไม่เจอค่อยหาแบบไม่สนตัวพิมพ์
+    บัญชีเก่าที่ชื่อต่างกันแค่ตัวพิมพ์มีหลายบัญชี -> ไม่เดาให้ คืน None"""
+    rows = _accounts_named(db, username)
+    if rows and (len(rows) == 1 or rows[0].username == (username or "").strip()):
+        return rows[0]
+    return None
+
+
+def username_taken(db, username: str) -> bool:
+    """ชื่อนี้มีคนใช้แล้วไหม (Finance กับ finance ถือว่าซ้ำ)"""
+    return bool(_accounts_named(db, username))
 
 
 def login_fail_count(ip: str, window: int) -> int:
@@ -633,9 +659,8 @@ def authenticate(username: str, password: str) -> dict | None:
     """ตรวจ user/password คืน dict ข้อมูลผู้ใช้ (ตัดการผูก ORM) หรือ None"""
     db = acc_session()
     try:
-        u = (db.query(Account)
-             .filter_by(username=(username or "").strip(), active=True).first())
-        if u and verify_password(password, u.password_hash):
+        u = find_account(db, username)
+        if u and u.active and verify_password(password, u.password_hash):
             return {"uid": u.id, "username": u.username, "role": u.role,
                     "tenant_id": u.tenant_id, "display_name": u.display_name,
                     "must_change": bool(u.must_change_password),
@@ -1791,7 +1816,7 @@ def add_tenant_user(tenant_id, username, password, modules="", display_name="") 
     username = (username or "").strip()
     if not username:
         return {"error": "กรอกชื่อผู้ใช้"}
-    _bad = password_problem(password, username)
+    _bad = password_problem(password)
     if _bad:
         return {"error": _bad}
     db = acc_session()
@@ -1805,7 +1830,7 @@ def add_tenant_user(tenant_id, username, password, modules="", display_name="") 
                             Account.student_id.is_(None)).count())
         if billable >= (t.max_users or 4):
             return {"error": f"เกินจำนวนผู้ใช้สูงสุดของโรงเรียน ({t.max_users or 4} คน)"}
-        if db.query(Account).filter_by(username=username).first():
+        if username_taken(db, username):
             return {"error": "ชื่อผู้ใช้นี้ถูกใช้แล้ว เลือกชื่ออื่น"}
         db.add(Account(tenant_id=tenant_id, username=username,
                        password_hash=hash_password(password), role="user",
@@ -1884,7 +1909,7 @@ def add_teacher_account(tenant_id, person_id, username, password, display_name="
     base = (username or "").strip().replace(" ", "")
     if not base:
         return {"error": "กรอกชื่อผู้ใช้"}
-    _bad = password_problem(password, base)
+    _bad = password_problem(password)
     if _bad:
         return {"error": _bad}
     if not person_id:
@@ -1900,7 +1925,7 @@ def add_teacher_account(tenant_id, person_id, username, password, display_name="
         # ไอดี = ชื่อที่ตั้ง + รหัสโรงเรียน · เติมเลขต่อท้ายถ้าซ้ำภายในโรงเรียน (ครู 2 คนตั้งชื่อเดียวกัน)
         final = teacher_username(base, t)
         uname, n = final, 1
-        while db.query(Account).filter_by(username=uname).first():
+        while username_taken(db, uname):
             n += 1
             uname = f"{final}-{n}"
         db.add(Account(tenant_id=tenant_id, username=uname,
@@ -1948,7 +1973,7 @@ def reset_user_password(tenant_id, uid, new_password) -> dict:
         u = _own_user(db, tenant_id, uid)
         if not u:
             return {"error": "ไม่พบผู้ใช้"}
-        _bad = password_problem(new_password, getattr(u, "username", ""))
+        _bad = password_problem(new_password)
         if _bad:
             return {"error": _bad}
         u.password_hash = hash_password(new_password); u.must_change_password = False
@@ -2104,7 +2129,7 @@ def _slugify_acc(s: str) -> str:
 def _uniq_username(db, base: str) -> str:
     base = (base or "school")[:20]
     u, n = base, 1
-    while db.query(Account).filter_by(username=u).first():
+    while username_taken(db, u):
         n += 1; u = f"{base}{n}"
     return u
 
@@ -2126,7 +2151,7 @@ def _gen_password(length: int = 8) -> str:
 def username_available(username: str) -> bool:
     db = acc_session()
     try:
-        return not db.query(Account).filter_by(username=(username or "").strip()).first()
+        return not username_taken(db, username)
     finally:
         db.close()
 
@@ -2139,7 +2164,7 @@ def account_by_email(email: str):
     """คืน dict บัญชี {uid, username, tenant_id, ...} จากอีเมล (username) หรือ None"""
     db = acc_session()
     try:
-        a = db.query(Account).filter_by(username=(email or "").strip().lower()).first()
+        a = find_account(db, email)
         if not a:
             return None
         return {"uid": a.id, "username": a.username, "tenant_id": a.tenant_id,
@@ -2179,6 +2204,13 @@ def record_policy_accept(tenant_id, ip: str = "") -> None:
         db.close()
 
 
+def registration_problem(email: str, password: str, school_name: str) -> str | None:
+    """ตรวจเฉพาะสิ่งที่กรอก (ไม่แตะฐานข้อมูล) · หน้าสมัครเรียกก่อนนับจำนวนครั้ง คนกรอกผิดจะได้แก้แล้วส่งใหม่ได้ทันที"""
+    if not _EMAIL_RE.match((email or "").strip()):
+        return "อีเมลไม่ถูกต้อง"
+    return password_problem(password) or (None if (school_name or "").strip() else "กรุณากรอกชื่อโรงเรียน")
+
+
 def register_account(email: str, password: str, school_name: str,
                      contact_name: str = "", phone: str = "", trial_days: int = TRIAL_DAYS) -> dict:
     """ลงทะเบียน: อีเมล = ชื่อผู้ใช้, ตั้งรหัสเอง -> ทดลองใช้ TRIAL_DAYS วัน ไม่จำกัดจำนวนเอกสาร + auto-login
@@ -2186,16 +2218,12 @@ def register_account(email: str, password: str, school_name: str,
     from datetime import date, timedelta
     email = (email or "").strip().lower()
     school_name = (school_name or "").strip()
-    if not _EMAIL_RE.match(email):
-        return {"error": "อีเมลไม่ถูกต้อง"}
-    _bad = password_problem(password, email)
+    _bad = registration_problem(email, password, school_name)
     if _bad:
         return {"error": _bad}
-    if not school_name:
-        return {"error": "กรุณากรอกชื่อโรงเรียน"}
     db = acc_session()
     try:
-        existing = db.query(Account).filter_by(username=email).first()
+        existing = next(iter(_accounts_named(db, email)), None)
         if existing:
             return _registration_existing(existing)
         slug = _uniq_slug(db, _slugify_acc(email.split("@")[0]))
@@ -2211,7 +2239,7 @@ def register_account(email: str, password: str, school_name: str,
         # Another request may have created the account after our initial check.
         db = acc_session()
         try:
-            existing = db.query(Account).filter_by(username=email).first()
+            existing = next(iter(_accounts_named(db, email)), None)
             if existing:
                 return _registration_existing(existing)
         finally:
@@ -2259,7 +2287,7 @@ def new_verify_token(email: str) -> str | None:
     import secrets
     db = acc_session()
     try:
-        a = db.query(Account).filter_by(username=(email or "").strip().lower()).first()
+        a = find_account(db, email)
         if not a or a.verified:
             return None
         a.verify_token = secrets.token_urlsafe(24)
@@ -2275,7 +2303,7 @@ def create_reset_token(email: str) -> str | None:
     from datetime import timedelta
     db = acc_session()
     try:
-        a = db.query(Account).filter_by(username=(email or "").strip().lower()).first()
+        a = find_account(db, email)
         if not a or not a.active:
             return None
         a.reset_token = secrets.token_urlsafe(24)
@@ -2338,7 +2366,7 @@ def renew_lead(lead_id: int, days: int | None = None) -> dict | None:
         tid = lead.tenant_id
         email = (lead.email or "").strip().lower()
         if not tid and email:
-            a = db.query(Account).filter_by(username=email).first()
+            a = find_account(db, email)
             tid = a.tenant_id if a else None
         if not tid:
             return {"error": "คำสั่งซื้อนี้ไม่ได้ผูกกับบัญชี - ลูกค้าต้องลงทะเบียน/เข้าสู่ระบบก่อนสั่งซื้อ"}
@@ -2644,7 +2672,7 @@ def create_student_accounts(tenant_id, students) -> list:
             base = re.sub(r"[^0-9A-Za-z-]", "", str(st.get("student_no") or "")) or f"s{sid}"
             final = teacher_username(base, t)
             uname, n = final, 1
-            while db.query(Account).filter_by(username=uname).first():
+            while username_taken(db, uname):
                 n += 1
                 uname = f"{final}-{n}"
             pw = _student_pw()

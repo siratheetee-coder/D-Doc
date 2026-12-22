@@ -14,7 +14,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
 
 from datetime import datetime, timedelta
 
-from app.accounts import (acc_session, Tenant, Account, hash_password, provision_tenant,
+from app.accounts import (acc_session, Tenant, Account, hash_password, provision_tenant, username_taken,
                           list_leads, set_lead_status, get_lead, issue_sale_doc,
                           renew_lead, delete_lead, delete_leads, lead_counts)
 from app.database import get_data_dir
@@ -392,7 +392,7 @@ def create_tenant(name: str = Form(...), admin_user: str = Form(...),
     # กันชื่อผู้ใช้ซ้ำ
     db = acc_session()
     try:
-        exists = db.query(Account).filter_by(username=admin_user.strip()).first()
+        exists = username_taken(db, admin_user)
         base_slug, n = slug, 1
         while db.query(Tenant).filter_by(slug=slug).first():
             n += 1; slug = f"{base_slug}-{n}"
@@ -465,7 +465,7 @@ def add_user(tid: int, username: str = Form(...), password: str = Form(...)):
         n = db.query(Account).filter_by(tenant_id=tid).count()
         if n >= (t.max_users or 4):
             return RedirectResponse(f"/admin-console?msg=เกินจำนวนผู้ใช้สูงสุด ({t.max_users})", status_code=303)
-        if db.query(Account).filter_by(username=username.strip()).first():
+        if username_taken(db, username):
             return RedirectResponse("/admin-console?msg=ชื่อผู้ใช้นี้ถูกใช้แล้ว", status_code=303)
         db.add(Account(tenant_id=tid, username=username.strip(),
                        password_hash=hash_password(password), role="user",

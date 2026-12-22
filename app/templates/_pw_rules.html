@@ -1,0 +1,31 @@
+{# รายการเกณฑ์รหัสผ่านใต้ช่องตั้งรหัส (ติ๊กสดด้วย static/pw-rules.js)
+   ตั้ง pw_id = ไอดีช่องรหัส · pw_confirm = ไอดีช่องยืนยัน (ถ้ามี) · pw_eye = ไอดีปุ่มแสดงรหัส (ถ้ามี) #}
+<div class="pwr" data-for="{{ pw_id }}" data-confirm="{{ pw_confirm or '' }}" data-eye="{{ pw_eye or '' }}">
+  <div class="pwr-h"><span>รหัสผ่านต้องครบ 3 ข้อ</span><button type="button" class="pwr-gen">สุ่มรหัสให้</button></div>
+  <ul>
+    <li data-r="len">ยาวอย่างน้อย 8 ตัว <span class="pwr-n"></span></li>
+    <li data-r="alpha">มีตัวอักษร ไทยหรืออังกฤษก็ได้</li>
+    <li data-r="digit">มีตัวเลข</li>
+  </ul>
+  <div class="pwr-note">ตัวอย่าง: <b>Mango4827</b> ไม่บังคับตัวพิมพ์ใหญ่หรืออักขระพิเศษ</div>
+  <div class="pwr-made" role="status" hidden>จดรหัสนี้เก็บไว้ก่อน ใช้เข้าสู่ระบบครั้งต่อไป</div>
+  <div class="pwr-caps" role="status" hidden>เปิด Caps Lock อยู่ รหัสผ่านแยกตัวพิมพ์เล็กกับใหญ่</div>
+  <div class="pwr-err" role="alert" hidden></div>
+</div>
+<style>
+  .pwr { margin:8px 0 4px; padding:10px 13px; border-radius:10px; background:#f5f7fb; font-size:14px; line-height:1.6; color:#475569; }
+  .pwr-h { display:flex; align-items:center; justify-content:space-between; gap:10px; font-weight:600; color:#1e293b; }
+  .pwr-gen { flex:none; border:0; border-radius:8px; padding:6px 12px; background:#e0e7ff; color:#3730a3; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; }
+  .pwr ul { list-style:none; padding:0; margin:4px 0; }
+  .pwr li { position:relative; padding-left:22px; }
+  .pwr li::before { content:"○"; position:absolute; left:3px; }
+  .pwr li.ok { color:#0b7a45; }
+  .pwr li.ok::before { content:"✓"; font-weight:700; }
+  .pwr li.bad { color:#b91c1c; font-weight:600; }
+  .pwr li.bad::before { content:"✗"; }
+  .pwr-note { font-size:13px; }
+  .pwr-made, .pwr-caps { margin-top:4px; color:#92400e; font-weight:600; }
+  .pwr-err { margin-top:4px; color:#b91c1c; font-weight:600; }
+  .pwr [hidden] { display:none; }
+</style>
+<script src="/static/pw-rules.js?v=1"></script>
