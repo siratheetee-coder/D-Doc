@@ -69,7 +69,7 @@ def find_demo_tenant():
 def create_accounts(password: str) -> dict:
     from app.accounts import acc_session, provision_tenant, Tenant, Account, password_problem
     from app.modules import ALL_MODULES_CSV
-    bad = password_problem(password, OWNER_USER)
+    bad = password_problem(password)
     if bad:
         raise ValueError(bad)
     tid = provision_tenant(DEMO_SCHOOL, DEMO_SLUG, OWNER_USER, password, expiry_date=None,
@@ -766,11 +766,7 @@ def build(password: str, *, reset: bool = False, today: date | None = None) -> d
 def password_error(pw: str) -> str | None:
     """ตรวจรหัสผ่านกับเกณฑ์ของระบบ สำหรับทั้ง 3 บัญชี ก่อนเริ่มสร้างอะไร"""
     from app.accounts import password_problem
-    for user in (OWNER_USER, "teacher1", "director"):
-        bad = password_problem(pw, user)
-        if bad:
-            return bad
-    return None
+    return password_problem(pw)
 
 
 def main():

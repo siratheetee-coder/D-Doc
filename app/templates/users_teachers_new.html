@@ -105,6 +105,7 @@
 @media(max-width:760px){.tn-row{grid-template-columns:1fr}.tn-list{columns:1}.tn-steps button{flex:1;padding:10px 8px;font-size:13px}}
 @media print{body *{visibility:hidden}.tn-slips,.tn-slips *{visibility:visible}.tn-slips{position:absolute;left:0;top:0;width:100%;grid-template-columns:1fr 1fr}.no-print{display:none}}
 </style>
+<script src="/static/pw-rules.js?v=1"></script>
 <script>
 function tnCopyAll(btn){
   var t=[].map.call(document.querySelectorAll('.tn-slip'),function(s){return s.dataset.copy;}).join('\n\n');
@@ -114,7 +115,7 @@ function tnCopyAll(btn){
 (function(){
   var f=document.getElementById('tnForm');if(!f)return;
   var CODE='{{ school_code }}',cs=f.querySelectorAll('.tn-c'),rowsBox=document.getElementById('tnRows');
-  function rnd(){var c='bcdfghjkmnpqrstvwxz',v='aeiou',o='';for(var i=0;i<3;i++)o+=c[Math.floor(Math.random()*c.length)]+v[Math.floor(Math.random()*v.length)];o=o.charAt(0).toUpperCase()+o.slice(1);for(var j=0;j<3;j++)o+=Math.floor(Math.random()*10);return o;}
+  function rnd(){return PwRules.random();}
   function picked(){return [].filter.call(cs,function(c){return c.checked;});}
   function count(){document.getElementById('tnN').textContent='เลือกแล้ว '+picked().length+' คน';}
   cs.forEach(function(c){c.addEventListener('change',count);});count();
@@ -139,7 +140,7 @@ function tnCopyAll(btn){
     rowsBox.querySelectorAll('.tn-row').forEach(function(r){
       var e=r.querySelector('.tn-err');if(e)e.remove();
       var u=r.querySelector('[name^=u_]').value.trim(),p=r.querySelector('[name^=p_]').value,msg=null;
-      if(!u)msg='กรอกไอดี';else if(seen[u.toLowerCase()])msg='ไอดีซ้ำกับคนอื่นในรายการ';else msg=window.pwfProblem?pwfProblem(p,u):(p.length<8?'รหัสผ่านสั้นเกินไป':null);
+      if(!u)msg='กรอกไอดี';else if(seen[u.toLowerCase()])msg='ไอดีซ้ำกับคนอื่นในรายการ';else msg=PwRules.problem(p);
       seen[u.toLowerCase()]=1;
       if(msg){ok=false;var x=document.createElement('div');x.className='tn-err';x.textContent=msg;r.appendChild(x);}
     });

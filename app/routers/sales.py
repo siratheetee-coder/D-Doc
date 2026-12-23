@@ -553,6 +553,12 @@ def register_submit(request: Request, email: str = Form(""), password: str = For
         return templates.TemplateResponse("register.html", _register_ctx(
             request, error="กรุณาอ่านและกดยอมรับนโยบายความเป็นส่วนตัวก่อนลงทะเบียน",
             form=_form, next=next, packages=packages, amount=amount), status_code=400)
+    # ตรวจสิ่งที่กรอกก่อนนับจำนวนครั้ง - ไม่งั้นตั้งรหัสไม่ผ่านครั้งเดียวต้องรอ 2 นาที
+    from app.accounts import registration_problem
+    bad = registration_problem(email, password, school_name)
+    if bad:
+        return templates.TemplateResponse("register.html", _register_ctx(
+            request, error=bad, form=_form, next=next, packages=packages, amount=amount), status_code=400)
     from app.services.signup_guard import email_problem, throttle
     wait = throttle(request, email)
     problem = ("ทำรายการถี่เกินไป กรุณารอ %s วินาทีแล้วลองใหม่" % wait) if wait else email_problem(email)
@@ -574,7 +580,8 @@ def register_submit(request: Request, email: str = Form(""), password: str = For
             'flow': _registration_flow(email, next, packages)})
     if res.get("error"):
         return templates.TemplateResponse("register.html", _register_ctx(
-            request, error=res["error"], form=_form, next=next, packages=packages, amount=amount))
+            request, error=res["error"], exists=bool(res.get("exists")), form=_form,
+            next=next, packages=packages, amount=amount))
     # เปิด SMTP -> ต้องยืนยันอีเมลก่อน (ยังไม่ล็อกอิน)
     if res.get("needs_verify"):
         from app.services.mailer import send_verify_email

@@ -65,7 +65,6 @@
       <li>ยาวอย่างน้อย <b>8 ตัวอักษร</b></li>
       <li>มีทั้ง<b>ตัวอักษรและตัวเลข</b></li>
       <li>ไม่ใช่รหัสที่เดาง่าย เช่น <code>12345678</code> <code>password</code> <code>teacher2569</code></li>
-      <li>ไม่มีชื่อผู้ใช้อยู่ในรหัสผ่าน</li>
     </ul>
     <div style="margin-top:6px;">คิดไม่ออกให้กดปุ่ม <b>สุ่ม</b> ข้างช่องรหัสผ่าน ระบบตั้งให้เลย</div></div></div>
   <div class="table-wrap">
@@ -164,42 +163,14 @@
   .pw-err[hidden] { display:none; }
   input.pw-bad { border-color:#fca5a5 !important; background:#fff5f5; }
 </style>
+<script src="/static/pw-rules.js?v=1"></script>
 <script>
-  // เกณฑ์เดียวกับฝั่งเซิร์ฟเวอร์ (app/accounts.py: password_problem)
+  // เกณฑ์อยู่ใน static/pw-rules.js (ชุดเดียวกับ app/accounts.py: password_problem)
   // ตรวจตรงนี้เพื่อบอกทันทีโดยไม่ต้องโหลดหน้าใหม่ เซิร์ฟเวอร์ยังตรวจซ้ำอยู่ดี
-  var PW_COMMON = ['password','passw0rd','12345678','123456789','1234567890','11111111',
-    'qwerty','qwertyui','abc','abcd','abcde','abcdef','iloveyou','sunshine','letmein',
-    'monkey','dragon','football','baseball','computer','internet','admin','administrator',
-    'welcome','login','user','test','changeme','school','teacher','student','kru','kroo',
-    'ekkasan','easyekkasan','thailand','bangkok'];
-
-  function pwProblem(pw, username){
-    pw = pw || '';
-    if(pw.length < 8) return 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร';
-    if(pw.trim() !== pw) return 'รหัสผ่านต้องไม่ขึ้นต้นหรือลงท้ายด้วยช่องว่าง';
-    if(!(/[a-zA-Zก-๙]/.test(pw) && /[0-9]/.test(pw))) return 'รหัสผ่านต้องมีทั้งตัวอักษรและตัวเลข';
-    var low = pw.toLowerCase();
-    var base = low.replace(/[0-9]+$/, '');
-    if(PW_COMMON.indexOf(low) >= 0 || PW_COMMON.indexOf(base) >= 0)
-      return 'รหัสผ่านนี้เดาง่ายเกินไป กรุณาตั้งรหัสอื่น';
-    if(new Set(pw.split('')).size <= 3) return 'รหัสผ่านซ้ำตัวเดิมมากเกินไป กรุณาตั้งรหัสอื่น';
-    var local = (username || '').trim().toLowerCase().split('@')[0];
-    if(local && local.length >= 4 && low.indexOf(local) >= 0)
-      return 'รหัสผ่านต้องไม่มีชื่อผู้ใช้อยู่ในนั้น';
-    return null;
-  }
-
   function genPw(btn){
-    // สุ่มรหัสที่ผ่านเกณฑ์แน่นอน: พยัญชนะ+สระสลับกันให้อ่านออก + ตัวเลข 3 หลัก
-    var c = 'bcdfghjkmnpqrstvwxz', v = 'aeiou', out = '';
-    for(var i = 0; i < 3; i++){
-      out += c[Math.floor(Math.random()*c.length)] + v[Math.floor(Math.random()*v.length)];
-    }
-    out = out.charAt(0).toUpperCase() + out.slice(1);
-    for(var j = 0; j < 3; j++) out += Math.floor(Math.random()*10);
     var f = btn.closest('form');
     var pw = f.querySelector('[name=password]');
-    pw.value = out;
+    pw.value = PwRules.random();
     pw.classList.remove('pw-bad');
     var box = f.querySelector('.pw-err');
     if(box) box.hidden = true;
@@ -208,9 +179,8 @@
   document.querySelectorAll('form[action$="/teacher-accounts/add"]').forEach(function(f){
     f.addEventListener('submit', function(e){
       var pw = f.querySelector('[name=password]');
-      var user = (f.querySelector('[name=username]') || {}).value || '';
       var box = f.querySelector('.pw-err');
-      var problem = pwProblem(pw.value, user);
+      var problem = PwRules.problem(pw.value);
       if(problem){
         e.preventDefault();
         pw.classList.add('pw-bad');

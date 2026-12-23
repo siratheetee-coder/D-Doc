@@ -52,10 +52,10 @@
       <form method="post" action="/reset">
         <input type="hidden" name="token" value="{{ token }}">
         <label>รหัสผ่านใหม่</label>
-        <input name="password" type="password" autocomplete="new-password" required autofocus minlength="8">
-        <div class="hint">อย่างน้อย 8 ตัว มีทั้งตัวอักษรและตัวเลข</div>
+        <input id="pw1" name="password" type="password" autocomplete="new-password" required autofocus>
+        {% set pw_id = 'pw1' %}{% set pw_confirm = 'pw2' %}{% include "_pw_rules.html" %}
         <label>ยืนยันรหัสผ่านใหม่</label>
-        <input name="password2" type="password" autocomplete="new-password" required minlength="8">
+        <input id="pw2" name="password2" type="password" autocomplete="new-password" required>
         <button class="btn" type="submit">บันทึกรหัสผ่านใหม่</button>
       </form>
       <a class="back" href="/login">← กลับไปหน้าเข้าสู่ระบบ</a>
