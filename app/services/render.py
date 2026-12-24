@@ -455,7 +455,7 @@ def _render_document(kind: str, proc, school) -> str:
         # (บีบช่องไฟ/ระยะบรรทัดเท่านั้น ขนาดตัวอักษรคง 16 pt ตามระเบียบงานสารบรรณ)
         try:
             from app.services.page_fit import fit_one_page
-            res = fit_one_page(tpl.docx)
+            res = fit_one_page(tpl.docx, tight=kind == "รายงานขอซื้อ")
             if kind == "ใบสั่งซื้อ/สั่งจ้าง" and not res.get("fitted") and len(proc.items) > 1:
                 # รายการเยอะจนใบสั่งล้นหน้า: ทำแบบที่โรงเรียนใช้ ใบสั่งขึ้นบรรทัดเดียว
                 # "ซื้อ... ตามรายละเอียดแนบท้าย N รายการ" แล้วแนบตารางเต็มหน้าถัดไป

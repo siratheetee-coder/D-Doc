@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from starlette.datastructures import FormData
 from starlette.responses import RedirectResponse
-from app.models import Base, Procurement, ProcurementItem, MaterialItem, MaterialTxn, Asset
+from app.models import Base, Procurement, ProcurementItem, MaterialItem, MaterialTxn, Asset, Project
 from app.services.register_import import reserve_import, import_history
 
 class ImportTests(unittest.TestCase):
@@ -27,7 +27,9 @@ class ImportTests(unittest.TestCase):
         for arg in node.args.args: arg.annotation=None
         node.args.defaults=[]
         scope=dict(Procurement=Procurement,MaterialItem=MaterialItem,MaterialTxn=MaterialTxn,Asset=Asset,RedirectResponse=RedirectResponse)
-        exec(compile(ast.Module(body=[node],type_ignores=[]),'route','exec'),scope)
+        helper=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='_proc_project_id')
+        scope['Project']=Project
+        exec(compile(ast.Module(body=[helper,node],type_ignores=[]),'route','exec'),scope)
         self.route=scope['to_register_save']
     def tearDown(self):
         self.engine.dispose();self.tmp.cleanup()

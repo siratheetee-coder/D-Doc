@@ -42,6 +42,10 @@ _ZERO_WIDTH = (set(range(0x0E31, 0x0E32)) | set(range(0x0E34, 0x0E3B))
 _STEPS = (
     (1.0, 0.98), (1.0, 0.96), (1.0, 0.94), (1.0, 0.92), (1.0, 0.90),
 ) + tuple((round(g / 10, 2), 0.90) for g in range(9, -1, -1))
+# ขั้นเพิ่มสำหรับเอกสารที่ "ต้อง" จบหน้าเดียว (รายงานขอซื้อ/จ้าง ที่มีกรรมการหลายคน)
+# เอกสารอื่นไม่ใช้ เพราะบรรทัดชิดขนาดนี้คุ้มเฉพาะเมื่อแลกกับช่องอนุมัติไม่หลุดไปหน้า 2
+# ลดระยะบรรทัดก่อน แล้วค่อยลดที่เซ็น และไม่ตัดที่เซ็นจนเหลือ 0
+_TIGHT_STEPS = tuple((g, s) for g in (0.5, 0.3, 0.2, 0.1) for s in (0.88, 0.86, 0.84, 0.82, 0.80))
 
 
 # เอกสารที่มีย่อหน้ามากกว่านี้ = สมุด/ทะเบียน (ปพ.5 · สมุดอนุบาล · ทะเบียนยาว ๆ)
@@ -267,9 +271,10 @@ def _apply(snap, gap_scale, spacing):
             pf.line_spacing = spacing
 
 
-def fit_one_page(doc) -> dict:
+def fit_one_page(doc, tight: bool = False) -> dict:
     """บีบท่อนแรกให้จบหน้าเดียว (ไม่ลดขนาดตัวอักษร)
 
+    tight=True: ยอมลดระยะบรรทัดต่อได้ถึง 0.80 เท่า ก่อนจะยอมให้ล้นหน้า
     คืนผลการทำงานไว้ตรวจสอบ/ทดสอบ: {'before', 'after', 'budget', 'spacing', 'fitted'}
     spacing = None แปลว่าไม่ต้องบีบบรรทัดเลย (พอดีอยู่แล้ว หรือแค่ตัดช่องไฟก็พอ)
     """
@@ -279,7 +284,7 @@ def fit_one_page(doc) -> dict:
     used = (1.0, None)
     if before > budget:
         snap = _snapshot(blocks)
-        for step in _STEPS:
+        for step in _STEPS + (_TIGHT_STEPS if tight else ()):
             _apply(snap, *step)
             used = step
             if block_height(doc, blocks) <= budget:
