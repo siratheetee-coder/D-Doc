@@ -38,6 +38,9 @@
     const keyboard = window.visualViewport && window.innerHeight - visualViewport.height > 160;
     dock.hidden = !chosen || !!blocked || !!keyboard;
     document.body.classList.toggle('has-save-dock', !dock.hidden);
+    // แจ้ง form-draft.js ว่าหน้านี้มีแถบบันทึกไหม (นับตอนแถบซ่อนชั่วคราวเพราะแป้นพิมพ์ด้วย)
+    const has = chosen ? '1' : '0';
+    if (dock.dataset.target !== has) { dock.dataset.target = has; document.dispatchEvent(new Event('savedock')); }
     // One visible dock replaces the trip's existing floating control.
     main.querySelectorAll('.save-fab').forEach(el => el.classList.toggle('save-dock-original', !!chosen));
     const signature = targets.map((el,i)=>label(el,i)).join('|');
@@ -84,4 +87,6 @@
   document.addEventListener('click',schedule);window.addEventListener('resize',schedule);
   window.visualViewport?.addEventListener('resize',schedule);
   refresh();
+  // แถบสูงขึ้นได้เมื่อตกบรรทัด เผื่อที่ท้ายหน้าให้พอดี เนื้อหาไม่ถูกบัง
+  new ResizeObserver(()=>{if(dock.offsetHeight)document.body.style.setProperty('--dock-h',dock.offsetHeight+'px');}).observe(dock);
 })();

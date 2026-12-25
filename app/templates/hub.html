@@ -109,18 +109,20 @@
     <!-- งานธุรการ -->
     {% set _tid = request.session.get('tid') %}
     {% set _mine = my_modules(_tid) %}
+    {% set _offer = buy_offer(_tid) %}
+    {% macro buy_tag(k) %}<span class="hub-buy">{{ 'เปิดใช้งาน' if _offer.addon else 'สมัครใช้งาน' }} <span style="white-space:nowrap">{{ "{:,}".format(_offer.price[k]) }} บาท{{ '' if _offer.addon else '/ปี' }}</span></span>{% if _offer.addon %}<small class="hub-until">ใช้ได้ถึง {{ _offer.until }}</small>{% endif %}{% endmacro %}
     {# สิทธิ์บัญชี: ไอดีหลักเห็นทุกงาน ไอดีย่อยเห็นเฉพาะงานที่ได้รับสิทธิ์ (owned = โรงเรียนซื้อ, allowed = บัญชีมีสิทธิ์) #}
     {% set _owner = request.session.get('owner') %}
     {% set _acc = (request.session.get('mods') or '').split(',') %}
     {%- set live = modules_live['admin'] %}{% set owned = 'admin' in _mine %}{% set usable = can_use(_tid, 'admin') %}{% set allowed = _owner or 'admin' in _acc %}
     <a class="hub-card {{ '' if live else 'dim' }}{{ ' locked' if (live and not (usable and allowed)) else '' }}" style="--c:#7c3aed; --c2:#a78bfa;"
-       href="{{ '/admin' if (live and usable and allowed) else ('/checkout' if (live and not usable) else '#') }}" {{ '' if (live and usable and allowed) else 'onclick=return false;'|safe }}>
+       href="{{ '/admin' if (live and usable and allowed) else (buy_url('admin') if (live and not usable) else '#') }}"{% if not live or (usable and not allowed) %} onclick="return false"{% endif %}>
       {% if live and usable and allowed and not owned %}<span class="hub-trial">ทดลอง</span>{% endif %}
       <img class="hub-ic3d" src="/static/images/home3d/mod_admin.png" alt="">
       <h2>งานธุรการ</h2>
       <div class="desc">ทะเบียนหนังสือรับ-ส่ง ออกบันทึกข้อความ คำสั่งโรงเรียน</div>
       {% if not live %}<span class="hub-soon">เร็วๆ นี้</span>
-      {% elif not usable %}<span class="hub-buy">ยังไม่ได้ซื้อ ซื้อเพิ่ม <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
+      {% elif not usable %}{{ buy_tag('admin') }}
       {% elif not allowed %}<span class="hub-soon">ไม่มีสิทธิ์งานนี้</span>
       {% else %}
       <div class="hub-stat"><b>{{ admin_total }}</b><span>เอกสารปีนี้</span></div>
@@ -129,13 +131,13 @@
 
     {%- set live = modules_live['procurement'] %}{% set owned = 'procurement' in _mine %}{% set usable = can_use(_tid, 'procurement') %}{% set allowed = _owner or 'procurement' in _acc %}
     <a class="hub-card {{ '' if live else 'dim' }}{{ ' locked' if (live and not (usable and allowed)) else '' }}" style="--c:#4880FF; --c2:#6f9bff;"
-       href="{{ '/procurement' if (live and usable and allowed) else ('/checkout' if (live and not usable) else '#') }}" {{ '' if (live and usable and allowed) else 'onclick=return false;'|safe }}>
+       href="{{ '/procurement' if (live and usable and allowed) else (buy_url('procurement') if (live and not usable) else '#') }}"{% if not live or (usable and not allowed) %} onclick="return false"{% endif %}>
       {% if live and usable and allowed and not owned %}<span class="hub-trial">ทดลอง</span>{% endif %}
       <img class="hub-ic3d" src="/static/images/home3d/mod_procurement.png" alt="">
       <h2>งานพัสดุ</h2>
       <div class="desc">จัดซื้อจัดจ้าง ออกเอกสารครบชุด ทะเบียนครุภัณฑ์ บัญชีวัสดุ</div>
       {% if not live %}<span class="hub-soon">เร็วๆ นี้</span>
-      {% elif not usable %}<span class="hub-buy">ยังไม่ได้ซื้อ ซื้อเพิ่ม <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
+      {% elif not usable %}{{ buy_tag('procurement') }}
       {% elif not allowed %}<span class="hub-soon">ไม่มีสิทธิ์งานนี้</span>
       {% else %}
       <div class="hub-stat"><b>{{ stats.proc }}</b><span>เรื่องปีนี้ {{ "{:,.0f}".format(stats.proc_amount) }} บาท</span></div>
@@ -144,52 +146,52 @@
 
     {%- set live = modules_live['finance'] %}{% set owned = 'finance' in _mine %}{% set usable = can_use(_tid, 'finance') %}{% set allowed = _owner or 'finance' in _acc %}
     <a class="hub-card {{ '' if live else 'dim' }}{{ ' locked' if (live and not (usable and allowed)) else '' }}" style="--c:#16a34a; --c2:#4ade80;"
-       href="{{ '/finance' if (live and usable and allowed) else ('/checkout' if (live and not usable) else '#') }}" {{ '' if (live and usable and allowed) else 'onclick=return false;'|safe }}>
+       href="{{ '/finance' if (live and usable and allowed) else (buy_url('finance') if (live and not usable) else '#') }}"{% if not live or (usable and not allowed) %} onclick="return false"{% endif %}>
       {% if live and usable and allowed and not owned %}<span class="hub-trial">ทดลอง</span>{% endif %}
       <img class="hub-ic3d" src="/static/images/home3d/mod_finance.png" alt="">
       <h2>งานการเงิน</h2>
       <div class="desc">ทะเบียนคุมเงินแยกบัญชี บันทึกขอเบิกจ่าย รายงานการเงิน ใบเสร็จ/ใบสำคัญ</div>
       {% if not live %}<span class="hub-soon">เร็วๆ นี้</span>
-      {% elif not usable %}<span class="hub-buy">ยังไม่ได้ซื้อ ซื้อเพิ่ม <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
+      {% elif not usable %}{{ buy_tag('finance') }}
       {% elif not allowed %}<span class="hub-soon">ไม่มีสิทธิ์งานนี้</span>
       {% else %}<span class="hub-go">เข้าใช้งาน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>{% endif %}
     </a>
 
     {%- set live = modules_live['lunch'] %}{% set owned = 'lunch' in _mine %}{% set usable = can_use(_tid, 'lunch') %}{% set allowed = _owner or 'lunch' in _acc %}
     <a class="hub-card {{ '' if live else 'dim' }}{{ ' locked' if (live and not (usable and allowed)) else '' }}" style="--c:#ea580c; --c2:#fb923c;"
-       href="{{ '/lunch' if (live and usable and allowed) else ('/checkout' if (live and not usable) else '#') }}" {{ '' if (live and usable and allowed) else 'onclick=return false;'|safe }}>
+       href="{{ '/lunch' if (live and usable and allowed) else (buy_url('lunch') if (live and not usable) else '#') }}"{% if not live or (usable and not allowed) %} onclick="return false"{% endif %}>
       {% if live and usable and allowed and not owned %}<span class="hub-trial">ทดลอง</span>{% endif %}
       <img class="hub-ic3d" src="/static/images/home3d/mod_lunch.png" alt="">
       <h2>งานอาหารกลางวัน</h2>
       <div class="desc">คำนวณงบตามจำนวนนักเรียน บัญชีรับ-จ่ายเงินอุดหนุน เชื่อมเรื่องจ้างเหมา</div>
       {% if not live %}<span class="hub-soon">เร็วๆ นี้</span>
-      {% elif not usable %}<span class="hub-buy">ยังไม่ได้ซื้อ ซื้อเพิ่ม <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
+      {% elif not usable %}{{ buy_tag('lunch') }}
       {% elif not allowed %}<span class="hub-soon">ไม่มีสิทธิ์งานนี้</span>
       {% else %}<span class="hub-go">เข้าใช้งาน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>{% endif %}
     </a>
 
     {%- set live = modules_live['hr'] %}{% set owned = 'hr' in _mine %}{% set usable = can_use(_tid, 'hr') %}{% set allowed = _owner or 'hr' in _acc %}
     <a class="hub-card {{ '' if live else 'dim' }}{{ ' locked' if (live and not (usable and allowed)) else '' }}" style="--c:#0d9488; --c2:#2dd4bf;"
-       href="{{ '/hr' if (live and usable and allowed) else ('/checkout' if (live and not usable) else '#') }}" {{ '' if (live and usable and allowed) else 'onclick=return false;'|safe }}>
+       href="{{ '/hr' if (live and usable and allowed) else (buy_url('hr') if (live and not usable) else '#') }}"{% if not live or (usable and not allowed) %} onclick="return false"{% endif %}>
       {% if live and usable and allowed and not owned %}<span class="hub-trial">ทดลอง</span>{% endif %}
       <img class="hub-ic3d" src="/static/images/home3d/mod_hr.png" alt="">
       <h2>งานบุคคล</h2>
       <div class="desc">ทะเบียนบุคลากร ทะเบียนวันลา (คงเหลืออัตโนมัติ) ใบลา หนังสือรับรอง</div>
       {% if not live %}<span class="hub-soon">เร็วๆ นี้</span>
-      {% elif not usable %}<span class="hub-buy">ยังไม่ได้ซื้อ ซื้อเพิ่ม <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
+      {% elif not usable %}{{ buy_tag('hr') }}
       {% elif not allowed %}<span class="hub-soon">ไม่มีสิทธิ์งานนี้</span>
       {% else %}<span class="hub-go">เข้าใช้งาน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>{% endif %}
     </a>
 
     {%- set live = modules_live['academic'] %}{% set owned = 'academic' in _mine %}{% set usable = can_use(_tid, 'academic') %}{% set allowed = _owner or 'academic' in _acc %}
     <a class="hub-card {{ '' if live else 'dim' }}{{ ' locked' if (live and not (usable and allowed)) else '' }}" style="--c:#4f46e5; --c2:#818cf8;"
-       href="{{ '/academic' if (live and usable and allowed) else ('/checkout' if (live and not usable) else '#') }}" {{ '' if (live and usable and allowed) else 'onclick=return false;'|safe }}>
+       href="{{ '/academic' if (live and usable and allowed) else (buy_url('academic') if (live and not usable) else '#') }}"{% if not live or (usable and not allowed) %} onclick="return false"{% endif %}>
       {% if live and usable and allowed and not owned %}<span class="hub-trial">ทดลอง</span>{% endif %}
       <img class="hub-ic3d" src="/static/images/home3d/mod_academic.png" alt="">
       <h2>งานวิชาการ</h2>
       <div class="desc">ห้องเรียน/ครูประจำชั้น รายวิชา 8 กลุ่มสาระ กรอกคะแนน ปพ.5 ประเมิน ปพ.6 สมุดรายงาน</div>
       {% if not live %}<span class="hub-soon">เร็วๆ นี้</span>
-      {% elif not usable %}<span class="hub-buy">ยังไม่ได้ซื้อ ซื้อเพิ่ม <svg class="icon"><use href="#ic-arrow-right"/></svg></span>
+      {% elif not usable %}{{ buy_tag('academic') }}
       {% elif not allowed %}<span class="hub-soon">ไม่มีสิทธิ์งานนี้</span>
       {% else %}<span class="hub-go">เข้าใช้งาน <svg class="icon"><use href="#ic-arrow-right"/></svg></span>{% endif %}
     </a>
@@ -307,5 +309,12 @@
 </script>
 {% endif %}
 <style>.hub-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.hub-card{min-height:0;padding:18px;gap:9px}.hub-card h2{font-size:19px}.hub-card .desc{display:none}.hub-card .hub-ic{width:40px;height:40px}.hub-card::after{width:90px;height:90px}.hub-card:hover{transform:translateY(-2px)}</style>
-<style>.hub-head h1{background:none;border:0;padding:0;margin:0 0 6px;font-size:29px}.hub-wrap>h2{background:none;border:0;padding:0;font-size:19px}.hub-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}.hub-card{background:#fff!important;border:1px solid #dfe5ee;box-shadow:0 2px 5px #0f172a05;color:#0f172a;min-height:0;padding:15px;gap:8px;border-radius:12px}.hub-card::after{display:none}.hub-card h2{color:#0f172a;font-size:15px}.hub-card .hub-ic{background:color-mix(in srgb,var(--c) 9%,white);color:var(--c);width:36px;height:36px;border-radius:9px}.hub-card .hub-ic .icon{width:23px;height:23px}.hub-go{color:#64748b;font-size:12px}.hub-stat{background:#f5f7fa;color:#64748b;padding:4px 7px}.hub-stat b{color:#0f172a;font-size:15px}.hub-stat span{font-size:10px}.hub-card:hover{box-shadow:0 5px 15px #0f172a0b}.hub-card .hub-trial{color:#2563eb;background:#eff6ff}.hub-card .hub-stat span{color:#64748b}.hub-card .hub-stat{background:#f1f5f9}</style>
+<style>.hub-head h1{background:none;border:0;padding:0;margin:0 0 6px;font-size:29px}.hub-wrap>h2{background:none;border:0;padding:0;font-size:19px}.hub-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}.hub-card{background:#fff!important;border:1px solid #dfe5ee;box-shadow:0 2px 5px #0f172a05;color:#0f172a;min-height:0;padding:15px;gap:8px;border-radius:12px}.hub-card::after{display:none}.hub-card h2{color:#0f172a;font-size:15px}.hub-card .hub-ic{background:color-mix(in srgb,var(--c) 9%,white);color:var(--c);width:36px;height:36px;border-radius:9px}.hub-card .hub-ic .icon{width:23px;height:23px}.hub-go{color:#64748b;font-size:12px}.hub-stat{background:#f5f7fa;color:#64748b;padding:4px 7px}.hub-stat b{color:#0f172a;font-size:15px}.hub-stat span{font-size:10px}.hub-card:hover{box-shadow:0 5px 15px #0f172a0b}.hub-card .hub-trial{color:#2563eb;background:#eff6ff}.hub-card .hub-stat span{color:#64748b}.hub-card .hub-stat{background:#f1f5f9}
+/* งานที่ยังไม่ได้ซื้อ: จางเฉพาะรูปกับชื่อ ปุ่มซื้อต้องเห็นชัด */
+.hub-card.locked{opacity:1}.hub-card.locked>img,.hub-card.locked>h2{opacity:.55}
+.hub-card .hub-buy{align-self:flex-start;display:inline-block;margin-top:8px;padding:7px 13px;border-radius:999px;background:#2563eb;color:#fff;font-size:13px;font-weight:700;line-height:1.35;text-align:center}
+.hub-card:hover .hub-buy{background:#1d4ed8}
+.hub-card .hub-soon{color:#64748b;font-size:12.5px}
+.hub-card .hub-until{display:block;margin-top:5px;font-size:12px;color:#475569}
+</style>
 {% endblock %}

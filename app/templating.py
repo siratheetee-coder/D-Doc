@@ -75,6 +75,27 @@ def can_use(tenant_id, module) -> bool:
         return True
 
 
+def buy_url(module) -> str:
+    """ลิงก์หน้าซื้อที่ติ๊กงานนี้ให้แล้ว (ใช้ชื่องานใน packages จึงพกผ่านหน้าสมัคร/ล็อกอินได้)"""
+    from urllib.parse import urlencode
+    return "/checkout?" + urlencode({"packages": MODULE_LABELS.get(module, "")})
+
+
+def buy_offer(tenant_id) -> dict:
+    """ราคาที่โรงเรียนนี้ต้องจ่ายจริงต่องาน (ตรงกับหน้าซื้อ)
+    addon = เป็นสมาชิกอยู่ จ่ายเฉพาะวันที่เหลือถึง until, ไม่ใช่ addon = ราคาต่อปี"""
+    from app.accounts import tenant_billing
+    from app.modules import parse_modules
+    from app.seller_config import price_addon
+    px = pricing_context()["prices"]
+    bill = tenant_billing(tenant_id) or {}
+    owned, days = parse_modules(bill.get("modules") or ""), bill.get("days_left") or 0
+    if bill.get("plan") == "member" and days > 0 and owned and owned != set(MODULE_KEYS):
+        return {"addon": True, "until": thai_date_short(bill["expiry_date"]),
+                "price": price_addon(set(MODULE_KEYS), days)["per"]}
+    return {"addon": False, "until": "", "price": {k: px[MODULE_PRICE_KEY[k]] for k in MODULE_KEYS}}
+
+
 _NAME_TITLES = ("เด็กชาย", "เด็กหญิง", "ด.ช.", "ด.ญ.", "นางสาว", "น.ส.", "นาย", "นาง")
 
 
@@ -114,7 +135,7 @@ templates.env.globals.update(
     acct_opening=opening_for,
     proj_money=project_money_summary, proj_budget=project_budget, proj_spent=project_spent, proj_remaining=project_remaining,
     modules_live=MODULES_LIVE, account_status=account_status,
-    my_modules=my_modules, can_use=can_use,
+    my_modules=my_modules, can_use=can_use, buy_url=buy_url, buy_offer=buy_offer,
     module_labels=MODULE_LABELS, module_keys=MODULE_KEYS,
     module_price_key=MODULE_PRICE_KEY, module_for_path=module_for_path,
     # ตั้งชื่อ price_list ไม่ใช่ prices เพราะหลายหน้า (landing/checkout/guide) ส่ง key ชื่อ

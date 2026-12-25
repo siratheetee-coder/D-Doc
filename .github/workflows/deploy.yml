@@ -3,7 +3,10 @@
 # Merging a pull request is the approval: this workflow then logs into the VPS
 # as the limited "deploy" user, pulls main into the app folder, installs Python
 # packages only if requirements.txt changed, restarts the ddoc service and
-# checks /healthz. Nothing reaches the live site until a pull request is merged.
+# checks /healthz. Nothing reaches the live site until a pull request is merged
+# and the full test suite (tests.yml) passes on the merged code.
+# If packages fail to install or the app does not come back up, the server is put
+# back on the version it ran before, and the run is marked failed.
 #
 # One-time setup (SSH key + repository secrets): deploy/GITHUB_DEPLOY.md
 # Secrets used (Settings > Secrets and variables > Actions):
@@ -30,7 +33,11 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    uses: ./.github/workflows/tests.yml
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -73,11 +80,30 @@ jobs:
           cd "$APP_DIR"
           echo "Deploying to $APP_DIR on $(hostname)"
           # git runs as the app's own user (ddoc), who owns the folder.
+          old_sha="$(sudo -u ddoc git -C "$APP_DIR" rev-parse HEAD)"
           echo "Before: $(sudo -u ddoc git -C "$APP_DIR" log -1 --format='%h %s')"
           old_req="$(sha256sum requirements.txt | cut -d' ' -f1)"
           old_svc="$(sha256sum deploy/ddoc.service | cut -d' ' -f1)"
 
+          install_packages() {
+            sudo -u ddoc "$APP_DIR/.venv/bin/pip" install -r "$APP_DIR/requirements.txt"
+          }
+          wait_healthy() {
+            for _ in $(seq 1 20); do
+              if curl -fsS -o /dev/null http://127.0.0.1:8000/healthz; then return 0; fi
+              sleep 3
+            done
+            return 1
+          }
+          # Put the previous version back. --keep refuses to overwrite local edits.
+          restore_code() {
+            echo "Going back to the previous version $old_sha"
+            sudo -u ddoc git -C "$APP_DIR" reset --keep "$old_sha" || return 1
+            if [ "$new_req" != "$old_req" ]; then install_packages || return 1; fi
+          }
+
           sudo -u ddoc git -C "$APP_DIR" pull --ff-only
+          new_req="$(sha256sum requirements.txt | cut -d' ' -f1)"
 
           echo "After:  $(sudo -u ddoc git -C "$APP_DIR" log -1 --format='%h %s')"
           if ! sudo -u ddoc git -C "$APP_DIR" merge-base --is-ancestor "$EXPECTED_SHA" HEAD; then
@@ -85,24 +111,34 @@ jobs:
             exit 1
           fi
 
-          if [ "$(sha256sum requirements.txt | cut -d' ' -f1)" != "$old_req" ]; then
+          if [ "$new_req" != "$old_req" ]; then
             echo "requirements.txt changed: installing Python packages"
-            sudo -u ddoc "$APP_DIR/.venv/bin/pip" install -r "$APP_DIR/requirements.txt"
+            if ! install_packages; then
+              echo "::error::Package install failed. The app was not restarted."
+              restore_code || echo "::error::Could not put the old version back. Check the server by hand."
+              exit 1
+            fi
           fi
           if [ "$(sha256sum deploy/ddoc.service | cut -d' ' -f1)" != "$old_svc" ]; then
             echo "NOTE: deploy/ddoc.service changed. Install it by hand (see deploy/LAUNCH_RUNBOOK.md section 2)."
           fi
 
-          sudo systemctl restart ddoc
-          for _ in $(seq 1 20); do
-            if curl -fsS -o /dev/null http://127.0.0.1:8000/healthz; then
-              echo "App is up and /healthz answers."
-              exit 0
-            fi
-            sleep 3
-          done
-          echo "The app did not answer /healthz within 60 seconds after restart."
+          if sudo systemctl restart ddoc && wait_healthy; then
+            echo "App is up and /healthz answers."
+            exit 0
+          fi
+
+          echo "The app did not answer /healthz after restart."
           systemctl status ddoc --no-pager -l | tail -n 20 || true
+          if [ "$(sudo -u ddoc git -C "$APP_DIR" rev-parse HEAD)" = "$old_sha" ]; then
+            echo "::error::The site is DOWN. The code did not change in this run, so there is nothing to go back to."
+            exit 1
+          fi
+          if restore_code && sudo systemctl restart ddoc && wait_healthy; then
+            echo "::error::The new version did not start. The site is back on the previous version $old_sha."
+          else
+            echo "::error::The new version did not start and going back failed too. The site is DOWN: check the server now."
+          fi
           exit 1
           REMOTE
 

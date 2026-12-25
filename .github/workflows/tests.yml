@@ -1,0 +1,33 @@
+# Run the full test suite.
+#
+# Runs on every pushed branch, so a pull request shows a green check or a red
+# cross before you merge. deploy.yml also calls it: nothing goes to the VPS
+# unless these tests pass on the merged code.
+#
+# Tests use their own throwaway data folder (see tests/conftest.py) and need no
+# secrets.
+
+name: Tests
+
+on:
+  push:
+    branches-ignore: [main] # main is tested by deploy.yml
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install packages
+        run: pip install -r requirements.txt pytest==9.* pytest-xdist==3.* pytest-timeout==2.* httpx==0.*
+      - name: Run tests
+        run: python -m pytest -q -p no:warnings -n auto --dist loadfile --timeout 180

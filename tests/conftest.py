@@ -13,6 +13,42 @@ import pytest
 os.environ.setdefault("DDOC_JOBS", "0")   # ไม่เปิดตัวจับเวลางานอัตโนมัติระหว่างเทสต์
 
 
+def _isolated_school():
+    """ข้อมูลของชุดทดสอบ: โฟลเดอร์ชั่วคราว + โรงเรียนหมายเลข 1 ที่สร้างใหม่ทุกครั้ง
+
+    เดิมเทสต์หลายไฟล์ใช้โฟลเดอร์ data/ ของเครื่องที่รัน เครื่องที่ไม่มีโรงเรียนหมายเลข 1
+    (เช่นเครื่องของ GitHub) จึงได้ 403 ทั้งแถว และเทสต์อาจเขียนทับข้อมูลในเครื่องผู้พัฒนา
+    ต้องทำก่อน import ส่วนอื่นของแอป เพราะหลายไฟล์ใช้ from app.database import get_data_dir
+    """
+    import atexit
+    import shutil
+    import tempfile
+    from pathlib import Path
+
+    import app.database as dbm
+    tmp = Path(tempfile.mkdtemp(prefix="ddoc-test-"))
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)
+    dbm.get_data_dir = lambda: tmp
+
+    import app.accounts as ac
+    ac.bootstrap()          # ผู้ดูแลระบบ = uid 1 · ไอดีหลักของโรงเรียน = uid 2 (เหมือนเครื่องจริง)
+    tid = ac.provision_tenant("โรงเรียนทดสอบ", "test-school", "tester", "Tesla8812x", must_change=False)
+    assert tid == 1
+    from app.models import School
+    from app.tenancy import session_for
+    db = session_for(tid)
+    try:
+        sc = db.query(School).first() or School()
+        sc.name = "โรงเรียนทดสอบ"
+        db.add(sc)
+        db.commit()
+    finally:
+        db.close()
+
+
+_isolated_school()
+
+
 def _clear_login_throttle():
     try:
         import app.accounts as ac
@@ -24,6 +60,19 @@ def _clear_login_throttle():
             db.close()
     except Exception:
         pass        # ยังไม่มีฐานข้อมูลบัญชีก็ไม่ต้องทำอะไร
+
+
+@pytest.fixture(autouse=True)
+def _restore_login_hooks():
+    """เทสต์หลายไฟล์แทนที่ฟังก์ชันล็อกอิน/สิทธิ์แบบถาวร (ไม่ผ่าน monkeypatch)
+    คืนของเดิมหลังทุกเทสต์ ไม่งั้นผลของไฟล์หนึ่งขึ้นกับว่าไฟล์ไหนรันก่อน"""
+    import app.main as m
+    import app.routers.auth as auth
+    saved = [(o, n, getattr(o, n)) for o, n in (
+        (auth, "authenticate"), (m, "can_use_module"), (m, "get_account_access"), (m, "tenant_state"))]
+    yield
+    for o, n, v in saved:
+        setattr(o, n, v)
 
 
 @pytest.fixture(autouse=True)

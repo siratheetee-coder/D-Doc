@@ -225,7 +225,7 @@
     fetch(url, {method:'POST', body:fd}).then(function(r){ return r.json(); }).then(function(d){
       input.value = '';
       if(d && d.error){ msg.textContent = d.error; return; }
-      var items = (d && d.items) || [];
+      var items = ((d && d.items) || []).filter(function(it){ return (it.name||'').trim(); });
       if(!items.length){ msg.textContent = 'อ่านรายการจากรูปไม่ได้ - ลองถ่ายให้ชัด/ตรงขึ้น หรือเพิ่มแถวเอง'; return; }
       items.forEach(function(it){ mAddRow(it.name, it.unit, it.qty, 0); });
       msg.textContent = 'เพิ่ม ' + items.length + ' รายการแล้ว - โปรดตรวจ/แก้ก่อนบันทึก';
