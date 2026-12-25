@@ -190,65 +190,33 @@
       f.setAttribute('action', u.pathname + u.search);
     } catch (e) { /* */ }
   }
-  var pill = null, active = null, placing = 0;
-  // ปุ่มบันทึกร่างต้องไม่บังปุ่มอื่นที่ลอยอยู่ (แถบบันทึก ปุ่มปฏิทิน แถบท้ายฟอร์มของแต่ละหน้า)
-  function pinned(el) {
-    if (getComputedStyle(el).visibility === 'hidden') return false;
-    var pin = false;
-    for (var n = el; n && n !== document.body; n = n.parentElement) {
-      var cs = getComputedStyle(n);
-      if (cs.opacity === '0' || cs.display === 'none') return false;   // แผงที่ซ่อนอยู่ ไม่นับ
-      if (cs.position === 'fixed' || cs.position === 'sticky') pin = true;
-    }
-    return pin;
-  }
-  function hitAt(r) {
-    var els = document.querySelectorAll('button,a,input[type=submit],input[type=button],select,[role=button],.fab-cal,#floating-save-dock');
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (pill.contains(el)) continue;
-      var b = el.getBoundingClientRect();
-      if (!b.width || !b.height) continue;
-      if (b.right <= r.left || b.left >= r.right || b.bottom <= r.top || b.top >= r.bottom) continue;
-      if (!pinned(el)) continue;
-      return b;
-    }
-    return null;
-  }
+  var pill = null, active = null;
+  // ปุ่มบันทึกร่างไม่ลอยเอง: อยู่ในแถบบันทึกด้านล่างถ้าหน้านั้นมีแถบ ไม่มีก็วางต่อท้ายฟอร์ม
+  // จึงไม่มีทางทับปุ่มอื่นในหน้า (เดิมลอยอยู่มุมขวาล่างแล้วบังปุ่มในเนื้อหา)
   function placePill() {
-    if (!pill || pill.style.display === 'none') return;
-    var bottom = 26;
-    for (var k = 0; k < 8; k++) {
-      pill.style.bottom = bottom + 'px';
-      var hit = hitAt(pill.getBoundingClientRect());
-      if (!hit) break;
-      bottom = Math.max(bottom + 10, window.innerHeight - hit.top + 10);
+    if (!pill || !active) return;
+    var dock = document.getElementById('floating-save-dock');
+    if (dock && dock.dataset.target === '1') {
+      if (pill.parentNode !== dock) { pill.classList.add('in-dock'); dock.insertBefore(pill, dock.firstChild); }
+    } else if (pill.previousElementSibling !== active.f) {
+      pill.classList.remove('in-dock');
+      active.f.parentNode.insertBefore(pill, active.f.nextSibling);
     }
-  }
-  function queuePlace() {
-    if (placing) return;
-    placing = requestAnimationFrame(function () { placing = 0; placePill(); });
   }
   function showPill(f, idx) {
     if (!SRV) return;
     active = { f: f, idx: idx };
-    if (pill) { pill.style.display = 'flex'; placePill(); return; }
+    if (pill) { placePill(); return; }
     pill = document.createElement('div');
     pill.className = 'ddraft-pill';
-    pill.setAttribute('style', 'position:fixed;z-index:900;right:96px;bottom:26px;display:flex;align-items:center;gap:8px;' +
-      'background:#fff;border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 6px 20px rgba(30,27,75,.18);font-size:14px;color:#475569;max-width:calc(100vw - 120px)');
-    pill.innerHTML = '<span class="ddraft-st" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ยังไม่ได้บันทึกร่าง</span>' +
-      '<button type="button" style="border:0;border-radius:999px;padding:8px 16px;cursor:pointer;font:inherit;font-weight:700;color:#fff;' +
-      'background:linear-gradient(135deg,#4f46e5,#7c3aed);white-space:nowrap">บันทึกร่าง</button>';
-    document.body.appendChild(pill);
+    pill.innerHTML = '<span class="ddraft-st" role="status">ยังไม่ได้บันทึกร่าง</span>' +
+      '<button type="button" data-no-floating-save>บันทึกร่าง</button>';
     placePill();
-    window.addEventListener('resize', queuePlace);
-    window.addEventListener('scroll', queuePlace, true);
-    try { new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { if (!pill.contains(ms[i].target)) { queuePlace(); return; } } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); } catch (e) { /* */ }
+    document.addEventListener('savedock', placePill);
     pill.querySelector('button').addEventListener('click', function () {
       var f = active.f, s = snap(f), btn = this, stx = pill.querySelector('.ddraft-st');
       s.d.__fi = [active.idx];
-      btn.disabled = true; stx.textContent = 'กำลังบันทึก...';
+      btn.disabled = true; pill.classList.add('said'); stx.textContent = 'กำลังบันทึก...';
       api('/me/drafts/save', { id: f._did || 0, page: pageUrl(), title: titleOf(f), d: s.d, action: actPath(f) })
         .then(function (r) {
           btn.disabled = false;
@@ -313,6 +281,7 @@
         apply(f, r.d);
         f._did = r.id; tagAction(f, r.id);
         showPill(f, forms.indexOf(f));
+        pill.classList.add('said');
         pill.querySelector('.ddraft-st').textContent = 'ทำต่อจากร่าง: ' + r.title;
       }).catch(function () { /* */ });
     } else if (forms.some(function (f) { return fields(f).length >= 5; })) {
