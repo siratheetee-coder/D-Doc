@@ -9,6 +9,8 @@ from tests.test_subsidy import env  # noqa: F401
 
 # หน้าที่ไอดีครูเปิดได้ (นอกเหนืองานวิชาการ): หน้าส่วนตัว + หน้าสาธารณะ
 ALLOWED = {
+    "/manifest.webmanifest", "/sw.js",      # ไอคอนบนมือถือ: ไฟล์สาธารณะ ไม่มีข้อมูลโรงเรียน
+   
     "/", "/account/password", "/account/profile", "/ai/status", "/checkout", "/email/stop", "/forgot",
     "/guide", "/healthz", "/home/approvals", "/knowledge", "/landing", "/me/leave", "/me/leave/blank.docx",
     "/me/letters", "/me/tour", "/me/drafts", "/me/drafts/list", "/me/travel", "/me/travel/blank.docx", "/me/leave/count", "/me/leave/draft-preview",

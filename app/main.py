@@ -66,7 +66,8 @@ PUBLIC_PATHS = {"/login", "/login/2fa", "/logout", "/healthz", "/favicon.ico", "
                 "/guide", "/robots.txt", "/sitemap.xml",
                 "/quote", "/checkout", "/checkout/promptpay.png", "/sale-thanks",
                 "/trial", "/register", "/register/resend", "/verify",
-                "/forgot", "/reset", "/sandbox/start", "/email/stop"}
+                "/forgot", "/reset", "/sandbox/start", "/email/stop",
+                "/manifest.webmanifest", "/sw.js", "/app"}   # ไอคอนบนมือถือ (/app พาไป login เองถ้ายังไม่เข้าระบบ)
 
 # ออกจากระบบตัวอย่างอัตโนมัติเมื่อไปหน้าสมัคร/ซื้อ/ล็อกอิน (ไม่ให้คำสั่งซื้อไปผูกกับโรงเรียนสมมติ)
 _LEAVE_SANDBOX = {"/register", "/checkout", "/trial", "/login", "/quote", "/verify"}
@@ -594,6 +595,8 @@ from app.routers import tours as _tours
 app.include_router(_tours.router)
 from app.routers import vendor_wht as _vendor_wht
 app.include_router(_vendor_wht.router)
+from app.routers import mobile_app as _mobile_app  # noqa: E402
+app.include_router(_mobile_app.router)
 
 
 def _open_browser():

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Easy Ekkasan | {% block title %}ระบบจัดการเอกสารและพัสดุ{% endblock %}</title>
   <link rel="icon" type="image/png" href="/static/favicon-ekkasan.png">
-  <style>
+  {% include "_app_head.html" %}  <style>
 {% include "_app_style.html" %}
   </style>
 </head>
@@ -422,6 +422,7 @@
             </div>
             <a href="/me/drafts"><svg class="icon"><use href="#ic-file"/></svg> ร่างของฉัน</a>
             <a href="/tours" onclick="if(window.DdocTour){DdocTour.center();return false}"><svg class="icon"><use href="#ic-info"/></svg> สอนใช้งาน</a>
+            {% if not request.session.get('sandbox') %}<button type="button" class="me-install" id="installAppBtn" hidden><svg class="icon"><use href="#ic-download"/></svg> ติดตั้งแอปบนเครื่องนี้</button>{% endif %}
             <a href="/account/profile"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขโปรไฟล์ / เปลี่ยนชื่อ</a>
             <a href="/account/password">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
@@ -1069,6 +1070,8 @@
   <link rel="stylesheet" href="/static/floating-save.css?v=4">
   <link rel="stylesheet" href="/static/detail-cards.css?v=1">
   <script src="/static/floating-save.js?v=4" defer></script>
+  <link rel="stylesheet" href="/static/install-app.css?v=1">
+  <script src="/static/install-app.js?v=1" defer></script>
   <script src="/static/no-wheel-number.js?v=1"></script>
   <script src="/static/table-scroll-hint.js?v=1"></script>
   <script src="/static/combo-pick.js?v=4"></script>

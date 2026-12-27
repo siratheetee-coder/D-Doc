@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Easy Ekkasan | เข้าสู่ระบบ</title>
   <link rel="icon" type="image/png" href="/static/favicon-ekkasan.png">
-  <link rel="preload" as="image" href="/static/images/login-bg.webp">
+  {% include "_app_head.html" %}  <link rel="preload" as="image" href="/static/images/login-bg.webp">
   <style>
     @font-face { font-display:swap; font-family:"Prompt"; font-weight:400; src:url("/static/fonts/Prompt-Regular.ttf") format("truetype"); }
     @font-face { font-display:swap; font-family:"Prompt"; font-weight:600; src:url("/static/fonts/Prompt-SemiBold.ttf") format("truetype"); }
@@ -163,7 +163,9 @@
           </button>
         </div>
         <div class="row-opt">
-          <label class="remember"><input type="checkbox" name="remember" value="1"> จดจำฉันไว้</label>
+          <label class="remember"><input type="checkbox" name="remember" value="1" id="lgRemember"> จดจำฉันไว้</label>
+          {# เปิดจากไอคอนที่ติดตั้งไว้ = มือถือส่วนตัว ติ๊กให้ก่อน เอาออกเองได้ #}
+          <script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)document.getElementById('lgRemember').checked=true;</script>
           <a href="/forgot">ลืมรหัสผ่าน?</a>
         </div>
         <button class="btn" type="submit">

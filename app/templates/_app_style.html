@@ -629,6 +629,11 @@
       overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .memenu a { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:9px;
       color:var(--text); text-decoration:none; font-size:14px; white-space:nowrap; }
+    .memenu .me-install { display:flex; align-items:center; gap:10px; width:100%; padding:9px 12px; border:0; border-radius:9px;
+                          background:none; box-shadow:none; color:var(--ink,#1e293b); font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+    .memenu .me-install[hidden] { display:none; }
+    .memenu .me-install:hover { background:var(--brand-soft); color:var(--brand-dark); }
+    .memenu .me-install .icon { width:17px; height:17px; flex:none; color:var(--muted); }
     .memenu a:hover { background:var(--brand-soft); color:var(--brand-dark); }
     .memenu a .icon { width:17px; height:17px; flex:none; color:var(--muted); }
     .memenu a:hover .icon { color:var(--brand-dark); }
