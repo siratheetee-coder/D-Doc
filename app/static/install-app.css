@@ -26,5 +26,7 @@
 .ia-sheet .ia-add p{margin:0;background:#fff;color:inherit;font-size:14px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid #e2e8f0}
 .ia-add img{width:38px;height:38px;border-radius:9px;box-shadow:0 0 0 1px #e2e8f0}
 .ia-sw{margin-left:auto;width:42px;height:25px;border-radius:99px;background:#34c759;position:relative}.ia-sw:after{content:"";position:absolute;right:2px;top:2px;width:21px;height:21px;border-radius:50%;background:#fff}
+.ia-url{padding:8px 10px 8px 18px}.ia-url b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ia-menu span.ia-hit:first-child{margin-top:4px}.ia-sheet .ia-add .ia-end{justify-content:flex-end;gap:20px;padding:14px;color:#2563eb}
 @media(min-width:641px){.ia-ov{align-items:center}.ia-sheet{border-radius:22px}}
 @media print{.ia-bar,.ia-ov{display:none!important}}

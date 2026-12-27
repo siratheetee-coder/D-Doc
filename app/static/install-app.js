@@ -20,6 +20,7 @@
     back: '<path d="M15 4l-8 8 8 8"/>', fwd: '<path d="M9 4l8 8-8 8" opacity=".35"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
     book: '<path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14"/>',
     tabs: '<rect x="3" y="8" width="13" height="13" rx="3"/><path d="M8 8V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-2"/>',
+    phone: '<path d="M17 14v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5M17 3v8M13 7h8M10 18h2"/>',
     star: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.300l1.200-6.300L3 9.600l6.300-.8z"/>',
     find: '<path d="M18 9V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M9 8h5"/><circle cx="16" cy="16" r="3"/><path d="M18.300 18.300L21 21"/>',
     web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
@@ -50,6 +51,15 @@
          pic(3, 'กด <b>เพิ่ม</b> ที่มุมขวาบน', 'ให้ "เปิดเป็นแอปหน้าเว็บ" เป็นสีเขียวไว้',
            '<div class="ia-add"><div><i class="ia-x0">' + svg('x') + '</i><b>เพิ่มไปยังหน้าจอโฮม</b><i class="ia-ok ia-hit">เพิ่ม</i></div>' +
            '<p><img src="/static/apple-touch-icon.png?v=1" alt="">Ekkasan</p><p>เปิดเป็นแอปหน้าเว็บ<i class="ia-sw"></i></p></div>') };
+    // เบราว์เซอร์อื่นบน Android (Samsung, Edge, Firefox ฯลฯ) วางเมนูคนละที่ จึงใช้ข้อความด้านล่างแทนภาพ
+    if (android && /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR|Firefox|Huawei|Miui|HeyTap|Vivo|; wv\)/i.test(ua))
+      return { t: 'ติดตั้งบน Android', p: 'ทำครั้งเดียว ครั้งต่อไปแตะไอคอนเปิดได้เลย',
+        s: pic(1, 'กด <b>จุดสามจุด</b> ที่มุมขวาบนของ Chrome', '',
+             '<div class="ia-tabs ia-url"><b>' + location.host.replace(/[^\w.:-]/g, '') + '</b><i class="ia-hit">' + svg('dots') + '</i></div>') +
+           pic(2, 'เลือก <b>เพิ่มลงในหน้าจอหลัก</b> หรือ <b>ติดตั้งแอป</b>', 'ชื่อต่างกันตามรุ่น ถ้าไม่มีเมนูนี้ อาจติดตั้งไว้แล้ว ลองหาไอคอน Ekkasan',
+             '<div class="ia-menu"><span class="ia-hit">' + svg('phone') + 'เพิ่มลงในหน้าจอหลัก</span></div>') +
+           pic(3, 'กด <b>ติดตั้ง</b> เพื่อยืนยัน', 'ถ้ามีให้เลือกหลายแบบ ให้เลือก "ติดตั้ง" ไม่ใช่ "สร้างทางลัด"',
+             '<div class="ia-add"><p><img src="/static/app-icon-192.png?v=1" alt="">Easy Ekkasan</p><p class="ia-end">ยกเลิก<i class="ia-ok ia-hit">ติดตั้ง</i></p></div>') };
     return { t: 'ติดตั้งบนมือถือ', p: 'ทำครั้งเดียว ครั้งต่อไปแตะไอคอนเปิดได้เลย',
       s: step('dots', 'กดเมนู <b>จุดสามจุด</b> ของเบราว์เซอร์') +
          step('add', 'เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b>', 'ถ้าไม่มีเมนูนี้ อาจติดตั้งไว้แล้ว ลองหาไอคอน Ekkasan ในเครื่อง') +
