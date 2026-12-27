@@ -69,3 +69,10 @@ def test_public_pages_give_iphone_our_logo_and_short_name(path):
     page = TestClient(app).get(path).text
     assert page.count('rel="apple-touch-icon"') == 1 and page.count('rel="manifest"') == 1
     assert 'name="apple-mobile-web-app-title" content="Ekkasan"' in page
+
+
+def test_phone_sheets_do_not_use_vh():
+    """บน iPhone 100vh สูงกว่าพื้นที่ที่เห็น หัวของแผ่นที่เลื่อนขึ้นจากด้านล่างจะหลุดพ้นจอ"""
+    box = next(l for l in (STATIC / "tour.js").read_text(encoding="utf-8").splitlines() if "'.tc-box{width" in l)
+    sheet = next(l for l in (STATIC / "install-app.css").read_text(encoding="utf-8").splitlines() if l.startswith(".ia-sheet{"))
+    assert "vh" not in box and "vh" not in sheet
