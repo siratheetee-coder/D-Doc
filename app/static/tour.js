@@ -64,12 +64,13 @@
     /* ป้ายประกาศสอนใช้งาน */
     '.tc-ov{position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px;animation:tcf .25s ease}' +
     '@keyframes tcf{from{opacity:0}}@keyframes tcu{from{transform:translateY(18px) scale(.97);opacity:0}}' +
-    '.tc-box{width:560px;max-width:100%;max-height:calc(100vh - 36px);overflow:auto;background:#fff;border-radius:24px;box-shadow:0 30px 80px rgba(15,23,42,.4);animation:tcu .3s ease}' +
-    '.tc-top{padding:24px 26px 20px;color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777 70%,#f59e0b);border-radius:24px 24px 0 0;position:relative}' +
+    // สูงเป็น % ของพื้นที่ที่เห็นจริง ห้ามใช้ vh: บน iPhone 100vh รวมส่วนใต้แถบล่างของ Safari หัวป้ายจะโดนดันพ้นจอ
+    '.tc-box{width:560px;max-width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;background:#fff;border-radius:24px;box-shadow:0 30px 80px rgba(15,23,42,.4);animation:tcu .3s ease}' +
+    '.tc-top{flex:none;padding:24px 26px 20px;color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777 70%,#f59e0b);border-radius:24px 24px 0 0;position:relative}' +
     '.tc-top b{display:block;font-size:22px;margin:6px 0 4px}.tc-top p{margin:0;opacity:.92;line-height:1.6}' +
     '.tc-tag{display:inline-block;background:rgba(255,255,255,.22);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:600}' +
-    '.tc-x{position:absolute;top:14px;right:14px;border:0;background:rgba(255,255,255,.22);color:#fff;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer}' +
-    '.tc-list{padding:16px 18px 6px;display:grid;gap:10px}' +
+    '.tc-x{position:absolute;top:10px;right:10px;border:0;background:rgba(255,255,255,.22);color:#fff;width:40px;height:40px;border-radius:50%;font-size:16px;cursor:pointer}' +
+    '.tc-list{padding:16px 18px 10px;display:grid;gap:10px;flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}' +
     '.tc-it{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#faf5ff,#fdf2f8)}' +
     '.tc-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#fff;box-shadow:0 2px 6px rgba(124,58,237,.15)}' +
     '.tc-t{flex:1;min-width:0}.tc-t b{display:block;color:#3b0764}.tc-t small{color:#6b7280}' +
@@ -79,9 +80,9 @@
     '.tc-soon{opacity:.55}.tc-soon .tc-go{background:#e5e7eb;color:#6b7280;cursor:default}' +
     '.tc-tip{position:fixed;top:72px;right:18px;z-index:10000;max-width:320px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 12px 32px rgba(15,23,42,.25);font-size:14px;line-height:1.6;color:#374151;animation:tcu .3s ease}' +
     '.tc-tip:before{content:"";position:absolute;top:-7px;right:36px;border:7px solid transparent;border-top:0;border-bottom-color:#fff}' +
-    '.tc-foot{display:flex;align-items:center;gap:10px;padding:10px 20px 18px}.tc-foot small{color:#6b7280;margin-right:auto}' +
+    '.tc-foot{flex:none;display:flex;align-items:center;gap:10px;padding:10px 20px 18px}.tc-foot small{color:#6b7280;margin-right:auto}' +
     '@media(max-width:560px){.tr-card{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:18px 18px 0 0}' +
-    '.tc-ov{align-items:flex-end;padding:0}.tc-box{border-radius:24px 24px 0 0}.tc-it{flex-wrap:wrap}.tc-go{margin-left:52px}}';
+    '.tc-ov{align-items:flex-end;padding:0}.tc-box{border-radius:24px 24px 0 0;max-height:calc(100% - 24px)}.tc-top{padding:18px 20px 16px}.tc-top b{font-size:20px;padding-right:36px}.tc-list{padding:12px 12px 8px}.tc-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px))}}';
 
   var ui = null, state = null, cur = null;
   function build() {
