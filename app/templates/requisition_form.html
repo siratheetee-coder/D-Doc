@@ -108,7 +108,7 @@
     var msg = document.getElementById('reqScanMsg');
     msg.innerHTML = '<span class="spin"></span> ' + busy;
     var fd = new FormData(); fd.append('file', input.files[0]);
-    fetch(url, {method:'POST', body:fd}).then(function(r){ return r.json(); }).then(function(d){
+    EkLoader.wait(fetch(url, {method:'POST', body:fd}), busy.replace('...',''), 'อ่านเสร็จแล้วตรวจรายการก่อนบันทึก').then(function(r){ return r.json(); }).then(function(d){
       input.value = '';
       if(d && d.error){ msg.textContent = d.error; return; }
       var items = ((d && d.items) || []).filter(function(it){ return (it.name||'').trim(); });
