@@ -158,7 +158,7 @@
     fd.append('points', pts);
     fd.append('detail', document.getElementById('ai_detail').value.trim());
     btn.disabled=true; msg.innerHTML='<span class="spin"></span> AI กำลังเขียน...';
-    fetch('/admin/letters/ai-write', {method:'POST', body:fd}).then(function(r){return r.json();}).then(function(d){
+    EkLoader.wait(fetch('/admin/letters/ai-write', {method:'POST', body:fd}), 'AI กำลังเขียน', 'เขียนเสร็จแล้วอ่านทวนก่อนใช้').then(function(r){return r.json();}).then(function(d){
       btn.disabled=false;
       if(d.error){ msg.textContent=d.error; return; }
       if(d.subject){ document.getElementById('f_subject').value=d.subject; }

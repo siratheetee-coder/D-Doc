@@ -58,6 +58,7 @@
       document.getElementById('tslRows').value=JSON.stringify(rows);
       document.getElementById('tslText').value=text;
       box.textContent='กำลังอ่านรายงาน...';
+      EkLoader.show('กำลังอ่านรายงาน');
       document.getElementById('tslForm').submit();
     });
   })();

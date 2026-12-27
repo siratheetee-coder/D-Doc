@@ -229,7 +229,7 @@
     if(!input.files || !input.files[0]) return;
     var msg = $('bgMsg'); msg.innerHTML = '<span class="spin"></span> กำลังอัปโหลด...';
     var fd = new FormData(); fd.append('file', input.files[0]);
-    fetch('/admin/certificates/bg', {method:'POST', body:fd}).then(function(r){return r.json();}).then(function(d){
+    EkLoader.wait(fetch('/admin/certificates/bg', {method:'POST', body:fd}), 'กำลังอัปโหลดรูป').then(function(r){return r.json();}).then(function(d){
       if(d.error){ msg.textContent = d.error; return; }
       setBg(d.file, d.url, 'อัปโหลดแล้ว ลากชื่อบนรูปเพื่อจัดตำแหน่ง');
     }).catch(function(){ msg.textContent = 'อัปโหลดไม่สำเร็จ'; });
@@ -240,7 +240,7 @@
   function makeTemplate(btn){
     var fd = new FormData(); fd.append('style', tplStyle); fd.append('school', $('tplSchool').value); fd.append('activity', $('tplAct').value); fd.append('line', $('tplLine').value);
     btn.disabled = true; $('bgMsg').innerHTML = '<span class="spin"></span> กำลังสร้างพื้นหลัง...';
-    fetch('/admin/certificates/template', {method:'POST', body:fd}).then(function(r){return r.json();}).then(function(d){
+    EkLoader.wait(fetch('/admin/certificates/template', {method:'POST', body:fd}), 'กำลังสร้างพื้นหลัง').then(function(r){return r.json();}).then(function(d){
       btn.disabled = false;
       $('name_x').value = 50; $('name_y').value = 44.5; $('name_size').value = 40; $('name_color').value = '#1e1b4b';
       setBg(d.file, d.url, 'สร้างพื้นหลังแล้ว ชื่อจะวางบนเส้นกลางหน้า แก้ข้อความแม่แบบแล้วกดสร้างใหม่ได้');
@@ -438,7 +438,7 @@
     if(!input.files || !input.files[0]) return;
     var msg = $('xlMsg'); msg.innerHTML = '<span class="spin"></span> กำลังอ่าน Excel...';
     var fd = new FormData(); fd.append('file', input.files[0]);
-    fetch('/admin/certificates/names-excel', {method:'POST', body:fd}).then(function(r){return r.json();}).then(function(d){
+    EkLoader.wait(fetch('/admin/certificates/names-excel', {method:'POST', body:fd}), 'กำลังอ่านไฟล์ Excel').then(function(r){return r.json();}).then(function(d){
       input.value = '';
       if(d.error){ msg.textContent = d.error; return; }
       var cur = $('names').value.trim(); $('names').value = (cur ? cur + '\n' : '') + (d.names || []).join('\n');

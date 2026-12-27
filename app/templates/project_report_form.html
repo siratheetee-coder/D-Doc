@@ -58,7 +58,7 @@
   {% if saved and saved.startswith('ai') %}<div class="alert">✔ AI เติมข้อมูลจากเอกสารโครงการแล้ว {{ saved[2:] }} หัวข้อ (เติมเฉพาะช่องที่ว่าง) - ตรวจทานก่อนออกเอกสาร</div>
   {% elif saved %}<div class="alert">✔ บันทึกเรียบร้อยแล้ว</div>{% endif %}
   {% if err %}<div class="alert" style="background:#fde8e8; color:#991b1b;">{{ err }}</div>{% endif %}
-  <form method="post" action="/project-reports/{{ rep.id }}/ai-fill" enctype="multipart/form-data"
+  <form method="post" action="/project-reports/{{ rep.id }}/ai-fill" enctype="multipart/form-data" data-loading="AI กำลังอ่านเอกสาร"
         style="margin-top:10px; padding:12px 14px; border-radius:14px; background:linear-gradient(135deg,#eef2ff,#f5f3ff);
                border:1px solid #c7d2fe; display:flex; gap:10px; align-items:center; flex-wrap:wrap;"
         onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='AI กำลังอ่าน...';">

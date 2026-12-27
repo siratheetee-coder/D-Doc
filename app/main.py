@@ -100,6 +100,13 @@ def _director_write_ok(path: str) -> bool:
     return path.startswith("/setup-service/") or any(rx.match(path) for rx in _DIRECTOR_WRITE_ALLOW)
 
 
+def _mark_download(resp):
+    """บอก loader.js ว่าไฟล์มาแล้ว (ดาวน์โหลดไม่เปลี่ยนหน้า หน้าโหลดจึงไม่รู้เองว่าเสร็จ) ค่าเป็นแค่เวลา ไม่ใช่ข้อมูลผู้ใช้"""
+    if resp.headers.get("content-disposition", "").lower().startswith("attachment"):
+        resp.set_cookie("ek_dl", str(time.time_ns()), max_age=120, samesite="lax")
+    return resp
+
+
 @app.middleware("http")
 async def tenant_auth(request: Request, call_next):
     """บังคับล็อกอิน + ตั้งฐานข้อมูลของโรงเรียนที่ล็อกอิน + ตรวจหมดอายุ/ระงับ"""
@@ -189,7 +196,7 @@ async def tenant_auth(request: Request, call_next):
             return RedirectResponse("/admin-console", status_code=303)
         token = current_school_id.set(None)
         try:
-            return await call_next(request)
+            return _mark_download(await call_next(request))
         finally:
             current_school_id.reset(token)
 
@@ -301,7 +308,7 @@ async def tenant_auth(request: Request, call_next):
     token = current_school_id.set(tid)
     mtoken = current_module.set(mod)     # ให้ตอนออกเอกสารรู้ว่าอยู่งานไหน (หักโควตาเฉพาะงานที่ยังไม่ซื้อ)
     try:
-        resp = await call_next(request)
+        resp = _mark_download(await call_next(request))
         # ส่งฟอร์มที่ทำต่อจากร่างสำเร็จ (redirect) -> ลบร่างบนเซิร์ฟเวอร์ (?_draft=ID ที่ form-draft.js เติมให้)
         if request.method == "POST" and resp.status_code in (302, 303) and request.query_params.get("_draft"):
             try:

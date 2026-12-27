@@ -733,7 +733,7 @@
     var msg = document.getElementById('ocrMsg');
     msg.innerHTML = '<span class="spin"></span> ' + busyMsg;
     var fd = new FormData(); fd.append('file', input.files[0]);
-    fetch(url, {method:'POST', body:fd})
+    EkLoader.wait(fetch(url, {method:'POST', body:fd}), busyMsg.replace('...',''), 'อ่านเสร็จแล้วตรวจรายการก่อนบันทึก')
       .then(function(r){ return r.json(); })
       .then(function(d){
         input.value = '';
