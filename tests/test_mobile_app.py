@@ -61,3 +61,11 @@ def test_app_start_by_role(sess, dest):
     class Req:
         session = sess
     assert mobile_app.app_start(Req()).headers["location"] == dest
+
+
+@pytest.mark.parametrize("path", ["/", "/login", "/register", "/knowledge", "/guide"])
+def test_public_pages_give_iphone_our_logo_and_short_name(path):
+    """เพิ่มไปยังหน้าจอโฮมจากหน้าสาธารณะ ต้องได้โลโก้กับชื่อสั้น ไม่ใช่ตัวอักษร E กับชื่อหน้ายาว ๆ"""
+    page = TestClient(app).get(path).text
+    assert page.count('rel="apple-touch-icon"') == 1 and page.count('rel="manifest"') == 1
+    assert 'name="apple-mobile-web-app-title" content="Ekkasan"' in page

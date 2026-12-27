@@ -17,11 +17,21 @@
     add: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',
     ok: '<path d="M4 12l5 5L20 6"/>',
     dots: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.4"/>',
+    back: '<path d="M15 4l-8 8 8 8"/>', fwd: '<path d="M9 4l8 8-8 8" opacity=".35"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    book: '<path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14"/>',
+    tabs: '<rect x="3" y="8" width="13" height="13" rx="3"/><path d="M8 8V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-2"/>',
+    star: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.300l1.200-6.300L3 9.600l6.300-.8z"/>',
+    find: '<path d="M18 9V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M9 8h5"/><circle cx="16" cy="16" r="3"/><path d="M18.300 18.300L21 21"/>',
     web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
   };
-  function step(icon, text, note) {
-    return '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      ICON[icon] + '</svg><span>' + text + (note ? '<small>' + note + '</small>' : '') + '</span></li>';
+  function svg(icon) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[icon] + '</svg>';
+  }
+  function say(text, note) { return '<span>' + text + (note ? '<small>' + note + '</small>' : '') + '</span>'; }
+  function step(icon, text, note) { return '<li>' + svg(icon) + say(text, note) + '</li>'; }
+  // ขั้นตอนพร้อมภาพวาดหน้าจอ .ia-hit = ปุ่มที่ต้องกด (ภาพเป็นตัวอย่าง กดไม่ได้)
+  function pic(n, text, note, art) {
+    return '<li class="ia-pic"><div class="ia-cap"><em>' + n + '</em>' + say(text, note) + '</div><div class="ia-art" aria-hidden="true">' + art + '</div></li>';
   }
   function guide() {
     if (inApp) {
@@ -32,8 +42,14 @@
         a: line ? '<a class="ia-go" href="/app?openExternalBrowser=1">เปิดในเบราว์เซอร์</a>' : '' };
     }
     if (ios) return { t: 'ติดตั้งบน iPhone / iPad', p: 'ทำครั้งเดียว ครั้งต่อไปแตะไอคอนเปิดได้เลย',
-      s: step('share', 'กดปุ่ม <b>แชร์</b>', 'ถ้าไม่เห็น ให้กดปุ่มจุดสามจุด (•••) ก่อน') +
-         step('add', 'เลื่อนลง แล้วเลือก <b>เพิ่มไปยังหน้าจอโฮม</b>') + step('ok', 'กด <b>เพิ่ม</b> ที่มุมขวาบน') };
+      s: pic(1, 'กดปุ่ม <b>แชร์</b> ที่แถบล่างของ Safari', 'ถ้าไม่เห็นปุ่มนี้ ให้กดจุดสามจุด (•••) ก่อน',
+           '<div class="ia-tabs">' + svg('back') + svg('fwd') + '<i class="ia-hit">' + svg('share') + '</i>' + svg('book') + svg('tabs') + '</div>') +
+         pic(2, 'เลื่อนลง แล้วเลือก <b>เพิ่มไปยังหน้าจอโฮม</b>', '',
+           '<div class="ia-menu"><span>' + svg('book') + 'เพิ่มที่คั่นหน้าไปยัง...</span><span>' + svg('star') + 'เพิ่มไปยังรายการโปรด</span><span>' +
+           svg('find') + 'ค้นหาในหน้า</span><span class="ia-hit">' + svg('add') + 'เพิ่มไปยังหน้าจอโฮม</span></div>') +
+         pic(3, 'กด <b>เพิ่ม</b> ที่มุมขวาบน', 'ให้ "เปิดเป็นแอปหน้าเว็บ" เป็นสีเขียวไว้',
+           '<div class="ia-add"><div><i class="ia-x0">' + svg('x') + '</i><b>เพิ่มไปยังหน้าจอโฮม</b><i class="ia-ok ia-hit">เพิ่ม</i></div>' +
+           '<p><img src="/static/apple-touch-icon.png?v=1" alt="">Ekkasan</p><p>เปิดเป็นแอปหน้าเว็บ<i class="ia-sw"></i></p></div>') };
     return { t: 'ติดตั้งบนมือถือ', p: 'ทำครั้งเดียว ครั้งต่อไปแตะไอคอนเปิดได้เลย',
       s: step('dots', 'กดเมนู <b>จุดสามจุด</b> ของเบราว์เซอร์') +
          step('add', 'เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b>', 'ถ้าไม่มีเมนูนี้ อาจติดตั้งไว้แล้ว ลองหาไอคอน Ekkasan ในเครื่อง') +
@@ -49,7 +65,7 @@
     ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-close]')) close(); });
     document.addEventListener('keydown', esc);
     document.body.appendChild(ov);
-    ov.querySelector('[data-close]').focus();
+    ov.querySelector('[data-close]').focus({ preventScroll: true });   // จอเล็กต้องเริ่มที่ขั้น 1 ไม่ใช่เลื่อนไปท้ายแผ่น
   }
   function start() {
     if (!promptEvt) { sheet(); return; }
