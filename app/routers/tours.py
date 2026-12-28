@@ -29,6 +29,14 @@ TOURS = [
     {"id": "lunch_person", "title": "อาหารกลางวัน: จ้างแม่ครัว โรงเรียนซื้อวัตถุดิบ", "desc": "จ้างคนทำ และยืมเงินซื้อวัตถุดิบ", "mins": 10, "start": "/lunch", "mod": "lunch"},
     {"id": "lunch_ingredient", "title": "อาหารกลางวัน: ซื้อวัตถุดิบมาทำเอง", "desc": "ไม่จ้างคน ยืมเงินซื้อวัตถุดิบ", "mins": 8, "start": "/lunch", "mod": "lunch"},
     {"id": "lunch_self", "title": "อาหารกลางวัน: โรงเรียนดำเนินการเอง", "desc": "ไม่ออกเอกสารจัดซื้อจัดจ้าง จัดเมนูและลงรับจ่าย", "mins": 4, "start": "/lunch", "mod": "lunch"},
+    # งานวิชาการ: who = staff ฝ่ายวิชาการ (ไม่ใช่ครู) · person ต้องผูกกับรายชื่อบุคลากร (คนส่งแผน) · ไม่ใส่ = ทำได้ทั้งคู่
+    {"id": "acad_setup", "title": "วิชาการ: เริ่มปีการศึกษา", "desc": "ปฏิทิน ห้องเรียน รายวิชา ครูผู้สอน และบัญชีครู", "mins": 10, "start": "/academic", "mod": "academic", "who": "staff"},
+    {"id": "acad_timetable", "title": "วิชาการ: จัดตารางเรียน", "desc": "ตั้งคาบเรียน แล้วให้ระบบจัดให้อัตโนมัติ", "mins": 6, "start": "/academic/timetable", "mod": "academic", "who": "staff"},
+    {"id": "acad_day", "title": "วิชาการ: เช็กชื่อประจำวันของห้อง", "desc": "ครูประจำชั้น", "mins": 3, "start": "/academic/attendance", "mod": "academic"},
+    {"id": "acad_lesson", "title": "วิชาการ: เช็กชื่อรายคาบของวิชา", "desc": "ครูผู้สอน", "mins": 5, "start": "/academic/attendance", "mod": "academic"},
+    {"id": "acad_grade", "title": "วิชาการ: กรอกคะแนน ปพ.5", "desc": "ชิ้นงาน คะแนนสอบ คุณลักษณะ และการอ่านคิดเขียน", "mins": 6, "start": "/academic/grades", "mod": "academic"},
+    {"id": "acad_pp6", "title": "วิชาการ: ประเมินและพิมพ์ ปพ.6", "desc": "ครูประจำชั้น", "mins": 3, "start": "/academic/eval", "mod": "academic"},
+    {"id": "acad_plan", "title": "วิชาการ: ส่งแผนการสอน", "desc": "สร้างชุดแผน แนบไฟล์ แล้วส่งตรวจ", "mins": 4, "start": "/academic/lesson-plans", "mod": "academic", "who": "person"},
     {"id": "proc_first", "title": "ทำเรื่องซื้อวัสดุครั้งแรก", "desc": "ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
 ]
 
@@ -55,10 +63,13 @@ def allowed_ids(request: Request) -> list:
     owner = bool(acc.get("is_owner"))
     viewer = bool(acc.get("is_director")) and not owner       # ผอ. ดูอย่างเดียว บันทึกไม่ได้
     mine = parse_modules(acc.get("modules"))
+    person = bool(request.session.get("person_id"))
+    who = {"staff": owner or not person, "person": person}
     out = []
     for t in TOURS:
         if t["mod"]:
             ok = not viewer and (owner or t["mod"] in mine) and can_use_module(tid, t["mod"])
+            ok = ok and who.get(t.get("who"), True)
         else:
             ok = not (viewer and t["start"].startswith(OWNER_ONLY)) and not denied(t["start"], acc)
         if ok:
@@ -85,6 +96,49 @@ def lunch_state(db: Session) -> dict:
     return out
 
 
+def my_modules(request: Request) -> list:
+    """งานที่บัญชีนี้เข้าได้จริง ตัวเล่นใช้ตัดสินว่าจะแสดงลิงก์ไปหน้าของงานอื่นไหม"""
+    from app.accounts import can_use_module, get_account_access
+    from app.modules import parse_modules
+    tid, acc = request.session.get("tid"), get_account_access(_uid(request))
+    if not tid or not acc:
+        return []
+    mine = MODULE_KEYS if acc.get("is_owner") else parse_modules(acc.get("modules"))
+    return [m for m in mine if can_use_module(tid, m)]
+
+
+def acad_state(db: Session, tid: int, owner: bool) -> dict:
+    """ตั้งค่าปีการศึกษาถึงขั้นไหนแล้ว {at: calendar|classes|roster|subjects|assign|accounts, cid, lv}
+
+    ครบแล้ว = {} ทัวร์เริ่มจากต้น · เกณฑ์เดียวกับรายการเริ่มต้นใน services/academic_setup.py
+    """
+    from app.accounts import list_teacher_accounts
+    from app.models import AcadClass, AcadSubject, AcadTeaching, AcadYearSetting
+    from app.routers.academic import _acad_year, _is_kinder, _sorted_classes
+    y = _acad_year(db)
+    s = db.query(AcadYearSetting).filter_by(year=y).first()
+    if not (s and s.t1_start and s.t1_end and s.t2_start and s.t2_end):
+        return {"at": "calendar"}
+    classes = _sorted_classes(db.query(AcadClass).filter_by(year=y).all())
+    if not classes:
+        return {"at": "classes"}
+    empty = next((c for c in classes if not c.students), None)
+    if empty:
+        return {"at": "roster", "cid": empty.id}
+    graded = [c for c in classes if not _is_kinder(c.level)]      # อนุบาลไม่ใช้รายวิชา
+    subjects = db.query(AcadSubject).filter_by(year=y).all()
+    have = {x.level for x in subjects}
+    level = next((c.level for c in graded if c.level not in have), None)
+    if level:
+        return {"at": "subjects", "lv": level}
+    taught = {(t.class_id, t.subject_id) for t in db.query(AcadTeaching).filter(AcadTeaching.teacher_id.isnot(None))}
+    if any((c.id, x.id) not in taught for c in graded for x in subjects if x.level == c.level):
+        return {"at": "assign"}
+    if owner and not list_teacher_accounts(tid):
+        return {"at": "accounts"}
+    return {}
+
+
 @router.get("/me/tour")
 def tour_get(request: Request, mod: str = "", db: Session = Depends(get_db)):
     uid = _uid(request)
@@ -92,11 +146,13 @@ def tour_get(request: Request, mod: str = "", db: Session = Depends(get_db)):
         return JSONResponse({"ok": False})
     rows = db.query(TourProgress).filter(TourProgress.uid == uid).all()
     allow = allowed_ids(request)
-    out = {"ok": True, "allow": allow,
+    out = {"ok": True, "allow": allow, "mods": my_modules(request),
            "seen": [r.tour[len(SEEN):] for r in rows if r.tour.startswith(SEEN)],
            "tours": {r.tour: {"step": r.step or 0, "done": bool(r.done)} for r in rows if not r.tour.startswith(SEEN)}}
     if mod == "lunch" and "lunch_hire" in allow:
         out["lunch"] = lunch_state(db)
+    if mod == "academic" and "acad_setup" in allow:
+        out["academic"] = acad_state(db, request.session.get("tid"), bool(request.session.get("owner")))
     return out
 
 

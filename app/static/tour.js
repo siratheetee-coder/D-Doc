@@ -3,7 +3,9 @@
    ขั้นหนึ่ง: {page: regex ของ path+query, sel, up, pf, title, text, mark: 'req'|'opt', act: 'click'|'fill',
               link: {text, href, back, sub}}
    เสริม: go = ที่อยู่ของหน้านั้น ({pid}/{rid} จำจาก URL) · set = เลือกค่าให้ใน select · gt0 = ต้องมากกว่า 0
+          {x?} = ไม่มีค่าก็เว้นว่าง · owner = ขั้นของไอดีหลักเท่านั้น · link.share = ลิงก์หน้าส่วนกลาง ต้องมีสิทธิ์งานใดงานหนึ่ง
           unless = มีของนี้แล้วข้ามขั้น · skip = ขั้นที่บางกรณีระบบพาข้ามหน้าไปเอง · jump = กดถัดไปแล้วเปลี่ยนหน้าให้
+          hold = ปุ่มที่กดแล้วต้องเปลี่ยนหน้า ไม่เปลี่ยน = ยังไม่สำเร็จ รอขั้นเดิม
           key = จุดเริ่มที่ start(id) กระโดดมาได้เมื่อทำขั้นก่อนหน้าไว้แล้ว
    link = ทางแยกไปหน้าอื่น (sub = ทัวร์ย่อยในหน้านั้น) แล้วมีปุ่มกลับมาขั้นเดิมเสมอ */
 (function () {
@@ -28,11 +30,18 @@
     var c = s.ctx || (s.ctx = {}), m;
     if ((m = location.pathname.match(/^\/lunch\/round\/(\d+)/))) c.rid = m[1];
     else if ((m = location.pathname.match(/^\/lunch\/(\d+)/))) c.pid = m[1];
+    else if ((m = location.pathname.match(/^\/academic\/classes\/(\d+)/))) c.cid = m[1];
+    else if ((m = location.pathname.match(/^\/academic\/lesson-plans\/(\d+)/))) c.plan = m[1];
+    else if (/^\/academic\//.test(location.pathname)) ['cid', 'sid'].forEach(function (k) { if ((m = location.search.match(new RegExp('[?&]' + k + '=(\\d+)')))) c[k] = m[1]; });
     return s;
   }
   function url(st, ctx) {
-    var bad = false, u = (st.go || '').replace(/\{(\w+)\}/g, function (_, k) { if (!ctx || !ctx[k]) bad = true; return ctx && ctx[k]; });
-    return bad ? '/lunch' : u;
+    var bad = false, u = (st.go || '').replace(/\{(\w+)(\??)\}/g, function (_, k, opt) {
+      var v = ctx && ctx[k];
+      if (!v && !opt) bad = true;
+      return v ? encodeURIComponent(v) : '';
+    });
+    return bad ? '/' + st.go.split('/')[1] : u;
   }
   function visible(el) {
     if (!el) return false;
@@ -99,7 +108,7 @@
     '.tc-tip{position:fixed;top:72px;right:18px;z-index:10000;max-width:320px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 12px 32px rgba(15,23,42,.25);font-size:14px;line-height:1.6;color:#374151;animation:tcu .3s ease}' +
     '.tc-tip:before{content:"";position:absolute;top:-7px;right:36px;border:7px solid transparent;border-top:0;border-bottom-color:#fff}' +
     '.tc-foot{flex:none;display:flex;align-items:center;gap:10px;padding:10px 20px 18px}.tc-foot small{color:#6b7280;margin-right:auto}' +
-    '@media(max-width:560px){body.tr-on{padding-bottom:var(--tr-pad,0)!important}.tr-card{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:18px 18px 0 0}' +
+    '@media(max-width:560px){body.tr-on{padding-bottom:var(--tr-pad,0)!important}.tr-card{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:18px 18px 0 0}.tr-card.up{top:0!important;bottom:auto;border-radius:0 0 18px 18px;padding-top:calc(16px + env(safe-area-inset-top,0px))}' +
     '.tc-ov{align-items:flex-end;padding:0}.tc-box{border-radius:24px 24px 0 0;max-height:calc(100% - 24px)}.tc-top{padding:18px 20px 16px}.tc-top b{font-size:20px;padding-right:36px}.tc-list{padding:12px 12px 8px}.tc-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px))}}';
 
   var ui = null, state = null, cur = null, follow = null, touched = false;
@@ -134,6 +143,15 @@
     c.style.top = Math.max(12, Math.min(top, innerHeight - ch - 12)) + 'px';
   }
 
+  // มือถือ: ปุ่มบันทึกที่ติดขอบล่างของจอเลื่อนหนีการ์ดไม่ได้ ย้ายการ์ดขึ้นไปอยู่ด้านบนแทน
+  function pinned(el) {
+    if (innerWidth > 560 || el.closest('dialog[open]')) return false;
+    for (var e = el; e && e !== document.body; e = e.parentElement) {
+      var s = getComputedStyle(e);
+      if ((s.position === 'fixed' || s.position === 'sticky') && s.bottom !== 'auto') return true;
+    }
+    return false;
+  }
   // เลื่อนช่องมาให้เห็น · บนมือถือการ์ดคำอธิบายทับครึ่งล่างของจอ จึงต้องวางช่องไว้เหนือการ์ด ไม่ใช่กลางจอ
   function bring(el, now) {
     if (Math.abs(el.getBoundingClientRect().top) > innerHeight * 2) now = true;   // ไกลมาก เลื่อนช้าๆ จะมองไม่ทัน
@@ -158,6 +176,10 @@
     if (i < 0) i = 0;
     state.i = i; save(state); sync(state.id, i);
     var st = tour.steps[i];
+    // ขั้นของไอดีหลัก · ขั้นที่ระบบข้ามหน้าให้ · ทำไว้แล้ว
+    if ((st.owner && !OWNER) || (st.skip && i > 0 && !onPage(st)) || (st.unless && onPage(st) && document.querySelector(st.unless))) {
+      if (i > 0 || dir > 0 || !dir) return go(i + (dir || 1), dir || 1);
+    }
     if (!onPage(st)) {
       hide();
       if (dir > 0 && i > 0 && tour.steps[i - 1].jump) { location.href = url(st, state.ctx); return; }
@@ -180,6 +202,7 @@
     ui.card.innerHTML = '<h4>' + esc(tour.title) + '</h4><div class="tr-text">' + st.empty.text + '</div>' +
       '<div class="tr-foot" style="margin-top:12px"><small></small><button type="button" class="tr-btn" data-tr="skip">ไว้ทีหลัง</button>' +
       (st.empty.tour && T[st.empty.tour] ? '<button type="button" class="tr-btn pri" data-tr-start="' + st.empty.tour + '">' + esc(st.empty.btn || 'เริ่มทัวร์นั้นเลย') + '</button>' : '') + '</div>';
+    ui.card.classList.remove('up');
     var c = ui.card.style; c.left = '50%'; c.top = '50%'; c.transform = 'translate(-50%,-50%)';
     ui.block.style.background = 'rgba(15,23,42,.62)';
     document.body.appendChild(ui.block); document.body.appendChild(ui.card);
@@ -190,10 +213,13 @@
     build();
     document.body.classList.add('tr-on');
     if (fb) { fb.remove(); fb = null; }
-    var n = tour.steps.length, last = i === n - 1;
+    // ไอดีอื่นไม่ต้องเห็นจำนวนขั้นของไอดีหลัก
+    var mine = tour.steps.filter(function (x) { return OWNER || !x.owner; }), n = mine.length, last = mine.indexOf(st) === n - 1;
     var mark = st.act ? '<span class="tr-mark do">👆 ลองทำเลย</span>' : st.mark === 'req' ? '<span class="tr-mark req">⚠️ ต้องกรอก</span>' : st.mark === 'opt' ? '<span class="tr-mark opt">💡 ไม่กรอกก็ได้</span>' : '';
     // ลิงก์ที่ต้องใช้ไอดีหลัก (owner:true): ไอดีอื่นเห็นข้อความแนะนำแทน
-    var link = !st.link ? '' : (st.link.owner && !OWNER) || (st.link.need && !((state.ctx || {}).mods || []).includes(st.link.need)) ? '<div class="tr-text" style="margin-top:6px;color:#7c3aed">' + esc(st.link.other || 'ถ้ายังไม่ได้ตั้ง แจ้งผู้ดูแลระบบของโรงเรียน') + '</div>'
+    var mods = (state.ctx || {}).mods || [];
+    var link = !st.link ? '' : (st.link.owner && !OWNER) || (st.link.need && !mods.includes(st.link.need)) ||
+      (st.link.share && !OWNER && !st.link.share.some(function (x) { return mods.includes(x); })) ? '<div class="tr-text" style="margin-top:6px;color:#7c3aed">' + esc(st.link.other || 'ถ้ายังไม่ได้ตั้ง แจ้งผู้ดูแลระบบของโรงเรียน') + '</div>'
       : '<a class="tr-link" href="' + esc(st.link.href) + '" data-tr-detour>' + esc(st.link.text) + ' →</a>';
     var wait = st.act === 'click' ? '<div class="tr-wait">กดที่ปุ่มที่ไฮไลต์ไว้เพื่อไปต่อ</div>' : st.act === 'fill' ? '<div class="tr-wait">กรอกช่องนี้ก่อน แล้วกด "ถัดไป"</div>' : '';
     ui.card.innerHTML = '<h4>' + esc(st.title) + mark + '</h4><div class="tr-text">' + st.text + '</div>' + link + wait +
@@ -209,6 +235,7 @@
     if (st.act || st.mark) ui.block.remove(); else host.appendChild(ui.block);
     if (st.set && el.tagName === 'SELECT' && el.value !== st.set) { el.value = st.set; el.dispatchEvent(new Event('change', { bubbles: true })); }
     cur = { el: el, st: st };
+    ui.card.classList.toggle('up', pinned(el));
     bring(el);
     place();
     // รูปและสคริปต์ของหน้ายังโหลดอยู่ ตำแหน่งช่องเลื่อนได้: ตามกรอบไปเรื่อยๆ และช่วงแรกดึงช่องกลับมาในจอ
@@ -216,7 +243,10 @@
     follow = setInterval(function () {
       if (!cur || cur.el !== el) return clearInterval(follow);
       var r = el.getBoundingClientRect();
-      if (++ticks <= 8 && ticks % 3 === 0 && !touched && (r.top > (innerWidth > 560 ? innerHeight : ui.card.getBoundingClientRect().top) - 60 || r.bottom < 90)) bring(el, true);
+      if (++ticks <= 8 && ticks % 3 === 0 && !touched && (r.top > (innerWidth > 560 || ui.card.classList.contains('up') ? innerHeight : ui.card.getBoundingClientRect().top) - 60 || r.bottom < 90)) bring(el, true);
+      // ในหน้าต่างเลื่อนได้จำกัด: ปุ่มท้ายหน้าต่างยังอยู่ใต้การ์ด ก็ย้ายการ์ดขึ้นบน
+      var ch = ui.card.offsetHeight;
+      if (ticks === 3 && innerWidth <= 560 && el.closest('dialog[open]') && r.bottom > innerHeight - ch && r.top > ch) ui.card.classList.add('up');
       place();
     }, 250);
     window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
@@ -236,6 +266,8 @@
         state.i = i + 1; save(state); sync(state.id, i + 1);
         setTimeout(function () {
           if (sent || !state || state.i !== i + 1 || !document.contains(el)) return;
+          // hold: กดแล้วต้องเปลี่ยนหน้า ถ้ายังอยู่ที่เดิม (ยังเลือกไม่ครบ หรือกำลังถามยืนยัน) ให้รอขั้นเดิม
+          if (st.hold) { state.i = i; save(state); return; }
           // ยังอยู่หน้าเดิม: ขั้นถัดไปอยู่หน้านี้ก็ไปต่อ ไม่ใช่ (เช่น ฟอร์มยังกรอกไม่ครบ) ก็รอที่ขั้นเดิม
           if (i + 1 >= tour.steps.length) return;
           go(onPage(tour.steps[i + 1]) ? i + 1 : i, 1);
@@ -308,6 +340,7 @@
   var SEEN = 'ddoc_tc_seen_' + WHO;
   var HEAD = {
     lunch: ['สอนใช้งานอาหารกลางวัน', 'โรงเรียนทำอาหารกลางวันแบบไหนครับ', 'เลือกรูปแบบ แล้วระบบพาทำทีละขั้นเฉพาะรูปแบบนั้น'],
+    academic: ['สอนใช้งานวิชาการ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     procurement: ['สอนใช้งานพัสดุ', 'ให้ระบบพาทำงานพัสดุไหมครับ'],
     finance: ['สอนใช้งานการเงิน', 'ให้ระบบพาทำงานการเงินไหมครับ']
   };
@@ -336,7 +369,7 @@
     var rows = ids.map(function (k) {
       var t = T[k], p = prog[k] || {};
       var stat = p.done ? '<span class="tc-ok">✔ ทำครบแล้ว</span>' : (p.step ? 'ทำถึงขั้น ' + (p.step + 1) : 'ประมาณ ' + (t.mins || 5) + ' นาที');
-      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' && t.mod === 'lunch' ? 'อาหารกลางวัน: ' : '') + esc(t.title) + '</b>' +
+      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
         (using(k) ? '<span class="tc-now">โรงเรียนใช้แบบนี้อยู่</span>' : '') + '<small>' + esc(t.desc || '') + '<br>' + stat + '</small></span>' +
         '<button type="button" class="tc-go' + (p.done ? ' soft' : '') + '" data-tc="' + k + '">' + (p.done ? 'ทำอีกครั้ง' : 'พาทำเลย') + '</button></div>';
     }).join('');
@@ -373,13 +406,13 @@
   window.DdocTour = {
     start: function (id) {
       if (!T[id]) return;
-      if (T[id].mod !== 'lunch') return begin(id, 0);
-      // อาหารกลางวัน: ถามก่อนว่ารูปแบบนี้ทำถึงไหนแล้ว จะได้ไม่สร้างโครงการหรือรอบซ้ำ
-      fetch('/me/tour?mod=lunch', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
-        var s = (j.lunch || {})[T[id].mode] || {}, i = 0;
+      var mod = T[id].mod;
+      if (mod !== 'lunch' && mod !== 'academic') return begin(id, 0);
+      // ถามก่อนว่าทำถึงไหนแล้ว จะได้ไม่สร้างโครงการ รอบ หรือห้องเรียนซ้ำ
+      fetch('/me/tour?mod=' + mod, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
+        var s = (mod === 'lunch' ? (j.lunch || {})[T[id].mode] : id === 'acad_setup' ? j.academic : null) || {}, i = 0;
         T[id].steps.forEach(function (st, n) { if (st.key && st.key === (T[id].mode === 'self' && s.at === 'plan' ? 'round' : s.at)) i = n; });
-        var mods = (j.allow || []).map(function (k) { return (T[k] || {}).mod; });
-        begin(id, i, { pid: s.pid, rid: s.rid, mods: mods });
+        begin(id, i, { pid: s.pid, rid: s.rid, cid: s.cid, lv: s.lv, mods: j.mods || [] });
       });
     },
     center: center,

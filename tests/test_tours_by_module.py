@@ -64,7 +64,8 @@ def login(user):
 
 
 def test_owner_sees_every_tour(clean):
-    assert set(login("tester").get("/me/tour").json()["allow"]) == {t["id"] for t in TOURS}
+    # ยกเว้นทัวร์ที่ต้องผูกกับรายชื่อครู (ส่งแผนการสอน) บัญชีที่ไม่ได้ผูกส่งแผนไม่ได้
+    assert set(login("tester").get("/me/tour").json()["allow"]) == {t["id"] for t in TOURS if t.get("who") != "person"}
 
 
 def test_sub_account_sees_only_its_own_modules(sub):
@@ -118,3 +119,64 @@ def test_page_tells_the_player_which_module_it_is_in(clean):
     c = login("tester")
     assert 'data-mod="lunch"' in c.get("/lunch").text
     assert 'data-mod=""' in c.get("/tours").text
+
+
+ACAD_STAFF = {"acad_setup", "acad_timetable"}
+ACAD_ALL = {t["id"] for t in TOURS if t["mod"] == "academic"}
+
+
+def test_academic_tours_by_role(sub):
+    staff = sub("touracad", modules="academic").get("/me/tour?mod=academic").json()
+    assert ACAD_ALL & set(staff["allow"]) == ACAD_ALL - {"acad_plan"}
+    assert staff["academic"] is not None and staff["mods"] == ["academic"]
+    # ครู: ไม่เห็นงานของฝ่ายวิชาการ และไม่ได้สถานะการตั้งค่าของโรงเรียน
+    teacher = sub("tourkru", modules="academic", person_id=1).get("/me/tour?mod=academic").json()
+    assert ACAD_ALL & set(teacher["allow"]) == ACAD_ALL - ACAD_STAFF
+    assert "academic" not in teacher
+    # ผอ. ดูได้อย่างเดียว ไม่มีทัวร์ที่ให้กรอก
+    boss = sub("tourboss", modules="academic", is_director=True).get("/me/tour?mod=academic").json()
+    assert not ACAD_ALL & set(boss["allow"])
+
+
+def test_academic_state_points_at_first_undone_step(monkeypatch):
+    from datetime import datetime
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app.models import AcadClass, AcadStudent, AcadSubject, AcadTeaching, AcadYearSetting, Base, Person
+    from app.routers.academic import _acad_year
+    from app.routers.tours import acad_state
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    s = sessionmaker(bind=engine)()
+    y = _acad_year(s)
+
+    def at(owner=False):
+        s.flush()
+        s.expire_all()
+        return acad_state(s, 1, owner)
+    assert at() == {"at": "calendar"}
+    d = datetime(y - 543, 5, 16)
+    s.add(AcadYearSetting(year=y, t1_start=d, t1_end=d, t2_start=d, t2_end=d))
+    assert at() == {"at": "classes"}
+    p, k, baby = Person(name="ครู"), AcadClass(year=y, level="ป.6"), AcadClass(year=y, level="อ.2")
+    s.add_all([p, k, baby])
+    s.flush()
+    s.add(AcadStudent(class_id=baby.id, name="ข"))
+    assert at() == {"at": "roster", "cid": k.id}
+    s.add(AcadStudent(class_id=k.id, name="ก"))
+    assert at() == {"at": "subjects", "lv": "ป.6"}      # อนุบาลไม่ต้องมีรายวิชา
+    sb = AcadSubject(year=y, level="ป.6", name="ไทย")
+    s.add(sb)
+    assert at() == {"at": "assign"}
+    s.add(AcadTeaching(class_id=k.id, subject_id=sb.id, teacher_id=p.id))
+    monkeypatch.setattr(ac, "list_teacher_accounts", lambda tid: [])
+    assert at() == {} and at(owner=True) == {"at": "accounts"}
+
+
+def test_academic_tour_script_matches_the_list():
+    js = (STATIC / "tours-academic.js").read_text(encoding="utf-8")
+    assert set(re.findall(r"add\('(acad_\w+)'", js)) == ACAD_ALL
+    # จุดเริ่มที่ acad_state บอก ต้องมีในทัวร์ครบ
+    assert set(re.findall(r"key: '(\w+)'", js)) == {"calendar", "classes", "roster", "subjects", "assign", "accounts"}
