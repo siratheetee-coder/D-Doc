@@ -1,11 +1,12 @@
 /* ทัวร์สอนใช้งานแบบไฮไลต์ทีละช่อง (spotlight)
    ตัวทัวร์อยู่ใน static/tours.js (window.DDOC_TOURS) ความคืบหน้าเก็บในเครื่อง + ส่งขึ้น /me/tour
-   ขั้นหนึ่ง: {page: regex ของ path+query, sel, up, pf, title, text, mark: 'req'|'opt', act: 'click'|'fill',
+   ขั้นหนึ่ง: {page: regex ของ path+query, sel, up, pf, title, text, mark: 'req'|'opt'|'see', act: 'click'|'fill',
               link: {text, href, back, sub}}
    เสริม: go = ที่อยู่ของหน้านั้น ({pid}/{rid} จำจาก URL) · set = เลือกค่าให้ใน select · gt0 = ต้องมากกว่า 0
           {x?} = ไม่มีค่าก็เว้นว่าง · owner = ขั้นของไอดีหลักเท่านั้น · link.share = ลิงก์หน้าส่วนกลาง ต้องมีสิทธิ์งานใดงานหนึ่ง
           unless = มีของนี้แล้วข้ามขั้น · skip = ขั้นที่บางกรณีระบบพาข้ามหน้าไปเอง · jump = กดถัดไปแล้วเปลี่ยนหน้าให้
           hold = ปุ่มที่กดแล้วต้องเปลี่ยนหน้า ไม่เปลี่ยน = ยังไม่สำเร็จ รอขั้นเดิม
+          wait = ยังไม่มีของนี้ แปลว่าขั้นก่อนหน้ายังไม่สำเร็จ ให้รอ ไม่ข้าม
           key = จุดเริ่มที่ start(id) กระโดดมาได้เมื่อทำขั้นก่อนหน้าไว้แล้ว
    link = ทางแยกไปหน้าอื่น (sub = ทัวร์ย่อยในหน้านั้น) แล้วมีปุ่มกลับมาขั้นเดิมเสมอ */
 (function () {
@@ -32,6 +33,8 @@
     else if ((m = location.pathname.match(/^\/lunch\/(\d+)/))) c.pid = m[1];
     else if ((m = location.pathname.match(/^\/academic\/classes\/(\d+)/))) c.cid = m[1];
     else if ((m = location.pathname.match(/^\/academic\/lesson-plans\/(\d+)/))) c.plan = m[1];
+    else if ((m = location.pathname.match(/^\/admin\/incoming\/(\d+)/))) c.lid = m[1];
+    else if ((m = location.pathname.match(/^\/admin\/(?:letters|memos|orders)\/(\d+)/))) c.did = m[1];
     else if (/^\/academic\//.test(location.pathname)) ['cid', 'sid'].forEach(function (k) { if ((m = location.search.match(new RegExp('[?&]' + k + '=(\\d+)')))) c[k] = m[1]; });
     return s;
   }
@@ -191,6 +194,7 @@
     (function look() {
       var el = find(st);
       if (!el && tries++ < 8) return setTimeout(look, 150);
+      if (!el && st.wait) { hide(); return floatBtn(); }   // ขั้นก่อนหน้ายังไม่สำเร็จ เช่น บันทึกแล้วเลขซ้ำ
       if (!el && st.empty) return showEmpty(st, tour);
       if (!el) return go(i + (dir || 1), dir);   // หาช่องไม่เจอ (ซ่อนตามสิทธิ์/รูปแบบ) ข้ามไป
       show(st, el, i, tour);
@@ -215,7 +219,7 @@
     if (fb) { fb.remove(); fb = null; }
     // ไอดีอื่นไม่ต้องเห็นจำนวนขั้นของไอดีหลัก
     var mine = tour.steps.filter(function (x) { return OWNER || !x.owner; }), n = mine.length, last = mine.indexOf(st) === n - 1;
-    var mark = st.act ? '<span class="tr-mark do">👆 ลองทำเลย</span>' : st.mark === 'req' ? '<span class="tr-mark req">⚠️ ต้องกรอก</span>' : st.mark === 'opt' ? '<span class="tr-mark opt">💡 ไม่กรอกก็ได้</span>' : '';
+    var mark = st.act ? '<span class="tr-mark do">👆 ลองทำเลย</span>' : st.mark === 'req' ? '<span class="tr-mark req">⚠️ ต้องกรอก</span>' : st.mark === 'opt' ? '<span class="tr-mark opt">💡 ไม่กรอกก็ได้</span>' : st.mark === 'see' ? '<span class="tr-mark opt">👀 ดูตรงนี้</span>' : '';
     // ลิงก์ที่ต้องใช้ไอดีหลัก (owner:true): ไอดีอื่นเห็นข้อความแนะนำแทน
     var mods = (state.ctx || {}).mods || [];
     var link = !st.link ? '' : (st.link.owner && !OWNER) || (st.link.need && !mods.includes(st.link.need)) ||
@@ -341,6 +345,7 @@
   var HEAD = {
     lunch: ['สอนใช้งานอาหารกลางวัน', 'โรงเรียนทำอาหารกลางวันแบบไหนครับ', 'เลือกรูปแบบ แล้วระบบพาทำทีละขั้นเฉพาะรูปแบบนั้น'],
     academic: ['สอนใช้งานวิชาการ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
+    admin: ['สอนใช้งานธุรการ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     procurement: ['สอนใช้งานพัสดุ', 'ให้ระบบพาทำงานพัสดุไหมครับ'],
     finance: ['สอนใช้งานการเงิน', 'ให้ระบบพาทำงานการเงินไหมครับ']
   };
@@ -369,7 +374,7 @@
     var rows = ids.map(function (k) {
       var t = T[k], p = prog[k] || {};
       var stat = p.done ? '<span class="tc-ok">✔ ทำครบแล้ว</span>' : (p.step ? 'ทำถึงขั้น ' + (p.step + 1) : 'ประมาณ ' + (t.mins || 5) + ' นาที');
-      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
+      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
         (using(k) ? '<span class="tc-now">โรงเรียนใช้แบบนี้อยู่</span>' : '') + '<small>' + esc(t.desc || '') + '<br>' + stat + '</small></span>' +
         '<button type="button" class="tc-go' + (p.done ? ' soft' : '') + '" data-tc="' + k + '">' + (p.done ? 'ทำอีกครั้ง' : 'พาทำเลย') + '</button></div>';
     }).join('');
@@ -407,7 +412,7 @@
     start: function (id) {
       if (!T[id]) return;
       var mod = T[id].mod;
-      if (mod !== 'lunch' && mod !== 'academic') return begin(id, 0);
+      if (['lunch', 'academic', 'admin'].indexOf(mod) < 0) return begin(id, 0);
       // ถามก่อนว่าทำถึงไหนแล้ว จะได้ไม่สร้างโครงการ รอบ หรือห้องเรียนซ้ำ
       fetch('/me/tour?mod=' + mod, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
         var s = (mod === 'lunch' ? (j.lunch || {})[T[id].mode] : id === 'acad_setup' ? j.academic : null) || {}, i = 0;

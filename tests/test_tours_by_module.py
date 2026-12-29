@@ -180,3 +180,28 @@ def test_academic_tour_script_matches_the_list():
     assert set(re.findall(r"add\('(acad_\w+)'", js)) == ACAD_ALL
     # จุดเริ่มที่ acad_state บอก ต้องมีในทัวร์ครบ
     assert set(re.findall(r"key: '(\w+)'", js)) == {"calendar", "classes", "roster", "subjects", "assign", "accounts"}
+
+
+ADMIN_ALL = {t["id"] for t in TOURS if t["mod"] == "admin"}
+
+
+def test_admin_tours_by_role(sub):
+    clerk = sub("touradm", modules="admin").get("/me/tour?mod=admin").json()
+    assert {t["id"] for t in TOURS if t["id"] in clerk["allow"] and t["mod"]} == ADMIN_ALL
+    assert "letter_mine" not in clerk["allow"]           # ไม่ได้ผูกกับรายชื่อครู ไม่มีหนังสือเวียนถึงตัวเอง
+    teacher = sub("tourkru", modules="", person_id=1).get("/me/tour").json()
+    assert "letter_mine" in teacher["allow"] and not ADMIN_ALL & set(teacher["allow"])
+    boss = sub("tourboss", modules="admin", is_director=True).get("/me/tour?mod=admin").json()
+    assert not ADMIN_ALL & set(boss["allow"])
+
+
+def test_admin_tour_script_matches_the_list():
+    js = (STATIC / "tours-admin.js").read_text(encoding="utf-8")
+    assert set(re.findall(r"(?:add|doc)\('(adm_\w+)'", js)) == ADMIN_ALL
+    assert "T.letter_mine = " in js
+
+
+def test_admin_page_loads_the_admin_tours(clean):
+    html = login("tester").get("/admin").text
+    assert 'data-mod="admin"' in html
+    assert html.index("tours-admin.js") < html.index("/static/tour.js")

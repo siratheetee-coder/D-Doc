@@ -37,6 +37,13 @@ TOURS = [
     {"id": "acad_grade", "title": "วิชาการ: กรอกคะแนน ปพ.5", "desc": "ชิ้นงาน คะแนนสอบ คุณลักษณะ และการอ่านคิดเขียน", "mins": 6, "start": "/academic/grades", "mod": "academic"},
     {"id": "acad_pp6", "title": "วิชาการ: ประเมินและพิมพ์ ปพ.6", "desc": "ครูประจำชั้น", "mins": 3, "start": "/academic/eval", "mod": "academic"},
     {"id": "acad_plan", "title": "วิชาการ: ส่งแผนการสอน", "desc": "สร้างชุดแผน แนบไฟล์ แล้วส่งตรวจ", "mins": 4, "start": "/academic/lesson-plans", "mod": "academic", "who": "person"},
+    {"id": "adm_in", "title": "ธุรการ: รับหนังสือและส่งเวียน", "desc": "ลงรับ เสนอ ผอ. แล้วเวียนให้ครู", "mins": 5, "start": "/admin/incoming", "mod": "admin"},
+    {"id": "adm_follow", "title": "ธุรการ: ติดตามการรับทราบและงาน", "desc": "ใครยังไม่อ่าน ใครยังไม่ส่งงาน", "mins": 3, "start": "/admin/incoming-tracking", "mod": "admin"},
+    {"id": "adm_out", "title": "ธุรการ: ออกหนังสือราชการ", "desc": "ระบบออกเลขและไฟล์ Word", "mins": 4, "start": "/admin/letters", "mod": "admin"},
+    {"id": "adm_memo", "title": "ธุรการ: ออกบันทึกข้อความ", "desc": "เสนอเรื่องภายในโรงเรียน", "mins": 3, "start": "/admin/memos", "mod": "admin"},
+    {"id": "adm_order", "title": "ธุรการ: ออกคำสั่งโรงเรียน", "desc": "พร้อมเลขคำสั่ง", "mins": 3, "start": "/admin/orders", "mod": "admin"},
+    {"id": "adm_cert", "title": "ธุรการ: ทำเกียรติบัตร", "desc": "ใส่ชื่อครั้งเดียว ได้ PDF ครบทุกคน", "mins": 4, "start": "/admin/certificates", "mod": "admin"},
+    {"id": "letter_mine", "title": "รับทราบหนังสือและส่งรายงาน", "desc": "ครูอ่านหนังสือเวียนและส่งงานที่ได้รับมอบหมาย", "mins": 2, "start": "/me/letters", "mod": None, "who": "person"},
     {"id": "proc_first", "title": "ทำเรื่องซื้อวัสดุครั้งแรก", "desc": "ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
 ]
 
@@ -69,10 +76,9 @@ def allowed_ids(request: Request) -> list:
     for t in TOURS:
         if t["mod"]:
             ok = not viewer and (owner or t["mod"] in mine) and can_use_module(tid, t["mod"])
-            ok = ok and who.get(t.get("who"), True)
         else:
             ok = not (viewer and t["start"].startswith(OWNER_ONLY)) and not denied(t["start"], acc)
-        if ok:
+        if ok and who.get(t.get("who"), True):
             out.append(t["id"])
     return out
 
