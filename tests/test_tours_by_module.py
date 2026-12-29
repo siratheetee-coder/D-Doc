@@ -71,7 +71,7 @@ def test_owner_sees_every_tour(clean):
 def test_sub_account_sees_only_its_own_modules(sub):
     j = sub("tourlunch", modules="lunch").get("/me/tour?mod=finance").json()
     mods = {t["mod"] for t in TOURS if t["id"] in j["allow"]}
-    assert mods == {"lunch", None}
+    assert mods == {"lunch", "general", None}          # บริหารทั่วไปใช้ฟรีทุกงาน
     assert "school_setup" not in j["allow"]          # หน้าตั้งค่าเป็นของไอดีหลัก
     assert "leave_mobile" in j["allow"]
 
@@ -187,7 +187,7 @@ ADMIN_ALL = {t["id"] for t in TOURS if t["mod"] == "admin"}
 
 def test_admin_tours_by_role(sub):
     clerk = sub("touradm", modules="admin").get("/me/tour?mod=admin").json()
-    assert {t["id"] for t in TOURS if t["id"] in clerk["allow"] and t["mod"]} == ADMIN_ALL
+    assert {t["id"] for t in TOURS if t["id"] in clerk["allow"] and t["mod"] not in (None, "general")} == ADMIN_ALL
     assert "letter_mine" not in clerk["allow"]           # ไม่ได้ผูกกับรายชื่อครู ไม่มีหนังสือเวียนถึงตัวเอง
     teacher = sub("tourkru", modules="", person_id=1).get("/me/tour").json()
     assert "letter_mine" in teacher["allow"] and not ADMIN_ALL & set(teacher["allow"])
@@ -212,7 +212,7 @@ HR_ALL = {t["id"] for t in TOURS if t["mod"] == "hr"}
 
 def test_hr_tours_by_role(sub):
     clerk = sub("tourhr", modules="hr").get("/me/tour?mod=hr").json()
-    assert {t["id"] for t in TOURS if t["id"] in clerk["allow"] and t["mod"]} == HR_ALL
+    assert {t["id"] for t in TOURS if t["id"] in clerk["allow"] and t["mod"] not in (None, "general")} == HR_ALL
     assert "travel_mine" not in clerk["allow"]           # ไม่ได้ผูกกับรายชื่อครู ส่งคำขอของตัวเองไม่ได้
     teacher = sub("tourkru", modules="", person_id=1).get("/me/tour").json()
     assert "travel_mine" in teacher["allow"] and not HR_ALL & set(teacher["allow"])
@@ -227,3 +227,29 @@ def test_hr_tour_script_matches_the_list(clean):
     html = login("tester").get("/hr").text
     assert 'data-mod="hr"' in html
     assert html.index("tours-hr.js") < html.index("/static/tour.js")
+
+
+GEN_ALL = {t["id"] for t in TOURS if t["mod"] == "general"}
+GEN_TEACHER = {"gen_line", "gen_score", "gen_save"}
+
+
+def test_general_tours_by_role(sub):
+    """บริหารทั่วไปใช้ฟรี สิทธิ์จึงดูจากหน้าเริ่ม ไม่ใช่งานที่ซื้อ"""
+    def got(client):
+        return set(client.get("/me/tour?mod=general").json()["allow"]) & GEN_ALL
+    assert got(login("tester")) == GEN_ALL
+    assert got(sub("tourgen", modules="lunch")) == GEN_ALL
+    assert got(sub("tourgacad", modules="academic")) == GEN_ALL - {"gen_stat", "gen_trip"}   # หน้าสถิติและทัศนศึกษาไม่เปิดให้ฝ่ายวิชาการอย่างเดียว
+    assert got(sub("tourgkru", modules="academic", person_id=1)) == GEN_TEACHER
+    assert not got(sub("tourgboss", modules="lunch", is_director=True))
+
+
+def test_general_card_opens_once_and_pages_load_it(clean):
+    c = login("tester")
+    html = c.get("/general/assembly").text
+    assert 'data-mod="general"' in html
+    assert html.index("tours-general.js") < html.index("/static/tour.js")
+    assert c.post("/me/tour", json={"seen": "general"}).json()["ok"]
+    assert "general" in c.get("/me/tour").json()["seen"]
+    js = (STATIC / "tours-general.js").read_text(encoding="utf-8")
+    assert set(re.findall(r"add\('(gen_\w+)'", js)) == GEN_ALL

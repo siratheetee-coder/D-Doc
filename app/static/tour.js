@@ -7,6 +7,7 @@
           unless = มีของนี้แล้วข้ามขั้น · skip = ขั้นที่บางกรณีระบบพาข้ามหน้าไปเอง · jump = กดถัดไปแล้วเปลี่ยนหน้าให้
           hold = ปุ่มที่กดแล้วต้องเปลี่ยนหน้า ไม่เปลี่ยน = ยังไม่สำเร็จ รอขั้นเดิม
           wait = ยังไม่มีของนี้ แปลว่าขั้นก่อนหน้ายังไม่สำเร็จ ให้รอ ไม่ข้าม
+          until = ไปต่อเมื่อของนี้ขึ้นมา (กดได้หลายทาง) · top = บนมือถือวางการ์ดไว้ด้านบน
           key = จุดเริ่มที่ start(id) กระโดดมาได้เมื่อทำขั้นก่อนหน้าไว้แล้ว
    link = ทางแยกไปหน้าอื่น (sub = ทัวร์ย่อยในหน้านั้น) แล้วมีปุ่มกลับมาขั้นเดิมเสมอ */
 (function () {
@@ -36,6 +37,7 @@
     else if ((m = location.pathname.match(/^\/admin\/incoming\/(\d+)/))) c.lid = m[1];
     else if ((m = location.pathname.match(/^\/admin\/(?:letters|memos|orders)\/(\d+)/))) c.did = m[1];
     else if ((m = location.pathname.match(/^\/hr\/(staff|leave-requests|travel-requests|workload)\/(\d+)/))) c[{ staff: 'hid', 'leave-requests': 'lvid', 'travel-requests': 'tvid', workload: 'wid' }[m[1]]] = m[2];
+    else if ((m = location.pathname.match(/^\/general\/(behavior\/s|savings\/s|trips)\/(\d+)/))) c[{ 'behavior/s': 'bsid', 'savings/s': 'ssid', trips: 'trid' }[m[1]]] = m[2];
     else if (/^\/academic\//.test(location.pathname)) ['cid', 'sid'].forEach(function (k) { if ((m = location.search.match(new RegExp('[?&]' + k + '=(\\d+)')))) c[k] = m[1]; });
     return s;
   }
@@ -138,11 +140,16 @@
     var r = cur.el.getBoundingClientRect(), p = 6, h = ui.hole.style;
     h.left = (r.left - p) + 'px'; h.top = (r.top - p) + 'px'; h.width = (r.width + p * 2) + 'px'; h.height = (r.height + p * 2) + 'px';
     if (innerWidth <= 560) return;
-    var c = ui.card, cw = c.offsetWidth, ch = c.offsetHeight, top, left;
+    var c = ui.card, top, left; c.style.width = '';
+    var cw = c.offsetWidth, ch = c.offsetHeight;
     if (r.bottom + 14 + ch < innerHeight) { top = r.bottom + 14; left = r.left; }
     else if (r.top - 14 - ch > 0) { top = r.top - 14 - ch; left = r.left; }
     else if (r.right + 14 + cw < innerWidth) { top = r.top; left = r.right + 14; }
-    else { top = Math.max(12, innerHeight - ch - 12); left = r.left - cw - 14; }
+    else {
+      // กรอบสูงเกินจอ: วางการ์ดด้านซ้าย หุบให้แคบลงเท่าที่ว่าง จะได้ไม่ทับปุ่มในกรอบ
+      if (r.left >= 280 && r.left < cw + 26) { c.style.width = (r.left - 26) + 'px'; cw = c.offsetWidth; ch = c.offsetHeight; }
+      top = Math.max(12, innerHeight - ch - 12); left = r.left - cw - 14;
+    }
     c.style.left = Math.max(12, Math.min(left, innerWidth - cw - 12)) + 'px';
     c.style.top = Math.max(12, Math.min(top, innerHeight - ch - 12)) + 'px';
   }
@@ -162,7 +169,8 @@
     if (innerWidth > 560 || el.closest('dialog[open]')) return el.scrollIntoView({ block: 'center', behavior: now ? 'auto' : 'smooth' });
     var r = el.getBoundingClientRect(), room = innerHeight - ui.card.offsetHeight;
     document.body.style.setProperty('--tr-pad', (ui.card.offsetHeight + 40) + 'px');
-    scrollBy({ top: r.top - Math.max(84, (room - r.height) / 2), behavior: now ? 'auto' : 'smooth' });
+    var head = cur && cur.st.top ? ui.card.offsetHeight + 14 : 84;   // การ์ดอยู่ด้านบน ช่องต้องเริ่มใต้การ์ด
+    scrollBy({ top: r.top - Math.max(head, (room - r.height) / 2), behavior: now ? 'auto' : 'smooth' });
   }
 
   function stop(done) {
@@ -195,11 +203,18 @@
     (function look() {
       var el = find(st);
       if (!el && tries++ < 8) return setTimeout(look, 150);
-      if (!el && st.wait) { hide(); return floatBtn(); }   // ขั้นก่อนหน้ายังไม่สำเร็จ เช่น บันทึกแล้วเลขซ้ำ
+      if (!el && st.wait) { hide(); floatBtn(); return watch(st, i); }   // ขั้นก่อนหน้ายังไม่สำเร็จ เช่น บันทึกแล้วเลขซ้ำ
       if (!el && st.empty) return showEmpty(st, tour);
       if (!el) return go(i + (dir || 1), dir);   // หาช่องไม่เจอ (ซ่อนตามสิทธิ์/รูปแบบ) ข้ามไป
       show(st, el, i, tour);
     })();
+  }
+  // รอของที่ขึ้นมาในหน้าเดิม (เช่น กล่องที่เปิดจากปุ่มอื่น) พอขึ้นแล้วพาทำต่อเอง
+  function watch(st, i) {
+    var w = setInterval(function () {
+      if (!state || state.i !== i || cur || !fb) return clearInterval(w);
+      if (st.sel.split('||').some(function (s) { return visible(document.querySelector(s.trim())); })) { clearInterval(w); go(i, 1); }
+    }, 500);
   }
   function showEmpty(st, tour) {
     // ยังไม่มีข้อมูลให้ทำขั้นนี้ เช่น ยังไม่มีเรื่องจัดซื้อ: บอกว่าต้องทำอะไรก่อน
@@ -240,7 +255,7 @@
     if (st.act || st.mark) ui.block.remove(); else host.appendChild(ui.block);
     if (st.set && el.tagName === 'SELECT' && el.value !== st.set) { el.value = st.set; el.dispatchEvent(new Event('change', { bubbles: true })); }
     cur = { el: el, st: st };
-    ui.card.classList.toggle('up', pinned(el));
+    ui.card.classList.toggle('up', !!st.top || pinned(el));
     bring(el);
     place();
     // รูปและสคริปต์ของหน้ายังโหลดอยู่ ตำแหน่งช่องเลื่อนได้: ตามกรอบไปเรื่อยๆ และช่วงแรกดึงช่องกลับมาในจอ
@@ -262,7 +277,12 @@
       chk();
       if (input) { input.addEventListener('input', chk); input.addEventListener('change', chk); setTimeout(function () { try { input.focus(); } catch (e) {} }, 300); }
     }
-    if (st.act === 'click') {
+    if (st.until) {   // ทำได้หลายทาง: ดูผลที่ขึ้นมาแทนการดูว่ากดปุ่มไหน
+      var u = setInterval(function () {
+        if (!cur || cur.el !== el || !state || state.i !== i) return clearInterval(u);
+        if (visible(document.querySelector(st.until))) { clearInterval(u); go(i + 1, 1); }
+      }, 300);
+    } else if (st.act === 'click') {
       var h = function () {
         el.removeEventListener('click', h, true);
         // ส่งฟอร์มสำเร็จ = กำลังเปลี่ยนหน้า อย่าเดินขั้นต่อบนหน้าเดิมระหว่างรอ (เน็ตช้า)
@@ -348,6 +368,7 @@
     academic: ['สอนใช้งานวิชาการ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     admin: ['สอนใช้งานธุรการ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     hr: ['สอนใช้งานบุคคล', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
+    general: ['สอนใช้งานบริหารทั่วไป', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     procurement: ['สอนใช้งานพัสดุ', 'ให้ระบบพาทำงานพัสดุไหมครับ'],
     finance: ['สอนใช้งานการเงิน', 'ให้ระบบพาทำงานการเงินไหมครับ']
   };
@@ -376,7 +397,7 @@
     var rows = ids.map(function (k) {
       var t = T[k], p = prog[k] || {};
       var stat = p.done ? '<span class="tc-ok">✔ ทำครบแล้ว</span>' : (p.step ? 'ทำถึงขั้น ' + (p.step + 1) : 'ประมาณ ' + (t.mins || 5) + ' นาที');
-      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ', hr: 'บุคคล: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
+      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ', hr: 'บุคคล: ', general: 'บริหารทั่วไป: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
         (using(k) ? '<span class="tc-now">โรงเรียนใช้แบบนี้อยู่</span>' : '') + '<small>' + esc(t.desc || '') + '<br>' + stat + '</small></span>' +
         '<button type="button" class="tc-go' + (p.done ? ' soft' : '') + '" data-tc="' + k + '">' + (p.done ? 'ทำอีกครั้ง' : 'พาทำเลย') + '</button></div>';
     }).join('');
@@ -414,7 +435,7 @@
     start: function (id) {
       if (!T[id]) return;
       var mod = T[id].mod;
-      if (['lunch', 'academic', 'admin', 'hr'].indexOf(mod) < 0) return begin(id, 0);
+      if (['lunch', 'academic', 'admin', 'hr', 'general'].indexOf(mod) < 0) return begin(id, 0);
       // ถามก่อนว่าทำถึงไหนแล้ว จะได้ไม่สร้างโครงการ รอบ หรือห้องเรียนซ้ำ
       fetch('/me/tour?mod=' + mod, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
         var s = (mod === 'lunch' ? (j.lunch || {})[T[id].mode] : id === 'acad_setup' ? j.academic : null) || {}, i = 0;
@@ -432,7 +453,7 @@
     if (qs.get('tours')) return center();
     var s = load();
     var m = location.pathname === '/' ? 'home' : MOD;
-    if (!s && WHO && /^\/(procurement|finance|admin|hr|academic|lunch)?$/.test(location.pathname) && ofMod(m).length &&
+    if (!s && WHO && /^\/(procurement|finance|admin|hr|academic|lunch|general|general\/(assembly|behavior|savings))?$/.test(location.pathname) && ofMod(m).length &&
         !localStorage.getItem(SEEN + '_' + m) && !(m === 'home' && localStorage.getItem(SEEN))) {
       // เข้างานนี้ครั้งแรก และยังไม่เคยเริ่มทัวร์ของงานนี้: ถามว่าจะให้พาทำไหม (จำที่เซิร์ฟเวอร์ ใช้ได้ทุกเครื่อง)
       info().then(function (j) {

@@ -49,6 +49,14 @@ TOURS = [
     {"id": "hr_leave_reg", "title": "บุคคล: ตั้งสิทธิ์วันลาและบันทึกการลาแทน", "desc": "ใช้กับครูที่ส่งใบลาเป็นกระดาษ", "mins": 3, "start": "/hr/leave", "mod": "hr"},
     {"id": "hr_travel_reg", "title": "บุคคล: บันทึกไปราชการแทนครู", "desc": "ลงทะเบียนและออกบันทึกขออนุญาต", "mins": 3, "start": "/hr/travel", "mod": "hr"},
     {"id": "hr_work", "title": "บุคคล: ดูภาระงานและเพิ่มหน้าที่", "desc": "ใครงานเยอะ ใครยังรับเพิ่มได้", "mins": 3, "start": "/hr/workload", "mod": "hr"},
+    # บริหารทั่วไปใช้ฟรีทุกโรงเรียน สิทธิ์ดูจากหน้าเริ่ม (services/access.py) ไม่ใช่งานที่ซื้อ
+    {"id": "gen_line", "title": "บริหารทั่วไป: เช็กเข้าแถวประจำวัน", "desc": "กดมาทั้งหมด แล้วแก้เฉพาะคนที่ไม่มา", "mins": 2, "start": "/general/assembly", "mod": "general"},
+    {"id": "gen_stat", "title": "บริหารทั่วไป: ดูสถิติเข้าแถวและคนที่ต้องติดตาม", "desc": "ห้องไหนยังไม่เช็ก ใครขาดหรือสายบ่อย", "mins": 2, "start": "/general/arrival/stats", "mod": "general", "who": "staff"},
+    {"id": "gen_rule", "title": "บริหารทั่วไป: ตั้งกติกาคะแนนความประพฤติ", "desc": "คะแนนเต็ม เกณฑ์เตือน และรายการหักคะแนน", "mins": 3, "start": "/general/behavior/settings", "mod": "general", "who": "staff"},
+    {"id": "gen_score", "title": "บริหารทั่วไป: หักหรือเพิ่มคะแนนความประพฤติ", "desc": "ดูประวัติและออกหนังสือเชิญผู้ปกครอง", "mins": 3, "start": "/general/behavior", "mod": "general"},
+    {"id": "gen_save", "title": "บริหารทั่วไป: รับฝากและถอนเงินออมนักเรียน", "desc": "กรอกทั้งห้องในหน้าเดียว", "mins": 3, "start": "/general/savings", "mod": "general"},
+    {"id": "gen_month", "title": "บริหารทั่วไป: สรุปเงินออมและปิดยอดรายเดือน", "desc": "กันการแก้รายการย้อนหลัง", "mins": 2, "start": "/general/savings", "mod": "general", "who": "staff"},
+    {"id": "gen_trip", "title": "บริหารทั่วไป: พานักเรียนไปทัศนศึกษา", "desc": "กรอกครั้งเดียว ได้เอกสารขออนุญาตครบชุด", "mins": 8, "start": "/general/trips", "mod": "general", "who": "staff"},
     {"id": "travel_mine", "title": "ครูขอไปราชการ", "desc": "กรอกเรื่อง ค่าใช้จ่าย แล้วส่งให้บุคคลและ ผอ.", "mins": 4, "start": "/me/travel", "mod": None, "who": "person"},
     {"id": "letter_mine", "title": "รับทราบหนังสือและส่งรายงาน", "desc": "ครูอ่านหนังสือเวียนและส่งงานที่ได้รับมอบหมาย", "mins": 2, "start": "/me/letters", "mod": None, "who": "person"},
     {"id": "proc_first", "title": "ทำเรื่องซื้อวัสดุครั้งแรก", "desc": "ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
@@ -81,7 +89,9 @@ def allowed_ids(request: Request) -> list:
     who = {"staff": owner or not person, "person": person}
     out = []
     for t in TOURS:
-        if t["mod"]:
+        if t["mod"] == "general":
+            ok = not viewer and not denied(t["start"], acc)
+        elif t["mod"]:
             ok = not viewer and (owner or t["mod"] in mine) and can_use_module(tid, t["mod"])
         else:
             ok = not (viewer and t["start"].startswith(OWNER_ONLY)) and not denied(t["start"], acc)
@@ -180,7 +190,7 @@ async def tour_save(request: Request, db: Session = Depends(get_db)):
         body = {}
     seen = str(body.get("seen") or "")
     if seen:                                   # เห็นป้ายสอนใช้งานของงานนี้แล้ว ไม่ต้องขึ้นเองอีก ทุกเครื่องของบัญชีนี้
-        if seen != "home" and seen not in MODULE_KEYS:
+        if seen not in ("home", "general", *MODULE_KEYS):
             return JSONResponse({"ok": False}, status_code=400)
         if not db.query(TourProgress).filter(TourProgress.uid == uid, TourProgress.tour == SEEN + seen).first():
             db.add(TourProgress(uid=uid, tour=SEEN + seen, done=True))

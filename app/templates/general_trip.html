@@ -217,6 +217,7 @@
       <input name="controller_name" list="personList" value="{{ t.ctrl_name }}" placeholder="พิมพ์ชื่อ..." autocomplete="off" data-person></div>
     <div><label>ตำแหน่งผู้ควบคุม</label><input name="controller_pos" value="{{ t.ctrl_pos }}" placeholder="เช่น ครู"></div>
   </div>
+  <div class="tp-staff">
   <label style="margin-top:12px;">ผู้ช่วยผู้ควบคุม <span class="muted" style="font-weight:400;">({{ t.staff|length }} คน ต้องมีอย่างน้อย {{ need_assist }} คน สำหรับนักเรียน {{ c.students }} คน)</span></label>
   <div id="staffRows">
     {% for s in t.staff %}
@@ -226,7 +227,9 @@
     {% endfor %}
   </div>
   <button type="button" class="btn sm gbtn v" onclick="addStaff()" style="margin-top:6px;">+ เพิ่มผู้ช่วยผู้ควบคุม</button>
+  </div>
   <p class="tp-note" style="margin-top:6px;">พิมพ์ชื่อบุคคลนอกทะเบียนได้ (เช่น บุคคลที่หัวหน้าสถานศึกษามอบหมาย) ชื่อที่ตรงกับทะเบียนบุคลากร ระบบเติมตำแหน่งให้</p>
+  <div class="tp-rooms">
   <label style="margin-top:12px;">นักเรียน ({{ c.students }} คน)</label>
   {% for room, lst in groups.items() %}
   {% set n_in = lst|selectattr('id','in',picked)|list|length %}
@@ -239,6 +242,7 @@
     </div>
   </details>
   {% else %}<p class="muted">ยังไม่มีทะเบียนนักเรียน - เพิ่มได้ที่งานวิชาการ/ทะเบียนนักเรียน</p>{% endfor %}
+  </div>
 </div>
 
 <div class="tp-card" id="sec-cost" style="--g1:#10b981; --g2:#0891b2;">
@@ -287,6 +291,7 @@
   <h2><span class="ic">4</span> ขออนุญาต</h2>
   <h3 class="tp-sub" id="sec-sched">🕘 กำหนดการ</h3>
   <p class="tp-note">ใช้ออกเอกสาร "กำหนดการ" เว้นช่องวันว่างได้ (ใส่เฉพาะแถวที่ขึ้นวันใหม่ เมื่อไปหลายวัน)</p>
+  <div class="tp-sched">
   <div id="schedRows">
     {% for r in schedule %}
     <div class="sch-row"><input name="sch_day" value="{{ r.day }}" placeholder="วัน (ถ้าหลายวัน)">
@@ -300,9 +305,11 @@
     <button type="submit" class="btn sm soft" name="sch_default" value="1"
       {% if schedule %}onclick="return confirm('แทนที่กำหนดการเดิมด้วยตัวอย่าง?')"{% endif %}>ใส่กำหนดการตัวอย่าง (จากเวลาไป-กลับ)</button>
   </div>
+  </div>
 
   <h3 class="tp-sub" id="sec-check">✓ การเตรียมการก่อนเดินทาง</h3>
   <p class="tp-note">ตามระเบียบฯ ข้อ 7, 10, 12 และหนังสือ สพฐ. ว 1057 (3 ต.ค. 2567) - ติ๊กเมื่อจัดการแล้ว</p>
+  <div class="tp-checks">
   {% for key, label, ref in checklist %}
   <label style="display:flex; gap:8px; font-weight:400; margin:6px 0;"><input type="checkbox" name="check" value="{{ key }}" {{ 'checked' if key in done }} style="width:auto;">
     <span>{{ label }} <span class="muted">({{ ref }})</span></span></label>
@@ -310,6 +317,7 @@
   <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
     <button type="button" class="btn sm gbtn g" onclick="checkAll(true)">✓ เตรียมการครบทุกข้อเรียบร้อยแล้ว</button>
     <button type="button" class="btn sm soft" onclick="checkAll(false)">ล้างทั้งหมด</button>
+  </div>
   </div>
 
   <h3 class="tp-sub">📄 เอกสารขออนุญาต</h3>
@@ -546,6 +554,7 @@ document.body.appendChild(document.getElementById('saveFab'));
     if (scroll) document.querySelector('.tp-workflow').scrollIntoView({behavior: 'smooth', block: 'start'});
     try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]msg=[^&]*/, '') + '#' + ids[i]); } catch (e) {}
   }
+  window.pfGo = show;   // ทัวร์สอนใช้งาน (static/tour.js) เปิดขั้นที่ซ่อนอยู่ได้
   tiles.forEach(function(a, k){ a.addEventListener('click', function(e){ e.preventDefault(); show(k, false); }); });
   document.getElementById('tpPrev').addEventListener('click', function(){ if (cur > 0) show(cur - 1, true); });
   document.getElementById('tpDraft').addEventListener('click', function(){ document.getElementById('tpSec').value = ids[cur]; });
