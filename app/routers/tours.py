@@ -57,6 +57,14 @@ TOURS = [
     {"id": "gen_save", "title": "บริหารทั่วไป: รับฝากและถอนเงินออมนักเรียน", "desc": "กรอกทั้งห้องในหน้าเดียว", "mins": 3, "start": "/general/savings", "mod": "general"},
     {"id": "gen_month", "title": "บริหารทั่วไป: สรุปเงินออมและปิดยอดรายเดือน", "desc": "กันการแก้รายการย้อนหลัง", "mins": 2, "start": "/general/savings", "mod": "general", "who": "staff"},
     {"id": "gen_trip", "title": "บริหารทั่วไป: พานักเรียนไปทัศนศึกษา", "desc": "กรอกครั้งเดียว ได้เอกสารขออนุญาตครบชุด", "mins": 8, "start": "/general/trips", "mod": "general", "who": "staff"},
+    # ผอ./รองผอ.: need = โรงเรียนต้องมีงานนั้นจึงมีเรื่องส่งมาให้อนุมัติ
+    {"id": "dir_sign", "title": "ผอ.: ใส่ลายเซ็น", "desc": "ทำครั้งเดียว ระบบแปะลงเอกสารที่อนุมัติให้", "mins": 1, "start": "/account/profile", "mod": "director"},
+    {"id": "dir_docs", "title": "ผอ.: อนุมัติเอกสารทีละเรื่อง", "desc": "พัสดุ การเงิน ธุรการ โครงการ อาหารกลางวัน", "mins": 3, "start": "/approvals", "mod": "director"},
+    {"id": "dir_many", "title": "ผอ.: อนุมัติหลายเรื่องพร้อมกัน", "desc": "ติ๊กเรื่องที่ตรวจแล้ว กดครั้งเดียว", "mins": 1, "start": "/approvals", "mod": "director"},
+    {"id": "dir_letter", "title": "ผอ.: สั่งการหนังสือรับ", "desc": "อ่านหนังสือ สั่งการ แล้วเวียนถึงครู", "mins": 3, "start": "/approvals", "mod": "director", "need": "admin"},
+    {"id": "dir_leave", "title": "ผอ.: อนุมัติใบลา", "desc": "ดูสถิติวันลาก่อนลงนาม", "mins": 2, "start": "/approvals", "mod": "director", "need": "hr"},
+    {"id": "dir_travel", "title": "ผอ.: อนุมัติไปราชการ", "desc": "ดูเรื่อง วันที่ และค่าใช้จ่ายก่อนลงนาม", "mins": 2, "start": "/approvals", "mod": "director", "need": "hr"},
+    {"id": "dir_plan", "title": "ผอ.: ลงนามแผนการสอน", "desc": "เปิดไฟล์แผน แล้วอนุมัติหรือส่งกลับ", "mins": 2, "start": "/approvals", "mod": "director", "need": "academic"},
     {"id": "travel_mine", "title": "ครูขอไปราชการ", "desc": "กรอกเรื่อง ค่าใช้จ่าย แล้วส่งให้บุคคลและ ผอ.", "mins": 4, "start": "/me/travel", "mod": None, "who": "person"},
     {"id": "letter_mine", "title": "รับทราบหนังสือและส่งรายงาน", "desc": "ครูอ่านหนังสือเวียนและส่งงานที่ได้รับมอบหมาย", "mins": 2, "start": "/me/letters", "mod": None, "who": "person"},
     {"id": "proc_first", "title": "ทำเรื่องซื้อวัสดุครั้งแรก", "desc": "ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
@@ -89,12 +97,14 @@ def allowed_ids(request: Request) -> list:
     who = {"staff": owner or not person, "person": person}
     out = []
     for t in TOURS:
-        if t["mod"] == "general":
+        if t["mod"] == "director":
+            ok = bool(acc.get("is_director")) and (not t.get("need") or can_use_module(tid, t["need"]))
+        elif t["mod"] == "general":
             ok = not viewer and not denied(t["start"], acc)
         elif t["mod"]:
             ok = not viewer and (owner or t["mod"] in mine) and can_use_module(tid, t["mod"])
         else:
-            ok = not (viewer and t["start"].startswith(OWNER_ONLY)) and not denied(t["start"], acc)
+            ok = not (viewer and t["start"].startswith((*OWNER_ONLY, "/me/leave", "/me/travel"))) and not denied(t["start"], acc)
         if ok and who.get(t.get("who"), True):
             out.append(t["id"])
     return out
@@ -190,7 +200,7 @@ async def tour_save(request: Request, db: Session = Depends(get_db)):
         body = {}
     seen = str(body.get("seen") or "")
     if seen:                                   # เห็นป้ายสอนใช้งานของงานนี้แล้ว ไม่ต้องขึ้นเองอีก ทุกเครื่องของบัญชีนี้
-        if seen not in ("home", "general", *MODULE_KEYS):
+        if seen not in ("home", "general", "director", *MODULE_KEYS):
             return JSONResponse({"ok": False}, status_code=400)
         if not db.query(TourProgress).filter(TourProgress.uid == uid, TourProgress.tour == SEEN + seen).first():
             db.add(TourProgress(uid=uid, tour=SEEN + seen, done=True))

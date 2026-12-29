@@ -38,6 +38,7 @@
     else if ((m = location.pathname.match(/^\/admin\/(?:letters|memos|orders)\/(\d+)/))) c.did = m[1];
     else if ((m = location.pathname.match(/^\/hr\/(staff|leave-requests|travel-requests|workload)\/(\d+)/))) c[{ staff: 'hid', 'leave-requests': 'lvid', 'travel-requests': 'tvid', workload: 'wid' }[m[1]]] = m[2];
     else if ((m = location.pathname.match(/^\/general\/(behavior\/s|savings\/s|trips)\/(\d+)/))) c[{ 'behavior/s': 'bsid', 'savings/s': 'ssid', trips: 'trid' }[m[1]]] = m[2];
+    else if ((m = location.pathname.match(/^\/approvals\/doc\/(\d+)/))) c.aid = m[1];
     else if (/^\/academic\//.test(location.pathname)) ['cid', 'sid'].forEach(function (k) { if ((m = location.search.match(new RegExp('[?&]' + k + '=(\\d+)')))) c[k] = m[1]; });
     return s;
   }
@@ -369,6 +370,7 @@
     admin: ['สอนใช้งานธุรการ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     hr: ['สอนใช้งานบุคคล', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     general: ['สอนใช้งานบริหารทั่วไป', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
+    director: ['สอนใช้งานสำหรับ ผอ.', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาอนุมัติทีละขั้นบนหน้าจอจริง'],
     procurement: ['สอนใช้งานพัสดุ', 'ให้ระบบพาทำงานพัสดุไหมครับ'],
     finance: ['สอนใช้งานการเงิน', 'ให้ระบบพาทำงานการเงินไหมครับ']
   };
@@ -397,7 +399,7 @@
     var rows = ids.map(function (k) {
       var t = T[k], p = prog[k] || {};
       var stat = p.done ? '<span class="tc-ok">✔ ทำครบแล้ว</span>' : (p.step ? 'ทำถึงขั้น ' + (p.step + 1) : 'ประมาณ ' + (t.mins || 5) + ' นาที');
-      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ', hr: 'บุคคล: ', general: 'บริหารทั่วไป: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
+      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ', hr: 'บุคคล: ', general: 'บริหารทั่วไป: ', director: 'ผอ.: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
         (using(k) ? '<span class="tc-now">โรงเรียนใช้แบบนี้อยู่</span>' : '') + '<small>' + esc(t.desc || '') + '<br>' + stat + '</small></span>' +
         '<button type="button" class="tc-go' + (p.done ? ' soft' : '') + '" data-tc="' + k + '">' + (p.done ? 'ทำอีกครั้ง' : 'พาทำเลย') + '</button></div>';
     }).join('');
@@ -452,8 +454,8 @@
     if (qs.get('tour') && T[qs.get('tour')]) return window.DdocTour.start(qs.get('tour'));
     if (qs.get('tours')) return center();
     var s = load();
-    var m = location.pathname === '/' ? 'home' : MOD;
-    if (!s && WHO && /^\/(procurement|finance|admin|hr|academic|lunch|general|general\/(assembly|behavior|savings))?$/.test(location.pathname) && ofMod(m).length &&
+    var m = location.pathname === '/' && MOD !== 'director' ? 'home' : MOD;   // ผอ. เห็นทัวร์อนุมัติตั้งแต่หน้าหลัก
+    if (!s && WHO && /^\/(procurement|finance|admin|hr|academic|lunch|general|general\/(assembly|behavior|savings)|approvals)?$/.test(location.pathname) && ofMod(m).length &&
         !localStorage.getItem(SEEN + '_' + m) && !(m === 'home' && localStorage.getItem(SEEN))) {
       // เข้างานนี้ครั้งแรก และยังไม่เคยเริ่มทัวร์ของงานนี้: ถามว่าจะให้พาทำไหม (จำที่เซิร์ฟเวอร์ ใช้ได้ทุกเครื่อง)
       info().then(function (j) {

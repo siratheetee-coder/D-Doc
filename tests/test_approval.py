@@ -503,3 +503,10 @@ def test_field_trip_approval_sets_status(env):
     assert t.status == "approved"
     t.place = "สวนสัตว์"; db.commit(); db.close()
     assert "แก้หลังอนุมัติ" in c.get(f"/general/trips/{trip}").text
+
+
+def test_bulk_approval_reports_no_success_when_nothing_was_done(env):
+    """เลือกแปะลายเซ็นแต่ทำไม่ได้เลย เดิมขึ้นข้อความเขียวว่า "แปะลายเซ็นแล้ว 0 เรื่อง" """
+    c, _tid, _ids = env
+    r = c.post("/approvals/docs/decide-many", data={"action": "approve", "aid": ["999999"]}, follow_redirects=False)
+    assert "msg=" not in r.headers["location"] and "err=" in r.headers["location"]

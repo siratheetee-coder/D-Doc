@@ -201,7 +201,7 @@
       {% endif %}
       <label>ความเห็นผู้อำนวยการ (ไม่บังคับ)</label>
       <textarea name="comment" rows="2" style="width:100%;" placeholder="เช่น อนุมัติ / เห็นชอบ"></textarea>
-      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+      <div class="lp-acts" style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
         <button class="btn green" type="submit" name="decision" value="approve"
           onclick="return ddocConfirm(event, this, {key:'ddoc_plansend_director', title:'ตรวจก่อนอนุมัติ', msg:'ระบบจะแปะลายเซ็นของท่านบนบันทึกอนุมัติให้เอง โปรดตรวจว่าอัปโหลดลายเซ็นไว้ที่ โปรไฟล์ของฉัน (มุมขวาบน) แล้ว', ok:'รับทราบและอนุมัติ'})"><svg class="icon"><use href="#ic-check"/></svg> อนุมัติ + ลงนาม</button>
         <button class="btn" type="submit" name="decision" value="revise" style="background:#f59e0b;" onclick="return fxNeed(this)">ส่งกลับให้แก้</button>
