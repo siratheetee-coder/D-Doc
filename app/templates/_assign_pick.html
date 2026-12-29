@@ -3,6 +3,7 @@
    ใช้: {% from "_assign_pick.html" import assign_pick %}{{ assign_pick(staff, picked, task_pids, task_instruction, task_due) }} #}
 {% macro assign_pick(staff, picked, task_pids=(), instruction='', due=None) %}
 <div class="ap2" data-ap2>
+  <div class="ap2-pick">
   <div class="ap2-bar">
     <input type="search" placeholder="ค้นหาชื่อครู/บุคลากร เช่น มาลี สมชาย" data-ap2-q aria-label="ค้นหาชื่อผู้รับ">
     <button type="button" class="btn sm gray" data-ap2-all>เลือกทุกคน</button>
@@ -26,6 +27,7 @@
       <p class="muted" style="margin:10px;">ยังไม่มีรายชื่อบุคลากร <a href="/masters">เพิ่มที่ข้อมูลพื้นฐาน</a></p>
     {% endfor %}
     </div>
+  </div>
   </div>
   <div class="ap2-task" data-ap2-task hidden>
     <div class="ap2-task-h"><svg class="icon"><use href="#ic-clipboard"/></svg> <b>สิ่งที่ต้องดำเนินการ</b><span class="muted">สำหรับคนที่เลือก "รายงานผล"</span></div>
