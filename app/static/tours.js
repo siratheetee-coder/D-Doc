@@ -53,7 +53,7 @@ window.DDOC_TOURS = {
     ]
   },
   proc_receive: {
-    n: 3, title: 'ตรวจรับ ลงบัญชีวัสดุ แล้วทำใบเบิก', icon: '📦', mins: 6,
+    n: 3, mod: 'procurement', title: 'ตรวจรับ ลงบัญชีวัสดุ แล้วทำใบเบิก', icon: '📦', mins: 6,
     desc: 'ของมาส่งแล้ว บันทึกตรวจรับ เข้าบัญชีวัสดุ และเบิกให้ครู',
     steps: [
       { page: '^/procurement(\\?|$)', go: '/procurement', sel: '.rgc[data-st="approved"]||.rgc[data-st="late"]||.rgc', act: 'click',
@@ -119,7 +119,7 @@ window.DDOC_TOURS = {
     ]
   },
   fin_disburse: {
-    n: 4, title: 'บันทึกขอเบิกจ่ายและหักภาษี', icon: '💸', mins: 6,
+    n: 4, mod: 'finance', title: 'บันทึกขอเบิกจ่ายและหักภาษี', icon: '💸', mins: 6,
     desc: 'ทำบันทึกขอเบิก หักภาษี ณ ที่จ่าย และตัดเงินในทะเบียนคุมเงิน',
     steps: [
       { page: '^/finance/disburse(\\?|$)', go: '/finance/disburse', sel: 'button[onclick*="dvNew"]||#dvNew summary', act: 'click',
@@ -163,7 +163,7 @@ window.DDOC_TOURS = {
     ]
   },
   fin_setup: {
-    n: 5, title: 'ตั้งค่าทะเบียนคุมเงิน: สร้างบัญชีและหมวดย่อย', icon: '🗂️', mins: 6,
+    n: 5, mod: 'finance', title: 'ตั้งค่าทะเบียนคุมเงิน: สร้างบัญชีและหมวดย่อย', icon: '🗂️', mins: 6,
     desc: 'สร้างบัญชีเงิน แบ่งหมวดย่อย ตั้งงบ และกรอกยอดยกมาแยกหมวด',
     steps: [
       { page: '^/finance/accounts(\\?|$)', go: '/finance/accounts', sel: '[data-addbox] h2', act: 'click',
@@ -229,7 +229,7 @@ window.DDOC_TOURS = {
     ]
   },
   fin_receive: {
-    n: 6, title: 'รับเงินเข้าทะเบียนคุมเงิน และยกยอดปีใหม่', icon: '🏦', mins: 5,
+    n: 6, mod: 'finance', title: 'รับเงินเข้าทะเบียนคุมเงิน และยกยอดปีใหม่', icon: '🏦', mins: 5,
     desc: 'ลงรับเงินอุดหนุนหรือรายได้เข้าบัญชี แล้วยกยอดไปปีงบใหม่',
     steps: [
       { page: '^/finance/accounts(\\?|$)', go: '/finance/accounts', sel: '.fg a.btn[href^="/finance/accounts/"]', act: 'click',
@@ -377,7 +377,7 @@ window.DDOC_TOURS = {
     ]
   },
   proc_first: {
-    n: 2, title: 'ทำเรื่องซื้อวัสดุครั้งแรก', icon: '🛒', mins: 8,
+    n: 2, mod: 'procurement', title: 'ทำเรื่องซื้อวัสดุครั้งแรก', icon: '🛒', mins: 8,
     desc: 'ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด',
     steps: [
       { page: '^/procurement(\\?|$)', go: '/procurement', sel: 'a.btn[href="/procurement/new"]', act: 'click',
