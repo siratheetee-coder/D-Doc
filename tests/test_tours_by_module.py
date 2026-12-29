@@ -205,3 +205,25 @@ def test_admin_page_loads_the_admin_tours(clean):
     html = login("tester").get("/admin").text
     assert 'data-mod="admin"' in html
     assert html.index("tours-admin.js") < html.index("/static/tour.js")
+
+
+HR_ALL = {t["id"] for t in TOURS if t["mod"] == "hr"}
+
+
+def test_hr_tours_by_role(sub):
+    clerk = sub("tourhr", modules="hr").get("/me/tour?mod=hr").json()
+    assert {t["id"] for t in TOURS if t["id"] in clerk["allow"] and t["mod"]} == HR_ALL
+    assert "travel_mine" not in clerk["allow"]           # ไม่ได้ผูกกับรายชื่อครู ส่งคำขอของตัวเองไม่ได้
+    teacher = sub("tourkru", modules="", person_id=1).get("/me/tour").json()
+    assert "travel_mine" in teacher["allow"] and not HR_ALL & set(teacher["allow"])
+    boss = sub("tourboss", modules="hr", is_director=True).get("/me/tour?mod=hr").json()
+    assert not HR_ALL & set(boss["allow"])
+
+
+def test_hr_tour_script_matches_the_list(clean):
+    js = (STATIC / "tours-hr.js").read_text(encoding="utf-8")
+    assert set(re.findall(r"(?:add|review)\('(hr_\w+)'", js)) == HR_ALL
+    assert "T.travel_mine = " in js
+    html = login("tester").get("/hr").text
+    assert 'data-mod="hr"' in html
+    assert html.index("tours-hr.js") < html.index("/static/tour.js")

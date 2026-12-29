@@ -43,6 +43,13 @@ TOURS = [
     {"id": "adm_memo", "title": "ธุรการ: ออกบันทึกข้อความ", "desc": "เสนอเรื่องภายในโรงเรียน", "mins": 3, "start": "/admin/memos", "mod": "admin"},
     {"id": "adm_order", "title": "ธุรการ: ออกคำสั่งโรงเรียน", "desc": "พร้อมเลขคำสั่ง", "mins": 3, "start": "/admin/orders", "mod": "admin"},
     {"id": "adm_cert", "title": "ธุรการ: ทำเกียรติบัตร", "desc": "ใส่ชื่อครั้งเดียว ได้ PDF ครบทุกคน", "mins": 4, "start": "/admin/certificates", "mod": "admin"},
+    {"id": "hr_staff", "title": "บุคคล: เพิ่มบุคลากรและออกหนังสือรับรอง", "desc": "กรอกครั้งเดียว ใช้ได้ทุกงาน", "mins": 4, "start": "/hr/staff", "mod": "hr"},
+    {"id": "hr_leave", "title": "บุคคล: ตรวจใบลาที่ครูส่ง", "desc": "ตรวจแล้วส่งต่อ ผอ. หรือส่งกลับให้แก้", "mins": 3, "start": "/hr/leave-requests", "mod": "hr"},
+    {"id": "hr_travel", "title": "บุคคล: ตรวจคำขอไปราชการ", "desc": "ตรวจแล้วส่งต่อ ผอ.", "mins": 3, "start": "/hr/travel-requests", "mod": "hr"},
+    {"id": "hr_leave_reg", "title": "บุคคล: ตั้งสิทธิ์วันลาและบันทึกการลาแทน", "desc": "ใช้กับครูที่ส่งใบลาเป็นกระดาษ", "mins": 3, "start": "/hr/leave", "mod": "hr"},
+    {"id": "hr_travel_reg", "title": "บุคคล: บันทึกไปราชการแทนครู", "desc": "ลงทะเบียนและออกบันทึกขออนุญาต", "mins": 3, "start": "/hr/travel", "mod": "hr"},
+    {"id": "hr_work", "title": "บุคคล: ดูภาระงานและเพิ่มหน้าที่", "desc": "ใครงานเยอะ ใครยังรับเพิ่มได้", "mins": 3, "start": "/hr/workload", "mod": "hr"},
+    {"id": "travel_mine", "title": "ครูขอไปราชการ", "desc": "กรอกเรื่อง ค่าใช้จ่าย แล้วส่งให้บุคคลและ ผอ.", "mins": 4, "start": "/me/travel", "mod": None, "who": "person"},
     {"id": "letter_mine", "title": "รับทราบหนังสือและส่งรายงาน", "desc": "ครูอ่านหนังสือเวียนและส่งงานที่ได้รับมอบหมาย", "mins": 2, "start": "/me/letters", "mod": None, "who": "person"},
     {"id": "proc_first", "title": "ทำเรื่องซื้อวัสดุครั้งแรก", "desc": "ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
 ]

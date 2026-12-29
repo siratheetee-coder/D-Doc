@@ -35,6 +35,7 @@
     else if ((m = location.pathname.match(/^\/academic\/lesson-plans\/(\d+)/))) c.plan = m[1];
     else if ((m = location.pathname.match(/^\/admin\/incoming\/(\d+)/))) c.lid = m[1];
     else if ((m = location.pathname.match(/^\/admin\/(?:letters|memos|orders)\/(\d+)/))) c.did = m[1];
+    else if ((m = location.pathname.match(/^\/hr\/(staff|leave-requests|travel-requests|workload)\/(\d+)/))) c[{ staff: 'hid', 'leave-requests': 'lvid', 'travel-requests': 'tvid', workload: 'wid' }[m[1]]] = m[2];
     else if (/^\/academic\//.test(location.pathname)) ['cid', 'sid'].forEach(function (k) { if ((m = location.search.match(new RegExp('[?&]' + k + '=(\\d+)')))) c[k] = m[1]; });
     return s;
   }
@@ -346,6 +347,7 @@
     lunch: ['สอนใช้งานอาหารกลางวัน', 'โรงเรียนทำอาหารกลางวันแบบไหนครับ', 'เลือกรูปแบบ แล้วระบบพาทำทีละขั้นเฉพาะรูปแบบนั้น'],
     academic: ['สอนใช้งานวิชาการ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     admin: ['สอนใช้งานธุรการ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
+    hr: ['สอนใช้งานบุคคล', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     procurement: ['สอนใช้งานพัสดุ', 'ให้ระบบพาทำงานพัสดุไหมครับ'],
     finance: ['สอนใช้งานการเงิน', 'ให้ระบบพาทำงานการเงินไหมครับ']
   };
@@ -374,7 +376,7 @@
     var rows = ids.map(function (k) {
       var t = T[k], p = prog[k] || {};
       var stat = p.done ? '<span class="tc-ok">✔ ทำครบแล้ว</span>' : (p.step ? 'ทำถึงขั้น ' + (p.step + 1) : 'ประมาณ ' + (t.mins || 5) + ' นาที');
-      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
+      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ', hr: 'บุคคล: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
         (using(k) ? '<span class="tc-now">โรงเรียนใช้แบบนี้อยู่</span>' : '') + '<small>' + esc(t.desc || '') + '<br>' + stat + '</small></span>' +
         '<button type="button" class="tc-go' + (p.done ? ' soft' : '') + '" data-tc="' + k + '">' + (p.done ? 'ทำอีกครั้ง' : 'พาทำเลย') + '</button></div>';
     }).join('');
@@ -412,7 +414,7 @@
     start: function (id) {
       if (!T[id]) return;
       var mod = T[id].mod;
-      if (['lunch', 'academic', 'admin'].indexOf(mod) < 0) return begin(id, 0);
+      if (['lunch', 'academic', 'admin', 'hr'].indexOf(mod) < 0) return begin(id, 0);
       // ถามก่อนว่าทำถึงไหนแล้ว จะได้ไม่สร้างโครงการ รอบ หรือห้องเรียนซ้ำ
       fetch('/me/tour?mod=' + mod, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
         var s = (mod === 'lunch' ? (j.lunch || {})[T[id].mode] : id === 'acad_setup' ? j.academic : null) || {}, i = 0;
