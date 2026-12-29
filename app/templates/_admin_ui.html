@@ -58,7 +58,9 @@
 (function(){
   if(window.__adUi) return; window.__adUi=1;
   // เมนู ••• / รับหนังสือใหม่: ปิดเมื่อคลิกที่อื่น และวางแบบ fixed ไม่ถูกกล่องตัด
-  function place(m){ var pop=m.querySelector('.ad-pop'); if(!pop||m.classList.contains('ad-new')) return;
+  function place(m){ var pop=m.querySelector('.ad-pop'); if(!pop) return;
+    // จอแคบ ปุ่มอยู่ชิดซ้าย เมนูกว้างกว่าปุ่มจะหลุดขอบซ้าย ดันกลับเข้าจอ
+    if(m.classList.contains('ad-new')){ pop.style.right=''; var L=pop.getBoundingClientRect().left; if(L<8) pop.style.right=(L-8)+'px'; return; }
     var r=m.querySelector('summary').getBoundingClientRect(); pop.style.position='fixed'; pop.style.top=(r.bottom+6)+'px'; pop.style.right=Math.max(8,innerWidth-r.right)+'px';
     var h=pop.offsetHeight; if(r.bottom+6+h>innerHeight-8) pop.style.top=Math.max(8,r.top-6-h)+'px'; }
   document.addEventListener('toggle',function(e){ var m=e.target; if(m.classList&&(m.classList.contains('ad-more')||m.classList.contains('ad-new'))&&m.open){ place(m);
