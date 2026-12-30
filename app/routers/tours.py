@@ -37,6 +37,13 @@ TOURS = [
     {"id": "acad_grade", "title": "วิชาการ: กรอกคะแนน ปพ.5", "desc": "ชิ้นงาน คะแนนสอบ คุณลักษณะ และการอ่านคิดเขียน", "mins": 6, "start": "/academic/grades", "mod": "academic"},
     {"id": "acad_pp6", "title": "วิชาการ: ประเมินและพิมพ์ ปพ.6", "desc": "ครูประจำชั้น", "mins": 3, "start": "/academic/eval", "mod": "academic"},
     {"id": "acad_plan", "title": "วิชาการ: ส่งแผนการสอน", "desc": "สร้างชุดแผน แนบไฟล์ แล้วส่งตรวจ", "mins": 4, "start": "/academic/lesson-plans", "mod": "academic", "who": "person"},
+    {"id": "acad_check", "title": "วิชาการ: ตรวจแผนการสอนที่ครูส่ง", "desc": "ตรวจแล้วส่งต่อ ผอ. หรือให้ครูแก้", "mins": 3, "start": "/academic/lesson-plans", "mod": "academic", "who": "staff"},
+    {"id": "acad_sub", "title": "วิชาการ: จัดครูสอนแทน", "desc": "เลือกครูที่ว่างมาแทนรายคาบ", "mins": 3, "start": "/academic/substitute", "mod": "academic", "who": "staff"},
+    {"id": "acad_ids", "title": "วิชาการ: สร้างไอดีให้นักเรียน", "desc": "พิมพ์บัตรล็อกอิน และเลือกวิชาที่ให้เห็นคะแนน", "mins": 3, "start": "/academic/student-accounts", "mod": "academic"},
+    {"id": "acad_pp7", "title": "วิชาการ: ออกใบรับรอง ปพ.7", "desc": "ใช้สมัครเรียนต่อ ขอทุน หรือย้ายโรงเรียน", "mins": 4, "start": "/academic/pp7", "mod": "academic"},
+    {"id": "acad_kinder", "title": "วิชาการ: ประเมินพัฒนาการอนุบาล", "desc": "กรอกผลทั้งห้อง แล้วพิมพ์สมุดพก", "mins": 6, "start": "/academic/kinder", "mod": "academic"},
+    # boss = ผอ. ที่ดูอย่างเดียวก็บันทึกได้ (ตรงกับ _DIRECTOR_WRITE_ALLOW ใน main.py)
+    {"id": "acad_visit", "title": "วิชาการ: นิเทศการสอนและพิมพ์แบบบันทึก", "desc": "ให้คะแนน 25 ข้อ", "mins": 5, "start": "/academic/supervision", "mod": "academic", "who": "staff", "boss": True},
     {"id": "adm_in", "title": "ธุรการ: รับหนังสือและส่งเวียน", "desc": "ลงรับ เสนอ ผอ. แล้วเวียนให้ครู", "mins": 5, "start": "/admin/incoming", "mod": "admin"},
     {"id": "adm_follow", "title": "ธุรการ: ติดตามการรับทราบและงาน", "desc": "ใครยังไม่อ่าน ใครยังไม่ส่งงาน", "mins": 3, "start": "/admin/incoming-tracking", "mod": "admin"},
     {"id": "adm_out", "title": "ธุรการ: ออกหนังสือราชการ", "desc": "ระบบออกเลขและไฟล์ Word", "mins": 4, "start": "/admin/letters", "mod": "admin"},
@@ -102,10 +109,10 @@ def allowed_ids(request: Request) -> list:
         elif t["mod"] == "general":
             ok = not viewer and not denied(t["start"], acc)
         elif t["mod"]:
-            ok = not viewer and (owner or t["mod"] in mine) and can_use_module(tid, t["mod"])
+            ok = (t.get("boss") if viewer else owner or t["mod"] in mine) and can_use_module(tid, t["mod"])
         else:
             ok = not (viewer and t["start"].startswith((*OWNER_ONLY, "/me/leave", "/me/travel"))) and not denied(t["start"], acc)
-        if ok and who.get(t.get("who"), True):
+        if ok and ((viewer and t.get("boss")) or who.get(t.get("who"), True)):
             out.append(t["id"])
     return out
 

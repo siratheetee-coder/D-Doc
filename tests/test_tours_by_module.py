@@ -79,7 +79,7 @@ def test_sub_account_sees_only_its_own_modules(sub):
 def test_view_only_director_is_not_offered_tasks(sub):
     c = sub("tourboss", is_director=True, modules="")
     j = c.get("/me/tour?mod=lunch").json()
-    assert set(j["allow"]) == DIR_ALL and "lunch" not in j
+    assert set(j["allow"]) == DIR_ALL | {"acad_visit"} and "lunch" not in j
     # ผอ. ดูอย่างเดียว ส่งใบลาและขอไปราชการในระบบไม่ได้ จึงไม่ชวน
     assert c.post("/me/leave", data={}).status_code == 403 and c.post("/me/travel", data={}).status_code == 403
 
@@ -124,7 +124,7 @@ def test_page_tells_the_player_which_module_it_is_in(clean):
     assert 'data-mod=""' in c.get("/tours").text
 
 
-ACAD_STAFF = {"acad_setup", "acad_timetable"}
+ACAD_STAFF = {"acad_setup", "acad_timetable", "acad_check", "acad_sub", "acad_visit"}
 ACAD_ALL = {t["id"] for t in TOURS if t["mod"] == "academic"}
 
 
@@ -136,9 +136,11 @@ def test_academic_tours_by_role(sub):
     teacher = sub("tourkru", modules="academic", person_id=1).get("/me/tour?mod=academic").json()
     assert ACAD_ALL & set(teacher["allow"]) == ACAD_ALL - ACAD_STAFF
     assert "academic" not in teacher
-    # ผอ. ดูได้อย่างเดียว ไม่มีทัวร์ที่ให้กรอก
-    boss = sub("tourboss", modules="academic", is_director=True).get("/me/tour?mod=academic").json()
-    assert not ACAD_ALL & set(boss["allow"])
+    # ผอ. ดูได้อย่างเดียว ยกเว้นบันทึกนิเทศที่ระบบให้ ผอ. กรอกได้
+    c = sub("tourboss", modules="academic", is_director=True)
+    assert ACAD_ALL & set(c.get("/me/tour?mod=academic").json()["allow"]) == {"acad_visit"}
+    r = c.post("/academic/supervision-form/save", data={"person_id": 1, "score_1": 5}, follow_redirects=False)
+    assert r.status_code == 303 and "supervision-form?edit=" in r.headers["location"]
 
 
 def test_academic_state_points_at_first_undone_step(monkeypatch):
@@ -281,3 +283,20 @@ def test_director_tour_is_hidden_when_the_school_lacks_the_module(sub, monkeypat
     c = sub("tourboss", modules="", is_director=True)
     monkeypatch.setattr(ac, "can_use_module", lambda tid, mod: mod == "hr")
     assert set(c.get("/me/tour").json()["allow"]) & DIR_ALL == {"dir_sign", "dir_docs", "dir_many", "dir_leave", "dir_travel"}
+
+
+def test_kinder_homeroom_teacher_sees_own_room(sub):
+    """ครูประจำชั้นอนุบาลที่ยังไม่ถูกจัดเป็นครูผู้สอน ต้องเห็นห้องของตัวเองในหน้าสมุดพก"""
+    from app.tenancy import session_for
+    from app.models import AcadClass, Person
+    from app.routers.academic import _acad_year
+    with session_for(1) as s:
+        p = Person(name="ครูอนุบาลทดสอบ", active=True); s.add(p); s.flush()
+        k = AcadClass(year=_acad_year(s), level="อ.2", room="9", homeroom_id=p.id); s.add(k); s.commit()
+        pid, kid = p.id, k.id
+    try:
+        html = sub("tourkinder", modules="academic", person_id=pid).get("/academic/kinder").text
+        assert f'<option value="{kid}" selected' in html
+    finally:
+        with session_for(1) as s:
+            s.delete(s.get(AcadClass, kid)); s.delete(s.get(Person, pid)); s.commit()

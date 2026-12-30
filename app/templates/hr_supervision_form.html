@@ -55,14 +55,14 @@
     </div>
 
     <h3 style="margin:16px 0 4px;">ตอนที่ 3 บันทึกเพิ่มเติม</h3>
-    <label>1. สิ่งที่พบจากการสังเกตการจัดการเรียนรู้</label>
+    <div class="sv-notes"><label>1. สิ่งที่พบจากการสังเกตการจัดการเรียนรู้</label>
     <textarea name="note_found" rows="2" style="width:100%; margin-bottom:8px;">{{ rec.note_found if rec else '' }}</textarea>
     <label>2. การสะท้อนความคิดจากการจัดการเรียนรู้</label>
     <textarea name="note_reflect" rows="2" style="width:100%; margin-bottom:8px;">{{ rec.note_reflect if rec else '' }}</textarea>
     <label>3. ความประทับใจหรือจุดเด่นในการจัดการเรียนรู้ครั้งนี้</label>
     <textarea name="note_impress" rows="2" style="width:100%; margin-bottom:8px;">{{ rec.note_impress if rec else '' }}</textarea>
     <label>4. สิ่งที่ควรปรับปรุงหรือพัฒนา</label>
-    <textarea name="note_improve" rows="2" style="width:100%;">{{ rec.note_improve if rec else '' }}</textarea>
+    <textarea name="note_improve" rows="2" style="width:100%;">{{ rec.note_improve if rec else '' }}</textarea></div>
 
     <div class="row" style="align-items:flex-end; margin-top:10px;">
       <div style="flex:1;"><label>ผู้นิเทศ</label><input name="supervisor_name" value="{{ rec.supervisor_name if rec else director }}" placeholder="ชื่อ ผอ. / ผู้นิเทศ"></div>

@@ -110,11 +110,9 @@
     ไม่มีตัวบ่งชี้ของชั้น {{ c.level }} ในด้านนี้</div>
   {% else %}
 
-  <div class="kd-info"><svg class="icon"><use href="#ic-info"/></svg>
-    <span id="kdInfo">แตะหมายเลขข้อในตารางด้านล่าง เพื่ออ่านรายละเอียดของตัวบ่งชี้นั้น</span></div>
 
   {% if can_edit %}
-  <div style="margin-bottom:10px; display:flex; gap:8px; flex-wrap:wrap;">
+  <div class="kd-fill" style="margin-bottom:10px; display:flex; gap:8px; flex-wrap:wrap;">
     <button type="button" class="btn sm soft" onclick="kdFill(3, false)">ทุกคนได้ 3 ทุกข้อ</button>
     <button type="button" class="btn sm soft" onclick="kdFill(3, true)">เติม 3 เฉพาะช่องว่าง</button>
     <button type="button" class="btn sm gray" onclick="kdFill('', false)">ล้างทั้งหมด</button>
@@ -125,6 +123,9 @@
     <input type="hidden" name="cid" value="{{ c.id }}">
     <input type="hidden" name="term" value="{{ term }}">
     <input type="hidden" name="domain" value="{{ domain }}">
+    <div class="kd-grid">
+  <div class="kd-info"><svg class="icon"><use href="#ic-info"/></svg>
+    <span id="kdInfo">แตะหมายเลขข้อในตารางด้านล่าง เพื่ออ่านรายละเอียดของตัวบ่งชี้นั้น</span></div>
     <div class="table-wrap kd-wrap">
     <table class="kd-tbl">
       <thead><tr>
@@ -152,7 +153,7 @@
       {% endfor %}
       </tbody>
     </table>
-    </div>
+    </div></div>
     {% if can_edit %}
     <button class="btn" type="submit" style="margin-top:14px;"><svg class="icon"><use href="#ic-save"/></svg> บันทึกผลประเมิน</button>
     <span class="muted" style="font-size:13px;">ตัวเลข "ประเมินแล้ว" นับรวมทุกด้านของภาคเรียนที่ {{ term }}</span>
@@ -170,7 +171,7 @@
 <div class="card">
   <h2 style="margin-top:0;">ส่วนบรรยายรายคน</h2>
   <p class="muted" style="margin-top:0;">ความเห็นครูประจำชั้น พฤติกรรมที่ควรส่งเสริม สรุปพัฒนาการ ผลงานที่ภาคภูมิใจ กรอกรายคน แล้วพิมพ์สมุดพกได้เลย</p>
-  <div class="table-wrap"><table>
+  <div class="table-wrap kd-story"><table>
     <thead><tr><th>เลขที่</th><th>ชื่อ - นามสกุล</th><th class="center">ประเมินแล้ว</th><th></th></tr></thead>
     <tbody>
       {% for s in students %}

@@ -8,6 +8,7 @@
           hold = ปุ่มที่กดแล้วต้องเปลี่ยนหน้า ไม่เปลี่ยน = ยังไม่สำเร็จ รอขั้นเดิม
           wait = ยังไม่มีของนี้ แปลว่าขั้นก่อนหน้ายังไม่สำเร็จ ให้รอ ไม่ข้าม
           until = ไปต่อเมื่อของนี้ขึ้นมา (กดได้หลายทาง) · top = บนมือถือวางการ์ดไว้ด้านบน
+          bad = เห็นของนี้แปลว่าบันทึกไม่ผ่าน ย้อนไปขั้นก่อน · pick = ช่องที่ต้องกรอกเมื่อ up คลุมหลายช่อง
           key = จุดเริ่มที่ start(id) กระโดดมาได้เมื่อทำขั้นก่อนหน้าไว้แล้ว
    link = ทางแยกไปหน้าอื่น (sub = ทัวร์ย่อยในหน้านั้น) แล้วมีปุ่มกลับมาขั้นเดิมเสมอ */
 (function () {
@@ -39,6 +40,7 @@
     else if ((m = location.pathname.match(/^\/hr\/(staff|leave-requests|travel-requests|workload)\/(\d+)/))) c[{ staff: 'hid', 'leave-requests': 'lvid', 'travel-requests': 'tvid', workload: 'wid' }[m[1]]] = m[2];
     else if ((m = location.pathname.match(/^\/general\/(behavior\/s|savings\/s|trips)\/(\d+)/))) c[{ 'behavior/s': 'bsid', 'savings/s': 'ssid', trips: 'trid' }[m[1]]] = m[2];
     else if ((m = location.pathname.match(/^\/approvals\/doc\/(\d+)/))) c.aid = m[1];
+    else if ((m = location.pathname.match(/^\/academic\/(kinder\/)?student\/(\d+)/))) c[m[1] ? 'kid' : 'said'] = m[2];
     else if (/^\/academic\//.test(location.pathname)) ['cid', 'sid'].forEach(function (k) { if ((m = location.search.match(new RegExp('[?&]' + k + '=(\\d+)')))) c[k] = m[1]; });
     return s;
   }
@@ -273,7 +275,7 @@
     window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
     var nx = ui.card.querySelector('[data-tr=next]');
     if (st.act === 'fill') {
-      var input = el.matches('input,select,textarea') ? el : el.querySelector('input,select,textarea');
+      var input = el.matches('input,select,textarea') ? el : el.querySelector(st.pick || 'input,select,textarea');
       var chk = function () { if (nx) nx.disabled = !(input && String(input.value || '').trim() && (!st.gt0 || parseFloat(input.value) > 0)); };
       chk();
       if (input) { input.addEventListener('input', chk); input.addEventListener('change', chk); setTimeout(function () { try { input.focus(); } catch (e) {} }, 300); }
@@ -485,6 +487,8 @@
       else if (/[?&]err=/.test(location.search) && s.i > 0 && onPage(all[s.i - 1])) s.i--;
       st = all[s.i];
     }
+    // บันทึกไม่ผ่านแต่ระบบแสดงฟอร์มเดิมในหน้าเดิม: กลับไปขั้นบันทึก
+    if (st && st.bad && s.i > 0 && document.querySelector(st.bad)) st = all[--s.i];
     save(s);
     if (st && onPage(st)) { state = s; setTimeout(function () { go(s.i, 1); }, 500); }
     else floatBtn();

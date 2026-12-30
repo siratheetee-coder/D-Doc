@@ -2719,7 +2719,7 @@ def kinder_page(request: Request, db: Session = Depends(get_db),
     classes = [x for x in _sorted_classes(db.query(AcadClass).filter_by(year=y).all())
                if kd.is_kinder(x.level)]
     if sc.is_teacher:
-        classes = [x for x in classes if x.id in sc.teach_class_ids]
+        classes = [x for x in classes if x.id in sc.class_ids]
     c = db.get(AcadClass, cid) if cid else (classes[0] if classes else None)
     if c and not kd.is_kinder(c.level):
         c = None
