@@ -300,3 +300,26 @@ def test_kinder_homeroom_teacher_sees_own_room(sub):
     finally:
         with session_for(1) as s:
             s.delete(s.get(AcadClass, kid)); s.delete(s.get(Person, pid)); s.commit()
+
+
+@pytest.mark.parametrize("mod,prefix", [("procurement", "proc"), ("finance", "fin")])
+def test_procurement_and_finance_tours(sub, mod, prefix):
+    want = {t["id"] for t in TOURS if t["mod"] == mod}
+    clerk = sub("tourpf", modules=mod).get(f"/me/tour?mod={mod}").json()
+    assert want and want == {t["id"] for t in TOURS if t["id"] in clerk["allow"] and t["mod"] not in (None, "general")}
+    boss = sub("tourboss", modules=mod, is_director=True).get(f"/me/tour?mod={mod}").json()
+    assert not want & set(boss["allow"])
+    js = (STATIC / f"tours-{mod}.js").read_text(encoding="utf-8")
+    assert set(re.findall(rf"add\('({prefix}_\w+)'", js)) == want
+    html = login("tester").get(f"/{mod}").text
+    assert f'data-mod="{mod}"' in html
+    assert html.index(f"tours-{mod}.js") < html.index("/static/tour.js")
+    # ปุ่ม "ทำเรื่องอื่นก่อน" ต้องชี้ไปทัวร์ที่มีจริง
+    every = "".join(p.read_text(encoding="utf-8") for p in STATIC.glob("tours*.js"))
+    for target in re.findall(r"(?:tour|sub): '(\w+)'", js):
+        assert re.search(rf"(?:add\('{target}'|\b{target}:|T\.{target} =)", every), target
+
+
+def test_paying_is_not_blocked_by_the_number_checker():
+    """ตัวตรวจเลขซ้ำเติมช่องซ่อน allow_dup หลังโหลดหน้า ต้องไม่นับเป็นการแก้ไขที่ยังไม่บันทึก"""
+    assert "key!=='allow_dup'" in (STATIC / "disburse_payment.js").read_text(encoding="utf-8")

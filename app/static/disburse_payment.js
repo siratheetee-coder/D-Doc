@@ -2,7 +2,8 @@
   'use strict';
   const dialog=document.getElementById('disburse-payment-dialog'),edit=document.getElementById('disburseEditForm'),details=document.getElementById('disburse-details'),warning=document.getElementById('dm-unsaved');
   let baseline,opener;
-  const snapshot=()=>JSON.stringify([...new FormData(edit).entries()].map(([key,value])=>[key,String(value)]));
+  // allow_dup: ช่องซ่อนที่ตัวตรวจเลขซ้ำ (memo-no-check.js) ใส่เพิ่มหลังโหลดหน้า ไม่ใช่สิ่งที่ผู้ใช้แก้
+  const snapshot=()=>JSON.stringify([...new FormData(edit).entries()].filter(([key])=>key!=='allow_dup').map(([key,value])=>[key,String(value)]));
   window.addEventListener('load',()=>{if(edit)baseline=snapshot();});
   function reveal(field){if(details)details.open=true;const el=edit&&(edit.querySelector('#'+field)||edit.querySelector('[name="'+field+'"]'));if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true});}}
   document.querySelectorAll('[data-dm-edit]').forEach(b=>b.addEventListener('click',()=>reveal(b.dataset.dmEdit)));

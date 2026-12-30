@@ -19,10 +19,23 @@ router = APIRouter()
 # รายการทัวร์ที่แสดงในศูนย์สอนใช้งาน (ตัวขั้นอยู่ใน static/tours.js ใช้ id เดียวกัน)
 TOURS = [
     {"id": "school_setup", "title": "ตั้งค่าเริ่มต้นโรงเรียน", "desc": "ชื่อโรงเรียน ผู้บริหาร เจ้าหน้าที่", "mins": 5, "start": "/settings", "mod": None},
-    {"id": "proc_receive", "title": "ตรวจรับ ลงบัญชีวัสดุ แล้วทำใบเบิก", "desc": "", "mins": 6, "start": "/procurement", "mod": "procurement"},
-    {"id": "fin_setup", "title": "ตั้งค่าทะเบียนคุมเงิน: สร้างบัญชีและหมวดย่อย", "desc": "", "mins": 6, "start": "/finance/accounts", "mod": "finance"},
-    {"id": "fin_receive", "title": "รับเงินเข้าทะเบียนคุมเงิน และยกยอดปีใหม่", "desc": "", "mins": 5, "start": "/finance/accounts", "mod": "finance"},
-    {"id": "fin_disburse", "title": "บันทึกขอเบิกจ่ายและหักภาษี", "desc": "", "mins": 6, "start": "/finance/disburse", "mod": "finance"},
+    # พัสดุและการเงิน (static/tours-procurement.js, tours-finance.js)
+    {"id": "proc_first", "title": "ทำเรื่องซื้อหรือจ้าง", "desc": "กรอกครั้งเดียว ได้เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
+    {"id": "proc_receive", "title": "ตรวจรับของ และนำเข้าทะเบียน", "desc": "ของมาส่งแล้ว ลงวันที่ตรวจรับ เข้าบัญชีวัสดุหรือครุภัณฑ์", "mins": 4, "start": "/procurement", "mod": "procurement"},
+    {"id": "proc_issue", "title": "เบิกวัสดุให้ครู", "desc": "ทำใบเบิก ตัดยอดคงเหลือ แล้วพิมพ์", "mins": 3, "start": "/requisitions", "mod": "procurement"},
+    {"id": "proc_asset", "title": "เพิ่มครุภัณฑ์เข้าทะเบียน", "desc": "ของเดิมที่มีอยู่ หรือของที่ได้รับบริจาค", "mins": 5, "start": "/assets", "mod": "procurement"},
+    {"id": "proc_audit", "title": "ตรวจสอบพัสดุประจำปี", "desc": "ทำทุกเดือนตุลาคม บันทึกสภาพ แล้วออกเอกสารทั้งชุด", "mins": 5, "start": "/assets/check", "mod": "procurement"},
+    {"id": "proc_dispose", "title": "จำหน่ายพัสดุชำรุด", "desc": "สอบข้อเท็จจริง ขออนุมัติ ขายหรือทำลาย แล้วตัดออกจากทะเบียน", "mins": 6, "start": "/assets/disposal", "mod": "procurement"},
+    {"id": "proc_egp", "title": "กรอก e-GP แบบไม่ต้องพิมพ์", "desc": "คัดลอกจากเรื่องจัดซื้อไปวางทีละช่อง", "mins": 4, "start": "/procurement", "mod": "procurement"},
+    {"id": "fin_setup", "title": "ตั้งบัญชีเงินและหมวดย่อย", "desc": "ทำครั้งแรกครั้งเดียว ก่อนลงรับและจ่าย", "mins": 6, "start": "/finance/accounts", "mod": "finance"},
+    {"id": "fin_receive", "title": "ลงรับเงิน", "desc": "เงินอุดหนุน รายได้ เงินบริจาคที่เข้าบัญชี", "mins": 4, "start": "/finance/accounts", "mod": "finance"},
+    {"id": "fin_disburse", "title": "ขอเบิกและจ่ายเงิน", "desc": "ทำบันทึกขอเบิก หักภาษี แล้วลงจ่ายจริง", "mins": 7, "start": "/finance/disburse", "mod": "finance"},
+    {"id": "fin_tax", "title": "ภาษีหัก ณ ที่จ่าย", "desc": "ออกหนังสือรับรองให้ร้าน และนำส่งทุกเดือน", "mins": 4, "start": "/finance/withholding", "mod": "finance"},
+    {"id": "fin_loan", "title": "เงินยืมและส่งใช้", "desc": "ทำสัญญา จ่ายเงิน แล้วรับใบสำคัญคืน", "mins": 6, "start": "/finance/loans", "mod": "finance"},
+    {"id": "fin_daily", "title": "รายงานเงินคงเหลือประจำวัน", "desc": "ทำทุกวันที่มีการรับหรือจ่ายเงิน", "mins": 2, "start": "/finance/cash-report", "mod": "finance"},
+    {"id": "fin_bank", "title": "กระทบยอดธนาคาร", "desc": "ทำทุกสิ้นเดือน แล้วพิมพ์ชุดส่งเขต", "mins": 4, "start": "/finance/bank-recon", "mod": "finance"},
+    {"id": "fin_revenue", "title": "นำส่งเงินรายได้แผ่นดิน", "desc": "ดอกเบี้ย เงินเหลือจ่าย ค่าขายของชำรุด", "mins": 4, "start": "/finance/revenue", "mod": "finance"},
+    {"id": "fin_ebudget", "title": "รายงาน e-Budget", "desc": "ระบบคำนวณให้ แล้วคัดลอกไปวางในเว็บ", "mins": 5, "start": "/finance/ebudget", "mod": "finance"},
     {"id": "leave_mobile", "title": "ครูส่งใบลาจากมือถือ", "desc": "", "mins": 3, "start": "/me/leave", "mod": None},
     # อาหารกลางวัน: หนึ่งทัวร์ต่อหนึ่งรูปแบบ (lunch_<operate_mode>) ผู้ใช้เลือกรูปแบบก่อนเริ่ม
     {"id": "lunch_hire", "title": "อาหารกลางวัน: จ้างเหมาทำอาหารส่ง", "desc": "ร้านหรือผู้รับจ้างทำอาหารสำเร็จมาส่ง", "mins": 8, "start": "/lunch", "mod": "lunch"},
@@ -74,7 +87,6 @@ TOURS = [
     {"id": "dir_plan", "title": "ผอ.: ลงนามแผนการสอน", "desc": "เปิดไฟล์แผน แล้วอนุมัติหรือส่งกลับ", "mins": 2, "start": "/approvals", "mod": "director", "need": "academic"},
     {"id": "travel_mine", "title": "ครูขอไปราชการ", "desc": "กรอกเรื่อง ค่าใช้จ่าย แล้วส่งให้บุคคลและ ผอ.", "mins": 4, "start": "/me/travel", "mod": None, "who": "person"},
     {"id": "letter_mine", "title": "รับทราบหนังสือและส่งรายงาน", "desc": "ครูอ่านหนังสือเวียนและส่งงานที่ได้รับมอบหมาย", "mins": 2, "start": "/me/letters", "mod": None, "who": "person"},
-    {"id": "proc_first", "title": "ทำเรื่องซื้อวัสดุครั้งแรก", "desc": "ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
 ]
 
 

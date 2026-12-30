@@ -235,14 +235,14 @@
     <datalist id="catalog_dl">{% for c in catalog %}<option value="{{ c.name }}">{% endfor %}</datalist>
     <p class="muted" style="font-size:13px; margin:4px 0 0;">พิมพ์ชื่อรายการเพื่อเลือกจาก <a href="/catalog" target="_blank">คลังรายการพัสดุ</a> (เติมหน่วย+ราคาให้อัตโนมัติ) โดยรายการใหม่จะถูกเก็บเข้าคลังให้เอง</p>
     <br><button type="button" class="btn soft sm" onclick="addItem()"><svg class="icon"><use href="#ic-plus"/></svg> เพิ่มรายการ</button>
-    <label class="btn gray sm" style="cursor:pointer; margin-left:6px;">
+    <span class="pf-scan" style="display:inline-block;"><label class="btn gray sm" style="cursor:pointer; margin-left:6px;">
       <svg class="icon"><use href="#ic-upload"/></svg> ถ่ายรูป (อ่านเร็ว)
       <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="ocrItems(this)">
     </label>
     <label class="btn ai sm" style="cursor:pointer; margin-left:6px;">
       <span class="sp"><svg class="icon"><use href="#ic-ai"/></svg></span> ให้ AI ช่วยอ่าน
       <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="aiItems(this)">
-    </label>
+    </label></span>
     <span id="ocrMsg" class="muted" style="margin-left:8px; font-size:13px;"></span>
     <p style="margin-top:8px;">วงเงินรวมโดยประมาณ: <b id="totalShow">0.00</b> บาท</p>
 
@@ -834,6 +834,9 @@
   .pf-warn{ margin:0 0 12px; padding:10px 14px; border-radius:12px; background:#fff7ed; color:#9a3412; }
   .pf-warn ul{ margin:4px 0 0; padding-left:20px; }
   .pf-ok{ margin:0 0 12px; padding:10px 14px; border-radius:12px; background:#f0fdf4; color:#166534; }
+  /* มือถือ: ช่องในตารางต้องกว้างพอให้เห็นที่พิมพ์ (ตารางปัดซ้ายขวาได้) */
+  @media (max-width:640px){ .table-wrap td input[name$="name"]{ min-width:170px; } .table-wrap td input[name$="position"], .table-wrap td input[name="item_price"]{ min-width:96px; }
+    .table-wrap td input[name="item_qty"], .table-wrap td input[name="item_unit"]{ min-width:72px; } .table-wrap td input[name="item_spec"]{ min-width:140px; } .table-wrap td select{ min-width:130px; } }
   @media (max-width:640px){ .pf-steps li{ min-width:64px; font-size:12px; } .pf-lab small{ display:none; } }
 </style>
 <script>

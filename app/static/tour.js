@@ -40,6 +40,7 @@
     else if ((m = location.pathname.match(/^\/hr\/(staff|leave-requests|travel-requests|workload)\/(\d+)/))) c[{ staff: 'hid', 'leave-requests': 'lvid', 'travel-requests': 'tvid', workload: 'wid' }[m[1]]] = m[2];
     else if ((m = location.pathname.match(/^\/general\/(behavior\/s|savings\/s|trips)\/(\d+)/))) c[{ 'behavior/s': 'bsid', 'savings/s': 'ssid', trips: 'trid' }[m[1]]] = m[2];
     else if ((m = location.pathname.match(/^\/approvals\/doc\/(\d+)/))) c.aid = m[1];
+    else if ((m = location.pathname.match(/^\/(procurement|requisitions|assets\/disposal|finance\/accounts|finance\/disburse|finance\/loans)\/(\d+)/))) c[{ procurement: 'prid', requisitions: 'rqid', 'assets/disposal': 'dpid', 'finance/accounts': 'acid', 'finance/disburse': 'dvid', 'finance/loans': 'lnid' }[m[1]]] = m[2];
     else if ((m = location.pathname.match(/^\/academic\/(kinder\/)?student\/(\d+)/))) c[m[1] ? 'kid' : 'said'] = m[2];
     else if (/^\/academic\//.test(location.pathname)) ['cid', 'sid'].forEach(function (k) { if ((m = location.search.match(new RegExp('[?&]' + k + '=(\\d+)')))) c[k] = m[1]; });
     return s;
@@ -259,6 +260,12 @@
     if (st.set && el.tagName === 'SELECT' && el.value !== st.set) { el.value = st.set; el.dispatchEvent(new Event('change', { bubbles: true })); }
     cur = { el: el, st: st };
     ui.card.classList.toggle('up', !!st.top || pinned(el));
+    // ปุ่มอยู่ในตารางที่ต้องปัดไปทางขวา (มือถือ): เลื่อนตารางให้เห็นปุ่มก่อน
+    for (var sc = el.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
+      if (sc.scrollWidth <= sc.clientWidth + 4 || !/auto|scroll/.test(getComputedStyle(sc).overflowX)) continue;
+      var er = el.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+      if (er.width < sr.width && (er.right > sr.right || er.left < sr.left)) sc.scrollLeft += er.left - sr.left - (sr.width - er.width) / 2;
+    }
     bring(el);
     place();
     // รูปและสคริปต์ของหน้ายังโหลดอยู่ ตำแหน่งช่องเลื่อนได้: ตามกรอบไปเรื่อยๆ และช่วงแรกดึงช่องกลับมาในจอ
@@ -373,8 +380,8 @@
     hr: ['สอนใช้งานบุคคล', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     general: ['สอนใช้งานบริหารทั่วไป', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     director: ['สอนใช้งานสำหรับ ผอ.', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาอนุมัติทีละขั้นบนหน้าจอจริง'],
-    procurement: ['สอนใช้งานพัสดุ', 'ให้ระบบพาทำงานพัสดุไหมครับ'],
-    finance: ['สอนใช้งานการเงิน', 'ให้ระบบพาทำงานการเงินไหมครับ']
+    procurement: ['สอนใช้งานพัสดุ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
+    finance: ['สอนใช้งานการเงิน', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง']
   };
   function ofMod(m) {
     return Object.keys(T).filter(function (k) { return !T[k].sub && (m === 'all' || (T[k].mod || 'home') === m); })
@@ -401,7 +408,7 @@
     var rows = ids.map(function (k) {
       var t = T[k], p = prog[k] || {};
       var stat = p.done ? '<span class="tc-ok">✔ ทำครบแล้ว</span>' : (p.step ? 'ทำถึงขั้น ' + (p.step + 1) : 'ประมาณ ' + (t.mins || 5) + ' นาที');
-      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ', hr: 'บุคคล: ', general: 'บริหารทั่วไป: ', director: 'ผอ.: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
+      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { procurement: 'พัสดุ: ', finance: 'การเงิน: ', lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ', hr: 'บุคคล: ', general: 'บริหารทั่วไป: ', director: 'ผอ.: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
         (using(k) ? '<span class="tc-now">โรงเรียนใช้แบบนี้อยู่</span>' : '') + '<small>' + esc(t.desc || '') + '<br>' + stat + '</small></span>' +
         '<button type="button" class="tc-go' + (p.done ? ' soft' : '') + '" data-tc="' + k + '">' + (p.done ? 'ทำอีกครั้ง' : 'พาทำเลย') + '</button></div>';
     }).join('');
@@ -439,7 +446,7 @@
     start: function (id) {
       if (!T[id]) return;
       var mod = T[id].mod;
-      if (['lunch', 'academic', 'admin', 'hr', 'general'].indexOf(mod) < 0) return begin(id, 0);
+      if (['lunch', 'academic', 'admin', 'hr', 'general', 'procurement', 'finance'].indexOf(mod) < 0) return begin(id, 0);
       // ถามก่อนว่าทำถึงไหนแล้ว จะได้ไม่สร้างโครงการ รอบ หรือห้องเรียนซ้ำ
       fetch('/me/tour?mod=' + mod, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
         var s = (mod === 'lunch' ? (j.lunch || {})[T[id].mode] : id === 'acad_setup' ? j.academic : null) || {}, i = 0;
@@ -486,7 +493,7 @@
       if (all[j] && onPage(all[j])) s.i = j;
       else if (/[?&]err=/.test(location.search) && s.i > 0 && onPage(all[s.i - 1])) s.i--;
       st = all[s.i];
-    }
+    } else if (st && /[?&]err=/.test(location.search) && s.i > 0 && all[s.i - 1].act === 'click' && onPage(all[s.i - 1])) st = all[--s.i];   // ฟอร์มที่บันทึกแล้วกลับหน้าเดิม
     // บันทึกไม่ผ่านแต่ระบบแสดงฟอร์มเดิมในหน้าเดิม: กลับไปขั้นบันทึก
     if (st && st.bad && s.i > 0 && document.querySelector(st.bad)) st = all[--s.i];
     save(s);
