@@ -5,7 +5,7 @@ import numpy as np
 from teacher import teacher
 random.seed(5)
 LEAD=.25;VOICE=38.35
-GAPS=[(5.32,.3),(9.56,.25),(16.68,.9),(18.52,2.6),(24.3,3.6),(30.96,1.3),(34.52,.3)]   # (ตัดเสียงที่, เว้นเพิ่ม)
+GAPS=[(5.32,.3),(9.56,.25),(16.68,.9),(18.52,2.6),(24.3,6.0),(25.28,1.0),(30.96,1.3),(34.52,.3)]   # (ตัดเสียงที่, เว้นเพิ่ม)
 def T(t): return LEAD+t+sum(g for c,g in GAPS if c<t)
 END=T(VOICE)+2.6;FPS=30
 js=[];sfx=[];H=[]
@@ -104,7 +104,7 @@ H.append('<div id="calm"></div><div id="s4" class="sc"><img class="logo" src="lo
 J(f'tl.fromTo("#calm",{{opacity:0}},{{opacity:1,duration:.3}},{S4-.05:.3f});');pop("#s4",S4+.1,.8,"ding",.3);J(f'tl.to("#s4",{{opacity:0,duration:.2}},{PH-.15:.3f});')
 H.append(f'<div id="ph" class="sc"><div class="big" style="top:118px;left:50px;right:auto;text-align:left;font-size:46px">ทำ 11 ใบ<br>ในมือถือ</div><div class="tm"><b id="tm">0:00.0</b><small>เร่งภาพ นาฬิกานับเวลาจริง</small></div><div class="fr"><img id="pv" src="r/00000.jpg"></div><div id="up"><p>รูปรายการของ</p><img src="list.png"></div></div>')
 J(f'tl.fromTo("#ph",{{opacity:0,y:90}},{{opacity:1,y:0,duration:.35,ease:"power3.out"}},{PH-.1:.3f});tl.to("#ph",{{opacity:0,duration:.2}},{DOCS-.12:.3f});');fx("whoosh",PH-.1,.25)
-A=[(0,-.7),(PH+.25,0),(T(18.64)-.1,19.6),(T(19.5),28.3),(T(19.65),29.0),(T(20.6),31.6),(T(20.85),33.4),(T(21.5),36.5),(T(24.24),47.5),(T(24.36),62.6),(T(25.25),67.4),(T(26.7),71.63),(END+1,71.63)]
+A=[(0,-.7),(PH+.25,0),(T(18.64)-.1,19.6),(T(19.5),28.3),(T(19.65),29.0),(T(20.6),31.6),(T(20.85),33.4),(T(21.5),36.5),(T(24.24),47.5),(T(24.36),64.5),(T(25.25),66.6),(T(26.7),71.63),(END+1,71.63)]
 pop("#up",T(19.7),snd="pop");J(f'tl.to("#up",{{opacity:0,scale:.6,duration:.15}},{T(20.62):.3f});');fx("ding",T(20.85),.22)
 seg=json.load(open("seg.json"));ip=lambda r:np.interp(r,[b for a,b in A[1:-1]],[a for a,b in A[1:-1]])
 for a,b in seg:
