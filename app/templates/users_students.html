@@ -53,7 +53,7 @@
 
 <form method="post" action="/users/students/create" target="_blank" id="usForm" data-nodraft>
 <div class="us-card" style="padding:6px 8px">
-  <div class="table-wrap"><table class="us-t">
+  <div class="table-wrap"><table class="us-t fit2">
     <thead><tr><th style="width:36px"><input type="checkbox" id="usAll" title="เลือกทุกคนที่ยังไม่มีไอดี (ตามตัวกรอง)"></th><th>ชื่อ-นามสกุล</th><th>ชั้น</th><th>เลขประจำตัว</th><th>ไอดี</th><th>สถานะ</th><th></th></tr></thead>
     <tbody>
     {% for s in students %}{% set a = accs.get(s.id) %}

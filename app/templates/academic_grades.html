@@ -149,7 +149,7 @@
                      style="width:80px;" data-sum="{{ s.id }}"></td>
           <td class="center"><b id="sum{{ s.id }}">{{ '%g'|format(sc.score) if sc and sc.score is not none else '-' }}</b></td>
           <td><div class="gcell">
-            <select name="grade_{{ s.id }}" style="width:100px;" data-grade="{{ s.id }}">
+            <select name="grade_{{ s.id }}" style="width:150px;" data-grade="{{ s.id }}">
               <option value="">(คิดอัตโนมัติ)</option>
               {% for g in grades %}<option value="{{ g }}" {{ 'selected' if sc and sc.grade_manual and sc.grade==g }}>{{ g }}</option>{% endfor %}
             </select><span class="gpv" id="gp{{ s.id }}"></span>

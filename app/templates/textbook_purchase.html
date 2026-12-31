@@ -60,6 +60,7 @@
 /* โครง 2 คอลัมน์ */
 .tbx-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
 .tbx-cols.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tbx-cols.w400{grid-template-columns:minmax(0,1fr) 400px}.tbx-cols.w420{grid-template-columns:minmax(0,1fr) 420px}
 .tbx-cols>aside{position:sticky;top:84px}
 /* ตาราง */
 .tbx table.tbx-t{width:100%;min-width:0;border-collapse:separate;border-spacing:0;border:1px solid var(--b);border-radius:12px;overflow:hidden;background:#fff}
@@ -226,7 +227,7 @@
 .tbx-hit .pr b{font-size:22px;color:#1e3a8a}
 .tbx-hit .pr .btn{width:100%;justify-content:center;display:flex;align-items:center;gap:4px}
 @media (max-width:1100px){
-  .tbx-cols,.tbx-cols.even{grid-template-columns:1fr}
+  .tbx-cols,.tbx-cols.even,.tbx-cols.w400,.tbx-cols.w420{grid-template-columns:minmax(0,1fr)}
   .tbx-cols>aside{position:static}
   .tb-ctabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
@@ -437,7 +438,7 @@
 
   <section class="tb-step" data-step="3" hidden>
   <div class="tb-ctabs" id="tb-ctabs" role="tablist" aria-label="ชุดกรรมการ"></div>
-  <div class="tbx-cols" style="grid-template-columns:minmax(0,1fr) 400px">
+  <div class="tbx-cols w400">
   <div>
   {{ people('m', members, 1, 'ผู้จัดทำร่างขอบเขตของงาน (TOR)', '(เพิ่มรายชื่อได้ตามคำสั่งแต่งตั้ง)') }}
   {{ people('ex', boards.get('exec') or [], 5, 'คณะกรรมการอำนวยการ', '(ผอ. + หัวหน้าฝ่าย)') }}
@@ -518,7 +519,7 @@
   </section>
 
   <section class="tb-step" data-step="5" hidden>
-  <div class="tbx-cols" style="grid-template-columns:minmax(0,1fr) 420px">
+  <div class="tbx-cols w420">
   <div>
     <h2 style="font-size:28px;margin:0 0 4px;background:none;border:0;padding:0">{{ 'ตรวจสอบการเปลี่ยนแปลงก่อนอัปเดต' if tp.procurement_id else 'ตรวจสอบก่อนสร้างเรื่องจัดซื้อ' }}</h2>
     <p class="sub">ตรวจสอบรายการหนังสือ ผู้ขาย วิธีจัดซื้อ งบประมาณ และความพร้อมของข้อมูลให้ถูกต้อง ก่อน{{ 'อัปเดตเรื่องจัดซื้อ' if tp.procurement_id else 'สร้างเรื่องจัดซื้อ' }}</p>

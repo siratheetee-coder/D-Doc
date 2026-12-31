@@ -75,7 +75,7 @@
   <div class="card" id="cmtCard">
     <h2 id="cmtHead">คณะกรรมการตรวจสอบพัสดุ <span class="muted" style="font-size:14px;" id="cmtHint">(กรรมการต้องไม่ใช่เจ้าหน้าที่พัสดุ)</span></h2>
     <label class="nt-chk" style="margin:0 0 8px;"><input type="checkbox" name="single" value="1" id="soloBox" {{ 'checked' if saved_single }}>
-      แต่งตั้ง<b>ผู้ตรวจสอบพัสดุคนเดียว</b> (โรงเรียนเล็ก) เอกสารจะใช้คำว่า "ผู้ตรวจสอบพัสดุประจำปี" แทน "คณะกรรมการ"</label>
+      <span>แต่งตั้ง<b>ผู้ตรวจสอบพัสดุคนเดียว</b> (โรงเรียนเล็ก) เอกสารจะใช้คำว่า "ผู้ตรวจสอบพัสดุประจำปี" แทน "คณะกรรมการ"</span></label>
     {{ cm_rows('m', saved_members, ['ประธานกรรมการ', 'กรรมการ', 'กรรมการและเลขานุการ', 'กรรมการ', 'กรรมการ']) }}
     <datalist id="persons">{% for ps in persons %}<option value="{{ ps.name }}">{{ ps.position }}</option>{% endfor %}</datalist>
     <datalist id="positions">{% for ps in positions %}<option value="{{ ps }}">{% endfor %}</datalist>

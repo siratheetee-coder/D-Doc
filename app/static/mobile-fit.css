@@ -1,0 +1,13 @@
+/* จอมือถือ: กันช่องกรอกและคอลัมน์ข้อความในตารางที่ปัดซ้ายขวาได้ถูกบีบจนอ่านไม่ออก
+   fit1/fit2/fit3 = คอลัมน์ข้อความหลักคือคอลัมน์ที่ 1/2/3 ของตาราง */
+@media (max-width:640px){
+  .table-wrap td input[list]{min-width:150px}
+  .fit1 :is(th,td):first-child:not([colspan]),.fit2 :is(th,td):nth-child(2):not([colspan]),.fit3 :is(th,td):nth-child(3):not([colspan]){min-width:150px}
+  .fit1 thead th,.fit2 thead th,.fit3 thead th{min-width:76px}
+  .fit2 th:first-child,.fit3 th:first-child{min-width:0}
+  #mbulk td input{min-width:84px}
+  .fit-sel td select{min-width:210px}
+  .fit-stack{flex-direction:column;align-items:stretch!important}
+  .fit-stack>form{flex:0 0 auto!important}
+  #floating-save-dock:not(:has(select:not([hidden]))) #floating-save-action{max-width:100%}
+}

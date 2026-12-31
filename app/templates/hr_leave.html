@@ -48,7 +48,7 @@
 <div class="card" id="balance">
   <h2>สรุปวันลาคงเหลือรายคน</h2>
   <div class="table-wrap">
-  <table>
+  <table class="fit1">
     <thead><tr><th>บุคลากร</th>{% for lt, label in leave_types.items() %}<th class="right">{{ label }}<br><span class="muted" style="font-weight:400; font-size:11px;">ใช้/คงเหลือ</span></th>{% endfor %}</tr></thead>
     <tbody>
     {% for s in summary %}
