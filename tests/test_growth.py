@@ -34,7 +34,7 @@ def _cleanup(db):
 
 def _login():
     auth_mod.authenticate = lambda u, p: {
-        "uid": 1, "username": "t", "role": "owner", "tenant_id": TID,
+        "uid": 2, "username": "t", "role": "owner", "tenant_id": TID,
         "display_name": "x", "must_change": False}
     c = TestClient(app)
     c.post("/login", data={"username": "t", "password": "x"})

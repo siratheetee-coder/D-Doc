@@ -16,6 +16,8 @@ from tests.test_subsidy import env  # noqa: F401  (fixture)
 def data(env, monkeypatch):
     import app.services.public_stats as ps
     monkeypatch.setattr(ps, "_cache", {})
+    import app.usage as usage
+    monkeypatch.setattr(usage, "_buf", {})      # ยอดที่เทสต์อื่นในโปรเซสเดียวกันทิ้งค้างไว้ ห้ามปนเข้ามา
     from app.accounts import acc_session, Account, Lead, Tenant, UsageDay
     db = acc_session()
     try:

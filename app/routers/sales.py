@@ -365,11 +365,15 @@ def _render_checkout(request, packages="", *, selected=None, form_data=None, err
     pf = price_addon(selected, days_left) if addon else price_for(selected, years)
     if not addon and pf.get("capped"):
         selected = set(MODULE_KEYS)
+    saved = {} if form_data else _saved_receipt(account)
+    # ข้อมูลครั้งก่อนครบทุกช่องที่บังคับ -> โชว์เป็นสรุป ไม่ต้องกรอกใหม่
+    saved_ok = bool(saved) and all(saved.get(k, "").strip() for k in (
+        "school_name", "contact_name", "phone", "addr_no", "addr_tambon", "addr_amphoe", "addr_province", "addr_zip"))
     mode = "ซื้อเพิ่ม" if addon else ("ต่ออายุ" if bill and bill["plan"] == "member" else "สั่งซื้อ")
     return templates.TemplateResponse("checkout.html", {
         "request": request, "packages": packages,
         "amount": pf["total"], "seller": _seller_ctx(),
-        "selected_mods": sorted(selected), "form": form_data or {}, "error": error,
+        "selected_mods": sorted(selected), "form": form_data or saved, "error": error, "saved_ok": saved_ok,
         "mode": mode, "years": 1 if addon else years, "term_factor": TERM_FACTOR,
         "quote_url": "/quote?" + urlencode({"packages": pf["label"], "amount": pf["total"], "years": years}),
         "acct_email": account["username"],
@@ -379,6 +383,27 @@ def _render_checkout(request, packages="", *, selected=None, form_data=None, err
         "expiry_str": thai_date(bill["expiry_date"]) if (addon and bill.get("expiry_date")) else "",
         **pricing_context(),
     }, status_code=400 if error else 200)
+
+
+def _split_address(text: str) -> dict:
+    """แกะที่อยู่ที่ _join_address รวมไว้กลับเป็นช่อง ๆ คืน {} ถ้าแกะแล้วไม่ได้ข้อความเดิมเป๊ะ"""
+    m = re.fullmatch(r"เลขที่ (.+?)(?: หมู่ (.+?))? ตำบล(.+?) อำเภอ(.+?) จังหวัด(.+?) (\S+)", (text or "").strip())
+    if not m:
+        return {}
+    parts = [g or "" for g in m.groups()]
+    if _join_address(*parts) != text.strip():
+        return {}
+    return dict(zip(("addr_no", "addr_moo", "addr_tambon", "addr_amphoe", "addr_province", "addr_zip"), parts))
+
+
+def _saved_receipt(account) -> dict:
+    """ข้อมูลใบเสร็จครั้งก่อน แยกเป็นช่องของฟอร์มซื้อ ({} = ยังไม่เคยสั่งซื้อ)"""
+    from app.accounts import last_order_contact
+    last = last_order_contact(account["tenant_id"], account["uid"])
+    if not last:
+        return {}
+    address = last.pop("address")
+    return {**last, **_split_address(address)}
 
 
 def _join_address(no, moo, tambon, amphoe, province, zipcode) -> str:

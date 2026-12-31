@@ -135,6 +135,11 @@
     color:#065f46; border-radius:14px; padding:13px 16px; margin-bottom:16px; font-size:14.5px;
     display:flex; gap:10px; align-items:flex-start; }
   .addon-note b{ color:#047857; }
+  #reviewPayment[hidden],.rc-saved[hidden]{ display:none !important; }
+  .rc-saved{ display:flex; gap:14px; align-items:center; justify-content:space-between; background:#f8fafc; border-radius:12px; padding:14px 16px; margin-bottom:6px; }
+  .rc-saved span,.rc-saved small{ display:block; font-size:14px; line-height:1.6; color:#334155; }
+  .rc-saved small{ font-size:13px; color:var(--muted); }
+  .rc-saved .btn{ flex:none; padding:8px 18px; font-size:14px; }
   .co-item.owned{ opacity:.75; cursor:default; border-color:#cbd5e1; background:#f8fafc; }
   .co-item.owned .co-check{ background:#94a3b8; border-color:#94a3b8; }
   .co-owned-tag{ font-weight:700; color:#0e7a44; font-size:13px; white-space:nowrap; }
@@ -296,7 +301,7 @@
       <ol class="steps">
         <li>โอนเงินตามยอดด้านบน</li>
         <li>บันทึกภาพสลิป</li>
-        <li>แจ้งสลิป + ข้อมูลติดต่อด้านล่าง</li>
+        <li>แนบสลิปด้านล่าง</li>
       </ol>
     </div>
   </div>
@@ -304,7 +309,16 @@
 
 <form class="card" method="post" action="/checkout" enctype="multipart/form-data" id="orderForm">
   <h2>ตรวจข้อมูลสำหรับออกใบเสร็จ</h2>
-  <div id="receiptDetails">
+  {% if saved_ok %}
+  <div class="rc-saved" id="receiptSaved">
+    <div><b>{{ form.school_name }}</b>
+      <span>{{ form.contact_name }} โทร {{ form.phone }}</span>
+      <span>เลขที่ {{ form.addr_no }}{% if form.addr_moo %} หมู่ {{ form.addr_moo }}{% endif %} ตำบล{{ form.addr_tambon }} อำเภอ{{ form.addr_amphoe }} จังหวัด{{ form.addr_province }} {{ form.addr_zip }}</span>
+      <small>ใช้ข้อมูลจากการสั่งซื้อครั้งก่อน</small></div>
+    <button type="button" class="btn btn-ghost" id="receiptEdit">แก้ไข</button>
+  </div>
+  {% endif %}
+  <div id="receiptDetails"{{ ' hidden' if saved_ok }}>
   {# งานที่เลือก (name="mod") ส่งมาจาก checkbox ด้านบนผ่าน form="orderForm"
      ราคาคำนวณใหม่ที่เซิร์ฟเวอร์เสมอ - ไม่มี hidden amount ให้แก้ค่าอีกต่อไป #}
   <div style="background:#eef4ff; border:1px solid #cddffb; border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:14px;">
@@ -340,8 +354,8 @@
   </div>
 
   </div>
-  <p id="paymentSelectionHint" role="status">ตรวจสอบแพ็กเกจและข้อมูลก่อนแสดงช่องทางชำระเงิน</p>
-  <button type="button" class="btn btn-primary btn-full" id="reviewPayment">ยืนยันข้อมูลและดูช่องทางชำระเงิน</button>
+  <p id="paymentSelectionHint" role="status">กรอกข้อมูลให้ครบ แล้ว QR ชำระเงินจะแสดงให้ทันที</p>
+  <button type="button" class="btn btn-primary btn-full" id="reviewPayment">ดูช่องทางชำระเงิน</button>
   <noscript>กรุณาเปิด JavaScript เพื่อเลือกแพ็กเกจและแสดงยอดชำระที่ถูกต้อง</noscript>
   <fieldset id="slipDetails" hidden disabled style="border:0;padding:0;margin:0;">
   <input name="quoted_total" id="quotedTotal" type="hidden" value="{{ amount }}">
@@ -364,7 +378,12 @@
     var saveEl = document.getElementById('coSave');
     var qr = document.getElementById('coQR');
     var qrHint = document.getElementById('coQRhint');
-    var ready = false;
+    var ready = false;                       // ข้อมูลใบเสร็จครบ = แสดงช่องทางชำระเงินได้เลย
+    var details = document.getElementById('receiptDetails');
+    var saved = document.getElementById('receiptSaved');
+    var fields = [].slice.call(details.querySelectorAll('input'));
+    function missing(){ return fields.find(function(i){ return (i.required && !i.value.trim()) || !i.checkValidity(); }); }
+    function openDetails(){ details.hidden = false; if(saved) saved.hidden = true; }
     var form = document.getElementById('orderForm');
     var payment = document.getElementById('paymentDetails');
     var slipFields = document.getElementById('slipDetails');
@@ -410,14 +429,17 @@
       }
       var valid = total > 0 && count > 0;
       review.disabled = !valid;
-      selectionHint.textContent = valid ? 'ตรวจสอบแพ็กเกจและข้อมูลก่อนแสดงช่องทางชำระเงิน' : 'กรุณาเลือกงานที่ต้องการชำระเงิน';
+      review.hidden = ready && valid;
+      selectionHint.hidden = ready && valid;
+      selectionHint.textContent = valid ? 'กรอกข้อมูลให้ครบ แล้ว QR ชำระเงินจะแสดงให้ทันที' : 'กรุณาเลือกงานที่ต้องการชำระเงิน';
       payment.hidden = !(ready && valid);
       slipFields.hidden = !(ready && valid);
       slipFields.disabled = !(ready && valid);
       if(qr){
         qr.hidden = !(ready && valid);
-        if(ready && valid) qr.src = '/checkout/promptpay.png?amount=' + total;
-        else qr.removeAttribute('src');
+        var src = '/checkout/promptpay.png?amount=' + total;
+        if(!(ready && valid)) qr.removeAttribute('src');
+        else if(qr.getAttribute('src') !== src) qr.src = src;
       }
       var staticAmount = document.getElementById('coStaticAmount');
       if(staticAmount) staticAmount.textContent = fmt(total) + '.00';
@@ -432,18 +454,19 @@
       if(qrHint) qrHint.textContent = fmt(total) + '.00';
       return total;
     }
-    function invalidate(){ ready = false; calc(); }
+    function invalidate(){ ready = !missing(); calc(); }
     items.forEach(function(it){ it.querySelector('input').addEventListener('change', invalidate); });
-    document.getElementById('receiptDetails').addEventListener('input', invalidate);
+    // แสดงเมื่อกรอกช่องเสร็จ (change) ไม่ใช่ระหว่างพิมพ์ แต่ซ่อนทันทีถ้าลบจนไม่ครบ
+    details.addEventListener('change', invalidate);
+    details.addEventListener('input', function(){ if(ready && missing()) invalidate(); });
+    if(saved) document.getElementById('receiptEdit').addEventListener('click', function(){ openDetails(); fields[0].focus(); });
     review.addEventListener('click', function(){
-      var fields = [].slice.call(document.querySelectorAll('#receiptDetails input'));
-      var bad = fields.find(function(input){ return !input.checkValidity(); });
-      if(bad){ bad.reportValidity(); return; }
-      if(calc() <= 0) return;
-      ready = true; calc(); payment.scrollIntoView({behavior:'smooth', block:'start'});
+      var bad = missing();
+      if(bad){ openDetails(); if(!bad.value.trim()) bad.value = ''; bad.reportValidity(); return; }
+      invalidate(); payment.scrollIntoView({behavior:'smooth', block:'start'});
     });
     form.addEventListener('submit', function(e){
-      if(!ready || calc() <= 0){ e.preventDefault(); review.focus(); return; }
+      if(missing() || calc() <= 0){ e.preventDefault(); invalidate(); review.focus(); return; }
       document.getElementById('submitPayment').disabled = true;
     });
     function selectAll(){ items.forEach(function(it){ var i=it.querySelector('input'); if(!i.disabled) i.checked = true; }); invalidate(); }
@@ -455,7 +478,7 @@
       promoBand.addEventListener('click', selectAll);
       promoBand.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); selectAll(); } });
     }
-    calc();
+    invalidate();
   })();
 
   (function(){

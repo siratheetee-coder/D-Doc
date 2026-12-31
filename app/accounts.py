@@ -1150,6 +1150,24 @@ def lead_counts() -> dict:
         db.close()
 
 
+def last_order_contact(tenant_id, uid) -> dict | None:
+    """ผู้ติดต่อ/ที่อยู่ใบเสร็จจากคำสั่งซื้อล่าสุดของโรงเรียน ไว้เติมให้ตอนซื้อครั้งถัดไป
+    ไอดีหลักเห็นของทั้งโรงเรียน ไอดีอื่นเห็นเฉพาะที่ตัวเองเคยสั่ง (มีเบอร์โทรส่วนตัว)"""
+    db = acc_session()
+    try:
+        a = db.get(Account, uid) if uid else None
+        if not a or not tenant_id or a.tenant_id != tenant_id:
+            return None
+        q = db.query(Lead).filter(Lead.tenant_id == tenant_id, Lead.kind == "order")
+        if not a.is_owner:
+            q = q.filter(Lead.login_user == a.username)
+        l = q.order_by(Lead.id.desc()).first()
+        return {"school_name": l.school_name or "", "contact_name": l.contact_name or "",
+                "phone": l.phone or "", "address": l.address or ""} if l else None
+    finally:
+        db.close()
+
+
 def purchase_account(uid) -> dict | None:
     """Read the verified school account for public purchase routes (fresh from DB)."""
     if not uid:

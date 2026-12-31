@@ -23,7 +23,8 @@ def test_wht_page_and_upload(client):  # noqa: F811
     other = _add(99, 15000)
     r = client.get("/membership/wht")
     assert r.status_code == 200
-    assert "11,880.00" in r.text and f"#{other}" not in r.text
+    assert "11,880.00" in r.text and f"คำสั่งซื้อ #{mine}" in r.text
+    assert f"คำสั่งซื้อ #{other}" not in r.text
     assert client.get(f"/membership/wht/{mine}/form.docx").status_code == 200
     assert client.get(f"/membership/wht/{small}/form.docx").status_code == 404
     assert client.get(f"/membership/wht/{other}/form.docx").status_code == 404

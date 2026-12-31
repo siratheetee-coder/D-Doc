@@ -86,8 +86,10 @@
     <form class="dt-card" method="post" action="/admin/incoming/{{ r.id }}/route">
       <h2><svg class="icon"><use href="#ic-users"/></svg> ส่งเวียนหนังสือ <small class="muted" style="font-size:14px; font-weight:500;">กำหนดผู้รับและการดำเนินงาน</small></h2>
       <label for="note" style="font-weight:700;">ข้อเสนอถึง ผอ.</label>
+      <div class="dt-note">
       <div class="chips" data-for="note"><button type="button">เรียน ผอ. เพื่อโปรดทราบ</button><button type="button">เรียน ผอ. เพื่อโปรดพิจารณาสั่งการ</button><button type="button">เห็นควรแจ้งครูทุกคนทราบ</button></div>
       <textarea id="note" name="note" rows="2" placeholder="เช่น เห็นควรมอบผู้เกี่ยวข้องรวบรวมข้อมูลและรายงานผล"></textarea>
+      </div>
       {{ assign_pick(staff, picked, task_pids, task_instruction, task_due) }}
       <div class="dt-acts">
         <button class="btn" name="action" value="director"><svg class="icon"><use href="#ic-send"/></svg> เสนอ ผอ. สั่งการ</button>

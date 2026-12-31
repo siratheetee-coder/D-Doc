@@ -4,12 +4,15 @@ Once this is set up, you never need to SSH in to update the live site.
 
 1. Each fix arrives as a **pull request** with a plain summary and the exact changes.
 2. You read it in the GitHub app (or github.com) on your phone.
-3. You tap **Merge**. GitHub then logs into the VPS, pulls `main` into `/opt/ddoc`,
+3. Wait for the **Tests** check on the pull request to turn green, then tap **Merge**.
+   GitHub runs the full test suite once more, then logs into the VPS, pulls `main` into `/opt/ddoc`,
    installs Python packages if `requirements.txt` changed, restarts `ddoc` and checks
    that `/healthz` answers. You can watch it in the **Actions** tab.
 
-Nothing reaches the live site until you merge. If a deploy fails, the old code keeps
-running unless the restart itself already happened; the Actions log says which step failed.
+Nothing reaches the live site until you merge **and** the tests pass. If the new version
+does not start, the workflow puts the previous version back by itself and marks the run
+failed; the Actions log says what happened. Going back changes the code only, never the
+schools' data.
 To run a deploy again without a new merge: Actions > Deploy to VPS > Run workflow.
 
 The workflow is [.github/workflows/deploy.yml](../.github/workflows/deploy.yml).

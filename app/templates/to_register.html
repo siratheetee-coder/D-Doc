@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}นำเข้าทะเบียน - {{ p.subject }}{% endblock %}
 {% block content %}
+<a class="btn sm gray" href="/procurement/{{ p.id }}" style="margin-bottom:12px;"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับไปที่เรื่อง</a>
 <div class="card">
   <h1>นำเข้าสู่ทะเบียนครุภัณฑ์ / บัญชีวัสดุ</h1>
   <p class="muted">เรื่อง: <b>{{ p.proc_type }}{{ p.subject }}</b> ผู้ขาย {{ p.vendor.name if p.vendor else "-" }}</p>
@@ -16,7 +17,12 @@
 </div>
 
 {% if request.query_params.get('imported_materials') is not none %}
-<div class="alert" role="status">นำเข้าแล้ว: วัสดุ {{ request.query_params.get('imported_materials') }} รายการ ครุภัณฑ์ {{ request.query_params.get('imported_assets') }} ชิ้น ข้ามรายการซ้ำ {{ request.query_params.get('skipped') }} รายการ</div>
+<div class="alert" role="status">นำเข้าแล้ว: วัสดุ {{ request.query_params.get('imported_materials') }} รายการ ครุภัณฑ์ {{ request.query_params.get('imported_assets') }} ชิ้น ข้ามรายการซ้ำ {{ request.query_params.get('skipped') }} รายการ
+  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+    <a class="btn sm" href="/procurement/{{ p.id }}"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับไปที่เรื่อง</a>
+    {% if request.query_params.get('imported_materials') != '0' %}<a class="btn sm gray" href="/materials">ดูบัญชีวัสดุ</a>{% endif %}
+    {% if request.query_params.get('imported_assets') != '0' %}<a class="btn sm gray" href="/assets">ดูทะเบียนครุภัณฑ์</a>{% endif %}
+  </div></div>
 {% endif %}
 {% if has_imported %}<div class="alert" role="status">เรื่องนี้มีรายการที่นำเข้าแล้ว ระบบจะข้ามรายการเดิมเพื่อไม่ให้ยอดรับเข้าซ้ำ</div>{% endif %}
 {% if has_suspected %}<div class="alert" style="background:#fff3cd;" role="alert">พบประวัตินำเข้าเดิมที่ชื่อและเรื่องอ้างอิงตรงกัน แต่ยังไม่มีรหัสเชื่อมรายการ โปรดตรวจบัญชีก่อนนำเข้า ระบบตั้งรายการเหล่านี้เป็น “ไม่นำเข้า” ไว้ก่อน</div>{% endif %}
@@ -50,8 +56,9 @@
     </table></div>
     {% if has_suspected %}<label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;"><input type="checkbox" name="confirm_legacy" value="1" style="width:20px;height:20px;flex-shrink:0;"> ตรวจประวัติแล้ว ยืนยันนำเข้ารายการที่เลือกแม้พบประวัติเดิม (อาจทำให้ยอดซ้ำหากเคยรับเข้าแล้ว)</label>{% endif %}
     <br>
-    <button class="btn" type="submit"><svg class="icon"><use href="#ic-save"/></svg> นำเข้าทะเบียน</button>
-    <a class="btn gray" href="/procurement/{{ p.id }}">ยกเลิก</a>
+    {% set all_done = rows and rows|rejectattr('imported')|list|length == 0 %}
+    {% if not all_done %}<button class="btn" type="submit"><svg class="icon"><use href="#ic-save"/></svg> นำเข้าทะเบียน</button>{% endif %}
+    <a class="btn gray" href="/procurement/{{ p.id }}">{{ 'กลับไปที่เรื่อง' if all_done else 'ยกเลิก' }}</a>
   </form>
 </div>
 

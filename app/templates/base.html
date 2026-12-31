@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Easy Ekkasan | {% block title %}ระบบจัดการเอกสารและพัสดุ{% endblock %}</title>
   <link rel="icon" type="image/png" href="/static/favicon-ekkasan.png">
-  <style>
+  {% include "_app_head.html" %}  <style>
 {% include "_app_style.html" %}
   </style>
 </head>
@@ -278,7 +278,7 @@
           {% if not modules_live[k] %}
         <span class="navdim"><svg class="icon"><use href="{{ ico }}"/></svg> {{ module_labels[k] }} (เร็วๆ นี้)</span>
           {% elif not can_use(_tid, k) %}
-        <a href="/checkout" class="navdim" style="text-decoration:none;"><svg class="icon"><use href="{{ ico }}"/></svg> {{ module_labels[k] }} (ซื้อเพิ่ม)</a>
+        <a href="{{ buy_url(k) }}" class="navdim" style="text-decoration:none;"><svg class="icon"><use href="{{ ico }}"/></svg> {{ module_labels[k] }} (ซื้อเพิ่ม)</a>
           {% elif _owner or _director or k in _mymods %}
         <a href="/{{ k }}"><svg class="icon"><use href="{{ ico }}"/></svg> {{ module_labels[k] }}</a>
           {% else %}
@@ -375,7 +375,7 @@
                     <span><span class="bell-title">{{ module_labels[k] }}</span><span class="bell-reason">ใช้งานได้ไม่จำกัด</span></span>
                   </div>
                   {% else %}
-                  <a class="bell-item" href="/checkout">
+                  <a class="bell-item" href="{{ buy_url(k) }}">
                     <span style="color:#94a3b8;">＋</span>
                     <span><span class="bell-title">{{ module_labels[k] }}</span><span class="bell-reason">ยังไม่ได้ซื้อ {{ "{:,}".format(px[module_price_key[k]]) }} บาท/ปี - ซื้อเพิ่ม</span></span>
                   </a>
@@ -422,6 +422,7 @@
             </div>
             <a href="/me/drafts"><svg class="icon"><use href="#ic-file"/></svg> ร่างของฉัน</a>
             <a href="/tours" onclick="if(window.DdocTour){DdocTour.center();return false}"><svg class="icon"><use href="#ic-info"/></svg> สอนใช้งาน</a>
+            {% if not request.session.get('sandbox') %}<button type="button" class="me-install" id="installAppBtn" hidden><svg class="icon"><use href="#ic-download"/></svg> ติดตั้งแอปบนเครื่องนี้</button>{% endif %}
             <a href="/account/profile"><svg class="icon"><use href="#ic-edit"/></svg> แก้ไขโปรไฟล์ / เปลี่ยนชื่อ</a>
             <a href="/account/password">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
@@ -1066,15 +1067,17 @@
       }, true);
     })();
   </script>
-  <link rel="stylesheet" href="/static/floating-save.css?v=3">
+  <link rel="stylesheet" href="/static/floating-save.css?v=4">
   <link rel="stylesheet" href="/static/detail-cards.css?v=1">
-  <script src="/static/floating-save.js?v=3" defer></script>
+  <script src="/static/floating-save.js?v=4" defer></script>
+  <link rel="stylesheet" href="/static/install-app.css?v=2">
+  <script src="/static/install-app.js?v=1" defer></script>
   <script src="/static/no-wheel-number.js?v=1"></script>
   <script src="/static/table-scroll-hint.js?v=1"></script>
   <script src="/static/combo-pick.js?v=4"></script>
   <script src="/static/memo-no-check.js?v=3" defer></script>
-  {% if request.session.get('tid') and request.session.get('uid') and not request.session.get('student_id') %}<script src="/static/tours.js?v=11" defer></script><script src="/static/tour.js?v=11" data-who="{{ request.session.get('tid') }}-{{ request.session.get('uid') }}"{% if request.session.get('owner') %} data-owner="1"{% endif %} defer></script>{% endif %}
-  {% if request.session.get('tid') and request.session.get('uid') %}<script src="/static/form-draft.js?v=10" data-srv="{{ '0' if request.session.get('director') and not request.session.get('owner') else '1' }}" data-who="{{ request.session.get('tid') }}-{{ request.session.get('uid') }}" defer></script>{% endif %}
+  {% if request.session.get('tid') and request.session.get('uid') and not request.session.get('student_id') %}<script src="/static/tours.js?v=12" defer></script><script src="/static/tours-lunch.js?v=1" defer></script><script src="/static/tours-academic.js?v=1" defer></script><script src="/static/tours-admin.js?v=1" defer></script><script src="/static/tours-hr.js?v=1" defer></script><script src="/static/tours-general.js?v=1" defer></script><script src="/static/tour.js?v=15" data-mod="{{ module_for_path(request.url.path) or ('general' if request.url.path.startswith('/general') else '') }}" data-who="{{ request.session.get('tid') }}-{{ request.session.get('uid') }}"{% if request.session.get('owner') %} data-owner="1"{% endif %} defer></script>{% endif %}
+  {% if request.session.get('tid') and request.session.get('uid') %}<script src="/static/form-draft.js?v=11" data-srv="{{ '0' if request.session.get('director') and not request.session.get('owner') else '1' }}" data-who="{{ request.session.get('tid') }}-{{ request.session.get('uid') }}" defer></script>{% endif %}
   {% if not request.session.get('sandbox') and request.session.get('tid') and not request.session.get('student_id') and (request.session.get('pilot') or ux_on()) %}<script src="/static/active-time.js?v=5" data-full="{{ '1' if request.session.get('pilot') else '0' }}" defer></script>{% endif %}
   <link rel="stylesheet" href="/static/doc-preview.css?v=3">
   <script src="/static/doc-preview.js?v=7" defer></script>
@@ -1124,5 +1127,6 @@
   if(document.readyState!=='loading')fix();else document.addEventListener('DOMContentLoaded',fix);
 })();
 </script>
+{% include "_loader.html" %}
 </body>
 </html>

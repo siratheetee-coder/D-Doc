@@ -52,6 +52,7 @@
   // ปุ่มไหนถูกกด = วิธีอ่านไฟล์นั้น (ไม่ใช้ toggle แล้ว เพราะผู้ใช้ไม่รู้ว่ากดได้)
   function pick(ai){
     document.getElementById('useAi').value = ai ? '1' : '';
+    document.getElementById('upForm').dataset.loading = ai ? 'AI กำลังอ่านไฟล์' : 'กำลังอ่านไฟล์';
     var b = document.getElementById(ai ? 'aiBtn' : 'plainBtn');
     var other = document.getElementById(ai ? 'plainBtn' : 'aiBtn');
     setTimeout(function(){

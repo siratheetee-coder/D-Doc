@@ -69,7 +69,7 @@
     if(!subj && !pts){ msg.textContent='กรอกเรื่อง หรือ ประเด็นสำคัญก่อน'; return; }
     var fd=new FormData(); fd.append('subject', subj); fd.append('points', pts);
     btn.disabled=true; msg.innerHTML='<span class="spin"></span> AI กำลังเขียน...';
-    fetch('/admin/orders/ai-write', {method:'POST', body:fd}).then(function(r){return r.json();}).then(function(d){
+    EkLoader.wait(fetch('/admin/orders/ai-write', {method:'POST', body:fd}), 'AI กำลังเขียน', 'เขียนเสร็จแล้วอ่านทวนก่อนใช้').then(function(r){return r.json();}).then(function(d){
       btn.disabled=false;
       if(d.error){ msg.textContent=d.error; return; }
       if(d.subject){ document.getElementById('o_subject').value=d.subject; }

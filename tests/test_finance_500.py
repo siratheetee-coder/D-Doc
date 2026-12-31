@@ -122,8 +122,11 @@ def test_finance_pages_do_not_crash(client, url):
     assert r.status_code < 500, f"{url} -> {r.status_code}"
 
 
-def test_every_plain_get_page_loads(client):
+def test_every_plain_get_page_loads(client, monkeypatch):
     """เปิดทุกหน้า GET ที่ไม่มีพารามิเตอร์ในเส้นทาง ต้องไม่มีหน้าไหน 500"""
+    # หน้านี้ดึงฐานหนังสือเรียนจากเว็บภายนอก เว็บนั้นล่มต้องไม่ทำให้เทสต์ของเราตก
+    import app.services.textbook_catalog as tc
+    monkeypatch.setattr(tc, "search_catalog", lambda *a, **k: {"items": [], "total": 0})
     from app.main import app
     urls = sorted({
         r.path for r in app.routes
