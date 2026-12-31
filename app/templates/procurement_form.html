@@ -835,6 +835,48 @@
   .pf-warn ul{ margin:4px 0 0; padding-left:20px; }
   .pf-ok{ margin:0 0 12px; padding:10px 14px; border-radius:12px; background:#f0fdf4; color:#166534; }
   @media (max-width:640px){ .pf-steps li{ min-width:64px; font-size:12px; } .pf-lab small{ display:none; } }
+  @media (min-width:641px){
+    #items [name=item_qty]{ min-width:72px; } #items [name=item_unit]{ min-width:80px; } #items [name=item_price]{ min-width:92px; }
+  }
+  /* มือถือ: แถวตารางที่ต้องพิมพ์กลายเป็นการ์ด ช่องกว้างพอเห็นข้อความครบ (ป้ายชื่อมาจากลำดับคอลัมน์ ใช้ได้กับแถวที่ JS เพิ่มด้วย) */
+  @media (max-width:640px){
+    #items, #members, #specmembers, #purchasemembers, #bmExtra{ display:block; min-width:0; width:100%; }
+    #items thead, #members thead, #specmembers thead, #purchasemembers thead, #bmExtra thead{ display:none; }
+    #items tbody, #members tbody, #specmembers tbody, #purchasemembers tbody, #bmExtra tbody{ display:block; }
+    #items tbody tr, #members tbody tr, #specmembers tbody tr, #purchasemembers tbody tr, #bmExtra tbody tr{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; position:relative;
+      margin:0 0 12px; padding:12px; border:1px solid #dbe3ef; border-radius:14px; background:#fff; }
+    #items tbody td, #members tbody td, #specmembers tbody td, #purchasemembers tbody td, #bmExtra tbody td{ display:block; grid-column:1/-1; min-width:0; padding:0; border:0; text-align:left; background:none; }
+    #items tbody td::before, #members tbody td::before, #specmembers tbody td::before, #purchasemembers tbody td::before, #bmExtra tbody td::before{ display:block; margin-bottom:4px; font-size:13px; font-weight:600; color:#475569; }
+    #items tbody td input, #members tbody td input, #specmembers tbody td input, #purchasemembers tbody td input, #bmExtra tbody td input, #items tbody td select, #members tbody td select, #specmembers tbody td select, #purchasemembers tbody td select, #bmExtra tbody td select{ width:100%; min-width:0; margin:0; box-sizing:border-box; }
+    #items tbody td:last-child, #members tbody td:last-child, #specmembers tbody td:last-child, #purchasemembers tbody td:last-child, #bmExtra tbody td:last-child{ position:absolute; top:8px; right:8px; }
+    #items tbody td:last-child::before, #members tbody td:last-child::before, #specmembers tbody td:last-child::before, #purchasemembers tbody td:last-child::before, #bmExtra tbody td:last-child::before{ content:none; }
+    #items tbody td:first-child::before, #members tbody td:first-child::before, #specmembers tbody td:first-child::before, #purchasemembers tbody td:first-child::before, #bmExtra tbody td:first-child::before{ min-height:32px; line-height:28px; }
+    #items tbody td:nth-child(4), #items tbody td:nth-child(5), #items tbody td:nth-child(6),
+    #bmExtra tbody td:nth-child(3), #bmExtra tbody td:nth-child(4), #bmExtra tbody td:nth-child(5){ grid-column:span 2; }
+    #items tbody td.line-amt, #bmExtra tbody td.bx-amt{ display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+    #items tbody td.line-amt::before, #bmExtra tbody td.bx-amt::before{ margin:0; }
+    body:not(.bm-on) #items .bm-col{ display:none; }
+    #items tfoot{ display:block; }
+    #items tfoot tr{ display:flex; justify-content:space-between; padding:12px; border-radius:14px; }
+    #items tfoot td{ display:block; padding:0; border:0; }
+    #items tfoot td:last-child{ display:none; }
+    #items tbody td:nth-child(1)::before{ content:"รายการ"; }
+    #items tbody td:nth-child(2)::before{ content:"คุณลักษณะเฉพาะ (ลงใน TOR)"; }
+    #items tbody td:nth-child(3)::before{ content:"ประเภท"; }
+    #items tbody td:nth-child(4)::before{ content:"จำนวน"; }
+    #items tbody td:nth-child(5)::before{ content:"หน่วย"; }
+    #items tbody td:nth-child(6)::before{ content:"ราคา/หน่วย"; }
+    #items tbody td:nth-child(7)::before{ content:"จำนวนเงิน"; }
+    #members tbody td:nth-child(1)::before, #specmembers tbody td:nth-child(1)::before, #purchasemembers tbody td:nth-child(1)::before{ content:"ชื่อ-นามสกุล"; }
+    #members tbody td:nth-child(2)::before, #specmembers tbody td:nth-child(2)::before, #purchasemembers tbody td:nth-child(2)::before{ content:"ตำแหน่ง"; }
+    #members tbody td:nth-child(3)::before, #specmembers tbody td:nth-child(3)::before, #purchasemembers tbody td:nth-child(3)::before{ content:"บทบาท"; }
+    #bmExtra tbody td:nth-child(1)::before{ content:"ประเภท"; }
+    #bmExtra tbody td:nth-child(2)::before{ content:"รายการ"; }
+    #bmExtra tbody td:nth-child(3)::before{ content:"จำนวน"; }
+    #bmExtra tbody td:nth-child(4)::before{ content:"หน่วย"; }
+    #bmExtra tbody td:nth-child(5)::before{ content:"ราคา/หน่วย"; }
+    #bmExtra tbody td:nth-child(6)::before{ content:"จำนวนเงิน"; }
+  }
 </style>
 <script>
 (function(){
