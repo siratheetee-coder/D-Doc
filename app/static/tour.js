@@ -118,6 +118,7 @@
     '.tc-tip{position:fixed;top:72px;right:18px;z-index:10000;max-width:320px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 12px 32px rgba(15,23,42,.25);font-size:14px;line-height:1.6;color:#374151;animation:tcu .3s ease}' +
     '.tc-tip:before{content:"";position:absolute;top:-7px;right:36px;border:7px solid transparent;border-top:0;border-bottom-color:#fff}' +
     '.tc-foot{flex:none;display:flex;align-items:center;gap:10px;padding:10px 20px 18px}.tc-foot small{color:#6b7280;margin-right:auto}' +
+    '.tr-fold{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:#6b7280}.tr-fold button{border:0;border-radius:999px;padding:7px 14px;background:#f3e8ff;color:#6d28d9;font:inherit;font-weight:700;cursor:pointer}.tr-card.fold .tr-text,.tr-card.fold .tr-link,.tr-card.fold .tr-wait,.tr-card.fold .tr-skip,.tr-card.fold .tr-fold span{display:none}.tr-card.fold .tr-fold{margin-top:4px;justify-content:flex-end}' +
     '@media(max-width:560px){body.tr-on{padding-bottom:var(--tr-pad,0)!important}.tr-card{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:18px 18px 0 0}.tr-card.up{top:0!important;bottom:auto;border-radius:0 0 18px 18px;padding-top:calc(16px + env(safe-area-inset-top,0px))}' +
     '.tc-ov{align-items:flex-end;padding:0}.tc-box{border-radius:24px 24px 0 0;max-height:calc(100% - 24px)}.tc-top{padding:18px 20px 16px}.tc-top b{font-size:20px;padding-right:36px}.tc-list{padding:12px 12px 8px}.tc-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px))}}';
 
@@ -260,6 +261,10 @@
     if (st.set && el.tagName === 'SELECT' && el.value !== st.set) { el.value = st.set; el.dispatchEvent(new Event('change', { bubbles: true })); }
     cur = { el: el, st: st };
     ui.card.classList.toggle('up', !!st.top || pinned(el));
+    ui.card.classList.remove('fold');
+    // มือถือ: ส่วนที่ไฮไลต์สูงกว่าที่ว่างเหนือการ์ด บอกให้เลื่อนดู และย่อการ์ดได้
+    if (innerWidth <= 560 && el.getBoundingClientRect().height > innerHeight - ui.card.offsetHeight - 90)
+      ui.card.querySelector('.tr-bar').insertAdjacentHTML('beforebegin', '<div class="tr-fold"><span>เลื่อนจอดูส่วนที่เหลือได้</span><button type="button" data-tr="fold">ย่อการ์ด</button></div>');
     // ปุ่มอยู่ในตารางที่ต้องปัดไปทางขวา (มือถือ): เลื่อนตารางให้เห็นปุ่มก่อน
     for (var sc = el.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
       if (sc.scrollWidth <= sc.clientWidth + 4 || !/auto|scroll/.test(getComputedStyle(sc).overflowX)) continue;
@@ -319,6 +324,7 @@
       if (a === 'next') go(state.i + 1, 1);
       else if (a === 'back') go(state.i - 1, -1);
       else if (a === 'skip') stop();
+      else if (a === 'fold') { b.textContent = ui.card.classList.toggle('fold') ? 'ขยายการ์ด' : 'ย่อการ์ด'; place(); }
       return;
     }
     var ns = e.target.closest('[data-tr-start]');
