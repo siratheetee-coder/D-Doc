@@ -112,7 +112,10 @@ for a,b in seg:
     while t<ip(b): fx("key",t,.07);t+=.075
 for r in (1.8,17.9,45.5,57.5,62,66,69.4): fx("tick",float(ip(r)),.3)
 fx("ding",float(ip(71.6)),.32)
-CP=[("กรอกชื่อร้าน","")]
+# ป้ายบอกขั้นตอน ช่วงที่ไม่มีเสียงพูด (ตำแหน่งเดียวกับซับ คนละสี)
+Q=lambda r:float(ip(r))
+for k,(x,a,b) in enumerate([("ใส่ชื่อเรื่อง และเหตุผล",PH+.25,T(18.6)),("ใส่ชื่อผู้ตรวจรับ",T(24.29),Q(51)),("ใส่ชื่อผู้จัดทำ TOR",Q(51),Q(57.6)),("ตรวจสอบ แล้วกดบันทึก",Q(57.6),T(24.33))]):
+    H.append(f'<div class="cap stp"><span id="st{k}">{x}</span></div>');pop(f"#st{k}",a,.8,d=.18);J(f'tl.set("#st{k}",{{opacity:0}},{b:.3f});');print(x,round(a,2),round(b,2))
 # 11 ใบ
 N=["แต่งตั้งผู้กำหนดคุณลักษณะ","รายละเอียดคุณลักษณะ (TOR)","รายงานขอซื้อ","คำสั่งแต่งตั้ง<br>ผู้ตรวจรับ","ใบเสนอราคา","รายงานผลการพิจารณา","ประกาศผู้ชนะ","ใบสั่งซื้อ","ใบส่งมอบงาน","ใบตรวจรับพัสดุ","รายงานผลตรวจรับ และเบิกจ่าย"]
 w,gp,Y0,R=192,44,322,345;c=""
@@ -152,6 +155,7 @@ CSS="".join(f"@font-face{{font-family:P;src:url(Prompt-{f}.ttf);font-weight:{v}}
 .d{position:absolute;opacity:0}.d img{width:100%;display:block;background:#fff;border-radius:8px;box-shadow:0 8px 22px #0006}.d b{display:block;text-align:center;font-size:21px;font-weight:600;line-height:1.2;margin-top:7px}.d em{position:absolute;left:-10px;top:-12px;width:44px;height:44px;border-radius:50%;background:#fde047;color:#1e293b;font:700 25px/44px P;text-align:center}
 #dc6{position:absolute;left:300px;top:400px;width:480px;height:560px}#dc6 img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:14px;box-shadow:0 24px 60px #0007;background:#fff}#ck6{position:absolute;right:-60px;top:-40px;width:130px;height:130px;border-radius:50%;background:#22c55e;font:700 84px/130px P;text-align:center;opacity:0}.dk6{position:absolute;left:0;right:0;top:1440px;height:480px;background:linear-gradient(#b7793f,#7c4a21)}#sg6{position:absolute;left:60px;top:330px;rotate:-9deg;border:9px solid #16a34a;color:#16a34a;background:#fff;border-radius:18px;padding:4px 24px;font-size:58px;font-weight:700;opacity:0;white-space:nowrap}#who3{left:240px;width:600px;height:680px}
 .cap{position:absolute;left:0;right:0;top:1490px;text-align:center;z-index:9}.cap span{display:inline-block;opacity:0;background:rgba(10,16,32,.9);font-size:52px;font-weight:600;padding:10px 30px;border-radius:16px;line-height:1.4}
+.stp span{background:#fde047;color:#1e293b;font-weight:700}
 '''
 ts=json.load(open("ts.json"));s=[round(x-ts["t0"],3) for x in ts["s"]]
 JS=f'''const A={json.dumps([[round(float(a),3),b] for a,b in A])},R={json.dumps(s)},PH={PH-.2:.3f},DO={DOCS+.2:.3f};let last=-1;
