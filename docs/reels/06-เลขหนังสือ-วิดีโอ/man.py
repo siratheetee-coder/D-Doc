@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""ครูผู้ชาย vector แบบมีข้อต่อ (ต้นแบบตัวละครของ Reels)
-man(id, pose, face) -> svg · ท่าใน POSES · สีหน้าใน FACES · ปากพูดใช้ .mo (m-rest m-a m-e m-o m-m)"""
-L="#4a2a1c";SK="#f3b98a";SK1="#fbcfa4";SH="#dd9464";HR="#241c20";HR1="#4b3d45";KH="#d3b27c";KH1="#e3c793";KS="#b08d58";KL="#6b4d27"
+"""ครูผู้ชาย vector แบบ flat มีข้อต่อ (ต้นแบบตัวละครของ Reels)
+man(id, pose, face, glasses=True) -> svg · ท่าใน POSES · สีหน้าใน FACES · ปากพูดใช้ .mo (m-rest m-a m-e m-o m-m)"""
+SK="#e0a878";SD="#c08a5f";SL="#a86f48";EAR="#a9744e";HR="#231a1b";BK="#1b1314"
+KH="#d9bb85";KH1="#e6cc9b";KD="#c3a26a";KL="#a5854f";PK="#e8698a"
 # แขน: (ต้นแขน, ปลายแขน, มือ, แบบมือ)  0 = ห้อยลง · บวก = กางออกด้านนอก
 POSES=dict(
  rest=((7,-5,0,"relax"),(7,-5,0,"relax")),
@@ -10,113 +11,85 @@ POSES=dict(
  point=((8,-4,0,"relax"),(14,150,2,"point")),
  side=((8,-4,0,"relax"),(48,62,0,"point")),
  think=((8,-4,0,"relax"),(-13,216,-6,"fist")),
- panic=((124,112,-22,"open"),(124,112,-22,"open")),
+ panic=((126,98,-12,"open"),(126,98,-12,"open")),
  ok=((8,-4,0,"relax"),(14,140,0,"thumb")))
 # สีหน้า: (คิ้วซ้าย y,หมุน),(คิ้วขวา),ตา,ปาก,ลูกตา x,y
 FACES=dict(
  smile=((0,0),(0,0),"open","smile",0,0), happy=((-7,-3),(-7,3),"happy","big",0,0),
  think=((2,7),(-13,8),"open","side",7,-9), tired=((3,-13),(3,13),"half","sad",0,4),
- panic=((-15,-12),(-15,12),"wide","shock",0,0))
+ panic=((-9,-12),(-9,12),"wide","shock",0,0))
 
-def union(shapes,fill,w=5):
-    """วาดเส้นขอบรอบทุกชิ้นก่อน แล้วค่อยทับด้วยสี ได้ขอบเดียวต่อเนื่อง · ชิ้น=(path,ความหนา) หนา0=ทึบ"""
-    o="".join(f'<path d="{d}" fill="{"none" if t else L}" stroke="{L}" stroke-width="{t+2*w if t else 2*w}"/>' for d,t in shapes)
-    i="".join(f'<path d="{d}" fill="{"none" if t else fill}" stroke="{fill if t else "none"}" stroke-width="{t}"/>' for d,t in shapes)
+
+def line(d,w=4,c=SL,o=1): return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" opacity="{o}"/>'
+def union(shapes,w=3.5):
+    """มือ: ขอบสีผิวเข้มเส้นบางรอบทุกชิ้น แล้วทับด้วยสีผิว · ชิ้น=(path,ความหนา) หนา0=ทึบ"""
+    o="".join(f'<path d="{d}" fill="{"none" if t else SL}" stroke="{SL}" stroke-width="{t+2*w if t else 2*w}"/>' for d,t in shapes)
+    i="".join(f'<path d="{d}" fill="{"none" if t else SK}" stroke="{SK if t else "none"}" stroke-width="{t}"/>' for d,t in shapes)
     return f'<g stroke-linecap="round" stroke-linejoin="round">{o}{i}</g>'
-def line(d,w=4,c=L,o=1): return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" opacity="{o}"/>'
 def hand(k):
-    # ปลายนิ้วชี้ไปทาง +y จากข้อมือ (0,0)
-    palm="M-19 -14C-27 10 -31 30 -28 48C-24 62 24 62 28 48C31 30 25 10 19 -14Z"
+    palm="M-22 -14C-30 10 -34 30 -30 48C-26 64 26 64 30 48C34 30 28 10 22 -14Z"
     if k=="open":
-        f=[("M-20 46L-29 84",16),("M-7 50L-10 97",17),("M8 50L10 95",17),("M21 45L29 79",15),("M22 20Q42 24 50 46",18)]
-        return '<g transform="scale(-1 1)">'+union([(palm,0)]+f,SK)+line("M-14 53L-15 47M1 55L1 48M15 52L16 46",3.2,SH)+line("M15 22Q6 32 8 42",3.5,SH)+"</g>"
+        return '<g transform="scale(-1 1)">'+union([(palm,0),("M-20 46L-31 84",20),("M-7 50L-11 98",21),("M9 50L11 96",21),("M22 45L32 79",19),("M22 20Q44 22 54 44",21)])+line("M12 24Q4 34 8 44",3.5)+"</g>"
     if k=="relax":
-        f=[("M-18 44L-16 78",17),("M-5 48L-2 86",17),("M9 48L10 82",17),("M20 40L20 68",15),("M-20 16Q-36 28 -33 50",17)]
-        return '<g transform="scale(-1 1)">'+union([(palm,0)]+f,SK)+line("M-10 62L-9 76M4 62L4 78M15 58L15 70",3.2,SH)+"</g>"
-    fist="M-19 -14C-34 12 -36 34 -28 50C-20 64 22 64 30 50C36 34 33 12 19 -14Z"
-    knuck=line("M-13 34L-13 56M2 35L2 58M16 34L16 55",3.4,SH)
-    th=union([("M-23 22L8 27",17)],SK,4)
-    if k=="fist": return union([(fist,0)],SK)+knuck+th
-    if k=="point": return union([(fist,0),("M-15 42L-17 100",19)],SK)+line("M2 35L2 58M16 34L16 55",3.4,SH)+th
-    if k=="thumb": return f'<g transform="rotate(0)">'+union([(fist,0),("M-20 18Q-40 42 -36 84",21)],SK)+line("M-4 24H22M-4 38H24M-2 51H20",3.4,SH)+'</g>'
+        return '<g transform="scale(-1 1)">'+union([(palm,0),("M-18 44L-16 76",20),("M-5 48L-2 84",20),("M9 48L10 80",20),("M20 40L20 66",18),("M-20 16Q-38 28 -35 50",20)])+"</g>"
+    fist="M-22 -14C-36 12 -38 34 -30 50C-22 66 24 66 32 50C38 34 35 12 22 -14Z"
+    knuck=line("M-13 36L-13 56M2 37L2 58M16 36L16 55",3.5);th=union([("M-23 22L8 27",20)],3)
+    if k=="fist": return union([(fist,0)])+knuck+th
+    if k=="point": return union([(fist,0),("M-15 42L-17 102",22)])+line("M2 37L2 58M16 36L16 55",3.5)+th
+    if k=="thumb": return union([(fist,0),("M-20 18Q-42 42 -38 86",24)])+line("M-4 24H22M-4 38H24M-2 51H20",3.5)
 def arm(side,p):
     a,b,c,h=p;x=222 if side=="L" else 578;m="" if side=="L" else " scale(-1 1)"
     hs="".join(f'<g class="hn hn{side} h-{k}" style="opacity:{1 if k==h else 0}">{hand(k)}</g>' for k in("open","relax","fist","point","thumb"))
-    flat="url(#kl)" if side=="L" else "url(#kr)"
-    fore="M-29 0C-32 40 -26 110 -21 160L21 160C27 110 33 40 29 0C29 -38 -29 -38 -29 0Z"
-    up="M-30 60V168C-30 206 30 206 30 168V60Z"
-    sl="M10 -38C-22 -36 -42 -22 -48 -4C-60 30 -60 88 -56 124Q0 142 54 124C58 84 58 30 52 -8C46 -26 30 -38 10 -38Z"
-    edge="M10 -38C-22 -36 -42 -22 -48 -4C-61 34 -60 88 -56 124Q0 142 54 124C57 96 58 70 56 44"
+    fore="M-33 0C-35 40 -28 110 -22 160L22 160C28 110 35 40 33 0C33 -44 -33 -44 -33 0Z"
+    sl="M10 -40C-26 -40 -46 -22 -52 0C-64 36 -64 90 -60 124Q-60 134 -50 135H48Q58 134 58 124C62 84 62 30 54 -6C46 -28 30 -40 10 -40Z"
     return f'''<g transform="translate({x} {546-(26 if h=="fist" else 0)}){m}"><g class="a1{side}" transform="rotate({a})">
-{union([(up,0)],SK)}<path d="M-29 128Q0 144 29 128V146Q0 160 -29 146Z" fill="{SH}" opacity=".7"/>
-<path d="{sl}" fill="{flat}"/><path d="M26 20C44 30 54 60 54 122Q36 130 20 131C32 90 34 50 26 20Z" fill="{KS}" opacity=".45"/>{line(edge,5.5)}{line("M-54 107Q0 125 53 107",3,KL,.8)}{line("M-34 34Q-24 54 -36 74",3.5,KL,.4)}
+<path d="M-33 60V168C-33 212 33 212 33 168V60Z" fill="{SK}"/><path d="M-33 130H33V150Q0 158 -33 150Z" fill="{SD}"/>
+<path d="{sl}" fill="{KD if side=="R" else KH1}"/><path d="M-62 108H60L58 124Q58 134 48 135H-50Q-60 134 -60 124Z" fill="{KL}" opacity=".45"/>{line("M57 40C61 70 60 98 58 122",4,KL,.9)}
 <g transform="translate(0 168)"><g class="a2{side}" transform="rotate({b})"><g transform="translate(0 158)"><g class="a3{side}" transform="rotate({c})">{hs}</g></g>
-<path d="{fore}" fill="{SK}"/><path d="M12 -10C15 50 11 110 7 160L21 160C27 110 33 40 29 0C29 -8 26 -14 22 -18Z" fill="{SH}" opacity=".5"/><path d="M-18.5 138H18.5V176H-18.5Z" fill="{SK}"/>{line("M-31 -2C-34 40 -28 104 -23 150M31 -2C35 40 29 104 23 150",5)}</g></g></g></g>'''
-
+<path d="{fore}" fill="{SK}"/><path d="M-20.5 140H20.5V180H-20.5Z" fill="{SK}"/>{line("M-33 6C-34 44 -28 104 -24 150M33 6C34 44 28 104 24 150",3.5)}</g></g></g></g>'''
 def eyes(mode):
     o=""
-    for s,x in((-1,345),(1,455)):
-        m=f'transform="translate({x} 318)'+(f' scale(-1 1)"' if s>0 else '"')
-        ry=dict(open=25,half=25,wide=31)
-        for k in("open","half","wide"):
-            r=ry[k];al=f"M-27 4C-24 {-r} 20 {-r-4} 27 2C22 {r-3} -18 {r} -27 4Z"
-            iris=f'<g class="pup"><circle cy="1" r="{17 if k!="wide" else 11}" fill="url(#ir)"/><circle cy="1" r="{8.5 if k!="wide" else 6}" fill="#160d0a"/><circle cx="{6*-s}" cy="-6" r="5.4" fill="#fff"/><circle cx="{-6*-s}" cy="8" r="2.6" fill="#fff" opacity=".8"/></g>'
-            lid=f'<path d="M-34 -40H34V0Q0 -12 -34 2Z" fill="{SK}"/><path d="M-28 1Q0 -11 28 0" stroke="{L}" stroke-width="6.5" fill="none" stroke-linecap="round"/>' if k=="half" else ""
-            o+=f'<g class="ey e-{k}" style="opacity:{1 if k==mode else 0}" {m}><clipPath id="c{k}{s}"><path d="{al}"/></clipPath><path d="{al}" fill="#fff"/><g clip-path="url(#c{k}{s})"><path d="M-30 -32H30V-12Q0 -20 -30 -6Z" fill="#c9b8b6" opacity=".55"/>{iris}{lid}</g>'+("" if k=="half" else f'<path d="M-30 6C-24 {-r-1} 20 {-r-5} 28 3" fill="none" stroke="#1d1113" stroke-width="7" stroke-linecap="round"/><path d="M-28 2L-36 -5" stroke="#1d1113" stroke-width="5" stroke-linecap="round"/>')+f'<path d="M-17 {r-6}Q2 {r+1} 20 {r-10}" stroke="{L}" stroke-width="2.6" fill="none" opacity=".6" stroke-linecap="round"/></g>'
-        o+=f'<g class="ey e-happy" style="opacity:{1 if mode=="happy" else 0}" {m}><path d="M-27 10Q0 -24 27 8" fill="none" stroke="#1d1113" stroke-width="8" stroke-linecap="round"/></g><g class="ey e-blink" style="opacity:0" {m}><path d="M-27 4Q0 17 27 3" fill="none" stroke="#1d1113" stroke-width="7" stroke-linecap="round"/></g>'
+    for s,x in((-1,343),(1,457)):
+        g=f'transform="translate({x} 322)"'
+        ball=lambda rx,ry:f'<g class="pup"><ellipse rx="{rx}" ry="{ry}" fill="{BK}"/><circle cx="4" cy="{-ry*.42:.1f}" r="{rx*.36:.1f}" fill="#fff"/></g>'
+        E=dict(open=ball(16,20),wide='<ellipse rx="27" ry="30" fill="#fff"/>'+ball(11,13),
+          half=ball(15,17).replace('cy="-7.1"','cy="4"')+f'<path d="M-25 -24H25V-3H-25Z" fill="{SK}"/><path d="M-22 -3H22" stroke="{BK}" stroke-width="7" stroke-linecap="round"/>',
+          happy=f'<path d="M-21 8Q0 -24 21 8" fill="none" stroke="{BK}" stroke-width="9" stroke-linecap="round"/>',
+          blink=f'<path d="M-19 2Q0 12 19 2" fill="none" stroke="{BK}" stroke-width="8" stroke-linecap="round"/>')
+        o+="".join(f'<g class="ey e-{k}" style="opacity:{1 if k==mode else 0}" {g}>{v}</g>' for k,v in E.items())
     return o
 def mouths(mode):
-    D="#7a2420";T="#e8746a"
-    def op(d,teeth="",tong=""): 
-        return f'<path d="{d}" fill="{D}"/>{tong}{teeth}<path d="{d}" fill="none" stroke="{L}" stroke-width="5" stroke-linejoin="round"/>'
-    M=dict(
-     smile=line("M362 397Q400 424 440 395",6)+line("M388 432Q401 437 414 431",3.5,SH),
-     big=op("M352 388Q400 400 448 386Q444 440 400 442Q358 440 352 388Z",'<path d="M357 391Q400 402 443 389L440 403Q400 414 361 404Z" fill="#fff"/>',f'<path d="M374 432Q400 412 428 430Q400 444 374 432Z" fill="{T}"/>'),
-     side=line("M374 410Q398 400 426 408",6)+line("M390 432Q402 436 413 431",3.5,SH),
-     sad=line("M368 418Q400 396 432 418",6), shock=op("M370 412C370 380 430 380 430 412C430 444 370 444 370 412Z","",f'<path d="M378 428Q400 414 422 428Q400 444 378 428Z" fill="{T}"/>'),
-     a=op("M366 393Q400 399 434 392Q432 434 400 435Q370 434 366 393Z",'<path d="M370 395Q400 402 430 394L428 403Q400 410 373 404Z" fill="#fff"/>',f'<path d="M380 428Q400 413 420 427Q400 438 380 428Z" fill="{T}"/>'),
-     e=op("M360 394Q400 404 440 393Q432 419 400 420Q368 419 360 394Z",'<path d="M364 396Q400 406 436 395L431 406Q400 414 369 406Z" fill="#fff"/>'),
-     o=op("M382 408C382 388 418 388 418 408C418 430 382 430 382 408Z"),
-     m=line("M368 402Q400 412 432 401",6))
+    W="#4a1020";T="#e8698a"
+    def op(d,teeth="",tong=""): return f'<path d="{d}" fill="{W}"/>{tong}{teeth}'
+    M=dict(smile=line("M360 398Q400 430 440 398",10,W),
+     big=op("M346 386Q400 394 454 386Q450 446 400 446Q350 446 346 386Z",'<path d="M350 387Q400 394 450 387L447 404Q400 410 353 404Z" fill="#fff"/>',f'<ellipse cx="400" cy="436" rx="26" ry="10" fill="{T}"/>'),
+     side=line("M374 410Q400 400 428 406",10,W),sad=line("M364 418Q400 390 436 418",10,W),
+     shock=op("M370 412C370 378 430 378 430 412C430 448 370 448 370 412Z","",f'<ellipse cx="400" cy="430" rx="18" ry="8" fill="{T}"/>'),
+     a=op("M360 390Q400 396 440 390Q438 438 400 438Q362 438 360 390Z",'<path d="M363 391Q400 396 437 391L434 404Q400 409 366 404Z" fill="#fff"/>',f'<ellipse cx="400" cy="430" rx="20" ry="8" fill="{T}"/>'),
+     e=op("M354 391Q400 400 446 391Q436 423 400 423Q364 423 354 391Z",'<path d="M358 392Q400 400 442 392L436 406Q400 412 364 406Z" fill="#fff"/>'),
+     o=op("M378 408C378 384 422 384 422 408C422 434 378 434 378 408Z"),m=line("M368 402Q400 414 432 402",10,W))
     return "".join(f'<g class="mo m-{k}" style="opacity:{1 if k==mode else 0}">{v}</g>' for k,v in M.items())
-
-def man(i="m",pose="rest",face="smile"):
+def man(i="m",pose="rest",face="smile",glasses=True):
     bl,br,e,mo,px,py=FACES[face];pl,pr=POSES[pose]
-    face_d="M283 296C281 214 330 176 400 176C470 176 519 214 517 296C516 352 503 394 468 424C444 445 424 453 400 453C376 453 356 445 332 424C297 394 284 352 283 296Z"
-    body="M400 470C330 486 262 492 232 512C196 536 190 600 196 680L232 1040H568L604 680C610 600 604 536 568 512C538 492 470 486 400 470Z"
-    hairf="M274 306C256 246 254 188 290 154C302 112 360 78 420 86C474 70 524 102 530 146C547 176 550 210 541 240C539 268 534 288 526 306C517 292 516 262 510 240C506 218 499 202 486 186C474 214 440 236 388 242C402 232 411 224 416 214C384 240 342 250 306 248C299 260 296 274 292 288C288 298 281 304 274 306Z"
-    svg=f'''<svg id="{i}" class="man" viewBox="0 0 800 1000" width="100%" height="100%" style="overflow:visible"><defs>
-<linearGradient id="kh" x1="0" x2="1"><stop offset="0" stop-color="{KH1}"/><stop offset=".55" stop-color="{KH}"/><stop offset="1" stop-color="#c6a36b"/></linearGradient>
-<linearGradient id="kl" x1="0" x2="1"><stop offset="0" stop-color="#d9b981"/><stop offset=".8" stop-color="{KH1}"/></linearGradient><linearGradient id="kr" x1="0" x2="1"><stop offset="0" stop-color="#bd9962"/><stop offset=".8" stop-color="#c4a069"/></linearGradient><linearGradient id="fc" x1=".1" y1="0" x2=".95" y2=".8"><stop offset="0" stop-color="{SK1}"/><stop offset=".6" stop-color="{SK}"/><stop offset="1" stop-color="#e9a878"/></linearGradient>
-<linearGradient id="hr" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#3d3239"/><stop offset=".6" stop-color="{HR}"/></linearGradient>
-<radialGradient id="ir" cy=".7"><stop offset="0" stop-color="#9a5a31"/><stop offset="1" stop-color="#4a2415"/></radialGradient>
-<radialGradient id="ck"><stop offset="0" stop-color="#f4775f" stop-opacity=".42"/><stop offset="1" stop-color="#f4775f" stop-opacity="0"/></radialGradient>
-<clipPath id="fcl"><path d="{face_d}"/></clipPath><clipPath id="bcl"><path d="{body}"/></clipPath></defs>
-<g class="all"><g class="bd"><path d="{body}" fill="url(#kh)" stroke="{L}" stroke-width="6" stroke-linejoin="round"/>
-<g clip-path="url(#bcl)"><path d="M540 480C580 640 560 860 520 1060H660V480Z" fill="{KS}" opacity=".45"/><path d="M190 640C240 700 250 820 236 1040H190Z" fill="{KS}" opacity=".4"/>{line("M262 660Q292 690 284 740M540 660Q512 694 520 744",4,KL,.45)}</g>
-<path d="M352 424V500Q400 560 448 500V424Z" fill="{SK}" stroke="{L}" stroke-width="5.5"/><path d="M355 440Q400 484 445 440V470Q402 506 355 474Z" fill="{SH}" opacity=".85"/>
-<path d="M352 492L400 566L448 492L440 540L400 590L360 540Z" fill="#c98355" opacity=".5"/>
-{line("M400 590V1040",4.5,KL)}{line("M418 596V1040",3,KL,.5)}{"".join(f'<circle cx="409" cy="{y}" r="7.5" fill="#f2dfb8" stroke="{KL}" stroke-width="3"/>' for y in(640,735,830,925))}
-<path d="M350 474C322 484 300 500 296 510L336 604L402 572C380 540 360 508 350 474Z" fill="{KH1}" stroke="{L}" stroke-width="5.5" stroke-linejoin="round"/><path d="M450 474C478 484 500 500 504 510L464 604L398 572C420 540 440 508 450 474Z" fill="{KH}" stroke="{L}" stroke-width="5.5" stroke-linejoin="round"/>
-{"".join(f'<g transform="translate({x} 672)"><path d="M0 0H104V98Q104 112 90 112H14Q0 112 0 98Z" fill="{KH}" stroke="{KL}" stroke-width="4"/><path d="M52 30V112" stroke="{KL}" stroke-width="3" opacity=".6"/><path d="M-4 -4H108V22L52 42L-4 22Z" fill="{KH1}" stroke="{KL}" stroke-width="4" stroke-linejoin="round"/><circle cx="52" cy="24" r="6.5" fill="#f2dfb8" stroke="{KL}" stroke-width="3"/></g>' for x in(264,446))}
-<rect x="276" y="630" width="112" height="25" rx="5" fill="#1e3a8a" stroke="#12245a" stroke-width="3"/><rect x="281" y="634" width="102" height="6" rx="3" fill="#fff" opacity=".25"/>
-<rect x="512" y="634" width="13" height="42" rx="5" fill="#2563eb" stroke="#12245a" stroke-width="3"/><rect x="520" y="642" width="5" height="28" rx="2" fill="#e2e8f0"/></g>
-{"".join(f'<g transform="translate({x} 520) rotate({r})"><rect x="-44" y="-15" width="88" height="30" rx="10" fill="{KH1}" stroke="{L}" stroke-width="4.5"/><circle cx="{c}" r="6" fill="#f2dfb8" stroke="{KL}" stroke-width="3"/></g>' for x,r,c in())}
-<g transform="translate(400 452) scale(1.13) translate(-400 -452)"><g class="hd"><path d="M278 290C262 220 300 130 400 126C500 130 538 220 522 290L512 352H288Z" fill="{HR}"/>
-{"".join(f'<g transform="translate({x} 326) scale({s} 1)"><path d="M6 -32C-22 -48 -36 -18 -28 8C-22 34 -6 44 8 34Z" fill="{SK}" stroke="{L}" stroke-width="5.5"/><path d="M-4 -20C-20 -20 -20 6 -6 18" fill="none" stroke="{SH}" stroke-width="5" stroke-linecap="round"/></g>' for x,s in((286,1),(514,-1)))}
-<path d="{face_d}" fill="url(#fc)" stroke="{L}" stroke-width="6"/>
-<g clip-path="url(#fcl)"><path d="M280 170H520V262C506 250 494 232 484 212C450 236 396 240 346 226C318 236 306 254 300 290L280 300Z" fill="{SH}" opacity=".55"/><path d="M522 280C512 360 480 420 392 462H540V280Z" fill="{SH}" opacity=".38"/><circle cx="322" cy="376" r="36" fill="url(#ck)"/><circle cx="478" cy="376" r="36" fill="url(#ck)"/></g>
-<g class="ft">{eyes(e)}
-<g class="bL" transform="translate(0 {bl[0]}) rotate({bl[1]} 343 270)"><path d="M308 280C318 260 346 254 378 264C382 268 380 274 375 275C350 269 328 274 315 286C310 288 306 285 308 280Z" fill="{HR}"/></g><g class="bR" transform="translate(0 {br[0]}) rotate({br[1]} 457 270)"><path d="M492 280C482 260 454 254 422 264C418 268 420 274 425 275C450 269 472 274 485 286C490 288 494 285 492 280Z" fill="{HR}"/></g>
-<path d="M402 332C408 350 414 360 410 366C406 372 394 372 390 367" fill="none" stroke="#b5683f" stroke-width="5" stroke-linecap="round"/><path d="M396 336L404 334L411 360L402 362Z" fill="#fff" opacity=".22"/>
-{mouths(mo)}
-<g class="gl"><g fill="#dbeafe" fill-opacity=".13" stroke="#1f2430" stroke-width="6.5"><circle cx="345" cy="319" r="46"/><circle cx="455" cy="319" r="46"/></g><path d="M390 312Q400 303 410 312M299 314L284 308M501 314L516 308" fill="none" stroke="#1f2430" stroke-width="6.5" stroke-linecap="round"/><path d="M316 302Q322 286 336 282M426 302Q432 286 446 282" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/></g></g>
-<path d="{hairf}" fill="url(#hr)" stroke="#171114" stroke-width="5.5" stroke-linejoin="round"/>
-<g fill="none" stroke="{HR1}" stroke-linecap="round"><path d="M298 200C310 150 360 116 424 122" stroke-width="10"/><path d="M322 222C348 184 396 156 448 158" stroke-width="7"/><path d="M372 224C402 206 430 190 452 178" stroke-width="5"/><path d="M486 122C508 134 520 154 524 178" stroke-width="7"/><path d="M522 206C528 224 529 242 527 260" stroke-width="5"/></g><path d="M486 186C486 160 472 130 444 108" fill="none" stroke="#171114" stroke-width="4.5" stroke-linecap="round"/></g></g>
+    face_d="M270 290C270 200 322 160 400 160C478 160 530 200 530 290C530 392 478 456 400 456C322 456 270 392 270 290Z"
+    body="M400 480C330 484 262 492 228 512C194 536 190 600 196 680L226 1040H574L604 680C610 600 606 536 572 512C538 492 470 484 400 480Z"
+    hair="M262 322C246 254 250 190 298 154C306 142 318 134 332 128L340 104L368 118L392 90L416 114L450 92L462 120C530 142 556 240 538 322L520 300C518 262 508 236 490 214C470 224 448 226 428 220L436 198C400 226 350 238 306 234C290 254 282 284 280 306Z"
+    g=f'<g fill="none" stroke="#2b2f3a" stroke-width="7"><circle cx="343" cy="322" r="45"/><circle cx="457" cy="322" r="45"/><path d="M388 316Q400 307 412 316M298 316L274 310M502 316L526 310" stroke-linecap="round"/></g>' if glasses else ""
+    ears="".join(f'<ellipse cx="{x}" cy="330" rx="27" ry="36" fill="{SK}"/><ellipse cx="{x}" cy="330" rx="13" ry="21" fill="{EAR}" opacity=".75"/>' for x in(262,538))
+    pk="".join(f'<g transform="translate({x} 676)"><path d="M0 0H100V88Q100 106 82 106H18Q0 106 0 88Z" fill="{KD}"/><path d="M-4 -4H104V16Q104 22 98 25L50 42L2 25Q-4 22 -4 16Z" fill="{KH1}"/><circle cx="50" cy="20" r="6" fill="{KL}"/></g>' for x in(274,442))
+    svg=f'''<svg id="{i}" class="man" viewBox="0 0 800 1000" width="100%" height="100%" style="overflow:visible"><defs><clipPath id="{i}b"><path d="{body}"/></clipPath><clipPath id="{i}f"><path d="{face_d}"/></clipPath></defs>
+<g class="all"><g class="bd"><path d="{body}" fill="{KH}"/><g clip-path="url(#{i}b)"><path d="M520 470C566 640 548 860 500 1060H660V470Z" fill="{KD}" opacity=".7"/></g>
+<path d="M342 420V494Q400 562 458 494V420Z" fill="{SD}"/><path d="M342 486L400 572L458 486L452 520L400 594L348 520Z" fill="{KL}" opacity=".6"/>
+{line("M400 590V1040",5,KL)}{"".join(f'<circle cx="400" cy="{y}" r="8" fill="#f6e8c8"/>' for y in(646,740,834,928))}
+<path d="M344 470C316 482 298 498 292 510L332 606Q336 612 342 608L402 574C376 540 354 508 344 470Z" fill="{KH1}"/><path d="M456 470C484 482 502 498 508 510L468 606Q464 612 458 608L398 574C424 540 446 508 456 470Z" fill="{KH1}"/>{line("M340 609L400 574L460 609",4,KL,.8)}
+{pk}<rect x="276" y="632" width="98" height="26" rx="6" fill="#1e3a8a"/><rect x="508" y="636" width="13" height="42" rx="6" fill="#2563eb"/></g>
+<g transform="translate(400 452) scale(1.12) translate(-400 -452)"><g class="hd">{ears}<path d="{face_d}" fill="{SK}"/><g clip-path="url(#{i}f)"><path d="M460 150C520 250 500 400 400 470H560V150Z" fill="{SD}" opacity=".22"/></g>
+<ellipse cx="322" cy="384" rx="29" ry="17" fill="{PK}" opacity=".75"/><ellipse cx="478" cy="384" rx="29" ry="17" fill="{PK}" opacity=".75"/>
+<g class="ft">{line("M402 334C396 348 388 366 394 372Q400 378 410 374",7,SL)}{eyes(e)}{mouths(mo)}{g}
+<g class="bL" transform="translate(0 {bl[0]}) rotate({bl[1]} 343 270)"><path d="M314 268Q342 254 374 264" fill="none" stroke="{BK}" stroke-width="15" stroke-linecap="round"/></g><g class="bR" transform="translate(0 {br[0]}) rotate({br[1]} 457 270)"><path d="M486 268Q458 254 426 264" fill="none" stroke="{BK}" stroke-width="15" stroke-linecap="round"/></g></g>
+<path d="{hair}" fill="{HR}" stroke="{HR}" stroke-width="6" stroke-linejoin="round"/></g></g>
 {arm("L",pl)}{arm("R",pr)}</g></svg>'''
-    svg=svg.replace('class="pup"',f'class="pup" transform="translate({px} {py})"')
-    for k in "kh kl kr fc hr ir ck fcl bcl".split(): svg=svg.replace(f'id="{k}"',f'id="{i}{k}"').replace(f'url(#{k})',f'url(#{i}{k})')
-    return svg.replace('id="c',f'id="{i}c').replace('url(#copen',f'url(#{i}copen').replace('url(#chalf',f'url(#{i}chalf').replace('url(#cwide',f'url(#{i}cwide')
+    return svg.replace('class="pup"',f'class="pup" transform="translate({px} {py})"')
 # ---------- ตัวช่วยขยับ (คืนค่าเป็นโค้ด gsap ใช้กับ timeline ชื่อ tl)
 def pose_js(i,p,t,d=.4):
     o=[]
@@ -147,6 +120,6 @@ def talk_js(i,words,T,a,b,rest="smile"):
         if k!=last: o+=mouth_js(i,k,t);tl0=t
         last=k;pe=t+w["end"]-w["start"]
     return o+(mouth_js(i,rest,min(pe,b)) if pe else "")
-SHEET=[("rest","smile"),("explain","smile"),("both","happy"),("think","think"),("rest","tired"),("panic","panic"),("point","happy"),("side","smile"),("ok","happy")]
+SHEET=[("rest","smile"),("explain","smile"),("both","happy"),("think","think"),("rest","tired"),("panic","panic"),("point","happy"),("side","smile"),("ok","happy"),("explain","smile")]
 if __name__=="__main__":
-    open("t.html","w").write('<meta charset=utf-8><body style="margin:0;display:grid;grid-template-columns:repeat(5,420px);background:#3b82f6">'+"".join(f'<div style="width:420px;height:525px;overflow:hidden">{man(f"x{k}",p,f)}</div>' for k,(p,f) in enumerate(SHEET)))
+    open("t.html","w").write('<meta charset=utf-8><body style="margin:0;display:grid;grid-template-columns:repeat(5,420px);background:#3b82f6">'+"".join(f'<div style="width:420px;height:525px;overflow:hidden">{man(f"x{k}",p,f,k<9)}</div>' for k,(p,f) in enumerate(SHEET)))
