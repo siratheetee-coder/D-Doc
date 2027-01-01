@@ -1011,6 +1011,27 @@ def notice_delete(nid: int):
     return RedirectResponse("/admin-console/notice", status_code=303)
 
 
+@router.post("/admin-console/notice/{nid}/test-email")
+def notice_test_email(nid: int):
+    """ส่งฉบับทดสอบถึงอีเมลรับแจ้งเตือนของแอดมินคนเดียว ไม่นับเป็นการส่งจริง"""
+    from app.accounts import MaintenanceNotice
+    from app.services.notice_mail import send_maintenance_mail
+    from app.services.notifications import notification_email
+    to = notification_email()
+    if not to:
+        return RedirectResponse("/admin-console/notice?err=" + quote(
+            "ยังไม่ได้ตั้งอีเมลรับแจ้งเตือน ตั้งที่หน้าการแจ้งเตือนก่อน"), status_code=303)
+    db = acc_session()
+    try:
+        n = db.get(MaintenanceNotice, nid)
+        sent = send_maintenance_mail(n, [{"email": to, "school": "โรงเรียนตัวอย่าง"}])[0] if n else 0
+    finally:
+        db.close()
+    return RedirectResponse("/admin-console/notice?" + (
+        "msg=" + quote(f"ส่งทดสอบไปที่ {to} แล้ว ยังไม่ได้ส่งถึงโรงเรียน") if sent
+        else "err=" + quote("ส่งทดสอบไม่สำเร็จ ตรวจการตั้งค่า SMTP")), status_code=303)
+
+
 @router.post("/admin-console/notice/{nid}/email")
 def notice_email(nid: int):
     """ส่งอีเมลแจ้งไปที่ไอดีหลักของทุกโรงเรียน (กดซ้ำได้ ระบบนับครั้งล่าสุดให้)"""

@@ -50,6 +50,30 @@ def save_image(data: bytes, box=(1200, 900)) -> str:
     return "/notice-media/" + name
 
 
+def email_image(url: str) -> bytes | None:
+    """รูปประกาศแบบ JPEG สำหรับฝังในอีเมล (Outlook เปิด WebP ไม่ได้) · ไม่มีรูปหรือเปิดไม่ได้ = None"""
+    from PIL import Image
+    if (url or "").startswith("/notice-media/"):
+        path = image_path(url.rsplit("/", 1)[-1])
+    elif url == PROMO["image_url"]:
+        path = Path(__file__).resolve().parents[1] / url.lstrip("/")
+    else:
+        path = None
+    if path is None:
+        return None
+    try:
+        with Image.open(path) as raw:
+            im = raw.convert("RGBA")
+        im.thumbnail((1200, 1600))
+        page = Image.new("RGB", im.size, "white")
+        page.paste(im, mask=im.getchannel("A"))
+        out = io.BytesIO()
+        page.save(out, "JPEG", quality=85, optimize=True)
+        return out.getvalue()
+    except OSError:
+        return None
+
+
 def safe_link(value: str) -> str:
     value = (value or "").strip()
     if not value:

@@ -32,7 +32,7 @@ _BOX = {      # สีกล่องวันเวลาในอีเมล 
 }
 
 
-def build_html(notice, school: str = "") -> str:
+def build_html(notice, school: str = "", image_src: str = "") -> str:
     k = kind_of(notice)
     bg, line, ink = _BOX.get(k["css"], _BOX["maint"])
     try:
@@ -46,27 +46,38 @@ def build_html(notice, school: str = "") -> str:
         go = (f" <a href='{_esc(base + e['href'])}' style='color:#4338ca;font-weight:700'>ไปดู &rarr;</a>"
               if e.get("href") and base else "")
         return f"<li style='margin:6px 0'>{text}{go}</li>"
-    items = "".join(li(e) for e in notice.entries())
-    items_html = (f"<b>{_esc(k['items_label'])}</b>"
-                  f"<ul style='padding-left:18px;margin:8px 0'>{items}</ul>" if items else "")
+    plain = not k["when_label"]      # คำอวยพร: เป็นย่อหน้า ไม่มีกล่องวันเวลา
+    if plain:
+        items_html = "".join(li(e).replace("<li style='margin:6px 0'>", "<p style='margin:14px 0'>")
+                             .replace("</li>", "</p>") for e in notice.entries())
+    else:
+        items = "".join(li(e) for e in notice.entries())
+        items_html = (f"<b>{_esc(k['items_label'])}</b>"
+                      f"<ul style='padding-left:18px;margin:8px 0'>{items}</ul>" if items else "")
+    when = "" if plain else f"""
+    <div style="background:{bg};border-left:3px solid {line};border-radius:3px 10px 10px 3px;
+         padding:10px 14px;margin:14px 0;font-weight:700;color:{ink}">{_esc(k['when_label'])}
+         {_esc(when_text(notice))}</div>"""
+    picture = (f'<img src="{image_src}" alt="{_esc(notice.title)}" width="640" '
+               'style="display:block;width:100%;height:auto;border:0">' if image_src else "")
+    foot = ("ด้วยความเคารพ ทีมงาน Easy Ekkasan" if plain
+            else "อีเมลนี้ส่งอัตโนมัติจากระบบ Easy Ekkasan · หากมีข้อสงสัยติดต่อผู้ดูแลระบบ")
     hello = f"เรียน ผู้ดูแลระบบ{(' ' + school) if school else ''}"
     note = (f"<p style='margin:14px 0 0'>{_esc(notice.note)}</p>" if notice.note else "")
     return f"""<div style="font-family:'Prompt','Sarabun','Leelawadee UI','Segoe UI',Tahoma,sans-serif;max-width:640px;margin:0 auto;
      border:1px solid #eceef3;border-radius:12px;overflow:hidden">
-  <div style="background:{k['grad']};color:#fff;padding:18px 22px">
+  {picture}
+  <div style="background:#4338ca;background:{k['grad']};color:#fff;padding:18px 22px">
     <div style="font-size:13.5px;opacity:.92">Easy Ekkasan · {_esc(k['label'])}</div>
     <h2 style="margin:4px 0 0;font-size:20px">{_esc(notice.title)}</h2>
   </div>
   <div style="padding:20px 22px;color:#334155;font-size:15px;line-height:1.6">
     {_esc(hello)}<br>
-    {_esc(k['lead'])}
-    <div style="background:{bg};border-left:3px solid {line};border-radius:3px 10px 10px 3px;
-         padding:10px 14px;margin:14px 0;font-weight:700;color:{ink}">{_esc(k['when_label'])}
-         {_esc(when_text(notice))}</div>
+    {_esc(k['lead'])}{when}
     {items_html}{note}
   </div>
   <div style="border-top:1px solid #eceef3;padding:14px 22px;color:#7b8190;font-size:13px">
-    อีเมลนี้ส่งอัตโนมัติจากระบบ Easy Ekkasan · หากมีข้อสงสัยติดต่อผู้ดูแลระบบ
+    {foot}
   </div>
 </div>"""
 
@@ -78,9 +89,13 @@ def send_maintenance_mail(notice, targets, on_progress=None) -> tuple:
     ไม่งั้น 56 โรงเรียนกินเวลาเป็นนาทีจนโดนตัด 504
     targets = [{"email": ..., "school": ...}, ...] จาก accounts.owner_emails()
     """
-    subject = f"[Easy Ekkasan] {notice.title} · {when_text(notice)}"
-    msgs = [(t["email"], subject, build_html(notice, t.get("school", ""))) for t in targets]
-    return send_bulk(msgs, on_progress=on_progress)
+    subject = (f"[Easy Ekkasan] {notice.title} · {when_text(notice)}" if kind_of(notice)["when_label"]
+               else notice.title)
+    from app.services.notice_media import email_image
+    jpg = email_image(getattr(notice, "image_url", "") or "")      # ฝังรูปในฉบับ ทุกประเภทประกาศ
+    src = "cid:notice" if jpg else ""
+    msgs = [(t["email"], subject, build_html(notice, t.get("school", ""), src)) for t in targets]
+    return send_bulk(msgs, on_progress=on_progress, inline=("notice", jpg, "jpeg") if jpg else None)
 
 
 def send_in_background(notice_id: int) -> None:
