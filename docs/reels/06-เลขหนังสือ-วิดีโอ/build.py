@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """คลิป 6 1080x1920: ขึ้นปี 2570 เลขหนังสือเริ่มใหม่ไหม"""
 import json,random,math
-from teacher import teacher
+from man import man,pose_js,face_js,idle_js,talk_js
+WD=json.load(open("w1.json"))
 random.seed(6)
 LEAD=.25;VOICE=49.16
 GAPS=[(4.08,.3),(8.15,.4),(20.55,.55),(31.98,.5),(37.28,.5),(40.92,.5),(45.34,.4)]
@@ -35,14 +36,14 @@ for n,(x,y,c) in enumerate([(180,250,"#fde047"),(900,210,"#fb7185"),(560,150,"#6
     J(f'tl.set("#fw{n} .in",{{opacity:0}},0);')
 H.append(f'''<div id="s1" class="sc"><svg viewBox="0 0 1080 1920" width="1080" height="1920" style="position:absolute">{fw}</svg>
 <div id="h1" class="big" style="top:215px;font-size:84px">ปีใหม่ <span class="y">2570</span> แล้ว<br>เลขหนังสือต้อง<br><span class="y" style="font-size:112px">เริ่ม 1 ใหม่ไหม?</span></div>
-<div id="who1" class="who">{teacher("think")}</div><div class="desk"></div>{cal("c0","31","ธันวาคม","2569")}{cal("c1","1","มกราคม","2570")}
+<div id="who1" class="who">{man("m1","think","think")}</div><div class="desk"></div>{cal("c0","31","ธันวาคม","2569")}{cal("c1","1","มกราคม","2570")}
 <div class="qm" id="q0" style="left:770px;top:760px;font-size:190px;rotate:14deg">?</div><div class="qm" id="q1" style="left:900px;top:960px;font-size:130px;rotate:-12deg">?</div><div class="qm" id="q2" style="left:190px;top:800px;font-size:150px;rotate:-16deg">?</div>
 <div id="a1" class="two"><div id="a11" style="background:#16a34a"><small>บางเลข</small>เริ่มใหม่</div><div id="a12" style="background:#ea580c"><small>บางเลข</small>นับต่อ</div></div></div>''')
 on("#s1",0);J(f'tl.to("#s1",{{opacity:0,duration:.2}},{S3:.3f});')
 J('tl.fromTo("#h1",{scale:1.1},{scale:1,duration:.4},0);')
 J(f'tl.to("#c0",{{rotation:-28,x:-420,y:520,opacity:0,duration:.55,ease:"power2.in"}},{.75});tl.fromTo("#c1",{{scale:.85}},{{scale:1,duration:.35,ease:"back.out(3)"}},1.05);');fx("paper",.75,.45);fx("ding",1.1,.3);fx("fw",.05,.3);fx("fw",1.0,.22)
 for k in range(3): pop(f"#q{k}",T(2.9)+k*.2,.2,"pop",.25);J(f'tl.to("#q{k}",{{opacity:0,duration:.2}},{S2:.3f});')
-loop("#who1 .head",("rotation:-4,svgOrigin:'300 340'","rotation:4"),0,S3,.9)
+J(idle_js("m1",0,S3)+talk_js("m1",WD,T,0,S2-.1,"side")+face_js("m1","smile",S2)+pose_js("m1","explain",S2)+talk_js("m1",WD,T,S2+.01,S3-.05))
 J(f'tl.to("#h1",{{opacity:0,duration:.2}},{S2:.3f});')
 H.append('<div id="h2" class="big" style="top:215px;font-size:96px;opacity:0">คำตอบคือ<br><span class="y">มีทั้งสองแบบ</span></div>');pop("#h2",S2+.1,.8);J(f'tl.to("#h2",{{opacity:0,duration:.15}},{S3-.05:.3f});')
 pop("#a11",T(5.5),.3,"ding",.25);pop("#a12",T(6.95),.3,"ding",.25)
@@ -51,7 +52,7 @@ def doc(i,x,y,w,t,c): return f'<div class="dc" id="{i}" style="left:{x}px;top:{y
 G="#15803d";O="#c2410c"
 H.append(f'''<div id="s3" class="sc" style="background:linear-gradient(160deg,#14532d,#16a34a)"><div class="gh"><i>กลุ่มที่ 1</i><b id="g1h">เริ่มใหม่</b></div>
 {doc("d0",70,500,455,"หนังสือรับ",G)}{doc("d1",555,500,455,"หนังสือส่ง",G)}{doc("d2",70,650,455,"บันทึกข้อความ",G)}{doc("d3",555,650,455,"คำสั่งโรงเรียน",G)}
-<div id="who3" class="who" style="left:240px;top:860px;width:600px;height:680px">{teacher("happy")}</div><div class="desk" id="k3d" style="top:1440px"></div><div class="ru" id="r3"><span>นับตาม <b>ปีปฏิทิน</b></span></div>
+<div id="who3" class="who" style="left:215px;top:800px;width:650px;height:812px">{man("m3","explain","smile")}</div><div class="desk" id="k3d" style="top:1440px"></div><div class="ru" id="r3"><span>นับตาม <b>ปีปฏิทิน</b></span></div>
 <div class="pn" id="p3">{cal("c3","1","มกราคม","2570")}<div class="nm"><s id="o3">245/2569</s><b id="n3" style="color:{G}">1/2570</b></div><em>เลขตัวอย่าง</em></div></div>''')
 sc("#s3",S3,S4);pop("#g1h",T(8.96),1.6,"thud",.28)
 for k,t in enumerate((10.48,11.24,12.08,13.28)): pop(f"#d{k}",T(t)-.05,.5,"pop",.25)
@@ -60,7 +61,7 @@ J(f'tl.set("#n3",{{opacity:0}},0);tl.to("#o3",{{y:-95,scale:.62,opacity:.55,dura
 seg="".join(f'<i class="{"on" if k<3 else ""}" id="m{k}">{m}</i>' for k,m in enumerate("ต.ค. พ.ย. ธ.ค. ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย.".split()))
 H.append(f'''<div id="s4" class="sc" style="background:linear-gradient(160deg,#7c2d12,#ea580c)"><div class="gh"><i>กลุ่มที่ 2</i><b id="g2h">นับต่อ</b></div>
 {doc("e0",70,500,300,"ใบสั่งซื้อ",O)}{doc("e1",390,500,300,"ใบสั่งจ้าง",O)}{doc("e2",710,500,300,"สัญญา",O)}
-<div id="who4" class="who" style="left:240px;top:760px;width:600px;height:680px">{teacher("think")}</div><div class="desk" id="k4d" style="top:1340px;height:600px"></div><div class="ru" id="r4" style="top:665px"><span>นับตาม <b>ปีงบประมาณ</b></span></div>
+<div id="who4" class="who" style="left:215px;top:645px;width:650px;height:812px">{man("m4","point","smile")}</div><div class="desk" id="k4d" style="top:1340px;height:600px"></div><div class="ru" id="r4" style="top:665px"><span>นับตาม <b>ปีงบประมาณ</b></span></div>
 <div class="tl" id="t4"><p>ปีงบประมาณ 2570</p><div>{seg}</div><u id="k4">เริ่ม 1 ต.ค. 2569</u><u id="k5">ปีใหม่ 1 ม.ค. 2570</u></div>
 <div class="pn" id="p4" style="top:1165px;height:270px"><div class="nm row"><s id="o4">38/2570</s><svg viewBox="0 0 100 60" width="110"><path d="M4 30H84M60 8L88 30L60 52" stroke="{O}" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="n4" style="color:{O}">39/2570</b></div><em>เลขตัวอย่าง</em></div></div>''')
 sc("#s4",S4,S5);pop("#g2h",T(21.15),1.6,"thud",.28)
@@ -69,13 +70,14 @@ pop("#r4",T(25.0),.7,"ding",.2);up("#t4",T(26.24)-.05);pop("#k4",T(27.9),.5,"thu
 for k in range(3): J(f'tl.fromTo("#m{k}",{{backgroundColor:"#e2e8f0",color:"#475569"}},{{backgroundColor:"#ea580c",color:"#fff",duration:.12}},{T(28.1)+k*.14:.3f});');fx("tick",T(28.1)+k*.14,.3)
 pop("#k5",T(28.75),.5,"pop",.25);up("#p4",T(29.3));J(f'tl.set("#n4,#p4 svg",{{opacity:0}},0);');pop("#p4 svg",T(29.8),.5);pop("#n4",T(30.0),2,"thud",.34);pulse("#n4",T(31));fx("ding",T(31),.2)
 for a,t in (("#who3,#k3d",T(14.85)),("#who4,#k4d",T(24.9))): J(f'tl.to("{a}",{{y:1400,duration:.35,ease:"power2.in",immediateRender:false}},{t:.3f});')
-for a,t,e in (("#who3",S3,T(14.9)),("#who4",S4,T(25))): loop(a+" .head",("rotation:-3,svgOrigin:'300 340'","rotation:3"),t,e,.5)
+J(idle_js("m3",S3,T(14.9))+pose_js("m3","point",T(8.9))+pose_js("m3","explain",T(10.3))+pose_js("m3","both",T(12.9))+talk_js("m3",WD,T,S3,T(15)))
+J(idle_js("m4",S4,T(25))+pose_js("m4","explain",T(21.6))+pose_js("m4","both",T(23.3))+talk_js("m4",WD,T,S4,T(25)))
 # ---------- ตารางจำ
 H.append(f'''<div id="s5" class="sc" style="background:linear-gradient(160deg,#1e3a8a,#2563eb 55%,#4f46e5)"><div class="big" style="top:150px;font-size:96px">จำง่ายๆ <span class="y">แค่นี้</span></div>
 <div class="bx" id="b0" style="top:330px;border-color:#22c55e"><h3 style="background:{G}">งานสารบรรณ<small>ดู ปีปฏิทิน</small></h3><p>เริ่มเลข 1 ใหม่ <b>1 มกราคม</b></p><q>หนังสือรับ · หนังสือส่ง · บันทึกข้อความ · คำสั่ง</q></div>
 <div class="bx" id="b1" style="top:735px;border-color:#fb923c"><h3 style="background:{O}">งานพัสดุ<small>ดู ปีงบประมาณ</small></h3><p>เริ่มเลข 1 ใหม่ <b>1 ตุลาคม</b></p><q>ใบสั่งซื้อ · ใบสั่งจ้าง · สัญญา</q></div>
-<div id="who5" class="who" style="top:1085px;left:60px;width:400px;height:453px">{teacher("happy")}</div><div class="desk" style="top:1440px"></div><div class="chip" id="sv" style="left:430px;right:40px;top:1235px"><span>แคปเก็บไว้ได้เลย</span></div></div>''')
-sc("#s5",S5,S6);pop("#b0",T(33.12)-.08,.7,"ding",.28);pop("#b1",T(35.32)-.08,.7,"ding",.28);up("#who5",S5+.1);pop("#sv",T(36.5),.5,"pop",.28);loop("#who5 .head",("rotation:-3,svgOrigin:'300 340'","rotation:3"),S5,S6,.5)
+<div id="who5" class="who" style="top:1095px;left:50px;width:360px;height:450px">{man("m5","ok","smile")}</div><div class="desk" style="top:1440px"></div><div class="chip" id="sv" style="left:430px;right:40px;top:1235px"><span>แคปเก็บไว้ได้เลย</span></div></div>''')
+sc("#s5",S5,S6);pop("#b0",T(33.12)-.08,.7,"ding",.28);pop("#b1",T(35.32)-.08,.7,"ding",.28);up("#who5",S5+.1);pop("#sv",T(36.5),.5,"pop",.28);J(idle_js("m5",S5,S6)+talk_js("m5",WD,T,S5,S6-.3)+face_js("m5","happy",T(37.1)))
 # ---------- ระบบจริง
 K=610/390
 H.append(f'''<div id="s6" class="sc" style="background:linear-gradient(160deg,#1e3a8a,#2563eb 55%,#4f46e5)"><div class="big" id="h6" style="top:95px;font-size:60px">ในระบบ <span class="y">Easy Ekkasan</span></div><div class="big" id="h6a" style="top:180px;font-size:46px">แยกเลข 2 แบบให้แล้ว</div><div class="big" id="h6b" style="top:180px;font-size:46px;opacity:0">หน้าออกบันทึกข้อความ วันที่ 1 ม.ค. 2570</div>
@@ -103,7 +105,7 @@ CSS="".join(f"@font-face{{font-family:P;src:url(Prompt-{f}.ttf);font-weight:{v}}
 *{margin:0;padding:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;font-family:P;color:#fff;background:#0b1220}
 .sc{position:absolute;inset:0;opacity:0;overflow:hidden}#s1{background:linear-gradient(#0f172a,#312e81 60%,#6d28d9)}
 .big{position:absolute;left:30px;right:30px;text-align:center;font-weight:700;line-height:1.25;text-shadow:0 6px 24px #0006}.y{color:#fde047}
-.who{position:absolute;left:150px;top:720px;width:640px;height:725px}.desk{position:absolute;left:0;right:0;top:1400px;height:520px;background:linear-gradient(#7c4a21,#4a2a12)}
+.who{position:absolute;left:130px;top:718px;width:640px;height:800px}.desk{position:absolute;left:0;right:0;top:1400px;height:520px;background:linear-gradient(#7c4a21,#4a2a12)}
 .cal{position:absolute;width:300px;height:330px;border-radius:30px;background:#fff;color:#1e293b;text-align:center;overflow:hidden;box-shadow:0 24px 50px #0008}.cal u{display:block;text-decoration:none;color:#fff;font-size:42px;font-weight:600;padding:8px}.cal b{display:block;font-size:150px;line-height:1.1}.cal small{display:block;font-size:42px;font-weight:600;line-height:1.1;color:#475569}#c0,#c1{left:690px;top:1120px}#c0{z-index:2}
 .qm{position:absolute;opacity:0;font-weight:700;color:#fde047;text-shadow:0 6px 16px #000a;line-height:1}
 .two>div{position:absolute;top:520px;width:450px;height:190px;border-radius:36px;opacity:0;text-align:center;font-size:84px;font-weight:700;line-height:1.15;padding-top:22px;box-shadow:0 20px 44px #0007}.two small{display:block;font-size:38px;font-weight:500;line-height:1.1}#a11{left:70px}#a12{left:560px}
