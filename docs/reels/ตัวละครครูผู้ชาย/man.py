@@ -10,7 +10,7 @@ POSES=dict(
  point=((8,-4,0,"relax"),(14,150,2,"point")),
  side=((8,-4,0,"relax"),(48,62,0,"point")),
  think=((8,-4,0,"relax"),(-13,216,-6,"fist")),
- panic=((122,104,-14,"open"),(122,104,-14,"open")),
+ panic=((124,112,-22,"open"),(124,112,-22,"open")),
  ok=((8,-4,0,"relax"),(14,140,0,"thumb")))
 # สีหน้า: (คิ้วซ้าย y,หมุน),(คิ้วขวา),ตา,ปาก,ลูกตา x,y
 FACES=dict(
@@ -48,10 +48,10 @@ def arm(side,p):
     sl="M10 -38C-22 -36 -42 -22 -48 -4C-60 30 -60 88 -56 124Q0 142 54 124C58 84 58 30 52 -8C46 -26 30 -38 10 -38Z"
     edge="M10 -38C-22 -36 -42 -22 -48 -4C-61 34 -60 88 -56 124Q0 142 54 124C57 96 58 70 56 44"
     return f'''<g transform="translate({x} {546-(26 if h=="fist" else 0)}){m}"><g class="a1{side}" transform="rotate({a})">
-{union([(up,0)],SK)}<g transform="translate(0 168)"><g class="a2{side}" transform="rotate({b})"><g transform="translate(0 158)"><g class="a3{side}" transform="rotate({c})">{hs}</g></g>
-{union([(fore,0)],SK)}<path d="M12 -10C15 50 11 110 7 160L21 160C27 110 33 40 29 0C29 -8 26 -14 22 -18Z" fill="{SH}" opacity=".5"/><path d="M-18.5 138H18.5V176H-18.5Z" fill="{SK}"/></g></g><circle cy="168" r="29.5" fill="{SK}"/>
-<path d="M-29 128Q0 144 29 128V146Q0 160 -29 146Z" fill="{SH}" opacity=".7"/>
-<path d="{sl}" fill="{flat}"/><path d="M26 20C44 30 54 60 54 122Q36 130 20 131C32 90 34 50 26 20Z" fill="{KS}" opacity=".45"/>{line(edge,5.5)}{line("M-54 107Q0 125 53 107",3,KL,.8)}{line("M-34 34Q-24 54 -36 74",3.5,KL,.4)}</g></g>'''
+{union([(up,0)],SK)}<path d="M-29 128Q0 144 29 128V146Q0 160 -29 146Z" fill="{SH}" opacity=".7"/>
+<path d="{sl}" fill="{flat}"/><path d="M26 20C44 30 54 60 54 122Q36 130 20 131C32 90 34 50 26 20Z" fill="{KS}" opacity=".45"/>{line(edge,5.5)}{line("M-54 107Q0 125 53 107",3,KL,.8)}{line("M-34 34Q-24 54 -36 74",3.5,KL,.4)}
+<g transform="translate(0 168)"><g class="a2{side}" transform="rotate({b})"><g transform="translate(0 158)"><g class="a3{side}" transform="rotate({c})">{hs}</g></g>
+<path d="{fore}" fill="{SK}"/><path d="M12 -10C15 50 11 110 7 160L21 160C27 110 33 40 29 0C29 -8 26 -14 22 -18Z" fill="{SH}" opacity=".5"/><path d="M-18.5 138H18.5V176H-18.5Z" fill="{SK}"/>{line("M-31 -2C-34 40 -28 104 -23 150M31 -2C35 40 29 104 23 150",5)}</g></g></g></g>'''
 
 def eyes(mode):
     o=""
