@@ -20,6 +20,7 @@
   <h2><svg class="icon"><use href="#ic-clipboard"/></svg> พัสดุ การเงิน ธุรการ โครงการ อาหารกลางวัน รออนุมัติ ({{ ap_docs|length }})</h2>
   {% if ap_docs %}
   <form method="post" action="/approvals/docs/decide-many" id="apMany">
+  <div class="ap-list">
   <label class="ap-select-mobile"><input type="checkbox" id="apAllMobile"> เลือกทั้งหมด</label>
   <div class="table-wrap">
   <table class="stack-sm">
@@ -39,6 +40,7 @@
     </tbody>
   </table>
   </div>
+  </div>
   {% if acting %}
   <div class="ap-role" data-ap-role>
     <p style="margin:0 0 6px;"><b>ชื่อของคุณ ({{ my_name or '-' }}) ไม่ตรงกับชื่อ ผอ. ในตั้งค่าโรงเรียน ({{ school_director or '-' }})</b> เลือกก่อนอนุมัติ</p>
@@ -49,11 +51,12 @@
   {% endif %}
   <div class="ap-many">
     <span class="muted" id="apCount">เลือกแล้ว 0 เรื่อง</span>
-    <button class="btn" type="submit" name="action" value="sign" disabled
+    <button class="btn" type="submit" name="action" value="sign" disabled{% if not sig_ok %} data-nosig title="ยังไม่มีรูปลายเซ็นของ ผอ."{% endif %}
             onclick="return confirm('อนุมัติและแปะลายเซ็นเรื่องที่เลือกทั้งหมด?')">อนุมัติและแปะลายเซ็นที่เลือก</button>
     <button class="btn gray" type="submit" name="action" value="approve" disabled
             onclick="return confirm('อนุมัติเรื่องที่เลือกทั้งหมด โดยไม่แปะลายเซ็น?')">อนุมัติที่เลือก ไม่แปะลายเซ็น</button>
   </div>
+  {% if not sig_ok %}<p class="muted" style="margin:8px 0 0;">ยังไม่มีรูปลายเซ็นของ ผอ. อนุมัติแบบไม่แปะลายเซ็นได้ แล้วเซ็นมือบนเอกสาร</p>{% endif %}
   <p class="muted" style="margin:8px 0 0;">ส่งกลับแก้ต้องเขียนเหตุผล ให้กด "ดูและอนุมัติ" ทีละเรื่อง</p>
   </form>
   <style>
@@ -71,7 +74,7 @@
         cnt=document.getElementById('apCount'), btns=f.querySelectorAll('.ap-many .btn');
     function upd(){ var n=f.querySelectorAll('.ap-pick:checked').length;
       var roleOk=!f.querySelector('[data-ap-role]') || f.querySelector('input[name=as_role]:checked');
-      cnt.textContent='เลือกแล้ว '+n+' เรื่อง'; btns.forEach(function(b){ b.disabled=!n || !roleOk; });
+      cnt.textContent='เลือกแล้ว '+n+' เรื่อง'; btns.forEach(function(b){ b.disabled=!n || !roleOk || b.hasAttribute('data-nosig'); });
       [all,document.getElementById('apAllMobile')].forEach(function(c){c.checked=!!n && n===picks.length;c.indeterminate=n>0 && n<picks.length;}); }
     [all,document.getElementById('apAllMobile')].forEach(function(a){a.addEventListener('change',function(){picks.forEach(function(c){c.checked=a.checked;});upd();});});
     picks.forEach(function(c){ c.addEventListener('change', upd); });
@@ -84,7 +87,7 @@
 {% endif %}
 
 {# ---------------- แผนการสอน (ผ่านวิชาการแล้ว) ---------------- #}
-<div class="card">
+<div class="card" id="plans">
   <h2><svg class="icon"><use href="#ic-clipboard"/></svg> แผนการสอน รอลงนาม ({{ plans|length }})</h2>
   {% if plans %}
   <div class="table-wrap">
@@ -107,7 +110,7 @@
 </div>
 
 {# ---------------- ใบลา (ผ่านบุคคลแล้ว) ---------------- #}
-<div class="card">
+<div class="card" id="leaves">
   <h2><svg class="icon"><use href="#ic-calendar"/></svg> ใบลา รออนุมัติ ({{ leaves|length }})</h2>
   {% if leaves %}
   <div class="table-wrap">
@@ -131,7 +134,7 @@
 </div>
 
 {# ---------------- ไปราชการ (ผ่านบุคคลแล้ว) ---------------- #}
-<div class="card">
+<div class="card" id="travels">
   <h2><svg class="icon"><use href="#ic-file"/></svg> ขอไปราชการ รออนุมัติ ({{ travels|length }})</h2>
   {% if travels %}
   <div class="table-wrap">

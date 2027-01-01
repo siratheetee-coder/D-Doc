@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}นำเข้าทะเบียน - {{ p.subject }}{% endblock %}
 {% block content %}
+<style>@media (max-width:640px){.table-wrap td select{min-width:120px}}</style>
 <a class="btn sm gray" href="/procurement/{{ p.id }}" style="margin-bottom:12px;"><svg class="icon"><use href="#ic-arrow-left"/></svg> กลับไปที่เรื่อง</a>
 <div class="card">
   <h1>นำเข้าสู่ทะเบียนครุภัณฑ์ / บัญชีวัสดุ</h1>

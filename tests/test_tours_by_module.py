@@ -65,7 +65,7 @@ def login(user):
 
 def test_owner_sees_every_tour(clean):
     # ยกเว้นทัวร์ที่ต้องผูกกับรายชื่อครู (ส่งแผนการสอน) บัญชีที่ไม่ได้ผูกส่งแผนไม่ได้
-    assert set(login("tester").get("/me/tour").json()["allow"]) == {t["id"] for t in TOURS if t.get("who") != "person"}
+    assert set(login("tester").get("/me/tour").json()["allow"]) == {t["id"] for t in TOURS if t.get("who") != "person" and t["mod"] != "director"}
 
 
 def test_sub_account_sees_only_its_own_modules(sub):
@@ -77,8 +77,11 @@ def test_sub_account_sees_only_its_own_modules(sub):
 
 
 def test_view_only_director_is_not_offered_tasks(sub):
-    j = sub("tourboss", is_director=True, modules="").get("/me/tour?mod=lunch").json()
-    assert j["allow"] == ["leave_mobile"] and "lunch" not in j
+    c = sub("tourboss", is_director=True, modules="")
+    j = c.get("/me/tour?mod=lunch").json()
+    assert set(j["allow"]) == DIR_ALL | {"acad_visit"} and "lunch" not in j
+    # ผอ. ดูอย่างเดียว ส่งใบลาและขอไปราชการในระบบไม่ได้ จึงไม่ชวน
+    assert c.post("/me/leave", data={}).status_code == 403 and c.post("/me/travel", data={}).status_code == 403
 
 
 def test_seen_is_remembered_per_account_and_module(clean):
@@ -121,7 +124,7 @@ def test_page_tells_the_player_which_module_it_is_in(clean):
     assert 'data-mod=""' in c.get("/tours").text
 
 
-ACAD_STAFF = {"acad_setup", "acad_timetable"}
+ACAD_STAFF = {"acad_setup", "acad_timetable", "acad_check", "acad_sub", "acad_visit"}
 ACAD_ALL = {t["id"] for t in TOURS if t["mod"] == "academic"}
 
 
@@ -133,9 +136,11 @@ def test_academic_tours_by_role(sub):
     teacher = sub("tourkru", modules="academic", person_id=1).get("/me/tour?mod=academic").json()
     assert ACAD_ALL & set(teacher["allow"]) == ACAD_ALL - ACAD_STAFF
     assert "academic" not in teacher
-    # ผอ. ดูได้อย่างเดียว ไม่มีทัวร์ที่ให้กรอก
-    boss = sub("tourboss", modules="academic", is_director=True).get("/me/tour?mod=academic").json()
-    assert not ACAD_ALL & set(boss["allow"])
+    # ผอ. ดูได้อย่างเดียว ยกเว้นบันทึกนิเทศที่ระบบให้ ผอ. กรอกได้
+    c = sub("tourboss", modules="academic", is_director=True)
+    assert ACAD_ALL & set(c.get("/me/tour?mod=academic").json()["allow"]) == {"acad_visit"}
+    r = c.post("/academic/supervision-form/save", data={"person_id": 1, "score_1": 5}, follow_redirects=False)
+    assert r.status_code == 303 and "supervision-form?edit=" in r.headers["location"]
 
 
 def test_academic_state_points_at_first_undone_step(monkeypatch):
@@ -180,6 +185,9 @@ def test_academic_tour_script_matches_the_list():
     assert set(re.findall(r"add\('(acad_\w+)'", js)) == ACAD_ALL
     # จุดเริ่มที่ acad_state บอก ต้องมีในทัวร์ครบ
     assert set(re.findall(r"key: '(\w+)'", js)) == {"calendar", "classes", "roster", "subjects", "assign", "accounts"}
+
+
+DIR_ALL = {t["id"] for t in TOURS if t["mod"] == "director"}
 
 
 ADMIN_ALL = {t["id"] for t in TOURS if t["mod"] == "admin"}
@@ -253,3 +261,65 @@ def test_general_card_opens_once_and_pages_load_it(clean):
     assert "general" in c.get("/me/tour").json()["seen"]
     js = (STATIC / "tours-general.js").read_text(encoding="utf-8")
     assert set(re.findall(r"add\('(gen_\w+)'", js)) == GEN_ALL
+
+
+def test_director_tours_only_for_the_approver(sub):
+    def got(client):
+        return set(client.get("/me/tour?mod=director").json()["allow"]) & DIR_ALL
+    assert not got(sub("tourkru", modules="academic", person_id=1))
+    c = sub("tourboss", modules="", is_director=True)
+    assert got(c) == DIR_ALL
+    for path in ("/", "/approvals"):                       # หน้าหลักและกล่องรออนุมัติขึ้นการ์ดของ ผอ.
+        html = c.get(path).text
+        assert 'data-mod="director"' in html
+        assert html.index("tours-director.js") < html.index("/static/tour.js")
+    assert c.post("/me/tour", json={"seen": "director"}).json()["ok"]
+    assert "tours-director.js" not in login("tester").get("/").text
+    js = (STATIC / "tours-director.js").read_text(encoding="utf-8")
+    assert set(re.findall(r"(?:add|review)\('(dir_\w+)'", js)) == DIR_ALL
+
+
+def test_director_tour_is_hidden_when_the_school_lacks_the_module(sub, monkeypatch):
+    c = sub("tourboss", modules="", is_director=True)
+    monkeypatch.setattr(ac, "can_use_module", lambda tid, mod: mod == "hr")
+    assert set(c.get("/me/tour").json()["allow"]) & DIR_ALL == {"dir_sign", "dir_docs", "dir_many", "dir_leave", "dir_travel"}
+
+
+def test_kinder_homeroom_teacher_sees_own_room(sub):
+    """ครูประจำชั้นอนุบาลที่ยังไม่ถูกจัดเป็นครูผู้สอน ต้องเห็นห้องของตัวเองในหน้าสมุดพก"""
+    from app.tenancy import session_for
+    from app.models import AcadClass, Person
+    from app.routers.academic import _acad_year
+    with session_for(1) as s:
+        p = Person(name="ครูอนุบาลทดสอบ", active=True); s.add(p); s.flush()
+        k = AcadClass(year=_acad_year(s), level="อ.2", room="9", homeroom_id=p.id); s.add(k); s.commit()
+        pid, kid = p.id, k.id
+    try:
+        html = sub("tourkinder", modules="academic", person_id=pid).get("/academic/kinder").text
+        assert f'<option value="{kid}" selected' in html
+    finally:
+        with session_for(1) as s:
+            s.delete(s.get(AcadClass, kid)); s.delete(s.get(Person, pid)); s.commit()
+
+
+@pytest.mark.parametrize("mod,prefix", [("procurement", "proc"), ("finance", "fin")])
+def test_procurement_and_finance_tours(sub, mod, prefix):
+    want = {t["id"] for t in TOURS if t["mod"] == mod}
+    clerk = sub("tourpf", modules=mod).get(f"/me/tour?mod={mod}").json()
+    assert want and want == {t["id"] for t in TOURS if t["id"] in clerk["allow"] and t["mod"] not in (None, "general")}
+    boss = sub("tourboss", modules=mod, is_director=True).get(f"/me/tour?mod={mod}").json()
+    assert not want & set(boss["allow"])
+    js = (STATIC / f"tours-{mod}.js").read_text(encoding="utf-8")
+    assert set(re.findall(rf"add\('({prefix}_\w+)'", js)) == want
+    html = login("tester").get(f"/{mod}").text
+    assert f'data-mod="{mod}"' in html
+    assert html.index(f"tours-{mod}.js") < html.index("/static/tour.js")
+    # ปุ่ม "ทำเรื่องอื่นก่อน" ต้องชี้ไปทัวร์ที่มีจริง
+    every = "".join(p.read_text(encoding="utf-8") for p in STATIC.glob("tours*.js"))
+    for target in re.findall(r"(?:tour|sub): '(\w+)'", js):
+        assert re.search(rf"(?:add\('{target}'|\b{target}:|T\.{target} =)", every), target
+
+
+def test_paying_is_not_blocked_by_the_number_checker():
+    """ตัวตรวจเลขซ้ำเติมช่องซ่อน allow_dup หลังโหลดหน้า ต้องไม่นับเป็นการแก้ไขที่ยังไม่บันทึก"""
+    assert "key!=='allow_dup'" in (STATIC / "disburse_payment.js").read_text(encoding="utf-8")

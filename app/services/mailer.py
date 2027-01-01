@@ -75,13 +75,14 @@ def send_email(to: str, subject: str, html: str, attachments=None) -> bool:
         return False
 
 
-def send_bulk(messages, on_progress=None) -> tuple:
+def send_bulk(messages, on_progress=None, inline=None) -> tuple:
     """ส่งอีเมลหลายฉบับด้วยการเชื่อมต่อ SMTP ครั้งเดียว · คืน (สำเร็จ, ไม่สำเร็จ)
 
     ทำไมต้องมี: send_email เปิดการเชื่อมต่อ+TLS+ล็อกอินใหม่ทุกฉบับ ฉบับละ 1-3 วินาที
     ส่ง 56 โรงเรียนจึงกินเวลาเป็นนาที จนเว็บเซิร์ฟเวอร์ตัดเป็น 504
     เปิดครั้งเดียวแล้วส่งรวดเดียวเหลือหลักวินาที
 
+    inline = (cid, data, subtype) รูปที่ฝังในทุกฉบับ HTML อ้างด้วย src="cid:<cid>"
     messages = [(to, subject, html), ...] · on_progress(ส่งแล้ว, ทั้งหมด) เรียกทุกฉบับ
     """
     from app.seller_config import SELLER
@@ -109,6 +110,10 @@ def send_bulk(messages, on_progress=None) -> tuple:
         msg["To"] = to
         msg.set_content("กรุณาเปิดด้วยอีเมลที่รองรับ HTML")
         msg.add_alternative(html, subtype="html")
+        if inline:
+            cid, data, subtype = inline
+            msg.get_payload()[1].add_related(data, maintype="image", subtype=subtype, cid=f"<{cid}>",
+                                             filename=f"{cid}.{subtype}", disposition="inline")
         return msg
 
     sent = failed = 0

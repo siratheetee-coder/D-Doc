@@ -8,6 +8,7 @@
           hold = ปุ่มที่กดแล้วต้องเปลี่ยนหน้า ไม่เปลี่ยน = ยังไม่สำเร็จ รอขั้นเดิม
           wait = ยังไม่มีของนี้ แปลว่าขั้นก่อนหน้ายังไม่สำเร็จ ให้รอ ไม่ข้าม
           until = ไปต่อเมื่อของนี้ขึ้นมา (กดได้หลายทาง) · top = บนมือถือวางการ์ดไว้ด้านบน
+          bad = เห็นของนี้แปลว่าบันทึกไม่ผ่าน ย้อนไปขั้นก่อน · pick = ช่องที่ต้องกรอกเมื่อ up คลุมหลายช่อง
           key = จุดเริ่มที่ start(id) กระโดดมาได้เมื่อทำขั้นก่อนหน้าไว้แล้ว
    link = ทางแยกไปหน้าอื่น (sub = ทัวร์ย่อยในหน้านั้น) แล้วมีปุ่มกลับมาขั้นเดิมเสมอ */
 (function () {
@@ -38,6 +39,9 @@
     else if ((m = location.pathname.match(/^\/admin\/(?:letters|memos|orders)\/(\d+)/))) c.did = m[1];
     else if ((m = location.pathname.match(/^\/hr\/(staff|leave-requests|travel-requests|workload)\/(\d+)/))) c[{ staff: 'hid', 'leave-requests': 'lvid', 'travel-requests': 'tvid', workload: 'wid' }[m[1]]] = m[2];
     else if ((m = location.pathname.match(/^\/general\/(behavior\/s|savings\/s|trips)\/(\d+)/))) c[{ 'behavior/s': 'bsid', 'savings/s': 'ssid', trips: 'trid' }[m[1]]] = m[2];
+    else if ((m = location.pathname.match(/^\/approvals\/doc\/(\d+)/))) c.aid = m[1];
+    else if ((m = location.pathname.match(/^\/(procurement|requisitions|assets\/disposal|finance\/accounts|finance\/disburse|finance\/loans)\/(\d+)/))) c[{ procurement: 'prid', requisitions: 'rqid', 'assets/disposal': 'dpid', 'finance/accounts': 'acid', 'finance/disburse': 'dvid', 'finance/loans': 'lnid' }[m[1]]] = m[2];
+    else if ((m = location.pathname.match(/^\/academic\/(kinder\/)?student\/(\d+)/))) c[m[1] ? 'kid' : 'said'] = m[2];
     else if (/^\/academic\//.test(location.pathname)) ['cid', 'sid'].forEach(function (k) { if ((m = location.search.match(new RegExp('[?&]' + k + '=(\\d+)')))) c[k] = m[1]; });
     return s;
   }
@@ -114,6 +118,7 @@
     '.tc-tip{position:fixed;top:72px;right:18px;z-index:10000;max-width:320px;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 12px 32px rgba(15,23,42,.25);font-size:14px;line-height:1.6;color:#374151;animation:tcu .3s ease}' +
     '.tc-tip:before{content:"";position:absolute;top:-7px;right:36px;border:7px solid transparent;border-top:0;border-bottom-color:#fff}' +
     '.tc-foot{flex:none;display:flex;align-items:center;gap:10px;padding:10px 20px 18px}.tc-foot small{color:#6b7280;margin-right:auto}' +
+    '.tr-fold{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:#6b7280}.tr-fold button{border:0;border-radius:999px;padding:7px 14px;background:#f3e8ff;color:#6d28d9;font:inherit;font-weight:700;cursor:pointer}.tr-card.fold .tr-text,.tr-card.fold .tr-link,.tr-card.fold .tr-wait,.tr-card.fold .tr-skip,.tr-card.fold .tr-fold span{display:none}.tr-card.fold .tr-fold{margin-top:4px;justify-content:flex-end}' +
     '@media(max-width:560px){body.tr-on{padding-bottom:var(--tr-pad,0)!important}.tr-card{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:18px 18px 0 0}.tr-card.up{top:0!important;bottom:auto;border-radius:0 0 18px 18px;padding-top:calc(16px + env(safe-area-inset-top,0px))}' +
     '.tc-ov{align-items:flex-end;padding:0}.tc-box{border-radius:24px 24px 0 0;max-height:calc(100% - 24px)}.tc-top{padding:18px 20px 16px}.tc-top b{font-size:20px;padding-right:36px}.tc-list{padding:12px 12px 8px}.tc-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px))}}';
 
@@ -256,6 +261,16 @@
     if (st.set && el.tagName === 'SELECT' && el.value !== st.set) { el.value = st.set; el.dispatchEvent(new Event('change', { bubbles: true })); }
     cur = { el: el, st: st };
     ui.card.classList.toggle('up', !!st.top || pinned(el));
+    ui.card.classList.remove('fold');
+    // มือถือ: ส่วนที่ไฮไลต์สูงกว่าที่ว่างเหนือการ์ด บอกให้เลื่อนดู และย่อการ์ดได้
+    if (innerWidth <= 560 && el.getBoundingClientRect().height > innerHeight - ui.card.offsetHeight - 90)
+      ui.card.querySelector('.tr-bar').insertAdjacentHTML('beforebegin', '<div class="tr-fold"><span>เลื่อนจอดูส่วนที่เหลือได้</span><button type="button" data-tr="fold">ย่อการ์ด</button></div>');
+    // ปุ่มอยู่ในตารางที่ต้องปัดไปทางขวา (มือถือ): เลื่อนตารางให้เห็นปุ่มก่อน
+    for (var sc = el.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
+      if (sc.scrollWidth <= sc.clientWidth + 4 || !/auto|scroll/.test(getComputedStyle(sc).overflowX)) continue;
+      var er = el.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+      if (er.width < sr.width && (er.right > sr.right || er.left < sr.left)) sc.scrollLeft += er.left - sr.left - (sr.width - er.width) / 2;
+    }
     bring(el);
     place();
     // รูปและสคริปต์ของหน้ายังโหลดอยู่ ตำแหน่งช่องเลื่อนได้: ตามกรอบไปเรื่อยๆ และช่วงแรกดึงช่องกลับมาในจอ
@@ -272,7 +287,7 @@
     window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
     var nx = ui.card.querySelector('[data-tr=next]');
     if (st.act === 'fill') {
-      var input = el.matches('input,select,textarea') ? el : el.querySelector('input,select,textarea');
+      var input = el.matches('input,select,textarea') ? el : el.querySelector(st.pick || 'input,select,textarea');
       var chk = function () { if (nx) nx.disabled = !(input && String(input.value || '').trim() && (!st.gt0 || parseFloat(input.value) > 0)); };
       chk();
       if (input) { input.addEventListener('input', chk); input.addEventListener('change', chk); setTimeout(function () { try { input.focus(); } catch (e) {} }, 300); }
@@ -309,6 +324,7 @@
       if (a === 'next') go(state.i + 1, 1);
       else if (a === 'back') go(state.i - 1, -1);
       else if (a === 'skip') stop();
+      else if (a === 'fold') { b.textContent = ui.card.classList.toggle('fold') ? 'ขยายการ์ด' : 'ย่อการ์ด'; place(); }
       return;
     }
     var ns = e.target.closest('[data-tr-start]');
@@ -369,8 +385,9 @@
     admin: ['สอนใช้งานธุรการ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     hr: ['สอนใช้งานบุคคล', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
     general: ['สอนใช้งานบริหารทั่วไป', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
-    procurement: ['สอนใช้งานพัสดุ', 'ให้ระบบพาทำงานพัสดุไหมครับ'],
-    finance: ['สอนใช้งานการเงิน', 'ให้ระบบพาทำงานการเงินไหมครับ']
+    director: ['สอนใช้งานสำหรับ ผอ.', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาอนุมัติทีละขั้นบนหน้าจอจริง'],
+    procurement: ['สอนใช้งานพัสดุ', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง'],
+    finance: ['สอนใช้งานการเงิน', 'วันนี้จะทำเรื่องไหนครับ', 'เลือกเรื่อง แล้วระบบพาทำทีละขั้นบนหน้าจอจริง']
   };
   function ofMod(m) {
     return Object.keys(T).filter(function (k) { return !T[k].sub && (m === 'all' || (T[k].mod || 'home') === m); })
@@ -397,7 +414,7 @@
     var rows = ids.map(function (k) {
       var t = T[k], p = prog[k] || {};
       var stat = p.done ? '<span class="tc-ok">✔ ทำครบแล้ว</span>' : (p.step ? 'ทำถึงขั้น ' + (p.step + 1) : 'ประมาณ ' + (t.mins || 5) + ' นาที');
-      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ', hr: 'บุคคล: ', general: 'บริหารทั่วไป: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
+      return '<div class="tc-it"><span class="tc-ic">' + (t.icon || '📘') + '</span><span class="tc-t"><b>' + (m === 'all' ? { procurement: 'พัสดุ: ', finance: 'การเงิน: ', lunch: 'อาหารกลางวัน: ', academic: 'วิชาการ: ', admin: 'ธุรการ: ', hr: 'บุคคล: ', general: 'บริหารทั่วไป: ', director: 'ผอ.: ' }[t.mod] || '' : '') + esc(t.title) + '</b>' +
         (using(k) ? '<span class="tc-now">โรงเรียนใช้แบบนี้อยู่</span>' : '') + '<small>' + esc(t.desc || '') + '<br>' + stat + '</small></span>' +
         '<button type="button" class="tc-go' + (p.done ? ' soft' : '') + '" data-tc="' + k + '">' + (p.done ? 'ทำอีกครั้ง' : 'พาทำเลย') + '</button></div>';
     }).join('');
@@ -435,7 +452,7 @@
     start: function (id) {
       if (!T[id]) return;
       var mod = T[id].mod;
-      if (['lunch', 'academic', 'admin', 'hr', 'general'].indexOf(mod) < 0) return begin(id, 0);
+      if (['lunch', 'academic', 'admin', 'hr', 'general', 'procurement', 'finance'].indexOf(mod) < 0) return begin(id, 0);
       // ถามก่อนว่าทำถึงไหนแล้ว จะได้ไม่สร้างโครงการ รอบ หรือห้องเรียนซ้ำ
       fetch('/me/tour?mod=' + mod, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
         var s = (mod === 'lunch' ? (j.lunch || {})[T[id].mode] : id === 'acad_setup' ? j.academic : null) || {}, i = 0;
@@ -452,8 +469,8 @@
     if (qs.get('tour') && T[qs.get('tour')]) return window.DdocTour.start(qs.get('tour'));
     if (qs.get('tours')) return center();
     var s = load();
-    var m = location.pathname === '/' ? 'home' : MOD;
-    if (!s && WHO && /^\/(procurement|finance|admin|hr|academic|lunch|general|general\/(assembly|behavior|savings))?$/.test(location.pathname) && ofMod(m).length &&
+    var m = location.pathname === '/' && MOD !== 'director' ? 'home' : MOD;   // ผอ. เห็นทัวร์อนุมัติตั้งแต่หน้าหลัก
+    if (!s && WHO && /^\/(procurement|finance|admin|hr|academic|lunch|general|general\/(assembly|behavior|savings)|approvals)?$/.test(location.pathname) && ofMod(m).length &&
         !localStorage.getItem(SEEN + '_' + m) && !(m === 'home' && localStorage.getItem(SEEN))) {
       // เข้างานนี้ครั้งแรก และยังไม่เคยเริ่มทัวร์ของงานนี้: ถามว่าจะให้พาทำไหม (จำที่เซิร์ฟเวอร์ ใช้ได้ทุกเครื่อง)
       info().then(function (j) {
@@ -482,7 +499,9 @@
       if (all[j] && onPage(all[j])) s.i = j;
       else if (/[?&]err=/.test(location.search) && s.i > 0 && onPage(all[s.i - 1])) s.i--;
       st = all[s.i];
-    }
+    } else if (st && /[?&]err=/.test(location.search) && s.i > 0 && all[s.i - 1].act === 'click' && onPage(all[s.i - 1])) st = all[--s.i];   // ฟอร์มที่บันทึกแล้วกลับหน้าเดิม
+    // บันทึกไม่ผ่านแต่ระบบแสดงฟอร์มเดิมในหน้าเดิม: กลับไปขั้นบันทึก
+    if (st && st.bad && s.i > 0 && document.querySelector(st.bad)) st = all[--s.i];
     save(s);
     if (st && onPage(st)) { state = s; setTimeout(function () { go(s.i, 1); }, 500); }
     else floatBtn();

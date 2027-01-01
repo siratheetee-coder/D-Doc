@@ -570,10 +570,10 @@
           <div style="flex:1; min-width:240px;">
             <div class="mt-sub">{{ _mt.k.sub }}</div>
             <h3>{{ _mt.title }}</h3>
-            <div class="mt-when">
+            {% if _mt.k.when_label %}<div class="mt-when">
               <svg class="icon" style="width:18px;height:18px;"><use href="#ic-clock"/></svg>
               {{ _mt.k.when_label }} {{ _mt.when }}
-            </div>
+            </div>{% endif %}
             {% if _mt.entries %}
             <div style="margin-top:10px; font-weight:600; font-size:14px; opacity:.95;">{{ _mt.k.items_label }}</div>
             <ul class="mt-list">{% for it in _mt.entries %}<li><span>{% for ln in it.text.split('\n') %}{{ ln }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span>{% if it.href %} <a class="mt-go" href="{{ it.href }}">ไปดู →</a>{% endif %}</li>{% endfor %}</ul>
@@ -1069,6 +1069,7 @@
   </script>
   <link rel="stylesheet" href="/static/floating-save.css?v=4">
   <link rel="stylesheet" href="/static/detail-cards.css?v=1">
+  <link rel="stylesheet" href="/static/mobile-fit.css?v=1">
   <script src="/static/floating-save.js?v=4" defer></script>
   <link rel="stylesheet" href="/static/install-app.css?v=2">
   <script src="/static/install-app.js?v=1" defer></script>
@@ -1076,7 +1077,7 @@
   <script src="/static/table-scroll-hint.js?v=1"></script>
   <script src="/static/combo-pick.js?v=4"></script>
   <script src="/static/memo-no-check.js?v=3" defer></script>
-  {% if request.session.get('tid') and request.session.get('uid') and not request.session.get('student_id') %}<script src="/static/tours.js?v=12" defer></script><script src="/static/tours-lunch.js?v=1" defer></script><script src="/static/tours-academic.js?v=1" defer></script><script src="/static/tours-admin.js?v=1" defer></script><script src="/static/tours-hr.js?v=1" defer></script><script src="/static/tours-general.js?v=1" defer></script><script src="/static/tour.js?v=15" data-mod="{{ module_for_path(request.url.path) or ('general' if request.url.path.startswith('/general') else '') }}" data-who="{{ request.session.get('tid') }}-{{ request.session.get('uid') }}"{% if request.session.get('owner') %} data-owner="1"{% endif %} defer></script>{% endif %}
+  {% if request.session.get('tid') and request.session.get('uid') and not request.session.get('student_id') %}<script src="/static/tours.js?v=13" defer></script><script src="/static/tours-procurement.js?v=1" defer></script><script src="/static/tours-finance.js?v=1" defer></script><script src="/static/tours-lunch.js?v=1" defer></script><script src="/static/tours-academic.js?v=2" defer></script><script src="/static/tours-admin.js?v=1" defer></script><script src="/static/tours-hr.js?v=1" defer></script><script src="/static/tours-general.js?v=1" defer></script>{% set _dir = request.session.get('director') %}{% if _dir %}<script src="/static/tours-director.js?v=1" defer></script>{% endif %}<script src="/static/tour.js?v=16" data-mod="{{ module_for_path(request.url.path) or ('general' if request.url.path.startswith('/general') else 'director' if _dir and (request.url.path.startswith('/approvals') or (request.url.path == '/' and not request.session.get('owner'))) else '') }}" data-who="{{ request.session.get('tid') }}-{{ request.session.get('uid') }}"{% if request.session.get('owner') %} data-owner="1"{% endif %} defer></script>{% endif %}
   {% if request.session.get('tid') and request.session.get('uid') %}<script src="/static/form-draft.js?v=11" data-srv="{{ '0' if request.session.get('director') and not request.session.get('owner') else '1' }}" data-who="{{ request.session.get('tid') }}-{{ request.session.get('uid') }}" defer></script>{% endif %}
   {% if not request.session.get('sandbox') and request.session.get('tid') and not request.session.get('student_id') and (request.session.get('pilot') or ux_on()) %}<script src="/static/active-time.js?v=5" data-full="{{ '1' if request.session.get('pilot') else '0' }}" defer></script>{% endif %}
   <link rel="stylesheet" href="/static/doc-preview.css?v=3">

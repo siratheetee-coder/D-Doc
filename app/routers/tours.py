@@ -19,10 +19,23 @@ router = APIRouter()
 # รายการทัวร์ที่แสดงในศูนย์สอนใช้งาน (ตัวขั้นอยู่ใน static/tours.js ใช้ id เดียวกัน)
 TOURS = [
     {"id": "school_setup", "title": "ตั้งค่าเริ่มต้นโรงเรียน", "desc": "ชื่อโรงเรียน ผู้บริหาร เจ้าหน้าที่", "mins": 5, "start": "/settings", "mod": None},
-    {"id": "proc_receive", "title": "ตรวจรับ ลงบัญชีวัสดุ แล้วทำใบเบิก", "desc": "", "mins": 6, "start": "/procurement", "mod": "procurement"},
-    {"id": "fin_setup", "title": "ตั้งค่าทะเบียนคุมเงิน: สร้างบัญชีและหมวดย่อย", "desc": "", "mins": 6, "start": "/finance/accounts", "mod": "finance"},
-    {"id": "fin_receive", "title": "รับเงินเข้าทะเบียนคุมเงิน และยกยอดปีใหม่", "desc": "", "mins": 5, "start": "/finance/accounts", "mod": "finance"},
-    {"id": "fin_disburse", "title": "บันทึกขอเบิกจ่ายและหักภาษี", "desc": "", "mins": 6, "start": "/finance/disburse", "mod": "finance"},
+    # พัสดุและการเงิน (static/tours-procurement.js, tours-finance.js)
+    {"id": "proc_first", "title": "ทำเรื่องซื้อหรือจ้าง", "desc": "กรอกครั้งเดียว ได้เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
+    {"id": "proc_receive", "title": "ตรวจรับของ และนำเข้าทะเบียน", "desc": "ของมาส่งแล้ว ลงวันที่ตรวจรับ เข้าบัญชีวัสดุหรือครุภัณฑ์", "mins": 4, "start": "/procurement", "mod": "procurement"},
+    {"id": "proc_issue", "title": "เบิกวัสดุให้ครู", "desc": "ทำใบเบิก ตัดยอดคงเหลือ แล้วพิมพ์", "mins": 3, "start": "/requisitions", "mod": "procurement"},
+    {"id": "proc_asset", "title": "เพิ่มครุภัณฑ์เข้าทะเบียน", "desc": "ของเดิมที่มีอยู่ หรือของที่ได้รับบริจาค", "mins": 5, "start": "/assets", "mod": "procurement"},
+    {"id": "proc_audit", "title": "ตรวจสอบพัสดุประจำปี", "desc": "ทำทุกเดือนตุลาคม บันทึกสภาพ แล้วออกเอกสารทั้งชุด", "mins": 5, "start": "/assets/check", "mod": "procurement"},
+    {"id": "proc_dispose", "title": "จำหน่ายพัสดุชำรุด", "desc": "สอบข้อเท็จจริง ขออนุมัติ ขายหรือทำลาย แล้วตัดออกจากทะเบียน", "mins": 6, "start": "/assets/disposal", "mod": "procurement"},
+    {"id": "proc_egp", "title": "กรอก e-GP แบบไม่ต้องพิมพ์", "desc": "คัดลอกจากเรื่องจัดซื้อไปวางทีละช่อง", "mins": 4, "start": "/procurement", "mod": "procurement"},
+    {"id": "fin_setup", "title": "ตั้งบัญชีเงินและหมวดย่อย", "desc": "ทำครั้งแรกครั้งเดียว ก่อนลงรับและจ่าย", "mins": 6, "start": "/finance/accounts", "mod": "finance"},
+    {"id": "fin_receive", "title": "ลงรับเงิน", "desc": "เงินอุดหนุน รายได้ เงินบริจาคที่เข้าบัญชี", "mins": 4, "start": "/finance/accounts", "mod": "finance"},
+    {"id": "fin_disburse", "title": "ขอเบิกและจ่ายเงิน", "desc": "ทำบันทึกขอเบิก หักภาษี แล้วลงจ่ายจริง", "mins": 7, "start": "/finance/disburse", "mod": "finance"},
+    {"id": "fin_tax", "title": "ภาษีหัก ณ ที่จ่าย", "desc": "ออกหนังสือรับรองให้ร้าน และนำส่งทุกเดือน", "mins": 4, "start": "/finance/withholding", "mod": "finance"},
+    {"id": "fin_loan", "title": "เงินยืมและส่งใช้", "desc": "ทำสัญญา จ่ายเงิน แล้วรับใบสำคัญคืน", "mins": 6, "start": "/finance/loans", "mod": "finance"},
+    {"id": "fin_daily", "title": "รายงานเงินคงเหลือประจำวัน", "desc": "ทำทุกวันที่มีการรับหรือจ่ายเงิน", "mins": 2, "start": "/finance/cash-report", "mod": "finance"},
+    {"id": "fin_bank", "title": "กระทบยอดธนาคาร", "desc": "ทำทุกสิ้นเดือน แล้วพิมพ์ชุดส่งเขต", "mins": 4, "start": "/finance/bank-recon", "mod": "finance"},
+    {"id": "fin_revenue", "title": "นำส่งเงินรายได้แผ่นดิน", "desc": "ดอกเบี้ย เงินเหลือจ่าย ค่าขายของชำรุด", "mins": 4, "start": "/finance/revenue", "mod": "finance"},
+    {"id": "fin_ebudget", "title": "รายงาน e-Budget", "desc": "ระบบคำนวณให้ แล้วคัดลอกไปวางในเว็บ", "mins": 5, "start": "/finance/ebudget", "mod": "finance"},
     {"id": "leave_mobile", "title": "ครูส่งใบลาจากมือถือ", "desc": "", "mins": 3, "start": "/me/leave", "mod": None},
     # อาหารกลางวัน: หนึ่งทัวร์ต่อหนึ่งรูปแบบ (lunch_<operate_mode>) ผู้ใช้เลือกรูปแบบก่อนเริ่ม
     {"id": "lunch_hire", "title": "อาหารกลางวัน: จ้างเหมาทำอาหารส่ง", "desc": "ร้านหรือผู้รับจ้างทำอาหารสำเร็จมาส่ง", "mins": 8, "start": "/lunch", "mod": "lunch"},
@@ -37,6 +50,13 @@ TOURS = [
     {"id": "acad_grade", "title": "วิชาการ: กรอกคะแนน ปพ.5", "desc": "ชิ้นงาน คะแนนสอบ คุณลักษณะ และการอ่านคิดเขียน", "mins": 6, "start": "/academic/grades", "mod": "academic"},
     {"id": "acad_pp6", "title": "วิชาการ: ประเมินและพิมพ์ ปพ.6", "desc": "ครูประจำชั้น", "mins": 3, "start": "/academic/eval", "mod": "academic"},
     {"id": "acad_plan", "title": "วิชาการ: ส่งแผนการสอน", "desc": "สร้างชุดแผน แนบไฟล์ แล้วส่งตรวจ", "mins": 4, "start": "/academic/lesson-plans", "mod": "academic", "who": "person"},
+    {"id": "acad_check", "title": "วิชาการ: ตรวจแผนการสอนที่ครูส่ง", "desc": "ตรวจแล้วส่งต่อ ผอ. หรือให้ครูแก้", "mins": 3, "start": "/academic/lesson-plans", "mod": "academic", "who": "staff"},
+    {"id": "acad_sub", "title": "วิชาการ: จัดครูสอนแทน", "desc": "เลือกครูที่ว่างมาแทนรายคาบ", "mins": 3, "start": "/academic/substitute", "mod": "academic", "who": "staff"},
+    {"id": "acad_ids", "title": "วิชาการ: สร้างไอดีให้นักเรียน", "desc": "พิมพ์บัตรล็อกอิน และเลือกวิชาที่ให้เห็นคะแนน", "mins": 3, "start": "/academic/student-accounts", "mod": "academic"},
+    {"id": "acad_pp7", "title": "วิชาการ: ออกใบรับรอง ปพ.7", "desc": "ใช้สมัครเรียนต่อ ขอทุน หรือย้ายโรงเรียน", "mins": 4, "start": "/academic/pp7", "mod": "academic"},
+    {"id": "acad_kinder", "title": "วิชาการ: ประเมินพัฒนาการอนุบาล", "desc": "กรอกผลทั้งห้อง แล้วพิมพ์สมุดพก", "mins": 6, "start": "/academic/kinder", "mod": "academic"},
+    # boss = ผอ. ที่ดูอย่างเดียวก็บันทึกได้ (ตรงกับ _DIRECTOR_WRITE_ALLOW ใน main.py)
+    {"id": "acad_visit", "title": "วิชาการ: นิเทศการสอนและพิมพ์แบบบันทึก", "desc": "ให้คะแนน 25 ข้อ", "mins": 5, "start": "/academic/supervision", "mod": "academic", "who": "staff", "boss": True},
     {"id": "adm_in", "title": "ธุรการ: รับหนังสือและส่งเวียน", "desc": "ลงรับ เสนอ ผอ. แล้วเวียนให้ครู", "mins": 5, "start": "/admin/incoming", "mod": "admin"},
     {"id": "adm_follow", "title": "ธุรการ: ติดตามการรับทราบและงาน", "desc": "ใครยังไม่อ่าน ใครยังไม่ส่งงาน", "mins": 3, "start": "/admin/incoming-tracking", "mod": "admin"},
     {"id": "adm_out", "title": "ธุรการ: ออกหนังสือราชการ", "desc": "ระบบออกเลขและไฟล์ Word", "mins": 4, "start": "/admin/letters", "mod": "admin"},
@@ -57,9 +77,16 @@ TOURS = [
     {"id": "gen_save", "title": "บริหารทั่วไป: รับฝากและถอนเงินออมนักเรียน", "desc": "กรอกทั้งห้องในหน้าเดียว", "mins": 3, "start": "/general/savings", "mod": "general"},
     {"id": "gen_month", "title": "บริหารทั่วไป: สรุปเงินออมและปิดยอดรายเดือน", "desc": "กันการแก้รายการย้อนหลัง", "mins": 2, "start": "/general/savings", "mod": "general", "who": "staff"},
     {"id": "gen_trip", "title": "บริหารทั่วไป: พานักเรียนไปทัศนศึกษา", "desc": "กรอกครั้งเดียว ได้เอกสารขออนุญาตครบชุด", "mins": 8, "start": "/general/trips", "mod": "general", "who": "staff"},
+    # ผอ./รองผอ.: need = โรงเรียนต้องมีงานนั้นจึงมีเรื่องส่งมาให้อนุมัติ
+    {"id": "dir_sign", "title": "ผอ.: ใส่ลายเซ็น", "desc": "ทำครั้งเดียว ระบบแปะลงเอกสารที่อนุมัติให้", "mins": 1, "start": "/account/profile", "mod": "director"},
+    {"id": "dir_docs", "title": "ผอ.: อนุมัติเอกสารทีละเรื่อง", "desc": "พัสดุ การเงิน ธุรการ โครงการ อาหารกลางวัน", "mins": 3, "start": "/approvals", "mod": "director"},
+    {"id": "dir_many", "title": "ผอ.: อนุมัติหลายเรื่องพร้อมกัน", "desc": "ติ๊กเรื่องที่ตรวจแล้ว กดครั้งเดียว", "mins": 1, "start": "/approvals", "mod": "director"},
+    {"id": "dir_letter", "title": "ผอ.: สั่งการหนังสือรับ", "desc": "อ่านหนังสือ สั่งการ แล้วเวียนถึงครู", "mins": 3, "start": "/approvals", "mod": "director", "need": "admin"},
+    {"id": "dir_leave", "title": "ผอ.: อนุมัติใบลา", "desc": "ดูสถิติวันลาก่อนลงนาม", "mins": 2, "start": "/approvals", "mod": "director", "need": "hr"},
+    {"id": "dir_travel", "title": "ผอ.: อนุมัติไปราชการ", "desc": "ดูเรื่อง วันที่ และค่าใช้จ่ายก่อนลงนาม", "mins": 2, "start": "/approvals", "mod": "director", "need": "hr"},
+    {"id": "dir_plan", "title": "ผอ.: ลงนามแผนการสอน", "desc": "เปิดไฟล์แผน แล้วอนุมัติหรือส่งกลับ", "mins": 2, "start": "/approvals", "mod": "director", "need": "academic"},
     {"id": "travel_mine", "title": "ครูขอไปราชการ", "desc": "กรอกเรื่อง ค่าใช้จ่าย แล้วส่งให้บุคคลและ ผอ.", "mins": 4, "start": "/me/travel", "mod": None, "who": "person"},
     {"id": "letter_mine", "title": "รับทราบหนังสือและส่งรายงาน", "desc": "ครูอ่านหนังสือเวียนและส่งงานที่ได้รับมอบหมาย", "mins": 2, "start": "/me/letters", "mod": None, "who": "person"},
-    {"id": "proc_first", "title": "ทำเรื่องซื้อวัสดุครั้งแรก", "desc": "ตั้งแต่สร้างเรื่อง จนถึงพิมพ์เอกสารทั้งชุด", "mins": 8, "start": "/procurement", "mod": "procurement"},
 ]
 
 
@@ -89,13 +116,15 @@ def allowed_ids(request: Request) -> list:
     who = {"staff": owner or not person, "person": person}
     out = []
     for t in TOURS:
-        if t["mod"] == "general":
+        if t["mod"] == "director":
+            ok = bool(acc.get("is_director")) and (not t.get("need") or can_use_module(tid, t["need"]))
+        elif t["mod"] == "general":
             ok = not viewer and not denied(t["start"], acc)
         elif t["mod"]:
-            ok = not viewer and (owner or t["mod"] in mine) and can_use_module(tid, t["mod"])
+            ok = (t.get("boss") if viewer else owner or t["mod"] in mine) and can_use_module(tid, t["mod"])
         else:
-            ok = not (viewer and t["start"].startswith(OWNER_ONLY)) and not denied(t["start"], acc)
-        if ok and who.get(t.get("who"), True):
+            ok = not (viewer and t["start"].startswith((*OWNER_ONLY, "/me/leave", "/me/travel"))) and not denied(t["start"], acc)
+        if ok and ((viewer and t.get("boss")) or who.get(t.get("who"), True)):
             out.append(t["id"])
     return out
 
@@ -190,7 +219,7 @@ async def tour_save(request: Request, db: Session = Depends(get_db)):
         body = {}
     seen = str(body.get("seen") or "")
     if seen:                                   # เห็นป้ายสอนใช้งานของงานนี้แล้ว ไม่ต้องขึ้นเองอีก ทุกเครื่องของบัญชีนี้
-        if seen not in ("home", "general", *MODULE_KEYS):
+        if seen not in ("home", "general", "director", *MODULE_KEYS):
             return JSONResponse({"ok": False}, status_code=400)
         if not db.query(TourProgress).filter(TourProgress.uid == uid, TourProgress.tour == SEEN + seen).first():
             db.add(TourProgress(uid=uid, tour=SEEN + seen, done=True))

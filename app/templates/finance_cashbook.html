@@ -61,7 +61,7 @@
 <div class="card">
   <h2><svg class="icon"><use href="#ic-coins"/></svg> {{ sec.title }}</h2>
   <div class="table-wrap">
-  <table>
+  <table class="fit3">
     <thead><tr>
       <th>วันที่</th><th>เลขที่เอกสาร</th><th>รายการ</th>
       <th class="right">เงินสด</th>
@@ -105,7 +105,7 @@
 <div class="card">
   <h2><svg class="icon"><use href="#ic-coins"/></svg> คงเหลือยกไป แยกตามประเภทเงิน</h2>
   <div class="table-wrap">
-  <table>
+  <table class="fit3">
     <thead><tr><th>เงินสด (รวม)</th>{% for f in funds %}<th class="right">{{ f }}</th>{% endfor %}</tr></thead>
     <tbody>
       <tr>

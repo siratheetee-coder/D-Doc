@@ -261,6 +261,13 @@ NOTICE_KINDS["promo"] = {
     "css": "news", "grad": "linear-gradient(120deg,#2563eb,#1d4ed8)",
     "title_hint": "สิทธิพิเศษสำหรับโรงเรียน", "note_hint": "",
 }
+# อวยพร: when_label ว่าง = ไม่มีกล่องวันเวลา ทั้งบนการ์ดและในอีเมล
+NOTICE_KINDS["greet"] = {
+    "label": "อวยพร / ทักทาย", "sub": "จากทีมงาน Easy Ekkasan",
+    "icon": "ic-star", "when_label": "", "items_label": "ข้อความ", "lead": "",
+    "css": "info", "grad": "linear-gradient(120deg,#7c3aed,#db2777)",
+    "title_hint": "สวัสดีจากทีมงาน Easy Ekkasan", "note_hint": "",
+}
 DEFAULT_KIND = "maint"
 
 

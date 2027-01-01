@@ -373,9 +373,9 @@ async def approval_decide_many(request: Request, background_tasks: BackgroundTas
     for payload in emails:
         background_tasks.add_task(deliver, payload)
     word = "อนุมัติและแปะลายเซ็น" if action == "sign" else "อนุมัติ (ไม่แปะลายเซ็น)"
-    q = "msg=" + quote(f"{word}แล้ว {ok} เรื่อง")
+    q = "msg=" + quote(f"{word}แล้ว {ok} เรื่อง") if ok else ""     # ทำไม่ได้เลย ไม่ขึ้นข้อความสำเร็จ
     if bad:
-        q += "&err=" + quote("ทำไม่ได้ " + str(len(bad)) + " เรื่อง: " + " / ".join(bad)[:400])
+        q += ("&" if q else "") + "err=" + quote("ทำไม่ได้ " + str(len(bad)) + " เรื่อง: " + " / ".join(bad)[:400])
     return RedirectResponse("/approvals?" + q + "#docs", 303)
 
 

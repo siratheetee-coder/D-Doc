@@ -156,7 +156,7 @@ def test_http_ledger_edit_register_and_conflict(env):
         assert env.get('/docnos?year=2569').status_code==200
         assert env.get('/docnos/register.docx?year=2569').status_code==200
         assert env.get('/docnos/register.docx').status_code==200
-        r=env.get('/admin/outgoing');assert r.status_code==200 and 'เลขส่งทดสอบ' in r.text
+        r=env.get('/admin/outgoing?year=2569');assert r.status_code==200 and 'เลขส่งทดสอบ' in r.text
         r=env.get('/admin/letters/export.xlsx?year=2569');assert r.status_code==200
         from openpyxl import load_workbook
         from io import BytesIO

@@ -78,6 +78,7 @@
         {% if not smtp_ok %}<span class="muted" style="font-weight:400;">(ยังตั้งค่า SMTP ไม่ได้)</span>{% endif %}
       </label>
     </div>
+    <p class="muted" style="margin:0 0 10px;font-size:13px">รูปประกอบติดไปในอีเมลด้วย ถ้าอยากดูก่อนส่ง ให้บันทึกร่าง แล้วกด "ส่งทดสอบถึงฉัน" ในตารางด้านล่าง</p>
     <p id="noticeFormError" class="notice-form-error" role="alert"></p>
     <div class="notice-save-bar"><span id="noticeSaveStatus">ตรวจรูปและข้อความก่อนเผยแพร่</span><div><button class="btn gray" type="submit" name="publish" value="0" data-no-floating-save>{{ 'บันทึกการแก้ไขเป็นร่าง' if edit_id else 'บันทึกร่าง' }}</button><button class="btn" type="submit" name="publish" value="1" data-no-floating-save><svg class="icon"><use href="#ic-bell"/></svg> {{ 'เผยแพร่ฉบับแก้ไข' if edit_id else 'เผยแพร่ให้ทุกบัญชี' }}</button></div></div>
   </form>
@@ -109,6 +110,9 @@
           {% elif live[n.id] == 'scheduled' %}<span class="pill">ตั้งเวลาไว้</span>{% elif live[n.id] == 'ready' %}<span class="muted">เปิดไว้ มีประกาศอื่นแสดงก่อน</span>{% elif live[n.id] == 'done' %}<span class="muted">พ้นกำหนดแล้ว การ์ดหายเอง</span>
           {% else %}<span class="muted">ยังไม่เผยแพร่ / หยุดแสดง</span>{% endif %}</td>
         <td class="right notice-history-actions"><div class="notice-history-links"><a class="btn sm gray" href="/admin-console/notice?edit={{ n.id }}#noticeForm">แก้ไข</a><a class="btn sm gray" href="/admin-console/notice?copy={{ n.id }}#noticeForm">คัดลอก</a></div>
+          <form method="post" action="/admin-console/notice/{{ n.id }}/test-email" style="display:inline;">
+            <button class="btn sm gray" {{ 'disabled' if not smtp_ok }}>ส่งทดสอบถึงฉัน</button>
+          </form>
           <form method="post" action="/admin-console/notice/{{ n.id }}/email" style="display:inline;">
             <button class="btn sm" {{ 'disabled' if not smtp_ok or busy[n.id] }}
                     onclick="return confirm('ส่งอีเมลแจ้งถึงไอดีหลัก {{ targets|length }} โรงเรียน?')">
@@ -146,9 +150,9 @@
       document.getElementById('kindHint').textContent =
         'การ์ดจะขึ้นบรรทัดบนว่า "' + o.dataset.sub + '"';
       txt('lb-items', o.dataset.items);
-      txt('lb-start', o.dataset.when);
+      txt('lb-start', o.dataset.when || 'วันที่เริ่มแสดง');
       txt('lb-end', maint ? 'วันที่สิ้นสุด' : 'แสดงการ์ดถึงวันที่');
-      document.querySelector('.lb-start').textContent=document.getElementById('noticeDisplay').value==='popup'?'วันที่เริ่มแสดง':o.dataset.when;
+      document.querySelector('.lb-start').textContent=document.getElementById('noticeDisplay').value==='popup'?'วันที่เริ่มแสดง':(o.dataset.when||'วันที่เริ่มแสดง');
       var t = document.getElementById('titleBox'), n = document.getElementById('noteBox');
       if(!t.dataset.touched) t.value = o.dataset.title;
       if(!n.dataset.touched) n.value = o.dataset.note;

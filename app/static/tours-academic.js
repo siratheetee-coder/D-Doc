@@ -253,4 +253,105 @@
       { sel: '.lp-send', mark: 'req', title: 'ส่งให้หัวหน้าวิชาการตรวจ 🎉',
         text: 'กดส่งเมื่อแนบไฟล์ครบ ระบบออกบันทึกเสนอ ผอ. และแปะลายเซ็นให้ อัปโหลดลายเซ็นก่อนส่งที่ <b>เมนูบัญชี > แก้ไขโปรไฟล์</b><br>ผอ. อนุมัติแล้วกลับมาหน้านี้เพื่อบันทึกหลังสอน' }
     ])) });
+
+  // ---------- 8. ตรวจแผนที่ครูส่ง ----------
+  add('acad_check', { n: 8, icon: '🔎', mins: 3, title: 'ตรวจแผนการสอนที่ครูส่ง',
+    desc: 'หัวหน้าวิชาการตรวจแล้วส่งต่อ ผอ. หรือให้ครูแก้',
+    steps: on('^/academic/lesson-plans(\\?|$)', '/academic/lesson-plans', [
+      { sel: '.lpc:has(.lp-rv) .lpc-acts > a:first-child', act: 'click',
+        empty: { text: 'ยังไม่มีแผนรอตรวจ เมื่อครูส่งเข้ามา ทำทัวร์นี้ได้จากเมนู <b>สอนใช้งาน</b> ถ้าหาไม่เจอ ลองเปลี่ยนปีและภาคเรียนด้านบน' },
+        title: 'เปิดแผนที่รอตรวจ', text: 'กด <b>ดู</b> เพื่ออ่านไฟล์ก่อน ถ้าอ่านแล้ว กดส่งต่อจากหน้านี้ได้เลย' }
+    ]).concat(on('^/academic/lesson-plans/\\d+(\\?|$)', '/academic/lesson-plans/{plan}', [
+      { sel: '#plan-files', up: '.card', mark: 'see', title: 'อ่านไฟล์แผน', text: 'กดชื่อแผนเพื่อเปิดไฟล์ที่ครูส่ง' },
+      { sel: '#review .fx-box', mark: 'opt', title: 'ถ้ามีแผนที่ต้องแก้', text: 'ติ๊กเฉพาะแผนที่จะส่งกลับ ครูแก้เฉพาะรายการนั้น ถ้าผ่านทั้งหมดไม่ต้องติ๊ก' },
+      { sel: '#review [name=comment]', mark: 'opt', title: 'ความเห็น', text: 'ขึ้นในบันทึกเสนอ ผอ. ถ้าให้แก้ ควรบอกว่าแก้อะไร' },
+      { sel: '#review .lp-acts', act: 'click', hold: true, title: 'ส่งต่อ หรือให้แก้', text: 'ปุ่มเขียวส่งให้ ผอ. พร้อมลายเซ็นของคุณ ปุ่ม <b>ให้แก้</b> ส่งกลับครู ครูได้รับแจ้งทันที' }
+    ])).concat(on('^/academic/lesson-plans(\\?|$)', '/academic/lesson-plans', [
+      { sel: '.lpc-list', mark: 'see', title: 'ติดตามต่อ 🎉', text: 'ป้ายสถานะของแต่ละแผนบอกว่าค้างที่ใคร' }
+    ])) });
+
+  // ---------- 9. จัดคาบสอนแทน ----------
+  var SBP = '^/academic/substitute/plan';
+  add('acad_sub', { n: 9, icon: '🔁', mins: 3, title: 'จัดครูสอนแทน',
+    desc: 'ครูลาหรือไปราชการ เลือกคนที่ว่างมาแทนรายคาบ',
+    steps: on('^/academic/substitute(\\?|$)', '/academic/substitute', [
+      { sel: '.sub-grid||form[action$="/substitute/plan"]', act: 'click', hold: true, title: 'เลือกครูที่ไม่อยู่',
+        text: 'ใบลาและไปราชการที่อนุมัติแล้วขึ้นให้เอง กด <b>จัดสอนแทน</b> ถ้าไม่มีชื่อ เลือกครูและวันที่เองแล้วกด <b>ดูตารางสอน</b>' }
+    ]).concat(on(SBP, '/academic/substitute', [
+      { sel: 'form[action$="/substitute/save"] .card', mark: 'req',
+        empty: { text: 'ครูคนนี้ไม่มีคาบสอนในวันที่เลือก ถ้ายังไม่เคยจัดตารางเรียน ต้องจัดตารางก่อน ระบบจึงรู้ว่าใครว่าง', tour: 'acad_timetable', btn: 'พาจัดตารางเรียน' },
+        title: 'เลือกครูสอนแทน', text: 'รายชื่อที่ให้เลือกคือครูที่ว่างในคาบนั้น เลือกให้ครบทุกคาบ ถ้าลาหลายวันเลื่อนลงไปจัดวันถัดไป' },
+      { sel: 'form[action$="/substitute/save"] button[type=submit]', act: 'click', title: 'บันทึก', text: 'บันทึกก่อนพิมพ์ เอกสารจะได้มีชื่อครบ' },
+      { sel: 'a[href*="schedule.docx"]', mark: 'see', title: 'พิมพ์ตารางสอนแทน 🎉', text: 'ได้ไฟล์ Word ให้ ผอ. ลงนาม ถ้าจะรวมครูหลายคนในวันเดียว พิมพ์จากหน้าจัดคาบสอนแทน' }
+    ])) });
+
+  // ---------- 10. ไอดีนักเรียน ----------
+  var SA = '/academic/student-accounts';
+  add('acad_ids', { n: 10, icon: '🪪', mins: 3, title: 'สร้างไอดีให้นักเรียน',
+    desc: 'พิมพ์บัตรล็อกอิน และเลือกวิชาที่ให้เห็นคะแนน',
+    steps: on('^' + SA + '(\\?(?!.*cid=\\d)|$)', SA, [
+      { sel: '.sa-warn', mark: 'see', title: 'ใช้ได้เมื่อเป็นสมาชิก', text: 'ช่วงทดลองใช้ยังสร้างบัญชีนักเรียนไม่ได้ สมัครสมาชิกแล้วกลับมาทำทัวร์นี้' },
+      { owner: true, unless: '.sa-sw .btn.gray', sel: '.sa-sw form .btn', act: 'click', title: 'เปิดระบบให้นักเรียน', text: 'ทำครั้งเดียว ปิดเมื่อไรก็ได้ นักเรียนดูได้อย่างเดียว แก้อะไรไม่ได้' },
+      { sel: '.sa-grid', act: 'click', hold: true, unless: '.sa-warn', empty: NOROOM, title: 'เลือกห้อง', text: 'ทำทีละห้อง' }
+    ]).concat(on('^' + SA + '\\?(.*&)?cid=\\d', SA + '?cid={cid}', [
+      { sel: 'form[action$="/create"]', mark: 'req', title: 'สร้างบัญชีและพิมพ์บัตร', text: 'บัตรเปิดในหน้าต่างใหม่ รหัสผ่านแสดงครั้งเดียว พิมพ์ให้เสร็จก่อนปิด ทำแล้วกลับมาหน้านี้กด "ถัดไป"' },
+      { sel: '.sa-tbl', mark: 'see', title: 'ถ้านักเรียนลืมรหัส', text: 'ปุ่มรีเซ็ตท้ายชื่อออกบัตรใหม่ให้คนนั้น เห็นปุ่มเมื่อมีบัญชีแล้ว รีเฟรชหน้านี้ถ้าชื่อผู้ใช้ยังไม่ขึ้น' },
+      { sel: '#pub', mark: 'opt', title: 'ให้เห็นคะแนน 🎉', text: 'เปิดทีละวิชาเมื่อกรอกคะแนนเสร็จแล้ว ยังไม่เปิด นักเรียนก็ยังไม่เห็นคะแนน' }
+    ])) });
+
+  // ---------- 11. ปพ.7 ----------
+  var P7 = '/academic/pp7';
+  add('acad_pp7', { n: 11, icon: '📜', mins: 4, title: 'ออกใบรับรอง ปพ.7',
+    desc: 'ใช้สมัครเรียนต่อ ขอทุน หรือย้ายโรงเรียน',
+    steps: on('^/academic/pp7(\\?|$)', P7, [
+      { sel: 'form[action="' + P7 + '"] [name=cid]' + HAS, empty: NOROOM, unless: '.p7-table', up: 'form', act: 'fill', pick: '[name=cid]', title: 'เลือกห้อง', text: 'เลือกห้อง หรือพิมพ์ชื่อนักเรียนแล้วกดค้นหา' },
+      { sel: '.p7-table', act: 'click', hold: true, empty: { text: 'ห้องนี้ยังไม่มีนักเรียน เพิ่มรายชื่อที่หน้าห้องเรียนก่อน' }, title: 'เลือกนักเรียน', text: 'กด <b>ออกใบรับรอง</b> ท้ายชื่อ' }
+    ]).concat(on('^/academic/student/\\d+/pp7', '/academic/student/{said}/pp7', [
+      { sel: '.p7-range', mark: 'opt', title: 'ช่วงปีและภาคเรียน', text: 'เปิดมาเป็นปีนี้ทั้งปี ถ้าเปลี่ยน ต้องกด <b>ตรวจผลการเรียน</b> อีกครั้ง' },
+      { sel: '.p7-check', mark: 'see', title: 'ตรวจผลการเรียน', text: 'ดูว่าครบทุกวิชา ถ้ามีกรอบเตือน แปลว่ายังกรอกคะแนนไม่ครบ' },
+      { sel: '#pp7-issue [name=number]', up: '.row', act: 'fill', empty: { text: 'ห้องนี้ยังไม่มีรายวิชา จึงออกใบรับรองไม่ได้ สร้างรายวิชาและกรอกคะแนนก่อน' }, title: 'เลขที่ใบรับรอง', text: 'เลขของโรงเรียน เช่น 1/2569 ห้ามซ้ำ วันที่และอายุใบรับรองระบบใส่ให้แล้ว' },
+      { sel: '#pp7-issue [name=id_card]', up: '.row', mark: 'opt', title: 'ข้อมูลส่วนตัว', text: 'ดึงจากทะเบียนนักเรียน ขาดตรงไหนเติมได้' },
+      { sel: '#pp7-issue [name=registrar]', up: '.row', act: 'fill', pick: '[name=registrar]', title: 'นายทะเบียน', text: 'ชื่อคนลงนามคู่กับ ผอ.' },
+      { sel: '#pp7-issue [name=accept_incomplete]', up: 'label', mark: 'req', title: 'ยืนยันว่าข้อมูลไม่ครบ', text: 'ขึ้นเพราะยังมีผลการเรียนที่ว่าง ติ๊กเพื่อออกใบรับรองเฉพาะที่มี' },
+      { sel: '#pp7-issue button[type=submit]', act: 'click', title: 'บันทึก', text: 'มีกล่องเตือนขึ้นมา กด <b>รับทราบและออกใบรับรอง</b> ใบนี้เก็บผล ณ วันนี้ แก้คะแนนทีหลังไม่เปลี่ยน' },
+      { wait: true, bad: '[role=alert]', sel: 'a[href^="/academic/pp7/"]', mark: 'see', title: 'ดาวน์โหลด Word 🎉', text: 'พิมพ์แล้วติดรูปนักเรียน ให้นายทะเบียนและ ผอ. ลงนาม' }
+    ])) });
+
+  // ---------- 12. สมุดพกอนุบาล ----------
+  var KD = '/academic/kinder';
+  add('acad_kinder', { n: 12, icon: '🧸', mins: 6, title: 'ประเมินพัฒนาการอนุบาล',
+    desc: 'กรอกผลทั้งห้อง แล้วพิมพ์สมุดพก',
+    steps: on('^/academic/kinder(\\?|$)', KD + '?cid={cid?}', [
+      { sel: 'form[action="' + KD + '"] [name=cid]' + HAS, unless: picked(KD, 'cid'), act: 'fill',
+        empty: { text: 'ยังไม่มีห้องอนุบาลที่คุณดูแลในปีนี้ ฝ่ายวิชาการต้องสร้างห้อง อ.1 ถึง อ.3 และเลือกครูประจำชั้นก่อน' }, title: 'เลือกห้อง', text: 'ขึ้นเฉพาะห้องอนุบาล' },
+      { sel: 'form[action="' + KD + '"] [name=term]', mark: 'req', title: 'ภาคเรียน', text: 'ประเมินแยกทีละภาคเรียน ดูให้ตรงก่อนกรอก' },
+      { sel: '.kd-grid', mark: 'see', empty: { text: 'ห้องนี้ยังไม่มีนักเรียน ดึงรายชื่อเข้าห้องที่หน้าห้องเรียนก่อน แล้วค่อยกลับมาประเมิน' }, title: 'แต่ละข้อคืออะไร', text: 'แตะหมายเลขข้อ คำอธิบายขึ้นในแถบเหนือตาราง' },
+      { sel: '.kd-fill', mark: 'opt', title: 'เติมให้ก่อน', text: 'กด <b>ทุกคนได้ 3 ทุกข้อ</b> แล้วแก้เฉพาะคนที่ต่างไป เร็วกว่ากรอกทีละช่อง' },
+      { sel: '.kd-wrap', mark: 'req', title: 'ผลของแต่ละคน', text: '3 ปฏิบัติได้ 2 ปฏิบัติได้บางครั้ง 1 ควรเสริม พิมพ์แล้วช่องถัดไปเลื่อนให้เอง' },
+      { sel: '#kdForm > button[type=submit]', act: 'click', title: 'บันทึก', text: 'บันทึกก่อนเปลี่ยนด้าน ไม่อย่างนั้นที่กรอกจะหาย' },
+      { sel: '.kd-tabs', mark: 'req', title: 'ทำให้ครบ 4 ด้าน', text: 'กดด้านถัดไปแล้วกรอกและบันทึกแบบเดิม ครบทุกด้านแล้วกด "ถัดไป"' },
+      { sel: '.kd-story', act: 'click', hold: true, title: 'ความเห็นรายคน', text: 'กด <b>กรอกส่วนบรรยาย</b> ท้ายชื่อเด็ก' }
+    ]).concat(on('^/academic/kinder/student/\\d+', KD + '/student/{kid}', [
+      { sel: '.ks-terms', mark: 'opt', title: 'ความเห็นครู', text: 'เขียนแยกตามภาคเรียนและด้าน ข้อความในวงเล็บคือประเด็นที่แบบฟอร์มถาม' },
+      { sel: '.ks-sum', mark: 'opt', title: 'สรุปพัฒนาการ', text: 'ระบบคิดจากผลที่กรอกไว้ ถ้าเห็นต่างเลือกทับได้' },
+      { sel: '#wRows', mark: 'opt', title: 'ผลงานของเด็ก', text: 'ไม่มีก็เว้นว่างไว้' },
+      { sel: '.gbtn-save', act: 'click', title: 'บันทึก', text: 'เก็บทั้งหน้านี้ในครั้งเดียว' },
+      { sel: '.hero a[href$="book.docx"]', mark: 'see', title: 'พิมพ์สมุดพก 🎉', text: 'ได้เล่มของเด็กคนนี้ ถ้าจะพิมพ์ทั้งห้อง กด <b>กลับห้อง</b>' }
+    ])) });
+
+  // ---------- 13. นิเทศ ----------
+  var SV = '/academic/supervision-form', F = 'form[action$="/supervision-form/save"] ';
+  add('acad_visit', { n: 13, icon: '👀', mins: 5, title: 'นิเทศการสอนและพิมพ์แบบบันทึก',
+    desc: 'ผอ. หรือผู้นิเทศให้คะแนน 25 ข้อ',
+    steps: on('^/academic/supervision(\\?|$)', '/academic/supervision', [
+      { sel: 'a[href="' + SV + '"]', act: 'click', title: 'เลือกแบบบันทึก', text: 'การ์ดนี้เป็นแบบนิเทศ 25 ข้อ ถ้าใช้แบบสั้น 10 ข้อ อยู่ที่การ์ด <b>การเยี่ยมชั้นเรียน</b> กรอกแบบเดียวกัน' }
+    ]).concat(on('^' + SV, SV, [
+      { sel: F + '[name=person_id]', up: '.row', act: 'fill', title: 'ครูที่นิเทศ', text: 'เลือกครู แล้วใส่ครั้งที่และวันที่นิเทศ' },
+      { sel: F + '[name=subject_group]', up: '.row', mark: 'opt', title: 'วิชาและชั้น', text: 'ขึ้นหัวแบบบันทึก' },
+      { sel: F + '.rate-tbl', mark: 'req', title: 'ให้คะแนน', text: 'กดข้อละหนึ่งช่อง 5 มากที่สุด 1 น้อยที่สุด ระบบรวมและแปลผลให้ในเอกสาร' },
+      { sel: '.sv-notes', mark: 'opt', title: 'บันทึกเพิ่มเติม', text: 'สิ่งที่พบ จุดเด่น และสิ่งที่ควรพัฒนา' },
+      { sel: F + '[name=supervisor_name]', mark: 'req', title: 'ผู้นิเทศ', text: 'เปิดมาเป็นชื่อ ผอ. เปลี่ยนได้ถ้าคนอื่นเป็นผู้นิเทศ' },
+      { sel: F + 'button[type=submit]', act: 'click', title: 'บันทึก', text: 'แก้ทีหลังได้จากรายการด้านล่าง' },
+      { wait: true, sel: F + 'a[href$="print.docx"]', mark: 'see', title: 'พิมพ์เอกสาร 🎉', text: 'ได้ไฟล์ Word พร้อมคะแนนรวมและช่องลงนาม' }
+    ])) });
 })();
